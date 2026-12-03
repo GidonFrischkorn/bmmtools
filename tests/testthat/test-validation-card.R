@@ -234,8 +234,9 @@ test_that("the calibration's section prints the entry's prior and its scope", {
     # listed once: the prior check points here instead of repeating them
     expect_length(gregexpr(row, card$text, fixed = TRUE)[[1L]], 1L)
   }
-  for (nlpar in plan$sbc$prior$nlpar) {
-    expect_match(section, nlpar, fixed = TRUE)
+  expect_length(plan$sbc$prior$prior, 3L)
+  for (par in c("kappa", "thetat")) {
+    expect_match(section, par, fixed = TRUE)
   }
   expect_match(section, plan$sbc$prior_reason, fixed = TRUE)
   expect_no_match(section, "prior: bmm's default priors", fixed = TRUE)

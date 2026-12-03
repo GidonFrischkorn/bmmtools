@@ -124,19 +124,17 @@ generic_validation_defaults <- function() {
 #' The entry is built from a name, so the installed bmm decides: a model
 #' it marks with `dpar_since` (bmm 1.5.0) takes `dpar`, and bmm 1.4 takes
 #' `nlpar` ([prior_par_column()]). Without bmm the table keeps its 1.4
-#' form.
+#' form. An error from bmm building the model is not caught, so it does not
+#' bring the deprecated form back unseen.
 #'
 #' @noRd
 mixture2p_prior_column <- function(model_args) {
   if (!requireNamespace("bmm", quietly = TRUE)) {
     return("nlpar")
   }
-  model <- tryCatch(
-    # a call to bmm::mixture2p(), as resolve_plan_model() builds it
-    eval(rlang::call2("mixture2p", !!!model_args, .ns = "bmm")),
-    error = function(e) NULL
-  )
-  if (is.null(model)) "nlpar" else prior_par_column(model)
+  # a call to bmm::mixture2p(), as resolve_plan_model() builds it
+  model <- eval(rlang::call2("mixture2p", !!!model_args, .ns = "bmm"))
+  prior_par_column(model)
 }
 
 #' The mixture2p entry's SBC prior in the form of the installed bmm
@@ -298,7 +296,10 @@ validation_entries <- function() {
 #'   values at which `bmm::rmixture2p()` overflows the stack; the defaults
 #'   of bmm 1.4.1 from CRAN rarely reach them, and the narrower prior keeps the
 #'   calibration from moving with bmm's defaults. The entry records the
-#'   reason and the card prints it.
+#'   reason and the card prints it. Its `sbc$prior` names the parameters as
+#'   the installed bmm does (`nlpar` under bmm 1.4; `dpar`, with
+#'   `class = "Intercept"` for the intercept, under bmm 1.5.0) and keeps
+#'   the 1.4 form without bmm.
 #' * `ezdm` (three parameters): `drift = 1.5`, `bound = 0`,
 #'   `ndt = log(0.3)`, SDs 0.3, 0.2 and 0.2, a correlation of 0.4 between
 #'   drift and bound. Its calibration also runs under a narrower prior

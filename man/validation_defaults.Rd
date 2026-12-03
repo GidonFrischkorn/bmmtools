@@ -47,7 +47,10 @@ default SD prior on log \code{kappa} of a bmm development build drew
 values at which \code{bmm::rmixture2p()} overflows the stack; the defaults
 of bmm 1.4.1 from CRAN rarely reach them, and the narrower prior keeps the
 calibration from moving with bmm's defaults. The entry records the
-reason and the card prints it.
+reason and the card prints it. Its \code{sbc$prior} names the parameters as
+the installed bmm does (\code{nlpar} under bmm 1.4; \code{dpar}, with
+\code{class = "Intercept"} for the intercept, under bmm 1.5.0) and keeps
+the 1.4 form without bmm.
 \item \code{ezdm} (three parameters): \code{drift = 1.5}, \code{bound = 0},
 \code{ndt = log(0.3)}, SDs 0.3, 0.2 and 0.2, a correlation of 0.4 between
 drift and bound. Its calibration also runs under a narrower prior
