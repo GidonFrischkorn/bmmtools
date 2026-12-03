@@ -588,3 +588,48 @@ test_that("a token is explained by a value it rounds", {
   expect_true(card_token_explained("0", 0.3))
   expect_false(card_token_explained("0", 0.6))
 })
+
+test_that("the calibration's section prints the rule, its reason and the counts", {
+  skip_card_render()
+  # random, so some data sets are refused: the run's seed fixes which
+  rule <- function(data) stats::runif(1) < 0.6
+  # parented to the namespace: the plan is saved with the result, and a
+  # function reaching the attached package makes serialize() warn
+  environment(rule) <- asNamespace("bmmtools")
+  card <- render_prior_card(list(
+    accept = rule, accept_reason = "Refused at random, for this test."
+  ))
+  record <- attr(card$result$sbc, "bmmtools_sbc")$accept
+  expect_gt(record$n_rejected, 0L)
+  numbers <- card$result$numbers
+  counts <- numbers[numbers$stage == "sbc", ]
+  expect_identical(
+    counts$value[match(c("n_generated", "n_rejected"), counts$metric)],
+    as.double(c(record$n_generated, record$n_rejected))
+  )
+  section <- card_section(card$text, "Implementation (SBC)", "Recovery")
+  expect_match(section, "Refused at random, for this test.", fixed = TRUE)
+  # the rule is printed as highlighted code, whose tokens the visible
+  # text separates with spaces
+  expect_match(gsub(" ", "", section), "stats::runif(1)<0.6", fixed = TRUE)
+  expect_match(
+    section,
+    sprintf(
+      "%d data sets were generated and %d of them refused",
+      record$n_generated, record$n_rejected
+    ),
+    fixed = TRUE
+  )
+  expect_match(section, "together with its prior draw", fixed = TRUE)
+  expect_identical(card_unexplained_numbers(card$out, card$result), character())
+})
+
+test_that("a calibration without a rule says nothing about one", {
+  skip_card_render()
+  card <- rendered()
+  section <- card_section(card$text, "Implementation (SBC)", "Recovery")
+  expect_no_match(section, "refused", fixed = TRUE)
+  expect_false(any(
+    c("n_generated", "n_rejected") %in% card$result$numbers$metric
+  ))
+})

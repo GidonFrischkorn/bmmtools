@@ -1,3 +1,14 @@
+# bmmtools (development version)
+
+* `sbc()` takes `accept`, a rule that reads each simulated data set and
+  keeps or refuses it, so a calibration can be confined to the data a
+  model is meant for. A refused data set is dropped with its prior draw
+  and the next draw is taken until `n_sims` are kept; the result records
+  the rule and how many data sets it refused. In a validation plan the
+  rule is `sbc$accept`, with `sbc$accept_reason`, and the card prints
+  both with the counts. A rule that refuses nothing gives the same
+  calibration as no rule.
+
 # bmmtools 0.3.1
 
 * A new test lists the bmm models and versions bmmtools cannot simulate

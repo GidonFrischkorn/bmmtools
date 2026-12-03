@@ -701,10 +701,12 @@ test_that("the attribute records what bmmtools decided", {
     info,
     c(
       "model", "n_sims", "level", "variables", "seed", "prior", "layout",
-      "diagnostics", "generator"
+      "diagnostics", "generator", "accept"
     )
   )
   expect_identical(info$generator, "simulate_recovery")
+  # without a rule there is no record, rather than a record of nothing
+  expect_null(info$accept)
   # the model's most specific class: mixture2p on bmm 1.4.1,
   # mixture2p_simple from bmm 1.5.0, which has versions
   cls <- class(bmm::mixture2p(resp_error = "y")) # sbc_run()'s model
@@ -2054,4 +2056,188 @@ test_that("a model with no generator is refused before the prior fit", {
   )
   expect_no_match(conditionMessage(err), "prior draw")
   expect_identical(mock$calls$n, 0L)
+})
+
+# accept: data sets refused together with their prior draw -----------------
+
+#' A generator whose data set carries its draw: `y` holds the draw's
+#' `b_kappa_Intercept`, which is `log(4) + 0.01 * k` in row `k` of
+#' `sbc_prior_draws()`
+draw_carrying_generator <- function() {
+  seen <- new.env(parent = emptyenv())
+  seen$k <- integer()
+  f <- function(draws, data) {
+    k <- draw_index(draws[["b_kappa_Intercept"]])
+    seen$k <- c(seen$k, k)
+    data$y <- draws[["b_kappa_Intercept"]]
+    data
+  }
+  list(f = f, seen = seen)
+}
+
+#' The row `k` of `sbc_prior_draws()` a `b_kappa_Intercept` value comes from
+draw_index <- function(value) as.integer(round((value - log(4)) / 0.01))
+
+test_that("a refused data set and its draw are both absent, the rest in order", {
+  skip_if_not_installed("SBC")
+  skip_if_not_installed("bmm")
+  skip_on_cran()
+  model <- bmm::mixture2p(resp_error = "y")
+  # six rows in their own order, so generation order is row order
+  draws <- posterior::subset_draws(
+    sbc_prior_draws(6L),
+    variable = c("b_kappa_Intercept", "b_thetat_Intercept")
+  )
+  gen <- draw_carrying_generator()
+  inner <- sbc_user_generator(
+    draws, posterior::variables(draws), gen$f, sbc_data(), model,
+    list(n_subjects = 3L, n_trials = 4L, group = "id", ids = c("1", "2", "3")),
+    group = "id", needs_group = FALSE
+  )
+  # the rule reads the data alone: it refuses the data sets of rows 2 and 4
+  refuse_2_and_4 <- function(data) !draw_index(data$y[[1L]]) %in% c(2L, 4L)
+  accepting <- sbc_accept_generator(inner, refuse_2_and_4, n_draws = 6L)
+  datasets <- SBC::generate_datasets(accepting$generator, 4L)
+
+  kept_truths <- as.numeric(
+    posterior::subset_draws(datasets$variables, "b_kappa_Intercept")
+  )
+  kept_data <- vapply(datasets$generated, function(d) d$y[[1L]], numeric(1))
+  expect_equal(kept_truths, log(4) + 0.01 * c(1, 3, 5, 6))
+  expect_equal(kept_data, log(4) + 0.01 * c(1, 3, 5, 6))
+  expect_identical(gen$seen$k, 1:6)
+  expect_identical(accepting$record$n_generated, 6L)
+  expect_identical(accepting$record$rejected, c(2L, 4L))
+})
+
+test_that("sbc() drops each refused draw with its data and records it", {
+  skip_if_not_installed("SBC")
+  skip_if_not_installed("bmm")
+  skip_on_cran()
+  gen <- draw_carrying_generator()
+  mock <- sbc_mock_fitter()
+  odd_draws_only <- function(data) draw_index(data$y[[1L]]) %% 2L == 1L
+  results <- sbc_run(
+    mock,
+    n_sims = 5L, seed = 11, generator = gen$f, accept = odd_draws_only
+  )
+
+  # the generator's own log is the generation order: keep the odd rows
+  seen <- gen$seen$k
+  kept <- seen[seen %% 2L == 1L]
+  expect_length(kept, 5L)
+  info <- attr(results, "bmmtools_sbc")
+  expect_identical(info$n_sims, 5L)
+  expect_identical(info$accept$n_generated, length(seen))
+  expect_identical(info$accept$n_rejected, sum(seen %% 2L == 0L))
+  expect_identical(info$accept$rejected, which(seen %% 2L == 0L))
+  expect_match(info$accept$rule, "2L == 1L", fixed = TRUE)
+  # truth and fitted data stay paired, in generation order
+  truths <- results$stats[results$stats$variable == "b_kappa_Intercept", ]
+  truths <- truths[order(truths$sim_id), ]
+  expect_identical(draw_index(truths$simulated_value), kept)
+  fitted <- vapply(
+    sbc_dataset_calls(mock$calls), function(call) call$data$y[[1L]], numeric(1)
+  )
+  expect_identical(draw_index(fitted), kept)
+})
+
+test_that("a rule that refuses nothing changes nothing", {
+  skip_if_not_installed("SBC")
+  skip_if_not_installed("bmm")
+  skip_on_cran()
+  # the pool is the whole prior fit in shuffled order, and its first n_sims
+  # rows are the n_sims rows drawn without a rule
+  plain <- sbc_run(
+    sbc_mock_fitter(),
+    n_sims = 4L, seed = 5, generator = draw_carrying_generator()$f
+  )
+  everything <- sbc_run(
+    sbc_mock_fitter(),
+    n_sims = 4L, seed = 5, generator = draw_carrying_generator()$f,
+    accept = function(data) TRUE
+  )
+  expect_identical(everything$stats, plain$stats)
+  expect_null(attr(plain, "bmmtools_sbc")$accept)
+  record <- attr(everything, "bmmtools_sbc")$accept
+  expect_identical(record$n_generated, 4L)
+  expect_identical(record$n_rejected, 0L)
+  expect_identical(record$rejected, integer())
+})
+
+test_that("the default generator takes a rule too", {
+  skip_if_not_installed("SBC")
+  skip_if_not_installed("bmm")
+  skip_on_cran()
+  calls <- 0L
+  every_other <- function(data) {
+    calls <<- calls + 1L
+    calls %% 2L == 0L
+  }
+  results <- sbc_run(sbc_mock_fitter(), n_sims = 3L, accept = every_other)
+  record <- attr(results, "bmmtools_sbc")$accept
+  expect_identical(record$n_generated, 6L)
+  expect_identical(record$rejected, c(1L, 3L, 5L))
+  expect_identical(length(unique(results$stats$sim_id)), 3L)
+})
+
+test_that("a rule that runs out of prior draws is an error with the counts", {
+  skip_if_not_installed("SBC")
+  skip_if_not_installed("bmm")
+  skip_on_cran()
+  err <- expect_error(
+    sbc_run(
+      sbc_mock_fitter(n_draws = 8L),
+      n_sims = 3L, accept = function(data) FALSE
+    ),
+    class = "rlang_error"
+  )
+  expect_match(conditionMessage(err), "refused 8 of the 8", fixed = TRUE)
+  expect_match(conditionMessage(err), "iter")
+})
+
+test_that("a rule must answer TRUE or FALSE, naming the data set", {
+  skip_if_not_installed("SBC")
+  skip_if_not_installed("bmm")
+  skip_on_cran()
+  for (answer in list(NA, c(TRUE, TRUE), 1, "yes")) {
+    err <- expect_error(
+      sbc_run(sbc_mock_fitter(), n_sims = 2L, accept = function(data) answer),
+      class = "rlang_error"
+    )
+    expect_match(conditionMessage(err), "data set 1", fixed = TRUE)
+    expect_match(conditionMessage(err), "TRUE or FALSE", fixed = TRUE)
+  }
+  err <- expect_error(
+    sbc_run(sbc_mock_fitter(), n_sims = 2L, accept = function(data) stop("x")),
+    class = "rlang_error"
+  )
+  expect_match(conditionMessage(err), "failed on data set 1", fixed = TRUE)
+})
+
+test_that("accept is a function of one argument or NULL", {
+  expect_null(check_sbc_accept(NULL))
+  expect_null(check_sbc_accept(function(data) TRUE))
+  expect_null(check_sbc_accept(function(...) TRUE))
+  expect_error(check_sbc_accept("no"), "function", class = "rlang_error")
+  expect_error(
+    check_sbc_accept(function(draws, data) TRUE), "accept(data)",
+    fixed = TRUE
+  )
+})
+
+test_that("the pool starts with the plain run's draws and shuffles the rest", {
+  draws <- sbc_prior_draws(60L)
+  patterns <- c(population = "^b_kappa_Intercept$")
+  plain <- subsample_prior_draws(draws, 4L, patterns, seed = 5)
+  pool <- subsample_prior_draws(draws, 4L, patterns, seed = 5, everything = TRUE)
+  k_plain <- draw_index(as.numeric(plain))
+  k_pool <- draw_index(as.numeric(pool))
+  expect_identical(k_pool[1:4], k_plain)
+  expect_setequal(k_pool, 1:60)
+  expect_length(k_pool, 60L)
+  # posterior::subset_draws() would return the rest in index order, which
+  # is chain order: a rule would then keep the first draws of one chain
+  rest <- k_pool[-(1:4)]
+  expect_false(identical(rest, sort(rest)))
 })

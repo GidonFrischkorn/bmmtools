@@ -40,14 +40,16 @@
 #'   `n_sims`, `prior` (a `brmsprior`, a data frame with the columns of
 #'   `brms::set_prior()`, or `NULL` for bmm's defaults), `prior_reason`
 #'   (why it is not bmm's default, printed on the card), `level`,
-#'   `sampler`, `generator`, `cores_per_fit` and `thin_ranks` (see
-#'   [sbc()]). Named entries replace the entry's, the rest are kept,
+#'   `sampler`, `generator`, `cores_per_fit`, `thin_ranks` and `accept`
+#'   (see [sbc()]), and `accept_reason` (why the rule is there, printed
+#'   on the card with the rule and the number of data sets it refused).
+#'   Named entries replace the entry's, the rest are kept,
 #'   except that a `prior` other than the entry's, given without a
 #'   `prior_reason`, drops the entry's reason. The prior is compared as
 #'   given, column order and types included: a `brmsprior` with the same
 #'   rows as an entry's data frame, the entry's columns in another order,
 #'   or a factor column counts as another prior. A `prior_reason` without
-#'   a `prior` is an error.
+#'   a `prior`, or an `accept_reason` without an `accept`, is an error.
 #' @param prior_check A named list for the prior predictive check:
 #'   `n_subjects`, `n_trials`, `n_draws`, `range`, `range_reason` (why the
 #'   range is what it is, printed on the card), `summary` and `sampler`
@@ -127,7 +129,8 @@
 #' @section Seeds:
 #' The recovery grid runs under `seed`, the prior check under `seed + 1`
 #' and the calibration under `seed + 2`. The seeds, the owner and the
-#' reasons (`sbc$prior_reason`, `prior_check$range_reason`) are left out
+#' reasons (`sbc$prior_reason`, `sbc$accept_reason`,
+#' `prior_check$range_reason`) are left out
 #' of the plan's hash and of the stages' keys, so the hash changes only
 #' when what is planned changes, and rewording a reason reruns nothing.
 #'
@@ -230,6 +233,26 @@ validation_plan <- function(model,
            calibration runs under bmm's defaults. Give the prior, or \\
            leave out the reason."
     ))
+  }
+  # only when given: a NULL entry in every plan would change every
+  # plan's hash and rerun every calibration that never asked for a rule,
+  # so one given as NULL is dropped too
+  for (field in c("accept", "accept_reason")) {
+    if (field %in% names(sbc) && is.null(sbc[[field]])) sbc[field] <- NULL
+  }
+  check_sbc_accept(sbc[["accept"]], call = rlang::current_env())
+  if (!is.null(sbc[["accept_reason"]])) {
+    sbc["accept_reason"] <- list(
+      check_plan_reason(sbc[["accept_reason"]], "sbc$accept_reason")
+    )
+    if (is.null(sbc[["accept"]])) {
+      cli::cli_abort(c(
+        "{.arg sbc} gives an {.field accept_reason} but no {.field accept}.",
+        i = "The reason says why the calibration refuses some data sets, \
+             and the card prints it beside the rule. Give the rule, or \
+             leave out the reason."
+      ))
+    }
   }
   no_range <- is.null(prior_check[["range"]])
   if (no_range && !is.null(prior_check[["range_reason"]])) {
@@ -751,13 +774,16 @@ plan_hash_input <- function(plan) {
 
 #' Plan fields without their reasons
 #'
-#' `sbc$prior_reason` and `prior_check$range_reason` are prose printed on
-#' the card; they say why, not what is run, so neither the plan's hash nor
-#' a stage's key reads them.
+#' `sbc$prior_reason`, `sbc$accept_reason` and `prior_check$range_reason`
+#' are prose printed on the card; they say why, not what is run, so
+#' neither the plan's hash nor a stage's key reads them.
 #'
 #' @noRd
 without_plan_reasons <- function(fields) {
-  if (is.list(fields$sbc)) fields$sbc["prior_reason"] <- NULL
+  if (is.list(fields$sbc)) {
+    fields$sbc["prior_reason"] <- NULL
+    fields$sbc["accept_reason"] <- NULL
+  }
   if (is.list(fields$prior_check)) {
     fields$prior_check["range_reason"] <- NULL
   }

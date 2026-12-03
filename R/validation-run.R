@@ -719,7 +719,9 @@ stage_sbc <- function(plan, paths, dots, fitter, refit) {
     list(
       model = plan$model, formula = validation_formula(plan), data = data,
       prior = as_brms_prior(s[["prior"]]), n_sims = s$n_sims,
-      level = s$level %||% c("population", "sd"), generator = s$generator
+      level = s$level %||% c("population", "sd"), generator = s$generator,
+      # [[ ]]: without a rule, `s$accept` would match `accept_reason`
+      accept = s[["accept"]]
     ),
     sampler,
     list(
@@ -1094,6 +1096,15 @@ numbers_sbc <- function(x, plan) {
     }, double(1), USE.NAMES = FALSE),
     mcse = NA_real_
   )
+  # only with a rule, so a calibration without one keeps its old rows
+  if (!is.null(meta$accept)) {
+    out <- dplyr::bind_rows(out, tibble::tibble(
+      stage = "sbc", condition = NA_character_, level = NA_character_,
+      term = NA_character_, metric = c("n_generated", "n_rejected"),
+      value = as.double(c(meta$accept$n_generated, meta$accept$n_rejected)),
+      mcse = NA_real_
+    ))
+  }
   band <- sbc_ecdf_band(x, plan$criteria$sbc_ecdf_prob)
   if (is.data.frame(band)) {
     out <- dplyr::bind_rows(out, tibble::tibble(
