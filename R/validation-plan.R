@@ -109,6 +109,16 @@
 #' defaults the rates are reported, not judged, unless the calibration
 #' uses them. `sbc_ecdf_prob` (0.95): the simultaneous band of SBC's
 #' ECDF-difference check no ranked variable may leave.
+#' `sbc_flagged_fits_max` (0): the share of SBC fits, between 0 and 1,
+#' that may fail a convergence check (an Rhat above 1.05, a rank ESS
+#' ratio below 0.5, or a missing diagnostic); a fit that fails two checks
+#' counts once, and the stage passes when at most
+#' `floor(sbc_flagged_fits_max * n_fits)` fits fail. The default 0 is
+#' the stage as it was before the criterion existed: no failed check in
+#' any fit. 0.05 allows 5 of 100 fits. It is a criterion, not a setting
+#' of the calibration, so changing it reruns nothing; the plan stores it
+#' only above 0, and the data requirements stage, which reads the other
+#' criteria, does not read it.
 #' `convergence_rate_min` (0.95): the share of recovery cells that pass
 #' [check_convergence()]. `coverage_level` (0.95) and `coverage_alpha`
 #' (0.05): the coverage of every population parameter, its intervals
@@ -613,12 +623,14 @@ merge_plan_criteria <- function(criteria, call = rlang::caller_env()) {
       call = call
     )
   }
-  unknown <- setdiff(names(criteria), names(out))
+  # #63: absent means 0, so it is not among the defaults a plan stores
+  known <- c(names(out), "sbc_flagged_fits_max")
+  unknown <- setdiff(names(criteria), known)
   if (length(unknown) > 0L) {
     cli::cli_abort(
       c(
         "{.arg criteria} has no criterion {.val {unknown}}.",
-        i = "The criteria are {.val {names(out)}}."
+        i = "The criteria are {.val {known}}."
       ),
       call = call
     )
@@ -644,6 +656,21 @@ merge_plan_criteria <- function(criteria, call = rlang::caller_env()) {
     }
     out[[name]] <- value
   }
+  tolerated <- out$sbc_flagged_fits_max %||% 0
+  if (tolerated < 0 || tolerated > 1) {
+    cli::cli_abort(
+      c(
+        "{.code criteria$sbc_flagged_fits_max} must be a share between 0 \\
+         and 1, not {tolerated}.",
+        i = "It is the share of SBC fits that may fail a convergence \\
+             check: 0.05 allows 5 of 100."
+      ),
+      call = call
+    )
+  }
+  # only above 0: a plan that never set it keeps its hash and its data
+  # requirements key, which read the criteria (#63)
+  if (tolerated == 0) out$sbc_flagged_fits_max <- NULL
   out
 }
 

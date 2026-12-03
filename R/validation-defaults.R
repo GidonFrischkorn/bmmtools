@@ -65,7 +65,9 @@ standard_validation_grid <- function() {
 #' [compare_validations()] uses for a number without a Monte Carlo
 #' standard error: by metric, with `default` for the rest. A tolerance of
 #' 0 flags every change, so a comparison over-reports rather than hides;
-#' timings never count as moved.
+#' timings never count as moved. `sbc_flagged_fits_max` (#63) is not
+#' here: a plan stores it only above 0, and absent means 0, so a plan that
+#' never set it keeps its hash.
 #'
 #' @noRd
 default_validation_criteria <- function() {

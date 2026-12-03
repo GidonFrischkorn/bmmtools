@@ -146,6 +146,16 @@ prior predictive draws under the calibration's prior; under bmm's
 defaults the rates are reported, not judged, unless the calibration
 uses them. \code{sbc_ecdf_prob} (0.95): the simultaneous band of SBC's
 ECDF-difference check no ranked variable may leave.
+\code{sbc_flagged_fits_max} (0): the share of SBC fits, between 0 and 1,
+that may fail a convergence check (an Rhat above 1.05, a rank ESS
+ratio below 0.5, or a missing diagnostic); a fit that fails two checks
+counts once, and the stage passes when at most
+\code{floor(sbc_flagged_fits_max * n_fits)} fits fail. The default 0 is
+the stage as it was before the criterion existed: no failed check in
+any fit. 0.05 allows 5 of 100 fits. It is a criterion, not a setting
+of the calibration, so changing it reruns nothing; the plan stores it
+only above 0, and the data requirements stage, which reads the other
+criteria, does not read it.
 \code{convergence_rate_min} (0.95): the share of recovery cells that pass
 \code{\link[=check_convergence]{check_convergence()}}. \code{coverage_level} (0.95) and \code{coverage_alpha}
 (0.05): the coverage of every population parameter, its intervals
