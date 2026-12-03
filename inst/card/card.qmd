@@ -198,6 +198,42 @@ sbc_prior_lines <- function(stale = FALSE) {
     " stage fits under bmm's default priors.\n",
     sep = ""
   )
+  sbc_rule_lines(stale)
+}
+# the rule that refuses data sets, when the plan has one: its code, its
+# reason, and from a result made under it, how many it refused
+sbc_rule <- plan$sbc[["accept"]]
+sbc_rule_lines <- function(stale = FALSE) {
+  if (is.null(sbc_rule)) {
+    return(invisible(NULL))
+  }
+  record <- if (!stale && !is.null(result$sbc)) {
+    attr(result$sbc, "bmmtools_sbc")$accept
+  }
+  code <- if (!is.null(record)) {
+    record$rule
+  } else {
+    paste(deparse(sbc_rule, width.cutoff = 500L), collapse = "\n")
+  }
+  cat(
+    "\nThe calibration keeps only the data sets this rule accepts. It",
+    " reads the simulated data alone, and a refused data set is dropped",
+    " together with its prior draw, never simulated again:\n\n",
+    "```r\n", code, "\n```\n",
+    sep = ""
+  )
+  why <- plan$sbc[["accept_reason"]]
+  if (is.null(why)) why <- "No reason was given for this rule."
+  cat("\n", why, "\n", sep = "")
+  if (!is.null(record)) {
+    cat(
+      "\n", record$n_generated, " data sets were generated and ",
+      record$n_rejected, " of them refused. The calibration speaks for the",
+      " data sets the rule keeps, whose draws are no longer distributed as",
+      " the prior.\n",
+      sep = ""
+    )
+  }
 }
 # the set the prior check's verdict is judged under, as
 # verdict_prior_predictive() picks it: the calibration's prior when the

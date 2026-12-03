@@ -590,11 +590,13 @@ prior_parameter_draws <- function(fit, n_sims, variables, seed = NULL, ...) {
 #' @noRd
 #' @export
 prior_parameter_draws.default <- function(fit, n_sims, variables,
-                                          seed = NULL, ...) {
+                                          seed = NULL, everything = FALSE,
+                                          ...) {
   rlang::check_installed("brms", "to read prior draws from a fit.")
   subsample_prior_draws(
     posterior::as_draws_matrix(fit$fit),
-    check_count(n_sims, "n_sims"), variables, seed
+    check_count(n_sims, "n_sims"), variables, seed,
+    everything = everything
   )
 }
 
@@ -606,8 +608,19 @@ prior_parameter_draws.default <- function(fit, n_sims, variables,
 #' them: a mock that is laxer than the real path would hide exactly the
 #' mismatch this layer exists to catch.
 #'
+#' `everything = TRUE` returns every draw, for an `accept` rule that may
+#' refuse some. `posterior::subset_draws()` returns the sampled draws in
+#' index order, not in the order sampled (posterior 1.8.1), so the whole
+#' fit through it would come back in chain order. The pool is therefore
+#' built by hand: first the `n_sims` draws a run without a rule uses, in
+#' its order (R's `sample.int(n, n)` begins with the rows
+#' `sample.int(n, n_sims)` draws under the same seed), then the rest in
+#' the order sampled. A rule that refuses nothing calibrates on the very
+#' draws, in the very order, of a run without one.
+#'
 #' @noRd
 subsample_prior_draws <- function(draws, n_sims, variables, seed = NULL,
+                                  everything = FALSE,
                                   call = rlang::caller_env()) {
   selected <- posterior::subset_draws(
     draws,
@@ -632,8 +645,23 @@ subsample_prior_draws <- function(draws, n_sims, variables, seed = NULL,
   # the sample is across chains, so chains stop meaning anything; saying
   # so here is what keeps posterior from saying it on every call
   selected <- posterior::merge_chains(selected)
-  rows <- with_seed_if(seed, sample.int(available, n_sims))
-  posterior::as_draws_matrix(posterior::subset_draws(selected, draw = rows))
+  rows <- with_seed_if(
+    seed, sample.int(available, if (everything) available else n_sims)
+  )
+  if (!everything) {
+    return(posterior::as_draws_matrix(
+      posterior::subset_draws(selected, draw = rows)
+    ))
+  }
+  first <- seq_len(n_sims)
+  selected <- posterior::as_draws_matrix(selected)
+  values <- matrix(
+    as.numeric(selected),
+    nrow = available, dimnames = list(NULL, posterior::variables(selected))
+  )
+  posterior::as_draws_matrix(
+    values[c(sort(rows[first]), rows[-first]), , drop = FALSE]
+  )
 }
 
 # Simulation-based calibration: the run.
@@ -1374,6 +1402,115 @@ sbc_user_generator <- function(draws, rank, generator, data, model, layout,
   SBC::SBC_generator_function(f, future.chunk.size = Inf)
 }
 
+#' Refuse an `accept` that is not a function of one data set
+#' @noRd
+check_sbc_accept <- function(accept, call = rlang::caller_env()) {
+  if (is.null(accept)) {
+    return(invisible(NULL))
+  }
+  if (!is.function(accept)) {
+    cli::cli_abort(
+      c(
+        "{.arg accept} must be a function or {.code NULL}, \\
+         not {.obj_type_friendly {accept}}.",
+        i = "{.fn sbc} calls it as {.code accept(data)} on each \\
+             generated data set."
+      ),
+      call = call
+    )
+  }
+  arguments <- names(formals(accept))
+  if (length(arguments) != 1L && !"..." %in% arguments) {
+    cli::cli_abort(
+      c(
+        "{.arg accept} takes {length(arguments)} argument{?s}, and \\
+         {.fn sbc} calls it as {.code accept(data)}.",
+        i = "It reads the generated data alone: a rule that read the \\
+             draw or the fit would bias the ranks of the data sets it \\
+             keeps."
+      ),
+      call = call
+    )
+  }
+  invisible(NULL)
+}
+
+#' The SBC generator that keeps only the data sets `accept` takes
+#'
+#' A refused data set goes **with its prior draw**: the next draw is
+#' taken, never a fresh data set for the same draw. Drawing again until
+#' the data pass would calibrate against p(theta) p(y | theta, accepted),
+#' which is not the joint restricted to the accepted data, and the ranks
+#' would not be uniform even for a correct model. Restricting the joint
+#' to a region of the data space keeps them uniform there (Modrák et al.,
+#' Bayesian Analysis 20(2), 2025, section 3.2, Theorem 5; `sbc()`'s
+#' reference, dated there by its online-first year 2023), which is why
+#' the rule may read the data and nothing else.
+#'
+#' SBC calls the generator `n_sims` times in one process
+#' (`future.chunk.size = Inf` is a plain `replicate()`), so the count in
+#' `record` is the count of the run.
+#'
+#' @param inner The generator object over the whole pool of draws.
+#' @param n_draws How many draws `inner` holds.
+#' @return A list: `generator`, the SBC generator object, and `record`,
+#'   an environment holding `n_generated` and `rejected` (the positions,
+#'   in generation order, of the refused data sets).
+#' @noRd
+sbc_accept_generator <- function(inner, accept, n_draws,
+                                 call = rlang::caller_env()) {
+  record <- rlang::env(n_generated = 0L, rejected = integer())
+  f <- function() {
+    repeat {
+      if (record$n_generated >= n_draws) {
+        # nolint next: object_usage_linter. Used by cli's glue interpolation.
+        kept <- n_draws - length(record$rejected)
+        cli::cli_abort(
+          c(
+            "{.arg accept} refused {length(record$rejected)} of the \\
+             {n_draws} prior draw{?s}, and {kept} data set{?s} \\
+             {?was/were} kept before they ran out.",
+            i = "Raise {.arg iter} or {.arg chains} of the prior fit, or \\
+                 lower {.arg n_sims}."
+          ),
+          call = call
+        )
+      }
+      out <- do.call(inner$f, inner$args)
+      record$n_generated <- record$n_generated + 1L
+      position <- record$n_generated
+      verdict <- tryCatch(
+        accept(out$generated),
+        error = function(e) {
+          cli::cli_abort(
+            "{.arg accept} failed on data set {position}.",
+            parent = e, call = call
+          )
+        }
+      )
+      if (!rlang::is_bool(verdict)) {
+        cli::cli_abort(
+          c(
+            "{.arg accept} returned {.obj_type_friendly {verdict}} for \\
+             data set {position}.",
+            i = "It must return TRUE or FALSE: a rule that cannot say \\
+                 would keep or drop the data set by accident."
+          ),
+          call = call
+        )
+      }
+      if (verdict) {
+        return(out)
+      }
+      record$rejected <- c(record$rejected, position)
+    }
+  }
+  list(
+    generator = SBC::SBC_generator_function(f, future.chunk.size = Inf),
+    record = record
+  )
+}
+
 #' The SBC backend: one data set, one fit
 #'
 #' The lambda takes `cores` because `cores_arg = "cores"` makes
@@ -1637,6 +1774,11 @@ check_sbc_args <- function(prior, seed, fitter, cache_mode, cache_location,
 #'   construction. Note that brms's `r_` draws are deviations from the
 #'   intercept: a generator that builds a subject's value adds them to
 #'   the population value itself.
+#' @param accept `NULL` keeps every data set. A function is called as
+#'   `accept(data)` on each generated data set and returns `TRUE` to keep
+#'   it or `FALSE` to refuse it; a refused data set is dropped **together
+#'   with its prior draw**, and the next draw is taken, until `n_sims`
+#'   are kept (see "Refused data sets"). It reads the data alone.
 #' @param ... Passed to the fitter, for the prior fit and for every data
 #'   set fit: `chains`, `iter`, `backend`, `init`, `control`. `cores`,
 #'   `sample_prior`, `file`, `file_refit` and `file_compress` are
@@ -1680,8 +1822,11 @@ check_sbc_args <- function(prior, seed, fitter, cache_mode, cache_location,
 #'   attribute, `bmmtools_sbc`, holding `model`, `n_sims`, `level`,
 #'   `variables` (the draw names that were ranked), `seed` (`NA` when
 #'   none was given), `prior` (`brms::prior_summary()` of the prior fit,
-#'   which is what the draws came from), `layout`, `diagnostics` and
-#'   `generator` (`"simulate_recovery"` or `"user"`).
+#'   which is what the draws came from), `layout`, `diagnostics`,
+#'   `generator` (`"simulate_recovery"` or `"user"`) and `accept`:
+#'   `NULL` without a rule, otherwise a list of `rule` (the function's
+#'   text), `n_generated`, `n_rejected` and `rejected` (the positions,
+#'   in generation order, of the refused data sets).
 #'
 #' @details
 #' Two convergence bars apply to the same fits. bmmtools warns once on
@@ -1699,6 +1844,24 @@ check_sbc_args <- function(prior, seed, fitter, cache_mode, cache_location,
 #' themselves are not read off the prior draw: they are drawn by
 #' [simulate_recovery()] from the drawn SDs and correlations, which is
 #' the same conditional the prior puts on them.
+#'
+#' @section Refused data sets:
+#' A calibration can be confined to a region of the data space: the ranks
+#' of a correct implementation are uniform among the simulations whose
+#' data fall in any subset of that space (Modrák et al., section 3.2), so
+#' a rule that reads the simulated data and nothing else keeps the check
+#' valid on the data sets it keeps. Two things follow. A refused data set
+#' takes its draw with it: drawing new data for the same draw until it
+#' passes calibrates against another distribution, under which even a
+#' correct model's ranks are not uniform. And the calibration speaks for
+#' the kept region only, whose draws are no longer distributed as the
+#' prior: say what the rule refuses and how often.
+#'
+#' With `accept`, the draws are the whole prior fit: first the `n_sims`
+#' draws a run without a rule uses under the same `seed`, in its order,
+#' then the others in random order. A rule that refuses nothing therefore
+#' changes nothing. A run whose rule refuses so many that the prior fit
+#' runs out is an error.
 #'
 #' @references
 #' Talts, S., Betancourt, M., Simpson, D., Vehtari, A., & Gelman, A.
@@ -1769,6 +1932,7 @@ sbc <- function(model,
                 n_sims = 100,
                 level = c("population", "sd"),
                 generator = NULL,
+                accept = NULL,
                 ...,
                 seed = NULL,
                 file = NULL,
@@ -1804,6 +1968,7 @@ sbc <- function(model,
   }
   check_sbc_args(prior, seed, .fitter, cache_mode, cache_location)
   check_sbc_generator(generator)
+  check_sbc_accept(accept)
   # before the prior fit, which is a Stan run: found later, inside
   # simulate_from_draw(), a model with no generator would be reported as
   # a prior too wide to simulate from
@@ -1843,7 +2008,10 @@ sbc <- function(model,
   if (user) {
     # every draw first, because which of them are the four classes is
     # read off the fit's own names, not built from the formula
-    draws <- prior_parameter_draws(fit, n_sims, c(all = "."), seed = seed)
+    draws <- prior_parameter_draws(
+      fit, n_sims, c(all = "."),
+      seed = seed, everything = !is.null(accept)
+    )
     sets <- sbc_generator_sets(
       model, groups, group, level, posterior::variables(draws),
       named = named
@@ -1851,7 +2019,10 @@ sbc <- function(model,
     draws <- posterior::subset_draws(draws, variable = sets$take)
     ranked <- sets$rank
   } else {
-    draws <- prior_parameter_draws(fit, n_sims, sets$take, seed = seed)
+    draws <- prior_parameter_draws(
+      fit, n_sims, sets$take,
+      seed = seed, everything = !is.null(accept)
+    )
     ranked <- select_variables(sets$rank, posterior::variables(draws))
   }
 
@@ -1871,8 +2042,15 @@ sbc <- function(model,
       named = named
     )
   }
+  accepting <- if (!is.null(accept)) {
+    sbc_accept_generator(
+      sbc_generator_object, accept, posterior::ndraws(draws)
+    )
+  }
   datasets <- with_seed_if(
-    seed, SBC::generate_datasets(sbc_generator_object, n_sims)
+    seed, SBC::generate_datasets(
+      accepting$generator %||% sbc_generator_object, n_sims
+    )
   )
 
   options <- list(
@@ -1898,7 +2076,15 @@ sbc <- function(model,
     prior = tryCatch(brms::prior_summary(fit), error = function(e) NULL),
     layout = layout,
     diagnostics = sbc_diagnostics(results),
-    generator = if (user) "user" else "simulate_recovery"
+    generator = if (user) "user" else "simulate_recovery",
+    accept = if (!is.null(accepting)) {
+      list(
+        rule = function_key(accept),
+        n_generated = accepting$record$n_generated,
+        n_rejected = length(accepting$record$rejected),
+        rejected = accepting$record$rejected
+      )
+    }
   )
   results
 }

@@ -974,3 +974,79 @@ test_that("a formula enters the hash, and the print names a reference", {
   empty <- format(validation_plan(model, pars = c(a = 0), sampler = list(), seed = 1))
   expect_true(any(grepl("^Sampler: chains = 4", empty)))
 })
+
+# sbc$accept ---------------------------------------------------------------
+
+test_that("a plan without a rule has no accept fields", {
+  # absent, not NULL entries: a NULL entry would enter every plan's hash
+  # and rerun every calibration that never asked for a rule
+  plan <- validation_plan(ezdm_model(), seed = 1)
+  expect_false(any(c("accept", "accept_reason") %in% names(plan$sbc)))
+  # a rule given as NULL is no rule
+  given_null <- validation_plan(
+    ezdm_model(),
+    seed = 1, sbc = list(accept = NULL, accept_reason = NULL)
+  )
+  expect_false(any(c("accept", "accept_reason") %in% names(given_null$sbc)))
+  expect_identical(given_null$hash, plan$hash)
+})
+
+test_that("the rule is planned and its reason is printed, not hashed", {
+  rule <- function(data) all(data$rt > 0)
+  base <- validation_plan(ezdm_model(), seed = 1)
+  ruled <- validation_plan(
+    ezdm_model(),
+    seed = 1, sbc = list(accept = rule, accept_reason = "why")
+  )
+  expect_identical(ruled$sbc$accept, rule)
+  expect_identical(ruled$sbc$accept_reason, "why")
+  expect_false(identical(ruled$hash, base$hash))
+  expect_false(identical(
+    stage_input_hash(ruled, "sbc", list()),
+    stage_input_hash(base, "sbc", list())
+  ))
+  # no other stage reads the calibration's rule
+  for (stage in c("prior_predictive", "recovery")) {
+    expect_identical(
+      stage_input_hash(ruled, stage, list()),
+      stage_input_hash(base, stage, list())
+    )
+  }
+  reworded <- validation_plan(
+    ezdm_model(),
+    seed = 1, sbc = list(accept = rule, accept_reason = "reworded")
+  )
+  expect_identical(reworded$hash, ruled$hash)
+  expect_identical(
+    stage_input_hash(reworded, "sbc", list()),
+    stage_input_hash(ruled, "sbc", list())
+  )
+  # another threshold is another plan
+  other <- validation_plan(
+    ezdm_model(),
+    seed = 1, sbc = list(accept = function(data) all(data$rt > 1))
+  )
+  expect_false(identical(other$hash, ruled$hash))
+})
+
+test_that("an accept reason without a rule is an error", {
+  expect_error(
+    validation_plan(
+      ezdm_model(),
+      seed = 1, sbc = list(accept_reason = "x")
+    ),
+    "gives an accept_reason but no accept"
+  )
+  expect_error(
+    validation_plan(
+      ezdm_model(),
+      seed = 1, sbc = list(accept = function(data) TRUE, accept_reason = "")
+    ),
+    "sbc$accept_reason",
+    fixed = TRUE
+  )
+  expect_error(
+    validation_plan(ezdm_model(), seed = 1, sbc = list(accept = "no")),
+    "function"
+  )
+})

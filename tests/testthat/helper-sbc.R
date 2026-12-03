@@ -58,9 +58,11 @@ sbc_mock_fit <- function(variables = sbc_mock_variables(), n_draws = 50L) {
 #' error are the real ones rather than a second implementation of them.
 #'
 #' @noRd
-mock_parameter_draws <- function(fit, n_sims, variables, seed = NULL, ...) {
+mock_parameter_draws <- function(fit, n_sims, variables, seed = NULL,
+                                 everything = FALSE, ...) {
   subsample_prior_draws(
-    fit$prior_draws, check_count(n_sims, "n_sims"), variables, seed
+    fit$prior_draws, check_count(n_sims, "n_sims"), variables, seed,
+    everything = everything
   )
 }
 

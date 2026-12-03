@@ -56,14 +56,16 @@ the recovery stage fits under bmm's default priors.}
 \code{n_sims}, \code{prior} (a \code{brmsprior}, a data frame with the columns of
 \code{brms::set_prior()}, or \code{NULL} for bmm's defaults), \code{prior_reason}
 (why it is not bmm's default, printed on the card), \code{level},
-\code{sampler}, \code{generator}, \code{cores_per_fit} and \code{thin_ranks} (see
-\code{\link[=sbc]{sbc()}}). Named entries replace the entry's, the rest are kept,
+\code{sampler}, \code{generator}, \code{cores_per_fit}, \code{thin_ranks} and \code{accept}
+(see \code{\link[=sbc]{sbc()}}), and \code{accept_reason} (why the rule is there, printed
+on the card with the rule and the number of data sets it refused).
+Named entries replace the entry's, the rest are kept,
 except that a \code{prior} other than the entry's, given without a
 \code{prior_reason}, drops the entry's reason. The prior is compared as
 given, column order and types included: a \code{brmsprior} with the same
 rows as an entry's data frame, the entry's columns in another order,
 or a factor column counts as another prior. A \code{prior_reason} without
-a \code{prior} is an error.}
+a \code{prior}, or an \code{accept_reason} without an \code{accept}, is an error.}
 
 \item{prior_check}{A named list for the prior predictive check:
 \code{n_subjects}, \code{n_trials}, \code{n_draws}, \code{range}, \code{range_reason} (why the
@@ -166,7 +168,8 @@ standard error may move between two runs before
 
 The recovery grid runs under \code{seed}, the prior check under \code{seed + 1}
 and the calibration under \code{seed + 2}. The seeds, the owner and the
-reasons (\code{sbc$prior_reason}, \code{prior_check$range_reason}) are left out
+reasons (\code{sbc$prior_reason}, \code{sbc$accept_reason},
+\code{prior_check$range_reason}) are left out
 of the plan's hash and of the stages' keys, so the hash changes only
 when what is planned changes, and rewording a reason reruns nothing.
 }

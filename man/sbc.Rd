@@ -12,6 +12,7 @@ sbc(
   n_sims = 100,
   level = c("population", "sd"),
   generator = NULL,
+  accept = NULL,
   ...,
   seed = NULL,
   file = NULL,
@@ -121,6 +122,12 @@ construction. Note that brms's \code{r_} draws are deviations from the
 intercept: a generator that builds a subject's value adds them to
 the population value itself.}
 
+\item{accept}{\code{NULL} keeps every data set. A function is called as
+\code{accept(data)} on each generated data set and returns \code{TRUE} to keep
+it or \code{FALSE} to refuse it; a refused data set is dropped \strong{together
+with its prior draw}, and the next draw is taken, until \code{n_sims}
+are kept (see "Refused data sets"). It reads the data alone.}
+
 \item{...}{Passed to the fitter, for the prior fit and for every data
 set fit: \code{chains}, \code{iter}, \code{backend}, \code{init}, \code{control}. \code{cores},
 \code{sample_prior}, \code{file}, \code{file_refit} and \code{file_compress} are
@@ -173,8 +180,11 @@ that nothing is compiled.}
 attribute, \code{bmmtools_sbc}, holding \code{model}, \code{n_sims}, \code{level},
 \code{variables} (the draw names that were ranked), \code{seed} (\code{NA} when
 none was given), \code{prior} (\code{brms::prior_summary()} of the prior fit,
-which is what the draws came from), \code{layout}, \code{diagnostics} and
-\code{generator} (\code{"simulate_recovery"} or \code{"user"}).
+which is what the draws came from), \code{layout}, \code{diagnostics},
+\code{generator} (\code{"simulate_recovery"} or \code{"user"}) and \code{accept}:
+\code{NULL} without a rule, otherwise a list of \code{rule} (the function's
+text), \code{n_generated}, \code{n_rejected} and \code{rejected} (the positions,
+in generation order, of the refused data sets).
 }
 \description{
 Simulation-based calibration (Talts et al. 2018; Modrák et al. 2023)
@@ -209,6 +219,26 @@ themselves are not read off the prior draw: they are drawn by
 \code{\link[=simulate_recovery]{simulate_recovery()}} from the drawn SDs and correlations, which is
 the same conditional the prior puts on them.
 }
+\section{Refused data sets}{
+
+A calibration can be confined to a region of the data space: the ranks
+of a correct implementation are uniform among the simulations whose
+data fall in any subset of that space (Modrák et al., section 3.2), so
+a rule that reads the simulated data and nothing else keeps the check
+valid on the data sets it keeps. Two things follow. A refused data set
+takes its draw with it: drawing new data for the same draw until it
+passes calibrates against another distribution, under which even a
+correct model's ranks are not uniform. And the calibration speaks for
+the kept region only, whose draws are no longer distributed as the
+prior: say what the rule refuses and how often.
+
+With \code{accept}, the draws are the whole prior fit: first the \code{n_sims}
+draws a run without a rule uses under the same \code{seed}, in its order,
+then the others in random order. A rule that refuses nothing therefore
+changes nothing. A run whose rule refuses so many that the prior fit
+runs out is an error.
+}
+
 \examples{
 \dontrun{
 model <- bmm::mixture2p(resp_error = "y")

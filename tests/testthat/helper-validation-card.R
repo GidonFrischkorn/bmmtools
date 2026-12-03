@@ -113,6 +113,9 @@ card_unexplained_numbers <- function(file, result) {
       "bmmtools_version", "sections"
     )]),
     plan$sbc$prior_reason, plan$prior_check$range_reason,
+    # the calibration's rule, printed as its code, and why it is there
+    plan$sbc[["accept_reason"]],
+    attr(result$sbc, "bmmtools_sbc")$accept$rule,
     # the prior rows the card prints: "normal(0, 2)" types 0 and 2
     card_strings(plan$sbc$prior),
     card_strings(result$stages[c("title", "status", "reason", "message")]),
