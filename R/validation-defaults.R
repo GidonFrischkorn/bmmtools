@@ -44,6 +44,16 @@ validation_stage_table <- function() {
   )
 }
 
+#' Which stages gate the headline unless a plan says otherwise (#63)
+#'
+#' The required ones: a stage's verdicts enter the headline when it is
+#' required, as before `gating` existed.
+#' @noRd
+validation_gating_default <- function() {
+  table <- validation_stage_table()
+  stats::setNames(table$required, table$stage)
+}
+
 #' The stage names, in card order
 #' @noRd
 validation_stage_names <- function() {

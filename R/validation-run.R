@@ -67,11 +67,14 @@
 #' `run_validation()`.
 #'
 #' The headline is `"incomplete"` while a required stage that
-#' exists is not `"ok"`; `"not validated"` when a required criterion
-#' failed; `"not judged"` when none failed but one could not be evaluated
-#' (a response without a known range, say); and `"validated"`, printed
-#' with the plan version and hash, only when every required criterion was
-#' evaluated and met.
+#' exists is not `"ok"`; `"not validated"` when a criterion of a stage
+#' that gates the headline failed; `"not judged"` when none failed but one
+#' could not be evaluated (a response without a known range, say); and
+#' `"validated"`, printed with the plan version and hash, only when every
+#' such criterion was evaluated and met. A stage gates the headline when
+#' it is required, unless the plan's `gating` says otherwise (see
+#' [validation_plan()]); a required stage that does not gate must still
+#' run for the run to be complete, and its verdicts are reported.
 #'
 #' What each stage runs:
 #' * `run_record`: [run_info()], written to `<dir>/run-info.rds` before any
@@ -1282,7 +1285,9 @@ numbers_agreement <- function(x) {
 #'
 #' @param result A `bmmtools_validation`.
 #'
-#' @return A tibble with `stage`, `title`, `required`, `status` (the
+#' @return A tibble with `stage`, `title`, `required`, `gates` (whether
+#'   the stage's verdicts enter the headline; see `gating` in
+#'   [validation_plan()]), `status` (the
 #'   stage's), `criterion` (the bar in words), `value` (the number judged),
 #'   `pass` (`TRUE`, `FALSE`, or `NA` when the stage did not run or the
 #'   criterion cannot be evaluated) and `note`.
@@ -1334,6 +1339,13 @@ verdict_table <- function(result) {
   # a plan stored before a criterion existed is judged by its default
   criteria <- default_validation_criteria()
   criteria[names(result$plan$criteria)] <- result$plan$criteria
+  # #63: a stage gates the headline when it is required, unless the
+  # plan's `gating` says otherwise; a plan stored before `gating` existed
+  # has none
+  gates <- stats::setNames(stages$required, stages$stage)
+  given <- result$plan$gating
+  given <- given[names(given) %in% names(gates)]
+  gates[names(given)] <- given
   rows <- lapply(seq_len(nrow(stages)), function(i) {
     stage <- stages$stage[[i]]
     status <- stages$status[[i]]
@@ -1352,6 +1364,7 @@ verdict_table <- function(result) {
     judged$stage <- stage
     judged$title <- stages$title[[i]]
     judged$required <- stages$required[[i]]
+    judged$gates <- gates[[stage]]
     judged$status <- status
     judged
   })
@@ -1359,13 +1372,13 @@ verdict_table <- function(result) {
   if (nrow(out) == 0L) {
     return(tibble::tibble(
       stage = character(), title = character(), required = logical(),
-      status = character(), criterion = character(), value = double(),
+      gates = logical(), status = character(), criterion = character(), value = double(),
       pass = logical(), note = character()
     ))
   }
   out[c(
-    "stage", "title", "required", "status", "criterion", "value", "pass",
-    "note"
+    "stage", "title", "required", "gates", "status", "criterion", "value",
+    "pass", "note"
   )]
 }
 
@@ -1743,8 +1756,9 @@ verdict_agreement <- function(result) {
 #' Complete, validated, or neither
 #'
 #' D80: complete when every required stage that exists ran to a stored
-#' result; validated at plan V when, in addition, no required criterion
-#' failed. A criterion that cannot be evaluated is named, not counted.
+#' result; validated at plan V when, in addition, no criterion of a stage
+#' that gates the headline (#63; by default the required ones) failed.
+#' A criterion that cannot be evaluated is named, not counted.
 #'
 #' @noRd
 validation_headline <- function(result) {
@@ -1767,7 +1781,8 @@ validation_headline <- function(result) {
   # carry a stale verdict into its headline; a stage that did not run is
   # judged by completeness above, not here
   verdicts <- verdict_table(result)
-  verdicts <- verdicts[verdicts$required & verdicts$status == "ok", ]
+  # #63: the stages that gate it; the others are reported only
+  verdicts <- verdicts[verdicts$gates & verdicts$status == "ok", ]
   failed <- unique(verdicts$stage[verdicts$pass %in% FALSE])
   if (length(failed) > 0L) {
     return(list(

@@ -67,6 +67,20 @@
 #'   named list of its arguments, as in [recovery_grid()].
 #' @param criteria A named list replacing some of the default criteria
 #'   (see "Criteria").
+#' @param gating `NULL`, or a named logical vector (or a named list of
+#'   single logicals) saying by stage whether its verdicts gate the
+#'   headline: `TRUE` gates, `FALSE` reports the verdict without gating
+#'   on it. Stages left out keep the default, under which a stage gates
+#'   when it is required (see "Stages"). For example
+#'   `c(prior_predictive = FALSE, data_requirements = FALSE)` reports the
+#'   prior check and the read-off without letting them withhold
+#'   "validated". A required stage that does not gate must still run for
+#'   the card to be complete. A stage set to `TRUE` that is not required,
+#'   such as agreement, gates only when it runs; agreement's verdict is
+#'   never judged, so gating on it withholds "validated" ("not judged").
+#'   The plan stores only the entries that differ from the default (none:
+#'   `NULL`), so a plan that never set it keeps its hash. No stage's key
+#'   reads it: changing it reruns nothing, and changes the plan's hash.
 #' @param stages `NULL` for every stage that exists, or the names of the
 #'   stages to run (see "Stages"). The run record always runs; a stage
 #'   that reads the recovery grid needs `"recovery"` too.
@@ -172,6 +186,7 @@ validation_plan <- function(model,
                             reference = NULL,
                             convergence = NULL,
                             criteria = NULL,
+                            gating = NULL,
                             stages = NULL,
                             formula = NULL,
                             trial_design = NULL,
@@ -288,6 +303,7 @@ validation_plan <- function(model,
   reference <- check_plan_reference(reference %||% base$reference)
   convergence <- check_convergence_arg(convergence)
   criteria <- merge_plan_criteria(criteria)
+  gating <- check_plan_gating(gating)
   owner <- check_plan_string(owner %||% base$owner, "owner")
   version <- check_plan_string(version %||% base$version, "version")
 
@@ -325,6 +341,9 @@ validation_plan <- function(model,
     stages = plan_stages(stages, individual, reference, requirements),
     bmmtools_version = package_version_string("bmmtools")
   )
+  # only when it differs from the default: a NULL entry would change the
+  # hash of every plan that never set it (#63)
+  plan$gating <- gating
   plan$hash <- plan_hash(plan)
   structure(plan, class = "bmmtools_validation_plan")
 }
@@ -672,6 +691,55 @@ merge_plan_criteria <- function(criteria, call = rlang::caller_env()) {
   # requirements key, which read the criteria (#63)
   if (tolerated == 0) out$sbc_flagged_fits_max <- NULL
   out
+}
+
+#' Which stages gate the headline, as far as they differ from the default
+#'
+#' #63: by default a stage gates the headline when it is required
+#' (`validation_stage_table()$required`). `NULL` when nothing differs, so
+#' a plan that never set it keeps its hash; no stage's key reads it.
+#' @noRd
+check_plan_gating <- function(gating, call = rlang::caller_env()) {
+  if (is.null(gating)) {
+    return(NULL)
+  }
+  if (is.list(gating) && all(lengths(gating) == 1L)) {
+    gating <- unlist(gating)
+  }
+  if (!is.logical(gating) || !rlang::is_named(gating) || anyNA(gating)) {
+    cli::cli_abort(
+      c(
+        "{.arg gating} must be a named logical vector, TRUE or FALSE by \
+         stage, or {.code NULL}.",
+        i = "For example {.code c(prior_predictive = FALSE)}."
+      ),
+      call = call
+    )
+  }
+  default <- validation_gating_default()
+  unknown <- setdiff(names(gating), names(default))
+  if (length(unknown) > 0L) {
+    cli::cli_abort(
+      c(
+        "{.arg gating} names no stage {.val {unknown}}.",
+        i = "The stages are {.val {names(default)}}."
+      ),
+      call = call
+    )
+  }
+  twice <- unique(names(gating)[duplicated(names(gating))])
+  if (length(twice) > 0L) {
+    cli::cli_abort(
+      "{.arg gating} names {.val {twice}} more than once.",
+      call = call
+    )
+  }
+  differs <- gating != default[names(gating)]
+  if (!any(differs)) {
+    return(NULL)
+  }
+  gating <- gating[differs]
+  gating[order(match(names(gating), names(default)))]
 }
 
 #' @noRd

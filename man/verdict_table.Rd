@@ -10,7 +10,9 @@ verdict_table(result)
 \item{result}{A \code{bmmtools_validation}.}
 }
 \value{
-A tibble with \code{stage}, \code{title}, \code{required}, \code{status} (the
+A tibble with \code{stage}, \code{title}, \code{required}, \code{gates} (whether
+the stage's verdicts enter the headline; see \code{gating} in
+\code{\link[=validation_plan]{validation_plan()}}), \code{status} (the
 stage's), \code{criterion} (the bar in words), \code{value} (the number judged),
 \code{pass} (\code{TRUE}, \code{FALSE}, or \code{NA} when the stage did not run or the
 criterion cannot be evaluated) and \code{note}.

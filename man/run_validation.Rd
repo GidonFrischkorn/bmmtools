@@ -80,11 +80,14 @@ the plan's own status for a stage that does not run (\code{"not built"},
 \code{run_validation()}.
 
 The headline is \code{"incomplete"} while a required stage that
-exists is not \code{"ok"}; \code{"not validated"} when a required criterion
-failed; \code{"not judged"} when none failed but one could not be evaluated
-(a response without a known range, say); and \code{"validated"}, printed
-with the plan version and hash, only when every required criterion was
-evaluated and met.
+exists is not \code{"ok"}; \code{"not validated"} when a criterion of a stage
+that gates the headline failed; \code{"not judged"} when none failed but one
+could not be evaluated (a response without a known range, say); and
+\code{"validated"}, printed with the plan version and hash, only when every
+such criterion was evaluated and met. A stage gates the headline when
+it is required, unless the plan's \code{gating} says otherwise (see
+\code{\link[=validation_plan]{validation_plan()}}); a required stage that does not gate must still
+run for the run to be complete, and its verdicts are reported.
 
 What each stage runs:
 \itemize{
