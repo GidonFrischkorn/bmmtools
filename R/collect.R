@@ -166,9 +166,13 @@ collect_grid <- function(dir, scale = NULL, levels = NULL,
       i = "The component form of {.fn recovery_grid} is not collected."
     ))
   }
-  record <- readRDS(path)
+  record <- tryCatch(readRDS(path), error = function(e) NULL)
   if (!is.list(record) || is.null(record$grid)) {
-    cli::cli_abort("{.file {path}} is not a grid record.")
+    cli::cli_abort(c(
+      "{.file {path}} cannot be read as a grid record.",
+      i = "Run the {.fn recovery_grid} call that wrote it again: it writes \\
+           the record anew and does not refit cells whose results are stored."
+    ))
   }
 
   scale <- scale %||% record$scale
