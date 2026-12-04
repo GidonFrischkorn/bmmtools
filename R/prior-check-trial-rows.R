@@ -16,7 +16,7 @@
 #'
 #' @noRd
 is_trial_row <- function(model) {
-  isTRUE(model$other_vars$trial_level)
+  model_metadata(model)$trial_level
 }
 
 #' The per-subject definitions for trial-row models, keyed on the class
@@ -118,7 +118,7 @@ trial_means <- function(x) {
 #' @return `NULL` when the subject has no signal or no noise row.
 #' @noRd
 stimulus_rows <- function(data, rows, model) {
-  v <- data[[model$other_vars$stimulus]][rows]
+  v <- data[[model_other_vars(model)$stimulus]][rows]
   if (is.factor(v)) v <- as.character(v)
   signal <- rows[!is.na(v) & v == 1]
   noise <- rows[!is.na(v) & v == 0]
@@ -200,7 +200,7 @@ pairs_sdt_ranking <- function(yrep, data, rows, model) {
   # the last rank of a trial is its set size: a column of `data` when
   # other_vars$m names one (each trial's rank runs 1 to its own size),
   # else the array's category count
-  m <- model$other_vars$m
+  m <- model_other_vars(model)$m
   last <- if (is.character(m) && length(m) == 1L && m %in% names(data)) {
     matrix(data[[m]][rows],
       nrow = dim(yrep)[[1L]], ncol = length(rows),
@@ -227,7 +227,7 @@ pairs_sdt_cdp <- function(yrep, data, rows, model) {
   # bmm orders the categories new1..new<n_new> first (develop renames them
   # cdp1..cdpK, so the names are not read); every other category is an
   # "old" judgment (remember, know, or guess)
-  old_k <- seq_len(dim(yrep)[[3L]]) > model$other_vars$n_new
+  old_k <- seq_len(dim(yrep)[[3L]]) > model_other_vars(model)$n_new
   old <- rowSums(yrep[, , old_k, drop = FALSE], dims = 2L)
   hit <- trial_means(old[, sides$signal, drop = FALSE])
   fa <- trial_means(old[, sides$noise, drop = FALSE])
@@ -314,7 +314,7 @@ trial_row_summary <- function(yrep, data, model, entry, subject, tell) {
     tell("shape", class(model))
     return(empty)
   }
-  stimulus <- model$other_vars$stimulus
+  stimulus <- model_other_vars(model)$stimulus
   if (!is.null(stimulus) && !stimulus %in% names(data)) {
     tell("stimulus", stimulus)
     return(empty)

@@ -4,10 +4,8 @@
 #' The ezdm stand-in: a plan of it fills from the ezdm entry without bmm
 #' @noRd
 gating_model <- function() {
-  structure(
-    list(links = list(drift = "identity", bound = "log", ndt = "log")),
-    class = c("bmmodel", "ezdm")
-  )
+  links <- list(drift = "identity", bound = "log", ndt = "log")
+  stub_bmmodel(names(links), links = links, class = "ezdm")
 }
 
 #' Every stage's key, by stage

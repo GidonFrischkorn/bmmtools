@@ -48,5 +48,5 @@ fake_data <- function(n = 6L) {
 }
 
 fake_model <- function(name = "toy") {
-  structure(list(name = name, links = list(a = "log")), class = "bmmodel")
+  stub_bmmodel("a", links = list(a = "log"), name = name)
 }

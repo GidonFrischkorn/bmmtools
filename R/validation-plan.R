@@ -160,14 +160,8 @@
 #'
 #' @seealso [run_validation()], [validation_defaults()].
 #'
-#' @examples
-#' plan <- validation_plan(
-#'   structure(
-#'     list(links = list(kappa = "log", thetat = "logit")),
-#'     class = c("bmmodel", "circular", "mixture2p")
-#'   ),
-#'   seed = 1
-#' )
+#' @examplesIf requireNamespace("bmm", quietly = TRUE)
+#' plan <- validation_plan(bmm::mixture2p(resp_error = "y"), seed = 1)
 #' plan
 #' \dontrun{
 #' plan <- validation_plan("ezdm", seed = 20261024)
@@ -1020,14 +1014,8 @@ na_or <- function(x, y) {
 #' @param plan A `bmmtools_validation_plan`.
 #' @param file A path ending in `.rds`.
 #' @return `write_plan()` returns `file` invisibly; `read_plan()` the plan.
-#' @examples
-#' plan <- validation_plan(
-#'   structure(
-#'     list(links = list(kappa = "log", thetat = "logit")),
-#'     class = c("bmmodel", "circular", "mixture2p")
-#'   ),
-#'   seed = 1
-#' )
+#' @examplesIf requireNamespace("bmm", quietly = TRUE)
+#' plan <- validation_plan(bmm::mixture2p(resp_error = "y"), seed = 1)
 #' file <- tempfile(fileext = ".rds")
 #' write_plan(plan, file)
 #' identical(read_plan(file)$hash, plan$hash)

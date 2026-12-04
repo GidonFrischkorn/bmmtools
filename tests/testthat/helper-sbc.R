@@ -17,10 +17,7 @@
 sbc_model <- function(free = c("kappa", "thetat"), fixed = NULL) {
   names <- c(free, names(fixed))
   links <- as.list(stats::setNames(rep("identity", length(names)), names))
-  structure(
-    list(name = "toy", links = links, fixed_parameters = fixed),
-    class = "bmmodel"
-  )
+  stub_bmmodel(names, links = links, fixed = as.list(fixed))
 }
 
 #' The brms draw names the mock fit carries by default

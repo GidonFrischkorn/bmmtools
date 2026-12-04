@@ -103,6 +103,26 @@ expect_at_location <- function(y, label) {
   expect_lt(mean(abs(y) < 0.3), 0.1, label = label)
 }
 
+# A model that carries a class vector, a version and, with `vp = TRUE`,
+# variable precision: the flag bmm 1.4 sets and the `tau` bmm's
+# specification shows. bmm writes "NA" into a model that names no version;
+# a model with no `$version` at all is one only the fields of the object
+# can describe.
+versioned_stub <- function(cls, version = "NA", vp = NULL) {
+  pars <- c("kappa", if (isTRUE(vp)) "tau")
+  links <- stats::setNames(as.list(rep("log", length(pars))), pars)
+  model <- stub_bmmodel(pars, links = links, class = cls)
+  model["version"] <- list(version)
+  model["variable_precision"] <- list(vp)
+  model
+}
+
+# A model with no `$version` is one bmm's specification cannot read, so
+# what holds for it is checked on the fields of the object on any build.
+read_from_fields <- function(code) {
+  with_mocked_bindings(code, model_backend = function() "fields")
+}
+
 circular_models <- function() {
   list(
     mixture2p = bmm::mixture2p(resp_error = "y"),
@@ -115,20 +135,18 @@ circular_models <- function() {
 # the location -------------------------------------------------------------
 
 test_that("the location is read off the model's own parameters, mu or mu1", {
-  shape_141 <- structure(
-    list(
-      links = list(mu1 = "tan_half", kappa = "log", thetat = "logit"),
-      fixed_parameters = list(mu1 = 0, mu2 = 0, kappa2 = -100)
-    ),
-    class = c("bmmodel", "circular", "mixture2p")
+  shape_141 <- stub_bmmodel(
+    c("mu1", "kappa", "thetat"),
+    links = list(mu1 = "tan_half", kappa = "log", thetat = "logit"),
+    fixed = list(mu1 = 0, mu2 = 0, kappa2 = -100),
+    class = c("circular", "mixture2p")
   )
   expect_identical(location_parameter(shape_141), "mu1")
-  shape_dev <- structure(
-    list(
-      links = list(mu = "tan_half", kappa = "log", thetat = "logit"),
-      fixed_parameters = list(mu = 0)
-    ),
-    class = c("bmmodel", "circular", "mixture2p", "mixture2p_simple")
+  simple <- c("circular", "mixture2p", "mixture2p_simple")
+  shape_dev <- stub_bmmodel(
+    c("mu", "kappa", "thetat"),
+    links = list(mu = "tan_half", kappa = "log", thetat = "logit"),
+    fixed = list(mu = 0), class = simple, version = "simple"
   )
   expect_identical(location_parameter(shape_dev), "mu")
   # a location bmm fixes without a link is still the model's
@@ -136,8 +154,12 @@ test_that("the location is read off the model's own parameters, mu or mu1", {
   expect_identical(location_parameter(shape_dev), "mu")
   # a model that names neither has no location to give: an error naming
   # it, never a guess
-  shape_dev$fixed_parameters <- list(kappa2 = -100)
-  expect_error(location_parameter(shape_dev), "mixture2p_simple")
+  no_location <- stub_bmmodel(
+    c("kappa", "thetat"),
+    links = list(kappa = "log", thetat = "logit"),
+    fixed = list(kappa2 = -100), class = simple, version = "simple"
+  )
+  expect_error(location_parameter(no_location), "mixture2p_simple")
 })
 
 # hand-renamed: both CI legs -----------------------------------------------
@@ -179,10 +201,7 @@ test_that("each circular adapter simulates bmm's own mu-named model (real build)
 
 test_that("an adapter takes its own versions and no other", {
   model <- function(cls, version = NA_character_, vp = NULL) {
-    structure(
-      list(version = version, variable_precision = vp),
-      class = c("bmmodel", cls)
-    )
+    versioned_stub(cls, version, vp)
   }
   # bmm 1.4.1: mixture2p and mixture3p have one version, no version class
   # and `$version` the string "NA"; bmm's own check_data.mixture2p() reads
@@ -250,17 +269,15 @@ test_that("an adapter takes its own versions and no other", {
   )
   # a version class without `$version` is read from the class, never as
   # the 1.4.1 single version
-  expect_identical(
-    adapter_name(model(c("circular", "mixture2p", "mixture2p_slot"), NULL)),
-    NA_character_
-  )
+  no_version <- model(c("circular", "mixture2p", "mixture2p_slot"), NULL)
+  expect_identical(read_from_fields(adapter_name(no_version)), NA_character_)
   expect_identical(
     adapter_name(model(c("circular", "mixture3p", "mixture3p_slot"), "NA")),
     NA_character_
   )
   # and a model of no circular class gains no class
   expect_identical(
-    model_classes(model(c("ezdm", "ezdm_3par"), NULL)),
+    read_from_fields(model_classes(model(c("ezdm", "ezdm_3par"), NULL))),
     c("bmmodel", "ezdm", "ezdm_3par")
   )
   # the ezdm rule is unchanged
@@ -305,8 +322,14 @@ test_that("a version the adapter cannot simulate is refused, with the way out", 
     "slot"
   )
 
-  vp <- mu_named(bmm::mixture2p(resp_error = "y"))
-  vp$variable_precision <- TRUE
+  # bmm 1.4 has no such model; there the flag is set by hand
+  vp <- if ("variable_precision" %in% names(formals(bmm::mixture2p))) {
+    bmm::mixture2p(resp_error = "y", variable_precision = TRUE)
+  } else {
+    hand_made <- mu_named(bmm::mixture2p(resp_error = "y"))
+    hand_made$variable_precision <- TRUE
+    hand_made
+  }
   err <- expect_error(
     simulate_recovery(
       vp, c(kappa = log(10), thetat = 0),
@@ -323,18 +346,21 @@ test_that("a refusal names the version a model's class states", {
   # a version class without `$version`, or with 1.4.1's "NA", is named by
   # its class rather than as the version NA
   for (version in list(NULL, "NA")) {
-    model <- structure(
-      list(version = version),
-      class = c("bmmodel", "circular", "mixture2p", "mixture2p_slot")
+    model <- versioned_stub(
+      c("circular", "mixture2p", "mixture2p_slot"), version
     )
-    msg <- cli::ansi_strip(circular_refusal(model))
-    expect_match(msg, "this model is the version \"slot\"", fixed = TRUE)
+    msg <- if (is.null(version)) {
+      read_from_fields(circular_refusal(model))
+    } else {
+      circular_refusal(model)
+    }
+    expect_match(
+      cli::ansi_strip(msg), "this model is the version \"slot\"",
+      fixed = TRUE
+    )
   }
   # `$version` alone names it too
-  stated <- structure(
-    list(version = "slot_averaging"),
-    class = c("bmmodel", "circular", "mixture3p")
-  )
+  stated <- versioned_stub(c("circular", "mixture3p"), "slot_averaging")
   expect_match(
     cli::ansi_strip(circular_refusal(stated)), "\"slot_averaging\"",
     fixed = TRUE
@@ -343,10 +369,7 @@ test_that("a refusal names the version a model's class states", {
 
 test_that("a version stated by `$version` alone is read as that version", {
   model <- function(cls, version, vp = NULL) {
-    structure(
-      list(version = version, variable_precision = vp),
-      class = c("bmmodel", "circular", cls)
-    )
+    versioned_stub(c("circular", cls), version, vp)
   }
   # a version the adapter simulates takes it, under the model's own name
   taken <- list(
@@ -383,7 +406,8 @@ test_that("a version stated by `$version` alone is read as that version", {
   )
   # an imm that states no version has none to read
   expect_identical(
-    adapter_name(model(c("non_targets", "imm"), NULL)), NA_character_
+    read_from_fields(adapter_name(model(c("non_targets", "imm"), NULL))),
+    NA_character_
   )
 })
 
@@ -500,7 +524,7 @@ test_that("a model that names no version is told so, not version NA", {
   model <- nt_model("imm")
   class(model) <- class(model)[!startsWith(class(model), "imm_")]
   model$version <- NULL
-  msg <- circular_refusal(model)
+  msg <- read_from_fields(circular_refusal(model))
   expect_match(msg, "this model names no version", fixed = TRUE)
   expect_no_match(msg, "NA", fixed = TRUE)
 })

@@ -7,11 +7,9 @@
 
 #' The parameters a model estimates and the ones it fixes
 #'
-#' Derived from the model object's slots, which is what
-#' `bmm::parameter_info()` reads too (measured 2026-09-08 on six models: the
-#' free set is the names of `model$links` minus the names of
-#' `model$fixed_parameters`). Reading the slots directly keeps this
-#' layer usable on a model object built without bmm loaded.
+#' Derived from the model's link table and its fixed parameters, as
+#' [model_metadata()] reads them: the free set is the linked parameters
+#' that are not fixed, which is what `bmm::parameter_info()` gives too.
 #'
 #' **Alternative parameterizations (D91).** bmm 1.4.1 lists groups of
 #' parameters of which a fit estimates exactly one in
@@ -32,10 +30,14 @@
 #'   to: the free ones and the unchosen members).
 #' @noRd
 model_parameters <- function(model, named = NULL) {
-  links <- model$links
-  fixed <- model$fixed_parameters
+  info <- model_metadata(model)
+  links <- info$links
+  fixed <- info$fixed
   candidates <- setdiff(names(links), names(fixed))
-  groups <- alternative_groups(model)
+  # only members bmm lists as estimated, and only groups with two of them:
+  # a malformed entry cannot remove a parameter from the free set
+  groups <- lapply(info$alternatives, intersect, candidates)
+  groups <- Filter(function(g) length(g) >= 2L, groups)
   unchosen <- character()
   for (group in groups) {
     hits <- group[names_alternative(group, named)]
@@ -62,11 +64,7 @@ model_parameters <- function(model, named = NULL) {
 #' @return A list of character vectors, `list()` when there are none.
 #' @noRd
 alternative_groups <- function(model) {
-  candidates <- setdiff(names(model$links), names(model$fixed_parameters))
-  groups <- lapply(model$alternative_parameters, function(g) {
-    intersect(as.character(g), candidates)
-  })
-  Filter(function(g) length(g) >= 2L, groups)
+  model_parameters(model)$alternatives
 }
 
 #' Which members of a group `named` names, by name or by a task term
@@ -468,7 +466,7 @@ check_generated <- function(data, model, covariate_names = NULL,
       call = call
     )
   }
-  needed <- unlist(model$resp_vars, use.names = FALSE)
+  needed <- model_response_columns(model)
   missing <- setdiff(needed, names(data))
   if (length(missing) > 0L) {
     cli::cli_abort(
@@ -535,7 +533,7 @@ check_tasks <- function(tasks, task_col, model, covariates = NULL,
   # equal to one is refused too; that is deliberate, as in
   # check_covariates(): it catches a clash with a real column such as
   # n_trials before any generator runs, at the price of a few odd names
-  columns <- Filter(is.character, c(model$resp_vars, model$other_vars))
+  columns <- model_columns(model)
   taken <- c(
     "id", info$candidates, info$fixed, unlist(columns, use.names = FALSE),
     names(covariates)
@@ -748,7 +746,7 @@ check_trial_design_columns <- function(columns, model, cov_names = NULL,
     )
   }
   taken <- c(
-    unlist(model$resp_vars, use.names = FALSE), cov_names, task_col
+    model_response_columns(model), cov_names, task_col
   )
   clash <- intersect(columns, taken)
   if (length(clash) > 0L) {
@@ -1644,7 +1642,7 @@ print.bmmtools_simulation <- function(x, ...) {
     ))
   }
   activations <- intersect(
-    names(x$formula), unlist(x$model$resp_vars, use.names = FALSE)
+    names(x$formula), model_response_columns(x$model)
   )
   if (length(activations) > 0L) {
     extra <- c(extra, paste0(
@@ -1662,7 +1660,7 @@ print.bmmtools_simulation <- function(x, ...) {
     ))
   }
   cat(
-    "<bmmtools_simulation> ", x$model$name %||% class(x$model)[[2L]], ": ",
+    "<bmmtools_simulation> ", model_display_name(x$model), ": ",
     x$n_subjects, " subjects, ", x$n_trials, " trials, ",
     nrow(x$data), " rows; varying: ",
     if (length(varying) == 0L) "none" else paste(varying, collapse = ", "),

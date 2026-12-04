@@ -394,7 +394,7 @@ sbc_parameter_formulas <- function(formula, model) {
   if (!adapter_reads_formula(model) || !inherits(formula, "bmmformula")) {
     return(formula)
   }
-  formula[!names(formula) %in% model$resp_vars$resp_cats]
+  formula[!names(formula) %in% model_resp_vars(model)$resp_cats]
 }
 
 #' The design `data` describes: how many subjects, how many trials each
@@ -1289,13 +1289,13 @@ check_generated_data <- function(generated, row_number, model, group,
     )
   }
   needed <- c(
-    unlist(model$resp_vars, use.names = FALSE),
+    model_response_columns(model),
     if (needs_group) group
   )
   missing <- setdiff(needed, names(generated))
   if (length(missing) > 0L) {
     # nolint start: object_usage_linter. Used by cli's glue interpolation.
-    responses <- unlist(model$resp_vars, use.names = FALSE)
+    responses <- model_response_columns(model)
     returned <- names(generated)
     # nolint end
     cli::cli_abort(
@@ -2068,7 +2068,7 @@ sbc <- function(model,
   results <- with_seed_if(seed, rlang::exec(SBC::compute_SBC, !!!options))
 
   attr(results, "bmmtools_sbc") <- list(
-    model = class(model)[[length(class(model))]],
+    model = model_label(model),
     n_sims = n_sims,
     level = sets$level,
     variables = ranked,

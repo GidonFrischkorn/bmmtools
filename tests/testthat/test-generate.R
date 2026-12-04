@@ -278,9 +278,9 @@ test_that("bad inputs are refused with the offending names", {
     ),
     "y"
   )
-  no_adapter <- structure(
-    list(links = list(a = "identity"), fixed_parameters = list()),
-    class = c("bmmodel", "nothing_here")
+  no_adapter <- stub_bmmodel(
+    "a",
+    links = list(a = "identity"), class = "nothing_here"
   )
   expect_error(
     simulate_recovery(no_adapter, c(a = 1), 2, 2),
@@ -578,7 +578,8 @@ test_that("generator_for knows the seven 0.2.0 models", {
     bmm::sdm(resp_error = "y")
   )
   for (m in models) expect_type(generator_for(m), "closure")
-  expect_null(generator_for(structure(list(), class = c("bmmodel", "mpt"))))
+  mpt <- stub_bmmodel("a", list(a = "logit"), class = "mpt")
+  expect_null(generator_for(mpt))
 })
 
 # the cswald bound convention (spec 9.5) --------------------------------
