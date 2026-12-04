@@ -1,0 +1,33 @@
+# Ratchets of .github/scripts/check-conventions.R: how many lines of each kind
+# the tree holds today. A pin may only be lowered. Lower it in the pull request
+# that removes the lines; never raise it to make a check pass.
+#
+# <kind>.<place>: lines in R/, tests/, man/ or docs (README.Rmd, vignettes/,
+# inst/) that name a milestone, name a decision id, carry a date (in R/ and
+# tests/: in a comment), point to material outside the repository, or carry an
+# issue number outside a link.
+# noRd: roxygen blocks on internal functions. superassign: `<<-` in R/.
+# test_title: test titles that name a milestone or a decision id.
+milestone.R        35
+decision.R         137
+date.R             63
+pointer.R          14
+issue.R            34
+milestone.tests    97
+decision.tests     98
+date.tests         41
+pointer.tests      64
+issue.tests        43
+milestone.man      0
+decision.man       0
+date.man           2
+pointer.man        0
+issue.man          3
+milestone.docs     2
+decision.docs      3
+date.docs          4
+pointer.docs       0
+issue.docs         7
+noRd               718
+superassign        9
+test_title         20
