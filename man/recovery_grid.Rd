@@ -297,10 +297,12 @@ and their coding and contrasts, the trial design, the generator, the
 model, and the formula a generator reads. Numbers count as equal up to
 a relative difference of 1e-12. Under \code{subjects = "fixed"} a later
 replication must also hold its first replication's subjects, and is
-stale whenever that one is; when \verb{<dir>/grid.rds} says the cells were
-drawn under the other \code{subjects}, every later replication is stale. A
-field a simulation written by an earlier bmmtools lacks is not
-compared. What a cell differs in is handled by \code{refit}.
+stale whenever that one is. Each simulation file also records the
+\code{subjects} its cell was drawn under, and a later replication drawn
+under the other one is stale. A field a simulation written by an
+earlier bmmtools lacks is not compared; for \code{subjects}, such a cell is
+taken to be drawn under the \code{subjects} in \verb{<dir>/grid.rds}, which holds
+the last call's value. What a cell differs in is handled by \code{refit}.
 
 Some changes are not seen, so use a new \code{dir} for them. Without a
 \code{seed}, a \code{pars}, \code{sds} or \code{cors} given as a function draws other
@@ -308,7 +310,10 @@ values on every call and is not compared (the arguments that are not
 functions still are). A user \code{generator} is recorded only as being one,
 so another generator function is not seen. A \code{trial_design} function is
 compared by its text, so a changed value it takes from its environment
-is not seen. A grid of components is not checked yet.
+is not seen. In a folder written by an earlier bmmtools, a call with
+fewer \code{reps} and the other \code{subjects} rewrites that record, so later
+replications it did not read are not seen to be drawn under the other
+\code{subjects}. A grid of components is not checked yet.
 
 \strong{The sidecar.} While a fit is in memory, everything scored from it is
 written to \verb{cell-<row>-rep-<rep>-est.rds}: the estimates at \code{levels},

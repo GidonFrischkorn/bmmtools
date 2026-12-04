@@ -139,9 +139,11 @@ stored_grid_subjects <- function(dir) {
 #' replication comes before its later ones. Under `subjects = "fixed"` a
 #' later replication takes the first one's values and subjects: it is
 #' compared with the stored first replication, and is stale whenever that
-#' one is, since its data were drawn for the first one's subjects. When the
-#' grid record says the stored cells were drawn under the other `subjects`,
-#' every later replication is stale; without a record nothing is assumed.
+#' one is, since its data were drawn for the first one's subjects. A later
+#' replication drawn under the other `subjects` is stale. Each cell says
+#' how it was drawn (the `"subjects"` attribute of its stored file); a cell
+#' written before it did falls back to the grid record, and without either
+#' nothing is assumed.
 #'
 #' @param which The cells (rows of `cells`) the call would read.
 #' @param stored_subjects The `subjects` of the grid record, or `NULL`.
@@ -153,8 +155,6 @@ stored_grid_subjects <- function(dir) {
 #' @noRd
 stale_grid_cells <- function(cells, which, dir, subjects, expected,
                              stored_subjects = NULL) {
-  switched <- !is.null(stored_subjects) &&
-    !identical(stored_subjects, subjects)
   first <- list()
   stale_rows <- integer()
   found <- list()
@@ -176,7 +176,10 @@ stale_grid_cells <- function(cells, which, dir, subjects, expected,
       ))
       if (!same) fields <- c(fields, "subjects")
     }
-    if (switched && cells$rep[[i]] > 1L) fields <- c(fields, "subjects")
+    drawn <- attr(stored, "subjects") %||% stored_subjects
+    if (cells$rep[[i]] > 1L && !is.null(drawn) && !identical(drawn, subjects)) {
+      fields <- c(fields, "subjects")
+    }
     fields <- unique(fields)
     if (cells$rep[[i]] == 1L) {
       first[[key]] <- upgrade_simulation(stored)

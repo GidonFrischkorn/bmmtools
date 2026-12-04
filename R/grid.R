@@ -400,7 +400,9 @@ cell_simulation <- function(paths, model, values, row, seed, subjects,
                             contrasts = NULL, trial_design = NULL,
                             formula = NULL) {
   if (file.exists(paths$sim)) {
-    return(upgrade_simulation(readRDS(paths$sim)))
+    sim <- readRDS(paths$sim)
+    attr(sim, "subjects") <- NULL
+    return(upgrade_simulation(sim))
   }
   subject_pars <- NULL
   if (identical(subjects, "fixed") && !is.null(first_rep)) {
@@ -427,7 +429,11 @@ cell_simulation <- function(paths, model, values, row, seed, subjects,
     generator = generator,
     seed = if (is.na(seed)) NULL else seed
   )
-  write_atomic(paths$sim, function(tmp) saveRDS(sim, tmp))
+  # how the cell's subjects were drawn is stored with the cell only, so
+  # that what is simulated, fitted and scored stays as it was
+  stored <- sim
+  attr(stored, "subjects") <- subjects
+  write_atomic(paths$sim, function(tmp) saveRDS(stored, tmp))
   sim
 }
 
@@ -1964,10 +1970,12 @@ grid_formula <- function(formula, row, i, model, re_cor, task_col,
 #' model, and the formula a generator reads. Numbers count as equal up to
 #' a relative difference of 1e-12. Under `subjects = "fixed"` a later
 #' replication must also hold its first replication's subjects, and is
-#' stale whenever that one is; when `<dir>/grid.rds` says the cells were
-#' drawn under the other `subjects`, every later replication is stale. A
-#' field a simulation written by an earlier bmmtools lacks is not
-#' compared. What a cell differs in is handled by `refit`.
+#' stale whenever that one is. Each simulation file also records the
+#' `subjects` its cell was drawn under, and a later replication drawn
+#' under the other one is stale. A field a simulation written by an
+#' earlier bmmtools lacks is not compared; for `subjects`, such a cell is
+#' taken to be drawn under the `subjects` in `<dir>/grid.rds`, which holds
+#' the last call's value. What a cell differs in is handled by `refit`.
 #'
 #' Some changes are not seen, so use a new `dir` for them. Without a
 #' `seed`, a `pars`, `sds` or `cors` given as a function draws other
@@ -1975,7 +1983,10 @@ grid_formula <- function(formula, row, i, model, re_cor, task_col,
 #' functions still are). A user `generator` is recorded only as being one,
 #' so another generator function is not seen. A `trial_design` function is
 #' compared by its text, so a changed value it takes from its environment
-#' is not seen. A grid of components is not checked yet.
+#' is not seen. In a folder written by an earlier bmmtools, a call with
+#' fewer `reps` and the other `subjects` rewrites that record, so later
+#' replications it did not read are not seen to be drawn under the other
+#' `subjects`. A grid of components is not checked yet.
 #'
 #' **The sidecar.** While a fit is in memory, everything scored from it is
 #' written to `cell-<row>-rep-<rep>-est.rds`: the estimates at `levels`,

@@ -551,6 +551,108 @@ test_that("a folder without a record of its subjects is not refused", {
   expect_identical(mock$calls$n, 0L)
 })
 
+test_that("a call with fewer reps does not hide the later cells' subjects", {
+  skip_if_not_installed("bmm")
+  dir <- withr::local_tempdir()
+  suppressMessages(
+    stale_run(dir, grid_mock_fitter(), reps = 3L, subjects = "fixed")
+  )
+  # reads replication 1 only, which is drawn the same way under both
+  mock <- grid_mock_fitter()
+  suppressMessages(stale_run(dir, mock, reps = 1L, subjects = "redraw"))
+  expect_identical(mock$calls$n, 0L)
+
+  err <- expect_error(
+    suppressMessages(stale_run(dir, mock, reps = 3L, subjects = "redraw")),
+    class = "bmmtools_stale_cells"
+  )
+  expect_identical(mock$calls$n, 0L)
+  expect_identical(err$stale$replication, c(2L, 3L))
+  expect_identical(err$stale$fields, list("subjects", "subjects"))
+
+  out <- suppressMessages(stale_run(
+    dir, mock,
+    reps = 3L, subjects = "redraw", refit = "on_change"
+  ))
+  expect_identical(mock$calls$n, 2L)
+  fresh <- suppressMessages(stale_run(
+    withr::local_tempdir(), grid_mock_fitter(),
+    reps = 3L, subjects = "redraw"
+  ))
+  expect_identical(result_rows(out), result_rows(fresh))
+})
+
+test_that("a refit over fewer reps leaves the later cells stale", {
+  skip_if_not_installed("bmm")
+  dir <- withr::local_tempdir()
+  suppressMessages(
+    stale_run(dir, grid_mock_fitter(), reps = 3L, subjects = "fixed")
+  )
+  mock <- grid_mock_fitter()
+  suppressMessages(stale_run(
+    dir, mock,
+    reps = 2L, subjects = "redraw", refit = "on_change"
+  ))
+  expect_identical(mock$calls$n, 1L)
+
+  err <- expect_error(
+    suppressMessages(stale_run(dir, mock, reps = 3L, subjects = "redraw")),
+    class = "bmmtools_stale_cells"
+  )
+  expect_identical(mock$calls$n, 1L)
+  expect_identical(err$stale$replication, 3L)
+  expect_identical(err$stale$fields, list("subjects"))
+})
+
+test_that("redraw then fixed in the same dir stops on the later cells", {
+  skip_if_not_installed("bmm")
+  dir <- withr::local_tempdir()
+  suppressMessages(stale_run(dir, grid_mock_fitter(), subjects = "redraw"))
+  mock <- grid_mock_fitter()
+  err <- expect_error(
+    suppressMessages(stale_run(dir, mock, subjects = "fixed")),
+    class = "bmmtools_stale_cells"
+  )
+  expect_identical(mock$calls$n, 0L)
+  expect_identical(err$stale$replication, 2L)
+  expect_identical(err$stale$fields, list("subjects"))
+
+  out <- suppressMessages(
+    stale_run(dir, mock, subjects = "fixed", refit = "on_change")
+  )
+  expect_identical(mock$calls$n, 1L)
+  fresh <- suppressMessages(stale_run(
+    withr::local_tempdir(), grid_mock_fitter(),
+    subjects = "fixed"
+  ))
+  expect_identical(result_rows(out), result_rows(fresh))
+})
+
+test_that("cells that do not say how their subjects were drawn are read", {
+  skip_if_not_installed("bmm")
+  # as an earlier bmmtools wrote them: the simulation alone
+  dir <- withr::local_tempdir()
+  suppressMessages(
+    stale_run(dir, grid_mock_fitter(), reps = 3L, subjects = "fixed")
+  )
+  for (path in list.files(dir, "-sim[.]rds$", full.names = TRUE)) {
+    sim <- readRDS(path)
+    attributes(sim) <- list(names = names(sim))
+    saveRDS(sim, path)
+  }
+  mock <- grid_mock_fitter()
+  expect_no_error(suppressMessages(
+    stale_run(dir, mock, reps = 3L, subjects = "fixed")
+  ))
+  expect_identical(mock$calls$n, 0L)
+
+  unlink(file.path(dir, "grid.rds"))
+  expect_no_error(suppressMessages(
+    stale_run(dir, mock, reps = 3L, subjects = "fixed")
+  ))
+  expect_identical(mock$calls$n, 0L)
+})
+
 unseeded_run <- function(dir, mock, sds = c(kappa = 0.3), mean = 2, ...) {
   recovery_grid(
     stale_model(),
