@@ -994,7 +994,6 @@ test_that("run_validation checks its arguments", {
   dir <- withr::local_tempdir()
   expect_error(run_validation(list(), dir), "must be a validation plan")
   expect_error(run_validation(plan, c("a", "b")), "single path")
-  expect_error(run_validation(plan, dir, workers = 2), "reserved")
   expect_error(run_validation(plan, dir, .fitter = 1), "must be a function")
   expect_error(
     run_validation(plan, dir, NULL, "on_change", NULL, 3),
@@ -1007,6 +1006,150 @@ test_that("run_validation checks its arguments", {
   other <- withr::local_tempfile(fileext = ".rds")
   saveRDS(list(), other)
   expect_error(run_validation(plan, dir, previous = other), "not a validation result")
+})
+
+# workers ------------------------------------------------------------------
+
+test_that("workers is checked before anything is written", {
+  skip_validation_run()
+  plan <- small_validation_plan()
+  for (bad in list(0, -1, 1.5, "x", NA)) {
+    dir <- file.path(withr::local_tempdir(), "run")
+    expect_error(
+      run_validation(plan, dir, workers = bad),
+      "`workers` must be `NULL`, a whole number of at least 1, or `\"plan\"`.",
+      fixed = TRUE
+    )
+    expect_false(dir.exists(dir))
+  }
+  # a count is no longer refused: the call goes on to its next check
+  expect_error(
+    run_validation(plan, withr::local_tempdir(), workers = 2, .fitter = 1),
+    "must be a function"
+  )
+  # every seed a worker's fit is derived from must be a single number
+  unseeded <- plan
+  unseeded$seeds[["sbc"]] <- NA_real_
+  dir <- file.path(withr::local_tempdir(), "run")
+  expect_error(
+    run_validation(unseeded, dir, workers = 2),
+    "`workers` needs a single number as `seed`.",
+    fixed = TRUE
+  )
+  expect_false(dir.exists(dir))
+})
+
+#' What a validation run produced, minus what no two runs share
+#' @noRd
+validation_outputs <- function(result, dir) {
+  stages <- result$stages$stage
+  hashes <- vapply(stages, function(stage) {
+    status <- read_stage_status(validation_stage_paths(dir, stage))
+    status$input_hash %||% NA_character_
+  }, character(1))
+  recovery <- as.data.frame(result$recovery)
+  recovery <- recovery[!grepl("elapsed|seconds", names(recovery))]
+  list(
+    hashes = hashes,
+    status = result$stages$status,
+    ranks = result$sbc$stats,
+    recovery = recovery,
+    # a stage's time and a fit's time are no two runs' alike
+    numbers = result$numbers[
+      !grepl("seconds", result$numbers$metric), ,
+      drop = FALSE
+    ],
+    verdicts = result$verdicts,
+    headline = result$headline
+  )
+}
+
+test_that("a run on workers is the run without them, stage for stage", {
+  skip_validation_run()
+  skip_if_not_installed("future")
+  plan <- small_validation_plan()
+  sequential_dir <- withr::local_tempdir()
+  sequential <- mock_validation(
+    plan, sequential_dir, validation_mock_fitter()
+  )
+  local_test_plan(2L)
+  dir <- withr::local_tempdir()
+  parallel <- mock_validation(
+    plan, dir, validation_mock_fitter(),
+    workers = "plan"
+  )
+  expect_true(all(parallel$stages$status %in% c(
+    "ok", "not built", "not applicable", "excluded"
+  )))
+  expect_false(anyNA(validation_outputs(parallel, dir)$hashes[
+    parallel$stages$status == "ok" & parallel$stages$stage != "run_record"
+  ]))
+  expect_identical(
+    validation_outputs(parallel, dir),
+    validation_outputs(sequential, sequential_dir)
+  )
+  # the SBC ranks and the recovery estimates are not constant
+  expect_gt(length(unique(parallel$sbc$stats$rank)), 1L)
+  expect_gt(length(unique(parallel$recovery$estimate)), 1L)
+  # the recovery cells ran on the workers the run set
+  grid <- attr(parallel$recovery, "run_info")
+  expect_identical(grid$backend, "cluster")
+  expect_identical(grid$workers, 2L)
+
+  # the run record: as asked at the start, as used at the end
+  info <- parallel$run_info
+  expect_identical(info$backend, c("cluster", "cluster"))
+  expect_identical(info$workers, c(2L, 2L))
+  expect_match(info$process_mark, "^BMMTOOLS[0-9]+_[0-9]+$")
+  expect_identical(info$process_mark[[1L]], info$process_mark[[2L]])
+  expect_identical(grid$process_mark, info$process_mark[[1L]])
+  expect_identical(readRDS(file.path(dir, "run-info.rds")), info)
+  seq_info <- sequential$run_info
+  expect_identical(seq_info$backend, c("sequential", "sequential"))
+  expect_identical(seq_info$workers, c(1L, 1L))
+
+  # a rerun reads every stage and uses no worker
+  again <- mock_validation(
+    plan, dir, validation_mock_fitter(),
+    workers = "plan"
+  )
+  read <- again$stages$status == "ok" & again$stages$stage != "run_record"
+  expect_true(all(again$stages$resumed[read]))
+  expect_identical(again$run_info$workers, c(2L, 0L))
+  expect_identical(
+    validation_outputs(again, dir)$hashes,
+    validation_outputs(parallel, dir)$hashes
+  )
+})
+
+test_that("a validation's workers start when a stage first needs them", {
+  skip_on_cran()
+  skip_if_not_installed("future")
+  withr::local_options(parallelly.maxWorkers.localhost = c(2, 2))
+  old <- future::plan()
+  sequential <- validation_pool(NULL)
+  expect_false(sequential$parallel)
+  sequential$use()
+  expect_identical(sequential$started(), 1L)
+  expect_identical(future::plan(), old)
+
+  pool <- validation_pool(2L)
+  withr::defer(pool$stop())
+  expect_identical(pool$backend, "multisession")
+  expect_identical(pool$asked, 2L)
+  expect_identical(pool$started(), 0L)
+  expect_identical(future::plan(), old)
+  pool$use()
+  expect_identical(pool$started(), 2L)
+  expect_true(inherits(future::plan(), "multisession"))
+  expect_identical(as.integer(future::nbrOfWorkers()), 2L)
+  # a second stage reuses the workers
+  pool$use()
+  expect_true(inherits(future::plan(), "multisession"))
+  pool$stop()
+  expect_identical(future::plan(), old)
+  pool$stop()
+  expect_identical(future::plan(), old)
 })
 
 test_that("print shows the headline and every stage", {

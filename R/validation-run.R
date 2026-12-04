@@ -30,8 +30,18 @@
 #'   `refit = "always"` for the prior fits of [prior_check()] and [sbc()].
 #'   The recovery grid keeps its cells by their cache keys in every case
 #'   (see [recovery_grid()]); delete `<dir>/recovery/cells` to refit them.
-#' @param workers Reserved for parallel recovery cells (#19). Only `NULL`,
-#'   which runs the cells one after another, is accepted.
+#' @param workers Where the calibration's data-set fits and the recovery
+#'   cells are fitted. `NULL`, the default, or `1` fits the cells one after
+#'   another in this session, and the calibration on the [future::plan()]
+#'   you have set. A count of 2 or more starts that many local workers (a
+#'   [future::multisession] plan) when the first of the two stages runs,
+#'   for both, and stops them when the call ends; `"plan"` uses the
+#'   workers of the plan you have set for both. The prior check and the
+#'   agreement stay single fits in this session. Every stage's result and
+#'   key are those of a run without `workers` (see [recovery_grid()],
+#'   "Workers in one session"); the run-info rows record the backend, the
+#'   workers (asked for in the start row, started in the end row, 0 when
+#'   every stage was read) and the process mark.
 #' @param ... Passed to the fitter of every stage, after the plan's
 #'   sampler lists, so an argument given here wins (`backend`, `iter`,
 #'   `refresh`, ...). The arguments [sbc()] refuses in its `...`, such as
@@ -44,8 +54,9 @@
 #'
 #' @return A `bmmtools_validation`: a list with `plan`; `run_info`, the
 #'   [run_info()] rows written when the run started and ended, with
-#'   `when` and the elapsed `seconds`; `stages`, a tibble with one row per
-#'   stage (`stage`, `order`, `title`, `required`, `status`, `issue`,
+#'   `when`, the elapsed `seconds`, `backend`, `workers` and
+#'   `process_mark` (see `workers` and [grid_processes()]); `stages`, a
+#'   tibble with one row per stage (`stage`, `order`, `title`, `required`, `status`, `issue`,
 #'   `reason`, `started`, `finished`, `seconds`, `resumed`, `message`,
 #'   `warnings`); one element per stage holding its result object as the
 #'   stage function returned it, or `NULL`; `numbers`, the
@@ -133,6 +144,7 @@ run_validation <- function(plan,
                            .fitter = NULL) {
   check_validation_plan(plan)
   refit <- rlang::arg_match(refit)
+  workers <- check_workers_arg(workers)
   # the dots are checked before the directory is made, so a refused call
   # leaves nothing behind
   dots <- rlang::list2(...)
@@ -150,13 +162,12 @@ run_validation <- function(plan,
   check_plan_sampler_prior(
     plan$prior_check$sampler, "plan$prior_check$sampler"
   )
+  # the calibration's data-set fits and the recovery cells are fitted on
+  # the workers, each under the plan's seed for its stage
+  check_workers_needs(
+    workers, list(plan$seeds[["recovery"]], plan$seeds[["sbc"]])
+  )
   dir <- check_validation_dir(dir)
-  if (!is.null(workers)) {
-    cli::cli_abort(c(
-      "{.arg workers} is reserved for parallel recovery cells (#19).",
-      i = "Leave it {.code NULL}: the cells run one after another."
-    ))
-  }
   fitter <- .fitter
   if (!is.null(fitter) && !is.function(fitter)) {
     cli::cli_abort(
@@ -165,10 +176,24 @@ run_validation <- function(plan,
   }
   previous <- read_previous_validation(previous)
 
+  # every process this call starts (workers, the chains of every fit)
+  # carries the mark; a call that ends with an error or an interrupt stops
+  # them, before the plan is restored
+  mark <- local_process_mark()
+  pool <- validation_pool(workers)
+  withr::defer(pool$stop())
+  completed <- FALSE
+  withr::defer(if (!completed && mark$owner) {
+    stop_marked_processes(mark$mark)
+  })
+
   started <- Sys.time()
   info <- run_info()
   info$when <- "start"
   info$seconds <- 0
+  info$backend <- pool$backend
+  info$workers <- pool$asked
+  info$process_mark <- mark$mark
   write_validation_file(file.path(dir, "run-info.rds"), info)
   record_plan(dir, plan, refit)
 
@@ -180,15 +205,19 @@ run_validation <- function(plan,
     reads <- table$reads[table$stage == stage]
     run <- run_validation_stage(
       stage, row, reads, plan, dir, dots, fitter, refit, results, records,
-      info
+      info, pool
     )
     records[[stage]] <- run$status
     results[stage] <- list(run$result)
   }
+  pool$stop()
 
   ended <- run_info()
   ended$when <- "end"
   ended$seconds <- as.double(difftime(Sys.time(), started, units = "secs"))
+  ended$backend <- pool$backend
+  ended$workers <- pool$started()
+  ended$process_mark <- mark$mark
   run_info_rows <- dplyr::bind_rows(info, ended)
   write_validation_file(file.path(dir, "run-info.rds"), run_info_rows)
   records$run_record$finished <- Sys.time()
@@ -234,6 +263,7 @@ run_validation <- function(plan,
     out <- derived
   }
   write_validation_file(file.path(dir, "result.rds"), out)
+  completed <- TRUE
   out
 }
 
@@ -384,7 +414,8 @@ stage_needs_retry <- function(stage, result) {
 #' @return A list with `status` (a [stage_status()] record) and `result`.
 #' @noRd
 run_validation_stage <- function(stage, row, reads, plan, dir, dots, fitter,
-                                 refit, results, records, info) {
+                                 refit, results, records, info,
+                                 pool = validation_pool(NULL)) {
   paths <- validation_stage_paths(dir, stage)
   if (!identical(row$status, "planned")) {
     status <- stage_status(stage, row$status, message = row$reason)
@@ -463,7 +494,9 @@ run_validation_stage <- function(stage, row, reads, plan, dir, dots, fitter,
   result <- tryCatch(
     {
       out <- withCallingHandlers(
-        run_stage_body(stage, plan, paths, dots, fitter, refit, results),
+        run_stage_body(
+          stage, plan, paths, dots, fitter, refit, results, pool
+        ),
         warning = function(w) {
           warnings <<- c(warnings, conditionMessage(w))
         }
@@ -623,12 +656,19 @@ stage_software <- function(stage, plan, dots) {
 }
 
 #' The stage-specific work
+#'
+#' The calibration's data-set fits and the recovery cells run on the
+#' call's workers, started here when the first of them runs; `workers`
+#' reaches neither through `dots`, so it enters no stage's key.
+#'
 #' @noRd
-run_stage_body <- function(stage, plan, paths, dots, fitter, refit, results) {
+run_stage_body <- function(stage, plan, paths, dots, fitter, refit, results,
+                           pool = validation_pool(NULL)) {
+  if (stage %in% c("sbc", "recovery")) pool$use()
   switch(stage,
     prior_predictive = stage_prior_predictive(plan, paths, dots, fitter, refit),
     sbc = stage_sbc(plan, paths, dots, fitter, refit),
-    recovery = stage_recovery(plan, paths, dots, fitter),
+    recovery = stage_recovery(plan, paths, dots, fitter, pool$parallel),
     computation = stage_computation(plan, results$recovery),
     identifiability = stage_identifiability(plan, results$recovery),
     individual_differences = stage_individual_differences(
@@ -741,7 +781,7 @@ stage_sbc <- function(plan, paths, dots, fitter, refit) {
 }
 
 #' @noRd
-stage_recovery <- function(plan, paths, dots, fitter) {
+stage_recovery <- function(plan, paths, dots, fitter, parallel = FALSE) {
   args <- c(
     list(
       model = plan$model, grid = plan$grid, pars = plan$pars,
@@ -754,6 +794,8 @@ stage_recovery <- function(plan, paths, dots, fitter) {
       prior_sd = "fit"
     ),
     merge_sampler(plan$sampler, dots),
+    # the cells go to the plan run_validation() has set (or the user's)
+    if (parallel) list(workers = "plan"),
     list(.fitter = fitter)
   )
   rlang::exec(recovery_grid, !!!args)

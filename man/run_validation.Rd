@@ -31,8 +31,18 @@ result \code{"skipped"}; \code{"always"} reruns every stage, with
 The recovery grid keeps its cells by their cache keys in every case
 (see \code{\link[=recovery_grid]{recovery_grid()}}); delete \verb{<dir>/recovery/cells} to refit them.}
 
-\item{workers}{Reserved for parallel recovery cells (#19). Only \code{NULL},
-which runs the cells one after another, is accepted.}
+\item{workers}{Where the calibration's data-set fits and the recovery
+cells are fitted. \code{NULL}, the default, or \code{1} fits the cells one after
+another in this session, and the calibration on the \code{\link[future:plan]{future::plan()}}
+you have set. A count of 2 or more starts that many local workers (a
+\link[future:multisession]{future::multisession} plan) when the first of the two stages runs,
+for both, and stops them when the call ends; \code{"plan"} uses the
+workers of the plan you have set for both. The prior check and the
+agreement stay single fits in this session. Every stage's result and
+key are those of a run without \code{workers} (see \code{\link[=recovery_grid]{recovery_grid()}},
+"Workers in one session"); the run-info rows record the backend, the
+workers (asked for in the start row, started in the end row, 0 when
+every stage was read) and the process mark.}
 
 \item{...}{Passed to the fitter of every stage, after the plan's
 sampler lists, so an argument given here wins (\code{backend}, \code{iter},
@@ -48,8 +58,9 @@ default. Tests inject a stand-in so that nothing is compiled.}
 \value{
 A \code{bmmtools_validation}: a list with \code{plan}; \code{run_info}, the
 \code{\link[=run_info]{run_info()}} rows written when the run started and ended, with
-\code{when} and the elapsed \code{seconds}; \code{stages}, a tibble with one row per
-stage (\code{stage}, \code{order}, \code{title}, \code{required}, \code{status}, \code{issue},
+\code{when}, the elapsed \code{seconds}, \code{backend}, \code{workers} and
+\code{process_mark} (see \code{workers} and \code{\link[=grid_processes]{grid_processes()}}); \code{stages}, a
+tibble with one row per stage (\code{stage}, \code{order}, \code{title}, \code{required}, \code{status}, \code{issue},
 \code{reason}, \code{started}, \code{finished}, \code{seconds}, \code{resumed}, \code{message},
 \code{warnings}); one element per stage holding its result object as the
 stage function returned it, or \code{NULL}; \code{numbers}, the

@@ -132,6 +132,67 @@ start_workers <- function(workers, n, dots = list()) {
   )
 }
 
+#' The workers of a validation run, started when a stage first needs them
+#'
+#' `run_validation()` fits on workers in two stages, the calibration's
+#' data-set fits and the recovery cells, and starts one pool for both: a
+#' count starts `workers` local multisession workers the first time
+#' `use()` is called and makes them the plan until `stop()`; `"plan"` uses
+#' the plan as it is. A run whose stages are all read starts nothing.
+#'
+#' @return A list with `parallel`, `backend`, `asked` (the workers the
+#'   call asks for, as the start row of the run record gives them),
+#'   `started()` (the number started or used, 0 when no stage used them),
+#'   `use()` and `stop()`.
+#' @noRd
+validation_pool <- function(workers) {
+  parallel <- workers_parallel(workers)
+  backend <- if (!parallel) {
+    "sequential"
+  } else if (identical(workers, "plan")) {
+    current_plan_name()
+  } else {
+    "multisession"
+  }
+  plan_workers <- function() {
+    count <- future::nbrOfWorkers()
+    if (is.finite(count)) as.integer(count) else NA_integer_
+  }
+  asked <- if (!parallel) {
+    1L
+  } else if (identical(workers, "plan")) {
+    plan_workers()
+  } else {
+    workers
+  }
+  used <- FALSE
+  old <- NULL
+  list(
+    parallel = parallel,
+    backend = backend,
+    asked = asked,
+    started = function() {
+      if (!parallel) 1L else if (used) asked else 0L
+    },
+    use = function() {
+      if (parallel && !used) {
+        used <<- TRUE
+        if (!identical(workers, "plan")) {
+          old <<- future::plan(future::multisession, workers = workers)
+        }
+      }
+      invisible(NULL)
+    },
+    stop = function() {
+      if (!is.null(old)) {
+        future::plan(old)
+        old <<- NULL
+      }
+      invisible(NULL)
+    }
+  )
+}
+
 #' The run of a cell that never reached `run_cell()`
 #'
 #' The fields `run_cell()` returns for a cell whose fit errored, so the
