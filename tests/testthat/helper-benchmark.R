@@ -1,9 +1,8 @@
 # Hand-built parts for the benchmark module, so that every rule is
-# tested without a fit and without Stan (spec 15, § "Tests to write").
+# tested without a fit and without Stan.
 
-#' A chains x {warmup, sample} elapsed-time matrix, as
-#' `rstan::get_elapsed_time()` returns it
-#' @noRd
+# chains x {warmup, sample} elapsed times, shaped like
+# `rstan::get_elapsed_time()`
 fake_elapsed <- function(warmup, sample) {
   n <- max(length(warmup), length(sample))
   out <- cbind(
@@ -14,8 +13,7 @@ fake_elapsed <- function(warmup, sample) {
   out
 }
 
-#' Per-chain leapfrog counts, as the module reduces `nuts_params()` to
-#' @noRd
+# per-chain leapfrog counts, the shape benchmark reduces `nuts_params()` to
 fake_leapfrog <- function(leapfrog, draws = 500L) {
   tibble::tibble(
     chain = seq_along(leapfrog),
@@ -24,8 +22,7 @@ fake_leapfrog <- function(leapfrog, draws = 500L) {
   )
 }
 
-#' A `summarise_draws()`-shaped table; `NA` rhat marks a constant
-#' @noRd
+# a `summarise_draws()`-shaped table; `NA` rhat marks a constant
 fake_bench_diagnostics <- function(rhat = c(1.00, 1.01),
                                    ess_bulk = c(800, 600),
                                    ess_tail = c(700, 500),
@@ -37,8 +34,6 @@ fake_bench_diagnostics <- function(rhat = c(1.00, 1.01),
   )
 }
 
-#' The settings a run records, with sensible stand-ins
-#' @noRd
 fake_bench_settings <- function(...) {
   utils::modifyList(
     list(
@@ -49,12 +44,8 @@ fake_bench_settings <- function(...) {
   )
 }
 
-#' A fitter that sleeps a known time and returns a marked object
-#'
-#' The orchestration is tested through this and through a `.metrics`
-#' stand-in, so no model is compiled (COMMON § 6).
-#'
-#' @noRd
+# a fitter that sleeps a known time and returns a marked object; with
+# `mock_metrics()` it tests the orchestration without compiling a model
 sleeping_fitter <- function(seconds = 0, leapfrog = 1000, label = "mock",
                             error_on = integer()) {
   calls <- 0L
@@ -74,8 +65,7 @@ sleeping_fitter <- function(seconds = 0, leapfrog = 1000, label = "mock",
   }
 }
 
-#' Metrics for a `mock_bench_fit`, in the row's own shape
-#' @noRd
+# `.metrics` stand-in for a `mock_bench_fit`, returning a real benchmark row
 mock_metrics <- function(scale = 1) {
   function(fit, wall_seconds = NA_real_, compile_seconds = NA_real_,
            compile_source = NA_character_, ...) {

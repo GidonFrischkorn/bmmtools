@@ -16,7 +16,7 @@ test_that("recovery_mixture2p satisfies the recovery contract", {
 test_that("summary() of recovery_mixture2p groups by condition", {
   s <- summary(recovery_mixture2p)
   expect_s3_class(s, "bmmtools_recovery_summary")
-  # a grid summary carries the grid's columns after condition (D98)
+  # a grid summary carries the grid's columns after condition
   expect_identical(
     names(s),
     c("condition", "n_subjects", "n_trials", recovery_summary_columns())

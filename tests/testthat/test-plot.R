@@ -1,6 +1,3 @@
-# Tests for plot_recovery(), written against
-# local/dev/spec-milestone-1-score-layer.md section 7.
-#
 # These assert structure, not pixels: which layers a plot has, how many
 # rows reach them and what the axes are labelled. A pixel comparison
 # (vdiffr) would break on every ggplot2 release and tell us nothing about
@@ -120,7 +117,7 @@ test_that("an unknown facet or colour column is an error naming it", {
   expect_error(plot_recovery(x, color_by = "nonexistent"), "nonexistent")
 })
 
-# annotation -------------------------------------------------------------
+# annotation
 
 text_layers <- function(p) which(geom_classes(p) == "GeomText")
 
@@ -222,7 +219,7 @@ test_that("plot_recovery rejects anything that is not a recovery object", {
   expect_error(plot_recovery(1:10), "bmmtools_recovery")
 })
 
-# the cross-check method -------------------------------------------------
+# the cross-check method
 
 cross_check_plot_example <- function(level = "subject",
                                      n_subjects = 6L,

@@ -22,8 +22,7 @@ stale_run <- function(dir, mock, kappa = 8, n_subjects = 5L, reps = 2L,
   )
 }
 
-#' Every file in `dir` with its bytes, to show that nothing was written
-#' @noRd
+# every file in `dir` with its bytes, to show that nothing was written
 dir_snapshot <- function(dir) {
   files <- sort(list.files(dir, recursive = TRUE, all.files = TRUE))
   stats::setNames(lapply(file.path(dir, files), function(f) {
@@ -31,9 +30,8 @@ dir_snapshot <- function(dir) {
   }), files)
 }
 
-#' The rows of a recovery result without the attributes that record how
-#' the call ran (timings, run records)
-#' @noRd
+# the rows of a recovery result without the attributes that record how the
+# call ran (timings, run records)
 result_rows <- function(x) {
   attrs <- attributes(x)
   attributes(x) <- attrs[c("names", "row.names", "class")]
@@ -44,7 +42,7 @@ population_truth <- function(out, term = "kappa") {
   unique(out$true_value[out$level == "population" & out$term == term])
 }
 
-# the three measured cases ---------------------------------------------------
+# inputs that differ from the stored ones
 
 test_that("other true values in the same dir stop before anything is written", {
   skip_if_not_installed("bmm")
@@ -148,7 +146,7 @@ test_that("run_validation(refit = 'never') reads the stage, marked stale", {
   expect_equal(population_truth(read$recovery), 8)
 })
 
-# the refit request -------------------------------------------------------
+# the refit request
 
 test_that("refit = 'on_change' simulates and fits the stale cells again", {
   skip_if_not_installed("bmm")
@@ -252,7 +250,7 @@ test_that("refit checks its value", {
   expect_length(list.files(dir), 0L)
 })
 
-# what is compared ------------------------------------------------------------
+# what is compared
 
 test_that("each recorded input that differs is named", {
   skip_if_not_installed("bmm")
@@ -413,7 +411,7 @@ test_that("a later replication with other subjects than the first is stale", {
   expect_identical(err$stale$fields, list("subjects"))
 })
 
-# what keeps working ----------------------------------------------------------
+# what keeps working
 
 test_that("an identical second call fits nothing and returns the same rows", {
   skip_if_not_installed("bmm")
@@ -509,7 +507,7 @@ test_that("smoke runs are checked in their own directory", {
   )
 })
 
-# switching subjects, unseeded truths, other inputs -------------------------
+# switching subjects, unseeded truths, other inputs
 
 test_that("fixed subjects then redraw in the same dir redoes the later cells", {
   skip_if_not_installed("bmm")

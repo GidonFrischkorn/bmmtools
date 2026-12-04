@@ -1,5 +1,4 @@
-# Tests for cross_check(), written against
-# local/dev/spec-milestone-6-sbc-cross-check.md section 2.
+# Tests for cross_check().
 #
 # Three routes, and the split is the point. The validation table and the
 # arithmetic need nothing at all. The wiring runs on the mockfit whose
@@ -9,19 +8,15 @@
 # joins on brms's own ids --- run on the committed fixture. No test
 # compiles Stan.
 
-#' A mock fit with the terms and ids the registered method reads
-#' @noRd
+# a mock fit with the terms and ids the registered method reads
 mock_cross_fit <- function(terms = c("kappa", "thetat"),
                            ids = as.character(1:6)) {
   structure(list(parameters = terms, ids = ids), class = "mockfit")
 }
 
-#' A reference the mock's estimates (0, [-10, 10]) can be scored against
-#'
-#' `kappa` is covered and its interval overlaps; `thetat` sits outside the
-#' fit's interval and its own interval does not reach it.
-#'
-#' @noRd
+# a reference the mock's estimates (0, [-10, 10]) can be scored against:
+# `kappa` is covered and its interval overlaps; `thetat` sits outside the
+# fit's interval and its own interval does not reach it.
 mock_reference <- function(intervals = TRUE) {
   out <- tibble::tibble(
     term = c("kappa", "thetat"),
@@ -402,8 +397,7 @@ test_that("a fit reference is inverted with its own link table", {
   skip_if_not_installed("brms")
   # Another implementation may hold the same parameter on a different
   # link. Inverting the reference's draws with the fit's table would put
-  # a silently mis-scaled number in the `reference` column --- exactly
-  # the class of error this milestone exists to close --- so each side
+  # a silently mis-scaled number in the `reference` column, so each side
   # goes through its own.
   fit <- mixture2p_fit()
   other <- fit
@@ -462,7 +456,7 @@ test_that("a non-numeric interval bound is an error, not a silent NA", {
 })
 
 test_that("a softmax term is compared on the link scale, with a message", {
-  # D56: mixture3p's weights have no elementwise inverse, so the fit side
+  # mixture3p's weights have no elementwise inverse, so the fit side
   # stays on the link scale and the row says so
   reference <- tibble::tibble(term = c("kappa", "thetat"), estimate = c(1, 0))
   expect_message(

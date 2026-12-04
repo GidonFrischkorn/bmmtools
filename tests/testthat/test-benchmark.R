@@ -1,12 +1,9 @@
-# Tests for the benchmark measurement functions, written against
-# local/dev/spec-milestone-15-benchmark.md (decisions D69-D77).
-#
 # The rules run on two hand-built tables --- the per-chain elapsed times
 # and the per-chain leapfrog counts --- so they are tested without a fit
 # first. The fixture tests exercise the brmsfit method and skip when brms
 # is absent. No Stan is compiled anywhere.
 
-# the core, on hand-built parts -------------------------------------------
+# the core, on hand-built parts
 
 test_that("cost per gradient is per chain, and the median over chains", {
   row <- benchmark_from_parts(
@@ -23,7 +20,7 @@ test_that("cost per gradient is per chain, and the median over chains", {
   expect_equal(chains$us_per_gradient, c(1000, 2000, 3000))
 })
 
-test_that("cost per gradient does not involve wall time (D69, D70)", {
+test_that("cost per gradient does not involve wall time", {
   parallel <- benchmark_from_parts(
     elapsed = fake_elapsed(warmup = c(1, 1), sample = c(1, 1)),
     leapfrog = fake_leapfrog(c(1000, 1000)),
@@ -74,7 +71,7 @@ test_that("overhead is wall time minus the slowest chain, and NA without wall", 
   expect_true(is.na(without$overhead_seconds))
 })
 
-test_that("ESS rates divide by chain seconds, per phase (D70, D71)", {
+test_that("ESS rates divide by chain seconds, per phase", {
   row <- benchmark_from_parts(
     elapsed = fake_elapsed(warmup = c(1, 1), sample = c(2, 2)),
     leapfrog = fake_leapfrog(c(1000, 1000)),
@@ -104,7 +101,7 @@ test_that("a rate is NA, never Inf, when its denominator is zero or NA", {
   expect_true(is.na(row$us_per_gradient))
 })
 
-test_that("constants are dropped from the ESS minimum (D75)", {
+test_that("constants are dropped from the ESS minimum", {
   row <- benchmark_from_parts(
     elapsed = fake_elapsed(warmup = c(1, 1), sample = c(1, 1)),
     leapfrog = fake_leapfrog(c(1000, 1000)),
@@ -118,7 +115,7 @@ test_that("constants are dropped from the ESS minimum (D75)", {
   expect_equal(row$n_variables, 2L)
 })
 
-test_that("warmup work is NA unless warmup draws were saved (D71)", {
+test_that("warmup work is NA unless warmup draws were saved", {
   without <- benchmark_from_parts(
     elapsed = fake_elapsed(warmup = c(2, 2), sample = c(1, 1)),
     leapfrog = fake_leapfrog(c(1000, 1000)),
@@ -201,7 +198,7 @@ test_that("compile seconds and their source are carried through", {
   expect_identical(row$compile_source, "forced")
 })
 
-# benchmark_metrics() on the committed fixture ----------------------------
+# benchmark_metrics() on the committed fixture
 
 test_that("benchmark_metrics() measures the fixture (no Stan)", {
   skip_if_not_installed("brms")
@@ -210,11 +207,11 @@ test_that("benchmark_metrics() measures the fixture (no Stan)", {
   row <- benchmark_metrics(fit, wall_seconds = 9)
 
   expect_s3_class(row, "bmmtools_benchmark")
-  # the fixture's own numbers, measured 2026-10-05
+  # the fixture's own numbers
   expect_equal(row$warmup_chain_seconds, 3.248, tolerance = 1e-6)
   expect_equal(row$sampling_chain_seconds, 2.160, tolerance = 1e-6)
   expect_equal(row$leapfrog_sampling, 15232)
-  # 28 variables, less 6 constants, less lp__ and lprior (D75)
+  # 28 variables, less 6 constants, less lp__ and lprior
   expect_equal(row$n_variables, 20L)
   expect_equal(row$ess_bulk_min, 220.34, tolerance = 1e-2)
   expect_equal(row$ess_tail_min, 193.72, tolerance = 1e-2)
@@ -246,7 +243,7 @@ test_that("benchmark_metrics() refuses what is not a fit", {
   expect_error(benchmark_metrics(1), "brmsfit")
 })
 
-# benchmark_compile() ----------------------------------------------------
+# benchmark_compile()
 
 test_that("benchmark_compile() times the compiler it is given", {
   compiler <- function(code, backend, force, ...) {
@@ -270,7 +267,7 @@ test_that("benchmark_compile() validates code and backend", {
   )
 })
 
-# the pieces that read a fit, and the validation branches ----------------
+# the pieces that read a fit, and the validation branches
 
 test_that("an object with no elapsed times gives an NA matrix of its chains", {
   stub <- structure(list(fit = NULL), class = c("bmmfit", "brmsfit"))
@@ -372,9 +369,7 @@ test_that("a paired ratio needs one value per pair", {
   expect_identical(doubled$ci_method, "not measured")
 })
 
-# what the review of 15.2 found ------------------------------------------
-
-test_that("lp__ and lprior are not model parameters (D75)", {
+test_that("lp__ and lprior are not model parameters", {
   row <- benchmark_from_parts(
     elapsed = fake_elapsed(warmup = c(1, 1), sample = c(1, 1)),
     leapfrog = fake_leapfrog(c(1000, 1000)),
@@ -393,7 +388,7 @@ test_that("lp__ and lprior are not model parameters (D75)", {
   expect_equal(row$n_variables, 2L)
 })
 
-test_that("thinned draws report the count but no gradient cost (D78)", {
+test_that("thinned draws report the count but no gradient cost", {
   thinned <- benchmark_from_parts(
     elapsed = fake_elapsed(warmup = c(1, 1), sample = c(1, 1)),
     leapfrog = fake_leapfrog(c(1000, 1000), draws = 250L),

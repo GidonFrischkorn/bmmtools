@@ -1,5 +1,3 @@
-# Tests for run_info(), spec section 9.4.
-
 test_that("run_info returns one row with the expected columns and types", {
   out <- run_info()
   expect_s3_class(out, "tbl_df")

@@ -1,5 +1,4 @@
-# Tests for extract_estimates(), written against
-# local/dev/spec-milestone-1-score-layer.md section 2.
+# Tests for extract_estimates().
 #
 # Two kinds of test live here. Those that need the *structure* of a real
 # bmm fit read the saved fixture and skip when brms is absent; those that
@@ -392,15 +391,14 @@ test_that("the estimates tibble satisfies the apabayes parameters contract", {
   # statically, and `skip_if_not_installed()` guards the run, not the scan.
   # apabayes is on no repository and is deliberately not a declared
   # dependency (neither package depends on the other), so R CMD check reads
-  # it as an undeclared import. Measured 2026-09-18: with the CRAN and
-  # Bioconductor indices reachable the check is 0/0/0, and with them
-  # unreachable the same tree is 1 WARNING --- which the workflows, running
-  # `error-on = "warning"`, would fail on during any repository outage.
+  # it as an undeclared import. With the CRAN and Bioconductor indices
+  # reachable the check is 0/0/0, and with them unreachable the same tree is
+  # 1 WARNING, which a workflow running `error-on = "warning"` fails on.
   apabayes_tidy <- getExportedValue("apabayes", "apabayes_tidy")
   expect_no_error(apabayes_tidy(out, type = "parameters"))
 })
 
-# the converged column (spec 2, section 2) -------------------------------
+# the converged column
 
 test_that("extract_estimates carries the convergence gate as a column", {
   skip_if_not_installed("brms")
@@ -458,7 +456,7 @@ test_that("a bad argument is blamed on extract_estimates, not a helper", {
   )
 })
 
-# the sd and cor levels (spec 5, section 5.2) -----------------------------
+# the sd and cor levels
 
 # Draws with two SDs and one correlation. `cor_name` lets a test put the
 # two coefficient names of the correlation in either order.
@@ -783,7 +781,7 @@ test_that("the correlated fixture gives sd and cor rows with finite rhat", {
   expect_identical(parsed, out)
 })
 
-# the task dimension (spec 5, section 5.4) --------------------------------
+# the task dimension
 
 # Cell-means draws of a two-task fit with correlated random effects, as
 # brms names them for `kappa ~ 0 + task + (0 + task | id)`.
@@ -897,7 +895,7 @@ test_that("a task term takes the link of its parameter", {
   )
 })
 
-# the 50 % interval (Milestone 12, D46) -----------------------------------
+# the 50 % interval
 
 test_that("the inner interval is the 25th and 75th percentile of the draws", {
   withr::local_seed(1201)
@@ -960,7 +958,7 @@ test_that("the inner bounds are optional on an estimates tibble", {
   expect_false("ci_high_50" %in% estimates_required_columns())
 })
 
-# the posterior moments (Milestone 22, D59-D61) ---------------------------
+# the posterior moments
 
 test_that("the posterior moments are the mean and SD of the draws", {
   withr::local_seed(2201)

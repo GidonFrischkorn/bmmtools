@@ -1,18 +1,9 @@
-# Hand-built draws objects for the score-layer tests.
-#
-# estimates_from_draws() is the workhorse behind extract_estimates(), and
-# it takes a draws object rather than a fit precisely so that structures
-# the saved fixture does not contain --- two grouping factors, a chain
-# with a missing draw, a model with no group-level effects --- can be
-# tested without compiling any Stan.
+# Hand-built draws objects: estimates_from_draws() takes draws rather than a
+# fit so that structures the fixture lacks (two grouping factors, a chain
+# with a missing draw, no group-level effects) are tested without Stan.
 
-#' Build a draws_array from a named list of variables
-#'
-#' Each element of `values` is either a single number (a constant, which
-#' is what a parameter bmm fixes looks like in the draws) or a numeric
-#' vector of length `n_iter * n_chain`.
-#'
-#' @noRd
+# Each element of `values` is a single number (a constant, as a parameter
+# bmm fixes looks in the draws) or a vector of length n_iter * n_chain.
 fake_draws <- function(values, n_iter = 40L, n_chain = 2L) {
   n <- n_iter * n_chain
   cols <- lapply(values, function(v) {
@@ -30,64 +21,42 @@ fake_draws <- function(values, n_iter = 40L, n_chain = 2L) {
   posterior::as_draws_array(arr)
 }
 
-#' The saved mixture2p fixture
-#'
-#' Built once by `fixtures/make-fixtures.R`; the suite reads it and
-#' compiles nothing.
-#'
-#' @noRd
+# Built once by `fixtures/make-fixtures.R`; the suite reads it and
+# compiles nothing.
 mixture2p_fit <- function() {
   readRDS(test_path("fixtures", "mixture2p-fit.rds"))
 }
 
-#' The generating values that go with the fixture
-#' @noRd
+# the generating values that go with the fixture
 mixture2p_truth <- function() {
   readRDS(test_path("fixtures", "mixture2p-truth.rds"))
 }
 
-#' The saved contrast-coded mixture2p fixture (Milestone 9.3f)
-#'
-#' A real fit under `coding = "contrast"`, `bayestestR::contr.equalprior(2)`:
-#' 10 subjects x 2 tasks x 20 trials, 2 chains x 400. Built by the third
-#' block of `fixtures/make-fixtures.R`; the suite reads it and compiles
-#' nothing.
-#'
-#' @noRd
+# A real fit under `coding = "contrast"`, `bayestestR::contr.equalprior(2)`:
+# 10 subjects x 2 tasks x 20 trials, 2 chains x 400. Built by the third
+# block of `fixtures/make-fixtures.R`.
 mixture2p_effect_fit <- function() {
   readRDS(test_path("fixtures", "mixture2p-effect-fit.rds"))
 }
 
-#' The `simulate_recovery()` object the effect fixture was fitted from
-#'
-#' Its `truth` is what [recover()] and [recover_subjects()] score the
-#' fixture's estimates against; its `data$task` carries the contrast
-#' matrix, which is what the sidecar round-trip test reads back.
-#'
-#' @noRd
+# The `simulate_recovery()` object the effect fixture was fitted from: its
+# `truth` is what the fixture's estimates are scored against, its
+# `data$task` carries the contrast matrix the sidecar round-trip reads back.
 mixture2p_effect_sim <- function() {
   readRDS(test_path("fixtures", "mixture2p-effect-sim.rds"))
 }
 
-#' The saved draws of a mixture2p fit with correlated random intercepts
-#'
-#' `list(draws, ranef, links)`: the `b_`, `sd_` and `cor_` draws of a fit
-#' with `(1 | p | id)`, its `ranef` table and its link table. Built by the
-#' second block of `fixtures/make-fixtures.R`.
-#'
-#' @noRd
+# `list(draws, ranef, links)`: the `b_`, `sd_` and `cor_` draws of a fit
+# with `(1 | p | id)`, its `ranef` table and its link table. Built by the
+# second block of `fixtures/make-fixtures.R`.
 mixture2p_cor_draws <- function() {
   readRDS(test_path("fixtures", "mixture2p-cor-draws.rds"))
 }
 
-#' A hand-built subject-draws array, iteration x chain x id x term
-#'
-#' Each subject has its own mean per term, drawn once, and the draws
-#' scatter around it, so the per-draw correlation and the correlation of
-#' the posterior means differ. The shape is what
-#' `extract_subject_draws()` returns.
-#'
-#' @noRd
+# Subject-draws array, iteration x chain x id x term, the shape
+# `extract_subject_draws()` returns. Each subject has its own mean per term
+# and the draws scatter around it, so per-draw and posterior-mean
+# correlations differ.
 fake_subject_draws <- function(n_subjects = 6L,
                                terms = c("kappa", "thetat"),
                                n_iter = 40L,
@@ -118,13 +87,9 @@ fake_subject_draws <- function(n_subjects = 6L,
   structure(out, group = "id")
 }
 
-#' A hand-built `ranef` table in the shape brms gives one
-#'
-#' One row per coefficient. Only the columns the extraction reads are
-#' filled; `resp` and `dpar` are left out unless given, because a
-#' non-brms source need not have them.
-#'
-#' @noRd
+# A `ranef` table in brms's shape, one row per coefficient. Only the columns
+# the extraction reads are filled; `resp` and `dpar` are left out unless
+# given, because a non-brms source need not have them.
 fake_ranef <- function(nlpar = c("kappa", "thetat"),
                        group = "id",
                        coef = "Intercept",

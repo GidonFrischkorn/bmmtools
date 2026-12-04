@@ -1,6 +1,3 @@
-# Tests for fit_cached(), written against
-# local/dev/spec-milestone-2-run-layer.md section 3.
-#
 # Every test injects the mock fitter from helper-cache.R, so nothing here
 # needs bmm, brms or a compiler, and every file lands in a temporary
 # directory that withr removes.
@@ -307,7 +304,7 @@ test_that("refit must be one of the three options", {
   )
 })
 
-# the small helpers ------------------------------------------------------
+# the small helpers
 
 test_that("cache_paths rejects anything but a single non-empty path", {
   expect_error(cache_paths(1), "file")
@@ -353,8 +350,6 @@ test_that("refit = 'never' warns when the key file is gone", {
   expect_true(attr(fit, "bmmtools_cache")$reused)
 })
 
-# review findings (session 4) -------------------------------------------
-
 test_that("an init function enters the key by its text, not its environment", {
   dir <- withr::local_tempdir()
   mock <- mock_fitter()
@@ -392,7 +387,7 @@ test_that("the toolchain of the backend in use is part of the key", {
   expect_type(backend_version_string(NULL), "character")
 })
 
-test_that("no backend resolves as bmm resolves it (#24)", {
+test_that("no backend resolves as bmm resolves it", {
   withr::local_options(brms.backend = NULL)
   # bmm fits with cmdstanr when none is given and cmdstanr is installed
   local_mocked_bindings(cmdstanr_available = function() TRUE)
@@ -482,8 +477,7 @@ test_that("writes go through a temporary name and leave no stray file", {
   )
 })
 
-# Milestone 9.1b: the fit's wall time, recorded beside the fit and never
-# in the key. See local/dev/spec-milestone-9-study-support.md, D42.
+# the fit's wall time, recorded beside the fit and never in the key
 
 test_that("a fit records its wall time in a meta file beside the key", {
   dir <- withr::local_tempdir()
@@ -536,7 +530,7 @@ test_that("a fit cached before there were meta files reports NA seconds", {
 })
 
 test_that("the wall time is not a cache component, so it never refits", {
-  # The regression test for D42. read_cache_key() turns every name=value
+  # read_cache_key() turns every name=value
   # line into a component and changed_components() unions the names, so a
   # `seconds=` line in the key would differ from every stored key and
   # refit every cell of a resumed study.
@@ -556,10 +550,9 @@ test_that("the wall time is not a cache component, so it never refits", {
   expect_identical(stored$key, fresh$key)
 })
 
-# the seed covers the fitter's own draws (Milestone 34, D110-D111) ---------
-#
-# bmm draws the initial values from R's generator inside the fit, so the
-# mock of helper-seed.R draws inside the call too.
+# the seed covers the fitter's own draws: bmm draws the initial values from
+# R's generator inside the fit, so the mock of helper-seed.R draws inside
+# the call too.
 
 test_that("the same seed gives the same draw inside the fit, another seed another", {
   dir <- withr::local_tempdir()
@@ -629,9 +622,9 @@ test_that("the meta file records whether the fit ran under a seed", {
   expect_true(attr(reused, "bmmtools_cache")$rng_seeded)
 })
 
-test_that("a fit cached before Milestone 34 still matches and reads NA", {
-  # D110: the key is unchanged, so a meta file without `rng_seeded` (every
-  # fit cached before the field existed) is reused, not refitted
+test_that("a fit cached without rng_seeded still matches and reads NA", {
+  # the key is unchanged, so a meta file without `rng_seeded` is reused,
+  # not refitted
   dir <- withr::local_tempdir()
   mock <- mock_fitter()
   file <- file.path(dir, "cell-01")
@@ -678,9 +671,8 @@ test_that("a seed beyond R's range aborts before a fit or a write", {
 })
 
 test_that("a fit cached under a seed beyond R's range is still read back", {
-  # D110: cmdstanr took such a seed before Milestone 34, so a cache may
-  # hold one; the check runs on a refit only. The cache is written with the
-  # check disabled, as 0.3.0 wrote it.
+  # cmdstanr takes such a seed, so a cache may hold one; the check runs on a
+  # refit only. The cache is written with the check disabled.
   dir <- withr::local_tempdir()
   mock <- rng_mock_fitter()
   file <- file.path(dir, "cell-01")

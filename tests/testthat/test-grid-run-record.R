@@ -1,6 +1,3 @@
-# Tests for the run record a grid call leaves in its directory, written
-# against local/dev/spec-milestone-25-parallel.md (D117; invariant I6).
-#
 # One record per call that ran, so that a grid split over processes says
 # which machine and which job ran which cells. `run_info()` itself keeps
 # its contract; the job columns live in the grid's record only.
@@ -31,7 +28,7 @@ no_scheduler <- function(env = parent.frame()) {
   )
 }
 
-# the job columns --------------------------------------------------------------
+# the job columns
 
 test_that("grid_job_info() reads no scheduler as NA", {
   no_scheduler()
@@ -88,11 +85,11 @@ test_that("grid_job_info() reads SLURM, PBS, SGE and LSF", {
 })
 
 test_that("run_info() keeps its columns", {
-  # D117: the job columns are the grid record's, not run_info()'s
+  # the job columns are the grid record's, not run_info()'s
   expect_false(any(c("scheduler", "job_id") %in% names(run_info())))
 })
 
-# the record a call writes -----------------------------------------------------
+# the record a call writes
 
 test_that("a full run writes one record and returns it", {
   skip_if_not_installed("bmm")

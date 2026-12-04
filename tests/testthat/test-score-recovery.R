@@ -1,11 +1,9 @@
-# Tests for recover() and recover_subjects(), written against
-# local/dev/spec-milestone-1-score-layer.md sections 4 and 5.
+# Tests for recover() and recover_subjects().
 #
 # Almost everything here runs on hand-built estimates and truth tibbles.
-# That is the point of decision 1: the score layer is a contract between
-# two tibbles, so it can be tested --- and installed --- with no fitting
-# package present. The two tests that use the saved fixture say so and
-# skip when brms is absent.
+# The score layer is a contract between two tibbles, so it can be tested
+# and installed with no fitting package present. The two tests that use
+# the saved fixture say so and skip when brms is absent.
 
 # the contract ----------------------------------------------------------
 
@@ -738,7 +736,7 @@ test_that("a list of fits becomes one replication each", {
   expect_true(is.na(summary(out)$r[1]))
 })
 
-# the sd level (spec 5, section 5.2) ---------------------------------------
+# the sd level
 
 # Population and SD estimates for kappa and thetat, and the truth as a
 # bmmtools_simulation carries it.
@@ -923,8 +921,8 @@ test_that("natural scale looks a term's link up by prefix", {
 })
 
 test_that("a row with no interval does not stop a sqrt or inverse link", {
-  # fit_ml() reports a failed subject as estimate NA with no interval
-  # (decision 40), so `ci_low < 0 & ci_high > 0` is NA for that row and
+  # fit_ml() reports a failed subject as estimate NA with no interval,
+  # so `ci_low < 0 & ci_high > 0` is NA for that row and
   # `if (any(...))` would raise "missing value where TRUE/FALSE needed"
   estimates <- fake_estimates(
     c("p", "p"),
@@ -945,7 +943,7 @@ test_that("a row with no interval does not stop a sqrt or inverse link", {
   }
 })
 
-# detected and sign_recovery (spec 9.3e) ---------------------------------
+# detected and sign_recovery
 
 test_that("detected is the share of replications whose interval misses zero", {
   # four replications of a term whose true effect is zero: two intervals
@@ -1007,7 +1005,7 @@ test_that("both columns are in the summary contract and its empty shape", {
   expect_type(empty$sign_recovery, "double")
 })
 
-# mae (spec 9.6) -----------------------------------------------------------
+# mae
 
 test_that("mae is the mean absolute error across replications", {
   # absolute errors 0.1, 0.5, 0.4, 0.1; mean = 1.1 / 4 = 0.275
@@ -1027,7 +1025,7 @@ test_that("mae is in the summary contract and its empty shape", {
   expect_type(empty$mae, "double")
 })
 
-# the 50 % interval (Milestone 12, D46) -----------------------------------
+# the 50 % interval
 
 with_inner <- function(estimates, ci_low_50, ci_high_50) {
   estimates$ci_low_50 <- as.double(ci_low_50)
@@ -1165,7 +1163,7 @@ test_that("subject-level summaries carry coverage_50 as well", {
   expect_equal(out$coverage_50, 0.75)
 })
 
-# calibration_intercept (Milestone 12, D47, D48) -------------------------
+# calibration_intercept
 
 test_that("the summary puts calibration_intercept after calibration_slope", {
   cols <- recovery_summary_columns()
@@ -1247,7 +1245,7 @@ test_that("one replication at subject level has recovery_ccc's intercept", {
   )
 })
 
-# a softmax link (D56) --------------------------------------------------
+# a softmax link
 
 test_that("a softmax term is scored on the link scale, with a message", {
   # mixture3p's thetat and thetant: no elementwise inverse exists, so
@@ -1321,7 +1319,7 @@ test_that("softmax terms at the subject level and on the link scale", {
   ))
 })
 
-# the posterior moments (Milestone 22, D60) -------------------------------
+# the posterior moments
 
 with_moments <- function(estimates, mean, sd) {
   estimates$post_mean_link <- as.double(mean)
@@ -1370,7 +1368,7 @@ test_that("scale = natural never transforms the moments, under any link", {
 })
 
 test_that("a mixture3p object invents no natural-scale moments", {
-  # D56 and D60: the softmax terms have no natural value, and the
+  # the softmax terms have no natural value, and the
   # moments of every term stay on the link scale whatever `scale` says
   terms <- c("kappa", "thetat", "thetant")
   estimates <- with_moments(

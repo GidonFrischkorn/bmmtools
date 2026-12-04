@@ -1,5 +1,4 @@
-# Tests for recovery_ccc(), the exported concordance
-# (local/dev/spec-milestone-1-score-layer.md, Amendment 2026-09-14, A4).
+# Tests for recovery_ccc(), the exported concordance.
 # The arithmetic is tested through metric_ccc() in test-metrics.R; these
 # tests pin the public shape and the argument checks.
 

@@ -40,8 +40,7 @@ test_that("a contrast matrix loses its column names", {
   # brms names a contrast coefficient after the design-matrix column, and
   # model.matrix() takes the contrast's column names when it has them:
   # stats::contr.treatment(2) would make the coefficient `task2` while
-  # contrast_terms() and the truth say `task1` (measured 2026-09-28 on a
-  # sampled fit, Milestone 12.3)
+  # contrast_terms() and the truth say `task1`
   for (contrasts in list(
     NULL, stats::contr.treatment, stats::contr.treatment(3),
     stats::contr.helmert
@@ -93,10 +92,10 @@ test_that("contrast_truth transforms equalprior coding by hand", {
 
   # an orthogonal contrast decorrelates the intercept from the slope
   expect_equal(out$cors["kappa", "kappa_task1"], 0)
-  # measured 2026-09-17: sd * sqrt((1 + rho) / 2) and sd * sqrt(1 - rho).
-  # The spec's table gave the slope as sd * sqrt((1 - rho) / 2), which is
-  # the value for no contrast matrix bmm uses: contr.equalprior_pairs(2)
-  # codes -+0.5, whose coefficient is the plain difference (sd 0.3 here).
+  # intercept sd * sqrt((1 + rho) / 2), slope sd * sqrt(1 - rho). The slope
+  # is not sd * sqrt((1 - rho) / 2): that fits no contrast matrix bmm uses,
+  # and contr.equalprior_pairs(2) codes -+0.5, whose coefficient is the
+  # plain difference (sd 0.3 here).
   expect_equal(unname(out$sds), c(0.3 * sqrt(0.75), 0.3 * sqrt(0.5)))
 
   pairs <- contrast_truth(
@@ -193,13 +192,10 @@ test_that("contrast_truth handles several parameters and three tasks", {
   expect_equal(out$cors["kappa", "thetat"], 0)
 })
 
-# ---- 9.3f: the extractor against a real contrast-coded fit ------------
-#
-# Everything above is built and checked against the mock fitter or by hand.
-# This is where the design meets real brms draws for the first time: the
-# fixture pins b_<par>_<task_col>1, r_id__<par>[i,<task_col>1] and
-# sd_id__<par>_<task_col>1, the names `coefficient_terms()` and
-# `coefficient_kinds()` assume rather than measure.
+# the extractor against a real contrast-coded fit: the fixture pins
+# b_<par>_<task_col>1, r_id__<par>[i,<task_col>1] and sd_id__<par>_<task_col>1,
+# the names `coefficient_terms()` and `coefficient_kinds()` assume. The tests
+# above use the mock fitter or hand-built draws.
 
 test_that("the extractor reads a real contrast-coded fit's terms and levels", {
   skip_if_not_installed("brms")
