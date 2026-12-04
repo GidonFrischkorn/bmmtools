@@ -60,7 +60,10 @@ test_that("the mixture2p entry carries the truth and its SBC prior", {
     entry$sbc$prior$prior,
     c("normal(2, 0.5)", "normal(0, 0.3)", "normal(0, 0.5)")
   )
-  expect_identical(entry$sbc$prior$nlpar, c("kappa", "kappa", "thetat"))
+  expect_identical(
+    entry$sbc$prior[[mixture2p_prior_column(entry$model_args)]],
+    c("kappa", "kappa", "thetat")
+  )
   reason <- entry$sbc$prior_reason
   expect_match(reason, "stack")
   expect_match(reason, "development build (1.4.1.9000", fixed = TRUE)
@@ -70,6 +73,45 @@ test_that("the mixture2p entry carries the truth and its SBC prior", {
   expect_match(reason, "normal(2, 1)", fixed = TRUE)
   expect_match(reason, "exponential(1)", fixed = TRUE)
   expect_identical(entry$owner, "Gidon Frischkorn")
+})
+
+test_that("the mixture2p SBC prior has one set of values in two forms", {
+  old <- data.frame(
+    prior = c("normal(2, 0.5)", "normal(0, 0.3)", "normal(0, 0.5)"),
+    class = c("b", "sd", "sd"),
+    coef = c("Intercept", "", ""),
+    nlpar = c("kappa", "kappa", "thetat")
+  )
+  # the 1.4 form is what the entry has always been, so a plan's SBC stage
+  # key does not move on bmm 1.4
+  expect_identical(mixture2p_sbc_prior("nlpar"), old)
+  new <- mixture2p_sbc_prior("dpar")
+  expect_identical(new$prior, old$prior)
+  expect_identical(new$class, c("Intercept", "sd", "sd"))
+  expect_identical(new$coef, c("", "", ""))
+  expect_identical(new$dpar, old$nlpar)
+  expect_false("nlpar" %in% names(new))
+})
+
+test_that("the mixture2p SBC prior matches the installed bmm default", {
+  skip_if_not_installed("bmm")
+  model <- bmm::mixture2p(resp_error = "y")
+  column <- if (is.null(model$dpar_since)) "nlpar" else "dpar"
+  expect_identical(mixture2p_prior_column(list(resp_error = "y")), column)
+  prior <- validation_defaults("mixture2p")$sbc$prior
+  expect_true(column %in% names(prior))
+  expect_false(setdiff(c("nlpar", "dpar"), column) %in% names(prior))
+
+  data <- data.frame(y = c(0.1, -0.2, 0.3, 0.4), id = rep(1:2, 2))
+  formula <- bmm::bmf(kappa ~ 1 + (1 | id), thetat ~ 1 + (1 | id))
+  defaults <- as.data.frame(bmm::default_prior(formula, data, model))
+  keys <- c("class", "coef", "group", column)
+  key <- function(x) do.call(paste, c(lapply(x[keys], as.character), sep = "|"))
+  # a row of the entry's prior is a row bmm's own default prior has, column
+  # by column, so bmm does not translate it or drop it
+  entry_keys <- key(transform(prior, group = ""))
+  expect_true(all(entry_keys %in% key(defaults)))
+  expect_identical(anyDuplicated(entry_keys), 0L)
 })
 
 test_that("the ezdm entry carries Milestone 31's generating values", {

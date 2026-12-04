@@ -1,5 +1,12 @@
 # bmmtools (development version)
 
+* The `mixture2p` entry of `validation_defaults()` writes its SBC prior in
+  the form of the installed bmm: with bmm 1.5.0 the parameters are `dpar`
+  and the intercept row is `class = "Intercept"`, so a fit no longer
+  warns that `nlpar` is deprecated. The prior's values are unchanged, and
+  with bmm 1.4 the table is the same as before. With bmm 1.5.0 the plan's
+  hash differs, because its prior has other columns.
+
 * `sbc()` takes `accept`, a rule that reads each simulated data set and
   keeps or refuses it, so a calibration can be confined to the data a
   model is meant for. A refused data set is dropped with its prior draw
