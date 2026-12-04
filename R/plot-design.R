@@ -1,13 +1,8 @@
-# The design plot (Milestone 33, D102-D103): recovery across the cells of
-# a grid, where plot_recovery() shows recovery within one set of rows.
-#
-# Every error bar has one stated source (see the roxygen of
-# plot_design()). The bars that need the replications are computed from
-# the rows here rather than added to summary(), so the summary contract
-# and every stored summary stay as they are.
+# The design plot: recovery across the cells of a grid, where plot_recovery() shows recovery within
+# one set of rows. Bars that need the replications are computed from the rows here, not added to
+# summary(), so the summary contract and every stored summary stay as they are.
 
-#' Okabe-Ito, in bmm-explorer's order, black last
-#' @noRd
+# Okabe-Ito, in bmm-explorer's order, black last
 okabe_ito <- function() {
   c(
     "#0072B2", "#D55E00", "#009E73", "#CC79A7", "#56B4E9", "#E69F00",
@@ -15,12 +10,10 @@ okabe_ito <- function() {
   )
 }
 
-#' Metrics read from the grid's cells rather than from its rows
-#' @noRd
+# read from the grid's cells rather than from its rows
 design_cell_metrics <- function() c("pass_rate", "fit_seconds")
 
-#' Rates: drawn with a Wilson interval
-#' @noRd
+# drawn with a Wilson interval
 design_rate_metrics <- function() {
   c(
     "coverage", "coverage_50", "detected", "sign_recovery", "pass_rate",
@@ -28,8 +21,6 @@ design_rate_metrics <- function() {
   )
 }
 
-#' The metrics drawn when `metric` is `NULL`
-#' @noRd
 design_default_metrics <- function(level) {
   switch(level,
     subject = c("r", "reliability_model", "coverage"),
@@ -38,8 +29,7 @@ design_default_metrics <- function(level) {
   )
 }
 
-#' Strip labels for the metrics bmmtools names; any other keeps its name
-#' @noRd
+# a metric not named here keeps its column name as its label
 design_metric_labels <- function() {
   c(
     bias = "Bias", rmse = "RMSE", mae = "MAE", coverage = "Coverage",
@@ -53,12 +43,7 @@ design_metric_labels <- function() {
   )
 }
 
-#' The two ends of a Wilson score interval
-#'
-#' `wilson_lower_bound()` is the lower end; at a rate of 1 the upper end
-#' is 1 and the lower n / (n + z^2).
-#'
-#' @noRd
+# at a rate of 1 the upper end is 1 and the lower n / (n + z^2)
 wilson_interval <- function(p, n, level = 0.95) {
   z <- stats::qnorm(1 - (1 - level) / 2)
   centre <- (p + z^2 / (2 * n)) / (1 + z^2 / n)
@@ -66,12 +51,8 @@ wilson_interval <- function(p, n, level = 0.95) {
   list(lower = centre - spread, upper = centre + spread)
 }
 
-#' The design columns of a grid: its own columns, `condition` excluded
-#' @noRd
 design_columns_of <- function(grid) setdiff(names(grid), "condition")
 
-#' Check `x_axis` and `color_by` against the design columns
-#' @noRd
 check_design_axes <- function(x_axis, color_by, design, call) {
   for (arg in c("x_axis", "color_by")) {
     value <- if (arg == "x_axis") x_axis else color_by
@@ -94,13 +75,8 @@ check_design_axes <- function(x_axis, color_by, design, call) {
   invisible(NULL)
 }
 
-#' Refuse a design column named like a column of the plot's own data
-#'
-#' The plot data copy every design column next to their own columns, so
-#' a design column of the same name would be overwritten and drawn as
-#' something else, without an error.
-#'
-#' @noRd
+# the plot data copy every design column next to their own columns, so a design column of the same
+# name would be overwritten and drawn as something else, without an error
 check_design_names <- function(design, type, call) {
   own <- if (identical(type, "convergence")) {
     c("pass", "label", "dark")
@@ -122,14 +98,8 @@ check_design_names <- function(design, type, call) {
   invisible(NULL)
 }
 
-#' The replication-level part of the bars: what a summary has dropped
-#'
-#' One row per condition and term with the MCSE of the RMSE (the MSE's
-#' MCSE from Morris et al., 2019, Table 6, through the delta method) and
-#' of the mean CrI widths, contraction and z (SD over the replications'
-#' means / sqrt(R)), and the count of rows behind each rate.
-#'
-#' @noRd
+# the MCSE of the RMSE is the MSE's MCSE (Morris et al., 2019, Table 6) through the delta method;
+# for the mean CrI widths, contraction and z it is the SD over the replications' means / sqrt(R)
 design_row_mcse <- function(rows) {
   # the rows a rate is a mean of: those where its indicator is known, and
   # for sign recovery those whose truth is not zero, as summary() counts
@@ -185,13 +155,7 @@ design_row_mcse <- function(rows) {
   dplyr::bind_rows(pieces)
 }
 
-#' Lower and upper ends of one metric's bar, per summary row
-#'
-#' @param s Summary rows of one level.
-#' @param level The level, which decides the count behind a rate.
-#' @param row_mcse `design_row_mcse()` of the rows, or `NULL` for a
-#'   summary.
-#' @noRd
+# `row_mcse` is NULL when the plot is drawn from a summary, which has dropped the rows
 design_bounds <- function(metric, s, level, row_mcse) {
   value <- s[[metric]]
   none <- rep(NA_real_, nrow(s))
@@ -209,7 +173,7 @@ design_bounds <- function(metric, s, level, row_mcse) {
   if (metric %in% design_rate_metrics()) {
     # the count of independent intervals behind a rate: the rows that
     # entered it (one per replication), or at the subject level the count
-    # behind the between-replication MCSE (D97's effective n). A summary
+    # behind the between-replication MCSE (effective_n()). A summary
     # has dropped the rows; its complete pairs stand in.
     counted <- paste0("n_", metric)
     n <- if (identical(level, "subject")) {
@@ -258,8 +222,6 @@ design_bounds <- function(metric, s, level, row_mcse) {
   list(lower = none, upper = none)
 }
 
-#' The long data of a profile: one row per design, term and metric
-#' @noRd
 design_profile_data <- function(s, metric, level, design, row_mcse,
                                 term_order, call) {
   once <- is.character(metric) && length(metric) > 0L && !anyNA(metric) &&
@@ -302,8 +264,6 @@ design_profile_data <- function(s, metric, level, design, row_mcse,
   out
 }
 
-#' The cells' share of fits passing and mean seconds, per design
-#' @noRd
 design_cell_data <- function(cells, metric, design, call) {
   if ("fit_seconds" %in% metric && all(is.na(cells$fit_seconds))) {
     cli::cli_abort(
@@ -343,8 +303,6 @@ design_cell_data <- function(cells, metric, design, call) {
   out
 }
 
-#' A numeric design column with positive values gets a log axis
-#' @noRd
 design_x_scale <- function(values) {
   if (is.numeric(values) && all(values > 0, na.rm = TRUE)) {
     return(list(
@@ -355,8 +313,6 @@ design_x_scale <- function(values) {
   list(scale = NULL, log = FALSE)
 }
 
-#' Draw a profile from its long data
-#' @noRd
 design_profile_plot <- function(data, x_axis, color_by, nominal, design,
                                 call) {
   check_design_unique(
@@ -435,8 +391,6 @@ design_profile_plot <- function(data, x_axis, color_by, nominal, design,
     ggplot2::theme(strip.placement = "outside", legend.position = "top")
 }
 
-#' The shared theme of the design plots
-#' @noRd
 design_theme <- function(p) {
   p + ggplot2::theme_bw() + ggplot2::theme(
     panel.grid.minor = ggplot2::element_blank(),
@@ -795,16 +749,14 @@ plot_design.bmmtools_recovery_summary <- function(x,
   design_profile_plot(data, x_axis, color_by, design_nominal(s), design, call)
 }
 
-#' The nominal mass of a summary's intervals, 0.95 when it has none
-#' @noRd
+# 0.95 when the summary has no single nominal mass
 design_nominal <- function(s) {
   # `[[`: a correlation summary has no ci_level column; its rows do
   nominal <- unique(s[["ci_level"]][!is.na(s[["ci_level"]])])
   if (length(nominal) == 1L) nominal else 0.95
 }
 
-#' One estimator per design and term, or the lines would overlap
-#' @noRd
+# with two estimators per design and term the lines would overlap
 check_one_estimator <- function(s, call) {
   estimators <- unique(s$estimator)
   if (length(estimators) > 1L) {
@@ -820,8 +772,6 @@ check_one_estimator <- function(s, call) {
   invisible(NULL)
 }
 
-#' The cell metrics are drawn alone
-#' @noRd
 check_cell_metrics <- function(metric, call) {
   if (!all(metric %in% design_cell_metrics())) {
     cli::cli_abort(
@@ -837,25 +787,8 @@ check_cell_metrics <- function(metric, call) {
   invisible(NULL)
 }
 
-#' The grid's cells joined to the design, or an error naming what is
-#' missing
-#'
-#' Cells are kept by condition, every replication of each: an errored
-#' fit has no rows, so which replications a filter meant to keep cannot
-#' be read from `x` (a message says so). A design with no rows is kept
-#' when its fits ran only in replications `x` does not hold (a filter on
-#' replications removed them) or when no fit of it ran; `x` counts as
-#' filtered by condition when a design ran in its replications and has
-#' no rows, and an errored design is then kept only where each of its
-#' design values is one a kept design has, with a message naming those
-#' left out.
-#'
-#' Only the cell columns read here are kept. A design column named like
-#' one of them is refused, because the figures read both under that
-#' name. A component grid's cells have no `failed` or `fit_seconds`;
-#' they are `NA`.
-#'
-#' @noRd
+# cells are kept by condition, every replication of each; a component grid's cells have no
+# `failed` or `fit_seconds`, so those columns are NA
 design_cells <- function(x, grid, call) {
   cells <- attr(x, "cells")
   if (is.null(cells) || nrow(cells) == 0L) {
@@ -939,8 +872,7 @@ design_cells <- function(x, grid, call) {
   out
 }
 
-#' Two designs that share the axes would be drawn as one point or tile
-#' @noRd
+# two designs that share the axes would be drawn as one point or tile
 check_design_unique <- function(data, keys, design, call) {
   if (anyDuplicated(data[keys]) == 0L) {
     return(invisible(NULL))
@@ -973,8 +905,6 @@ check_design_unique <- function(data, keys, design, call) {
   )
 }
 
-#' The convergence tiles
-#' @noRd
 design_convergence_plot <- function(x, grid, x_axis, color_by, call) {
   cells <- design_cells(x, grid, call)
   design <- design_columns_of(grid)
@@ -1036,8 +966,6 @@ design_convergence_plot <- function(x, grid, x_axis, color_by, call) {
   design_theme(p) + ggplot2::theme(panel.grid = ggplot2::element_blank())
 }
 
-#' Coverage pooled over the designs, per level and term
-#' @noRd
 design_coverage_plot <- function(x, call) {
   rows <- tibble::as_tibble(x)[x$level %in% c("population", "sd"), ]
   if (nrow(rows) == 0L) {

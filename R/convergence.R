@@ -1,13 +1,7 @@
-# The convergence gate.
-#
-# Thresholds are arguments with the seeds' defaults. The numbers come
-# from posterior::summarise_draws() and brms::nuts_params(), the only two
-# sources of convergence numbers in the package, and the logic lives in
-# convergence_from_parts() so that it can be tested on hand-built tables
-# without a fit.
+# The convergence numbers come from posterior::summarise_draws() and brms::nuts_params(), the
+# only two sources in the package. The logic is in convergence_from_parts() so that hand-built
+# tables test it without a fit.
 
-#' Validate the numeric thresholds of the gate
-#' @noRd
 check_thresholds <- function(rhat_max = 1.05,
                              ess_bulk_min = 400,
                              ess_tail_min = NULL,
@@ -38,13 +32,8 @@ check_thresholds <- function(rhat_max = 1.05,
   )
 }
 
-#' The sampler's maximum tree depth, read from the fit
-#'
-#' Measured on the fixture (cmdstanr backend, brms 2.23.0):
-#' `fit$fit@stan_args[[1]]$control$max_treedepth` is present. When it is
-#' not, Stan's default of 10 is used.
-#'
-#' @noRd
+# with the cmdstanr backend `fit$fit@stan_args[[1]]$control$max_treedepth` is present; when it
+# is not, Stan's default of 10 applies
 fit_treedepth_max <- function(fit) {
   args <- tryCatch(fit$fit@stan_args[[1L]], error = function(e) NULL)
   value <- args$control$max_treedepth
@@ -54,8 +43,6 @@ fit_treedepth_max <- function(fit) {
   10
 }
 
-#' Count a NUTS diagnostic over the post-warmup iterations
-#' @noRd
 count_nuts <- function(nuts, parameter, test) {
   if (is.null(nuts)) {
     return(NA_integer_)
@@ -67,23 +54,11 @@ count_nuts <- function(nuts, parameter, test) {
   as.integer(sum(test(values), na.rm = TRUE))
 }
 
-#' Apply the gate to a diagnostics table and a NUTS table
-#'
-#' `diagnostics` has the columns `variable`, `rhat`, `ess_bulk`,
-#' `ess_tail` (what `posterior::summarise_draws()` returns with the
-#' default convergence measures); `nuts` has `Parameter` and `Value`
-#' (what `brms::nuts_params()` returns), or is `NULL` when the fit has no
-#' sampler diagnostics.
-#'
-#' Rows with a missing rhat are dropped before anything is computed: a
-#' constant has `NA` diagnostics and must neither fail the gate nor
-#' count as assessed. Tree-depth hits are counted and not gated, because
-#' hitting the maximum is an efficiency warning rather than a validity
-#' failure, and the seeds never gated on it.
-#'
-#' @noRd
+# `diagnostics` is what posterior::summarise_draws() returns with the default convergence
+# measures, `nuts` what brms::nuts_params() returns (NULL without sampler diagnostics)
 convergence_from_parts <- function(diagnostics, nuts, treedepth_max,
                                    thresholds) {
+  # a constant has NA diagnostics and must neither fail the gate nor count as assessed
   keep <- !is.na(diagnostics$rhat)
   assessed <- diagnostics[keep, , drop = FALSE]
   n_variables <- nrow(assessed)
@@ -95,6 +70,7 @@ convergence_from_parts <- function(diagnostics, nuts, treedepth_max,
   min_ess_bulk <- min_or_na(assessed$ess_bulk[!is.na(assessed$ess_bulk)])
   min_ess_tail <- min_or_na(assessed$ess_tail[!is.na(assessed$ess_tail)])
   n_divergent <- count_nuts(nuts, "divergent__", function(v) v > 0)
+  # counted, not gated: hitting the maximum is an efficiency warning, not a validity failure
   n_max_treedepth <- count_nuts(
     nuts, "treedepth__", function(v) v >= treedepth_max
   )
@@ -222,12 +198,6 @@ check_convergence.brmsfit <- function(fit,
   )
 }
 
-#' Restrict draws to named variables, or return them unchanged
-#'
-#' Shared by [check_convergence()] and [benchmark_metrics()], which both
-#' let a caller name the variables whose rhat and ESS are summarised.
-#'
-#' @noRd
 select_draw_variables <- function(draws, variables = NULL) {
   if (is.null(variables)) {
     return(draws)
@@ -247,12 +217,8 @@ select_draw_variables <- function(draws, variables = NULL) {
   posterior::subset_draws(draws, variable = variables)
 }
 
-#' The gate on draws already extracted from a fit
-#'
-#' Split out so that [extract_estimates()] extracts the draws once and
-#' hands them to both the gate and the summaries.
-#'
-#' @noRd
+# takes extracted draws so that extract_estimates() extracts them once for the gate and the
+# summaries
 convergence_from_fit <- function(fit, draws, thresholds, treedepth_max,
                                  variables = NULL) {
   draws <- select_draw_variables(draws, variables)

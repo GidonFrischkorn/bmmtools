@@ -1,13 +1,7 @@
-# The read-off: the smallest design of a grid that meets a target
-# (Milestone 24, D97, with the 2026-10-24 amendments to Q3).
+# The read-off: the smallest design of a grid that meets a target.
 
-#' How each target column is bounded below
-#'
-#' Rates take a Wilson score bound, means an MCSE bound, and the two
-#' columns that are already lower ends of an interval are read as they
-#' are. Higher is better for all of them.
-#'
-#' @noRd
+# rates take a Wilson score bound, means an MCSE bound, and the two columns that are already
+# lower ends of an interval are read as they are; higher is better for all of them
 target_kinds <- function() {
   c(
     detected = "rate", sign_recovery = "rate", precision_met = "rate",
@@ -16,18 +10,12 @@ target_kinds <- function() {
   )
 }
 
-#' Columns refused as targets, with the column to use instead
-#' @noRd
+# columns refused as targets, with the column to use instead
 target_siblings <- function() {
   c(r = "r_low", ccc = "ccc_low", ci_width = "precision_met")
 }
 
-#' The Wilson score lower bound of a rate
-#'
-#' Unlike `p - z * MCSE`, it is below 1 at a rate of 1: ten successes in
-#' ten give 0.722 at 95 %.
-#'
-#' @noRd
+# unlike p - z * MCSE, it is below 1 at a rate of 1: ten successes in ten give 0.722 at 95 %
 wilson_lower_bound <- function(p, n, level) {
   z <- stats::qnorm(1 - (1 - level) / 2)
   centre <- p + z^2 / (2 * n)
@@ -35,19 +23,14 @@ wilson_lower_bound <- function(p, n, level) {
   (centre - spread) / (1 + z^2 / n)
 }
 
-#' The count a rate's Wilson bound uses (D97, amended 2026-10-24)
-#'
-#' The effective n `p (1 - p) / MCSE^2`: the count of intervals behind a
-#' binomial MCSE, and at the subject level a count corrected for the
-#' replications' shared posteriors, capped at every interval there is.
-#' At a rate of 0 or 1, or a zero MCSE, the MCSE carries no count, and
-#' the replications stand in.
-#'
-#' @noRd
+# the effective n p (1 - p) / MCSE^2: the count of intervals behind a binomial MCSE, and at the
+# subject level a count corrected for the replications' shared posteriors, capped at every
+# interval there is
 effective_n <- function(p, mcse, x) {
   intervals <- ifelse(x$level == "subject", x$n * x$n_replications,
     x$n_replications
   )
+  # at a rate of 0 or 1, or a zero MCSE, the MCSE carries no count and the replications stand in
   usable <- !is.na(mcse) & mcse > 0 & p > 0 & p < 1
   out <- as.double(x$n_replications)
   out[usable] <- pmin(
@@ -57,8 +40,6 @@ effective_n <- function(p, mcse, x) {
   out
 }
 
-#' The lower end of a target column's Monte Carlo interval
-#' @noRd
 target_bound <- function(x, column, level) {
   value <- x[[column]]
   switch(target_kinds()[[column]],
@@ -71,8 +52,6 @@ target_bound <- function(x, column, level) {
   )
 }
 
-#' The smallest value of `along` met there and at every larger one
-#' @noRd
 smallest_kept <- function(along, met) {
   ord <- order(along)
   along <- along[ord]
@@ -212,18 +191,13 @@ smallest_design <- function(x,
   )
 }
 
-#' @noRd
 is_rate_target <- function(column) {
   identical(target_kinds()[[column]], "rate")
 }
 
-#' The read-off of one group of designs
-#'
-#' `perfect` says whether the answer is undecided only because a perfect
-#' rate has too few replications: every design from the point answer on
-#' that fails its bound is calibrated and has a rate of exactly 1.
-#'
-#' @noRd
+# `perfect` is TRUE when the answer is undecided only because a perfect rate has too few
+# replications: every design from the point answer on that fails its bound is calibrated and has a
+# rate of exactly 1
 read_off_group <- function(along, point, bound, calibrated, threshold,
                            rate) {
   met <- bound >= threshold & calibrated
@@ -241,13 +215,8 @@ read_off_group <- function(along, point, bound, calibrated, threshold,
   )
 }
 
-#' Turn the read-off into one of the four statuses
-#'
-#' A perfect rate of R replications has the Wilson bound R / (R + z^2),
-#' so the replications it needs to certify a threshold t are
-#' `ceiling(z^2 t / (1 - t))`.
-#'
-#' @noRd
+# a perfect rate of R replications has the Wilson bound R / (R + z^2), so the replications it needs
+# to certify a threshold t are ceiling(z^2 t / (1 - t))
 design_status <- function(out, level) {
   out$status <- ifelse(
     !is.na(out$smallest),
@@ -267,15 +236,8 @@ design_status <- function(out, level) {
   out
 }
 
-#' Check what `smallest_design()` reads before it reads it
-#'
-#' Each group of `by`, term, level and estimator must have one row per
-#' value of `along`, and none missing: a second row at the same value
-#' (a grid column left out of `by`) would make the answer depend on row
-#' order.
-#'
-#' @return `x` as a tibble.
-#' @noRd
+# each group of `by`, term, level and estimator must have one row per value of `along`: a second
+# row at the same value (a grid column left out of `by`) would make the answer depend on row order
 check_design_input <- function(x, target, along, by, coverage_check,
                                call = rlang::caller_env()) {
   if (!is.data.frame(x)) {
@@ -358,7 +320,6 @@ check_design_input <- function(x, target, along, by, coverage_check,
   x
 }
 
-#' @noRd
 check_design_target <- function(target, call = rlang::caller_env()) {
   # `c(r_low = NA)` is logical: a missing threshold, not a wrong type
   if (is.logical(target) && all(is.na(target))) storage.mode(target) <- "double"
@@ -432,7 +393,6 @@ check_design_target <- function(target, call = rlang::caller_env()) {
   invisible(target)
 }
 
-#' @noRd
 check_level_arg <- function(level, call = rlang::caller_env()) {
   usable <- is.numeric(level) && length(level) == 1L && !is.na(level)
   if (!usable || !(level > 0 && level < 1)) {
@@ -444,18 +404,12 @@ check_level_arg <- function(level, call = rlang::caller_env()) {
   invisible(level)
 }
 
-#' @noRd
 design_key <- function(x, design) {
   do.call(paste, c(as.list(x[design]), sep = "\r"))
 }
 
-#' Whether every population row of each design has calibrated coverage
-#'
-#' D83's second leg: `abs(coverage - ci_level) <= coverage_mcse` for every
-#' population row at the design. A missing value fails.
-#'
-#' @return A logical vector named by design.
-#' @noRd
+# calibrated means abs(coverage - ci_level) <= coverage_mcse for every population row at the
+# design; a missing value fails. The result is named by design.
 design_coverage_ok <- function(x, design, call = rlang::caller_env()) {
   population <- x[x$level == "population", , drop = FALSE]
   if (nrow(population) == 0L) {

@@ -1,25 +1,9 @@
-# The estimates tibble: the single contract between the run layer and the
-# score layer.
-#
-# extract_estimates() is the only score-layer function that touches a fit
-# object. Everything downstream of it --- recover(), the metrics, the
-# summary and the plot --- works on tibbles, which is what makes the
-# layer testable and installable without brms.
+# The estimates tibble is the single contract between the run layer and the score layer.
+# extract_estimates() is the only score-layer function that touches a fit object; everything
+# downstream works on tibbles, so the layer tests and installs without brms.
 
-#' The estimates tibble contract
-#'
-#' Column names and their `typeof()`, in contract order. The first nine
-#' are the apabayes `parameters` columns; the rest are the bmmtools
-#' additions. `ci_low_50` and `ci_high_50` are a second, central 50 %
-#' interval whose mass is fixed and carried in the name, so it reads the
-#' same whatever `ci_level` is (Milestone 12, decision 46). They come
-#' last, so that the apabayes columns keep their positions.
-#' `post_mean_link` and `post_sd_link` follow them: the posterior mean and
-#' SD of the draws on the link scale, which no scoring transforms
-#' (Milestone 22, decisions 59 to 61).
-#'
-#' @return A named character vector: column name to storage type.
-#' @noRd
+# column names and their `typeof()`, in contract order. The first nine are the apabayes
+# `parameters` columns, which keep their positions; the rest are bmmtools additions.
 estimates_contract <- function() {
   c(
     term = "character",
@@ -35,44 +19,33 @@ estimates_contract <- function() {
     id = "character",
     converged = "logical",
     estimator = "character",
+    # a central 50 % interval whose mass is fixed and carried in the name, so it reads the same
+    # whatever `ci_level` is
     ci_low_50 = "double",
     ci_high_50 = "double",
+    # of the draws on the link scale, which no scoring transforms
     post_mean_link = "double",
     post_sd_link = "double"
   )
 }
 
-#' The two bounds of the 50 % interval
-#' @noRd
 inner_interval_columns <- function() {
   c("ci_low_50", "ci_high_50")
 }
 
-#' The link-scale posterior mean and SD
-#' @noRd
 posterior_moment_columns <- function() {
   c("post_mean_link", "post_sd_link")
 }
 
-#' The estimates columns a table from an older bmmtools may lack
-#'
-#' Each of them is checked for by a sidecar reader (decision 49), so that
-#' a cell file written before a column existed is re-extracted.
-#'
-#' @noRd
+# columns a table from an older bmmtools may lack; a sidecar reader checks for each of them, so
+# that a cell file written before a column existed is re-extracted
 optional_estimate_columns <- function() {
   c(inner_interval_columns(), posterior_moment_columns())
 }
 
-#' Give a table the optional columns it may not have
-#'
-#' An estimates tibble built by hand, by an `extract_estimates()` method of
-#' another fit class, or before a column existed has no inner bounds or
-#' posterior moments. They become `NA`, so that its 50 % coverage is `NA`
-#' --- unknown --- and never 0, and the table still satisfies the
-#' contract.
-#'
-#' @noRd
+# a tibble built by hand, by an `extract_estimates()` method of another fit class, or before a
+# column existed has no inner bounds or posterior moments; they become NA so that its 50 %
+# coverage is NA (unknown), never 0
 fill_optional_estimates <- function(x) {
   for (column in optional_estimate_columns()) {
     if (!column %in% names(x)) x[[column]] <- rep(NA_real_, nrow(x))
@@ -80,17 +53,9 @@ fill_optional_estimates <- function(x) {
   x
 }
 
-#' The columns an estimates tibble must bring
-#'
-#' `converged` is filled by [extract_estimates()] and optional on input,
-#' so a hand-built tibble with the other eleven columns still scores.
-#' `estimator` is optional for the same reason: a tibble that does not say
-#' which estimator produced it is a posterior, which is what `"bayes"`
-#' means (milestone 8, decision 35). The 50 % bounds and the posterior
-#' moments are optional too, and filled with `NA` by
-#' [fill_optional_estimates()].
-#'
-#' @noRd
+# optional on input: `converged`, which extract_estimates() fills, so a hand-built tibble still
+# scores; `estimator`, because a tibble that does not say which estimator produced it is a
+# posterior, which is what "bayes" means; and what fill_optional_estimates() fills with NA
 estimates_required_columns <- function() {
   setdiff(
     names(estimates_contract()),
@@ -98,29 +63,17 @@ estimates_required_columns <- function() {
   )
 }
 
-#' An empty estimates tibble
-#'
-#' Used when every term was dropped, so that a caller gets the contract
-#' columns rather than a zero-column tibble it cannot index.
-#'
-#' @noRd
+# for when every term was dropped: a caller gets the contract columns, not a zero-column tibble
+# it cannot index
 empty_estimates <- function() {
   contract <- estimates_contract()
   out <- lapply(contract, function(type) vector(type, 0L))
   tibble::as_tibble(out)
 }
 
-#' Split a coefficient name into its parameter and its coefficient
-#'
-#' `kappa_Intercept` is parameter `kappa`, coefficient `Intercept`;
-#' `kappa_task1` is `kappa` and `task1`. A name without `_` has no
-#' parameter and is the coefficient itself (`Intercept` in a model without
-#' distributional parameters). The split is at the last `_`, which is
-#' unambiguous for task terms because neither `task_col` nor a task level
-#' may contain one. A `b_` prefix is removed by the caller.
-#'
-#' @return A list with `par` (`""` where there is none) and `coef`.
-#' @noRd
+# `kappa_Intercept` is parameter `kappa`, coefficient `Intercept`; a name without `_` is the
+# coefficient itself. The split is at the last `_`, unambiguous for task terms because neither
+# `task_col` nor a task level may contain one. The caller removes a `b_` prefix.
 split_coefficient <- function(x) {
   has_par <- grepl("_", x, fixed = TRUE)
   list(
@@ -129,53 +82,32 @@ split_coefficient <- function(x) {
   )
 }
 
-#' The terms of parameter and coefficient pairs
-#'
-#' A parameter with one coefficient is its bare name, whatever the
-#' coefficient; one with several and no `Intercept`, as cell-means coding
-#' (`0 + task`) gives, is `<par>_<coef>` per coefficient. An `Intercept`
-#' together with other coefficients is a contrast design (`1 + task`,
-#' `coding = "contrast"`): the intercept is the bare name and each other
-#' coefficient is `<par>_<coef>`, which is what
-#' [contrast_truth()] names the truths those coefficients estimate. A
-#' coefficient without a parameter keeps its own name.
-#'
-#' The two designs cannot collide: cell-means terms carry the task
-#' *level* (`kappa_task1` for a task called 1) and contrast terms the
-#' contrast *column* (`kappa_task1` for the first contrast), and one fit
-#' has only one of them.
-#'
-#' @param par,coef Parallel character vectors, one entry per coefficient
-#'   (repeated entries, one per subject, are allowed).
-#' @noRd
+# the terms are the names contrast_truth() gives the truths. Cell-means and contrast terms cannot
+# collide: one carries the task level (`kappa_task1` for a task called 1), the other the contrast
+# column (`kappa_task1` for the first contrast), and one fit has only one of them.
 coefficient_terms <- function(par, coef, call = rlang::caller_env()) {
+  # a coefficient without a parameter keeps its own name
   term <- ifelse(nzchar(par), par, coef)
   for (p in unique(par[nzchar(par)])) {
     at <- par == p
     coefs <- unique(coef[at])
+    # one coefficient: the bare parameter name
     if (length(coefs) < 2L) next
     if ("Intercept" %in% coefs) {
+      # a contrast design (`1 + task`): the intercept is the bare name
       contrast <- at & coef != "Intercept"
       term[contrast] <- paste0(p, "_", coef[contrast])
       next
     }
+    # cell-means coding (`0 + task`)
     term[at] <- paste0(p, "_", coef[at])
   }
   term
 }
 
-#' What each coefficient is: a population value or an effect
-#'
-#' A coefficient of a parameter that also has an `Intercept` is an effect
-#' --- a contrast between tasks, not a value of the parameter --- and is
-#' scored as one (`level = "effect"`, always on the link scale). Everything
-#' else, the intercept of such a parameter included, is a population value.
-#'
-#' Read from the coefficient names alone, so an extraction needs nothing
-#' from the simulation that produced the fit.
-#'
-#' @inheritParams coefficient_terms
-#' @noRd
+# a coefficient of a parameter that also has an `Intercept` is an effect (a contrast between
+# tasks), scored as `level = "effect"` on the link scale; everything else, that intercept
+# included, is a population value. Read from the names alone, so no simulation is needed.
 coefficient_kinds <- function(par, coef) {
   kind <- rep("population", length(coef))
   for (p in unique(par[nzchar(par)])) {
@@ -186,30 +118,21 @@ coefficient_kinds <- function(par, coef) {
   kind
 }
 
-#' Terms for brms coefficient names, as a lookup keyed by the name
-#' @noRd
 name_terms <- function(x, call = rlang::caller_env()) {
   x <- unique(x)
   parts <- split_coefficient(x)
   stats::setNames(coefficient_terms(parts$par, parts$coef, call = call), x)
 }
 
-#' Kinds for brms coefficient names, as a lookup keyed by the name
-#' @noRd
 name_kinds <- function(x) {
   x <- unique(x)
   parts <- split_coefficient(x)
   stats::setNames(coefficient_kinds(parts$par, parts$coef), x)
 }
 
-#' The grouping factors a fit has
-#'
-#' Read from the fit's own `ranef` table (measured on brms 2.23.0: a data
-#' frame with a `group` column, one row per group-level coefficient).
-#' A fit without group-level effects gives `character(0)`, which
-#' `resolve_group()` turns into a message a user can act on.
-#'
-#' @noRd
+# read from the fit's own `ranef` table, a data frame with a `group` column and one row per
+# group-level coefficient; a fit without group-level effects gives `character(0)`, which
+# resolve_group() turns into a message a user can act on
 fit_groups <- function(fit) {
   re <- fit$ranef
   if (is.data.frame(re) && nrow(re) > 0L && !is.null(re$group)) {
@@ -218,8 +141,6 @@ fit_groups <- function(fit) {
   character(0)
 }
 
-#' Decide which grouping factor subject-level estimates come from
-#' @noRd
 resolve_group <- function(group, groups, call = rlang::caller_env()) {
   if (is.null(group)) {
     if (length(groups) == 0L) {
@@ -260,23 +181,9 @@ resolve_group <- function(group, groups, call = rlang::caller_env()) {
   group
 }
 
-#' Summarise a draws array into the numeric half of the contract
-#'
-#' The point estimate is the posterior median: it
-#' is invariant under the link transform, so scoring on the link scale
-#' and scoring on the natural scale use the same number. Besides the
-#' `ci_level` interval, the central 50 % interval is always returned, and
-#' the mean and SD of the draws: posterior z-scores are centred on the
-#' mean (decision 59), and neither is invariant under a link, so both are
-#' kept on the link scale the draws are on (decision 60).
-#'
-#' `post_var` is carried alongside because a parameter bmm fixed to a
-#' constant is identified by zero posterior variance, never by a missing
-#' rhat --- a chain that broke also has a missing rhat and must stay
-#' visible. Draws that are `NA` are dropped from the point summary and
-#' left to show up as a missing rhat.
-#'
-#' @noRd
+# the point estimate is the posterior median: it is invariant under the link transform, so
+# scoring on the link scale and on the natural scale use the same number. NA draws are dropped
+# from the point summary and show up as a missing rhat.
 summarise_selected <- function(draws, ci_level) {
   probs <- c((1 - ci_level) / 2, 1 - (1 - ci_level) / 2)
   dm <- posterior::as_draws_matrix(draws)
@@ -307,16 +214,18 @@ summarise_selected <- function(draws, ci_level) {
     rhat = as.double(conv$rhat),
     ess_bulk = as.double(conv$ess_bulk),
     ess_tail = as.double(conv$ess_tail),
-    # mean() of nothing is NaN where median() and var() give NA
+    # posterior z-scores are centred on the mean; mean and SD are not invariant under a link, so
+    # both stay on the link scale of the draws. mean() of nothing is NaN where median() and var()
+    # give NA.
     post_mean = apply(dm, 2L, function(x) {
       if (all(is.na(x))) NA_real_ else mean(x, na.rm = TRUE)
     }),
+    # a parameter bmm fixed to a constant is identified by zero posterior variance, never by a
+    # missing rhat: a chain that broke also has one and must stay visible
     post_var = apply(dm, 2L, stats::var, na.rm = TRUE)
   )
 }
 
-#' Turn a summarised table into contract rows
-#' @noRd
 as_estimates <- function(x, level, ci_level, ci_method,
                          estimator = "bayes") {
   tibble::tibble(
@@ -340,14 +249,9 @@ as_estimates <- function(x, level, ci_level, ci_method,
   )
 }
 
-#' Validate the `estimator` argument: one non-missing string
-#'
-#' The vocabulary is open --- `"bayes"` and `"ml"` are what the package
-#' produces, but a user comparing three of their own estimators names them
-#' whatever they like. What is refused is a missing or non-scalar label,
-#' which would silently split or merge summary rows.
-#'
-#' @noRd
+# the vocabulary is open: "bayes" and "ml" are what the package produces, but a user comparing
+# estimators of their own names them freely. A missing or non-scalar label is refused because it
+# would silently split or merge summary rows.
 check_estimator <- function(estimator, call = rlang::caller_env()) {
   bad <- !is.character(estimator) || length(estimator) != 1L ||
     is.na(estimator) || !nzchar(estimator)
@@ -361,8 +265,6 @@ check_estimator <- function(estimator, call = rlang::caller_env()) {
   estimator
 }
 
-#' Validate the `converged` argument: one logical, `NA` allowed
-#' @noRd
 check_converged <- function(converged, call = rlang::caller_env()) {
   if (!is.logical(converged) || length(converged) != 1L) {
     cli::cli_abort(
@@ -374,12 +276,8 @@ check_converged <- function(converged, call = rlang::caller_env()) {
   converged
 }
 
-#' Drop the parameters a model fixed to constants
-#'
-#' A constant has exactly zero posterior variance. `NA` variance --- a
-#' chain with missing draws --- is not zero and is kept.
-#'
-#' @noRd
+# a constant has exactly zero posterior variance; an NA variance (a chain with missing draws) is
+# not zero and the row is kept
 drop_constant_rows <- function(x, drop_constants) {
   if (!drop_constants) {
     return(x)
@@ -387,8 +285,6 @@ drop_constant_rows <- function(x, drop_constants) {
   x[!vapply(x$post_var, function(v) isTRUE(v == 0), logical(1)), ]
 }
 
-#' Error when terms collapse onto the same name
-#' @noRd
 check_unique_terms <- function(x, keys, call = rlang::caller_env()) {
   id <- do.call(paste, c(unname(as.list(x[keys])), sep = "\r"))
   is_duplicate <- duplicated(id) | duplicated(id, fromLast = TRUE)
@@ -410,12 +306,8 @@ check_unique_terms <- function(x, keys, call = rlang::caller_env()) {
   invisible(x)
 }
 
-#' Population-level rows: the values of a parameter, its effects, or both
-#'
-#' Both kinds come from the same `b_` draws (see [coefficient_kinds()]),
-#' so one pass produces them and `keep` says which are wanted.
-#'
-#' @noRd
+# values and effects come from the same `b_` draws (see coefficient_kinds()); `keep` says which
+# are wanted
 population_estimates <- function(draws, ci_level, ci_method, drop_constants,
                                  keep = c("population", "effect"),
                                  call = rlang::caller_env()) {
@@ -450,19 +342,9 @@ population_estimates <- function(draws, ci_level, ci_method, drop_constants,
   )
 }
 
-#' Parse the group-level coefficient names of one grouping factor
-#'
-#' Measured on the mixture2p fixture (bmm 1.4.1.9000, brms 2.23.0):
-#' subject draws are named `r_id__kappa[1,Intercept]`, so the parameter
-#' sits in the distributional-parameter slot and the level in the
-#' bracket. A model without distributional parameters names them
-#' `r_id[1,Intercept]`, where the coefficient is the parameter. Cell-means
-#' coding gives `r_id__kappa[1,task1]` and the term `kappa_task1` (see
-#' `coefficient_terms()`).
-#'
-#' @return A tibble with `variable`, `term`, `id` and `population`, the
-#'   name of the population coefficient the deviation belongs to.
-#' @noRd
+# brms names subject draws `r_id__kappa[1,Intercept]`: the parameter sits in the
+# distributional-parameter slot and the level in the bracket. Without distributional parameters
+# the name is `r_id[1,Intercept]` and the coefficient is the parameter.
 group_coefficients <- function(variables, group, call = rlang::caller_env()) {
   prefix <- paste0("r_", group)
   keep <- startsWith(variables, paste0(prefix, "__")) |
@@ -486,6 +368,7 @@ group_coefficients <- function(variables, group, call = rlang::caller_env()) {
     variable = variables,
     term = coefficient_terms(dpar, coefficient, call = call),
     id = id,
+    # the population coefficient the deviation belongs to
     population = ifelse(
       has_dpar,
       paste0("b_", dpar, "_", coefficient),
@@ -494,13 +377,8 @@ group_coefficients <- function(variables, group, call = rlang::caller_env()) {
   )
 }
 
-#' Add the population intercept to each group-level deviation, per draw
-#'
-#' The order matters: summing the draws and then
-#' summarising gives the right interval, while summarising each side and
-#' adding the two summaries gives one that is too narrow.
-#'
-#' @noRd
+# the sum is per draw, then summarised: summarising each side and adding the two summaries gives
+# an interval that is too narrow
 sum_group_draws <- function(draws, coefficients, call = rlang::caller_env()) {
   available <- posterior::variables(draws)
   missing <- setdiff(unique(coefficients$population), available)
@@ -531,8 +409,6 @@ sum_group_draws <- function(draws, coefficients, call = rlang::caller_env()) {
   posterior::as_draws_array(summed)
 }
 
-#' Subject-level rows
-#' @noRd
 subject_estimates <- function(draws, groups, group, ci_level, ci_method,
                               drop_constants, call = rlang::caller_env()) {
   group <- resolve_group(group, groups, call = call)
@@ -560,13 +436,8 @@ subject_estimates <- function(draws, groups, group, ci_level, ci_method,
   )
 }
 
-#' Validate a `ranef` table: `NULL` or a data frame with the columns read
-#'
-#' `resp`, `dpar` and `nlpar` are optional, because brms fills them with
-#' empty strings where they do not apply and a non-brms source need not
-#' carry them at all.
-#'
-#' @noRd
+# `resp`, `dpar` and `nlpar` are optional: brms fills them with empty strings where they do not
+# apply and a non-brms source need not carry them
 check_ranef <- function(ranef, call = rlang::caller_env()) {
   if (is.null(ranef)) {
     return(NULL)
@@ -588,8 +459,6 @@ check_ranef <- function(ranef, call = rlang::caller_env()) {
   ranef
 }
 
-#' A column of a `ranef` table as character, empty strings when absent
-#' @noRd
 ranef_column <- function(ranef, column) {
   if (!column %in% names(ranef)) {
     return(rep("", nrow(ranef)))
@@ -599,28 +468,12 @@ ranef_column <- function(ranef, column) {
   out
 }
 
-#' The group-level coefficients of one grouping factor, from `ranef`
-#'
-#' brms names a coefficient inside `sd_` and `cor_` by its prefix ---
-#' `resp`, then `dpar` (unless it is `mu`), then `nlpar`, each followed by
-#' `_` when present --- and the coefficient: `kappa_Intercept` for a bmm
-#' parameter. Building the names from the table rather than parsing them
-#' out of the draws is what keeps a parameter name that itself contains
-#' `_` intact.
-#'
-#' The term is the parameter (`nlpar`, else `dpar`), or the coefficient
-#' when there is neither, as in `group_coefficients()`; a parameter with
-#' several coefficients gets one term per coefficient through
-#' `coefficient_terms()`. `resp` is not part of the term until Milestone 8
-#' prepends it.
-#'
-#' Columns are read as vectors, never by subsetting the table: brms gives
-#' it a class of its own whose `[` method needs brms loaded.
-#'
-#' @return A tibble with `variable` (the brms name without its `sd_`
-#'   prefix), `term`, `cor` and `block` (the correlation block id).
-#' @noRd
+# brms names a coefficient inside `sd_` and `cor_` by its prefix and the coefficient:
+# `kappa_Intercept` for a bmm parameter. Building the names from the table, not parsing them out
+# of the draws, keeps a parameter name that itself contains `_` intact.
 ranef_coefficients <- function(ranef, group, call = rlang::caller_env()) {
+  # columns are read as vectors, never by subsetting the table: brms gives it a class whose `[`
+  # method needs brms loaded
   rows <- as.character(ranef$group) == group
   resp <- ranef_column(ranef, "resp")[rows]
   dpar <- ranef_column(ranef, "dpar")[rows]
@@ -628,11 +481,14 @@ ranef_coefficients <- function(ranef, group, call = rlang::caller_env()) {
   nlpar <- ranef_column(ranef, "nlpar")[rows]
   coef <- as.character(ranef$coef)[rows]
 
+  # `resp`, then `dpar` unless it is `mu`, then `nlpar`, each followed by `_` when present
   prefix <- paste0(
     ifelse(nzchar(resp), paste0(resp, "_"), ""),
     ifelse(nzchar(dpar), paste0(dpar, "_"), ""),
     ifelse(nzchar(nlpar), paste0(nlpar, "_"), "")
   )
+  # the term is the parameter, or the coefficient when there is none, as in
+  # group_coefficients(); `resp` is not part of it
   par <- ifelse(nzchar(nlpar), nlpar, dpar)
   tibble::tibble(
     variable = paste0(prefix, coef),
@@ -642,14 +498,9 @@ ranef_coefficients <- function(ranef, group, call = rlang::caller_env()) {
   )
 }
 
-#' Terms for the coefficient names inside `sd_` and `cor_`, parsed
-#'
-#' Only for draws without a `ranef` table. The names of both kinds of
-#' variable are pooled, so that a coefficient is named the same way at the
-#' `sd` and the `cor` level, whichever draws a hand-built object carries.
-#'
-#' @return A named character vector: coefficient name to term.
-#' @noRd
+# only for draws without a `ranef` table; the names of both kinds of variable are pooled, so a
+# coefficient is named the same way at the `sd` and the `cor` level whichever draws a hand-built
+# object carries
 parsed_group_terms <- function(variables, group, call = rlang::caller_env()) {
   sd_prefix <- paste0("sd_", group, "__")
   cor_prefix <- paste0("cor_", group, "__")
@@ -664,14 +515,8 @@ parsed_group_terms <- function(variables, group, call = rlang::caller_env()) {
   name_terms(coefficients, call = call)
 }
 
-#' The `sd_` variables of one grouping factor and their terms
-#'
-#' With `ranef`, the names are built and looked up; without, every
-#' `sd_<group>__` variable is parsed. brms reserves `__` in variable
-#' names, so the prefix cannot also match another group's.
-#'
-#' @return A tibble with `variable` and `term`.
-#' @noRd
+# with `ranef` the names are built and looked up, without it every `sd_<group>__` variable is
+# parsed; brms reserves `__` in variable names, so the prefix cannot match another group's
 sd_variables <- function(variables, group, ranef, call = rlang::caller_env()) {
   prefix <- paste0("sd_", group, "__")
   if (is.null(ranef)) {
@@ -688,15 +533,9 @@ sd_variables <- function(variables, group, ranef, call = rlang::caller_env()) {
   out[out$variable %in% variables, ]
 }
 
-#' The `cor_` variables of one grouping factor and their pair terms
-#'
-#' With `ranef`, every pair of coefficients that brms correlates (`cor`
-#' is `TRUE` and the two share a block id) is looked up under both orders
-#' of its two names, because brms's order is not guaranteed. A pair
-#' neither order finds is not estimated and gets no row.
-#'
-#' @return A tibble with `variable`, `term`, `var1` and `var2`.
-#' @noRd
+# with `ranef`, every pair of coefficients that brms correlates (`cor` is TRUE and the two share
+# a block id) is looked up under both orders of its two names, because brms's order is not
+# guaranteed; a pair neither order finds is not estimated and gets no row
 cor_variables <- function(variables, group, ranef,
                           call = rlang::caller_env()) {
   prefix <- paste0("cor_", group, "__")
@@ -744,14 +583,9 @@ cor_variables <- function(variables, group, ranef,
   dplyr::bind_rows(empty, pairs)
 }
 
-#' Standard-deviation and correlation rows of one grouping factor
-#'
-#' One body for both levels, since they differ only in which variables
-#' they select. The terms are checked on all of the group's coefficients
-#' first, so that an intercept with contrasts, or two coefficients reduced
-#' to one term, is refused at the cor level too.
-#'
-#' @noRd
+# one body for both levels, which differ only in the variables they select. The terms are checked
+# on all of the group's coefficients first, so that an intercept with contrasts, or two
+# coefficients reduced to one term, is refused at the cor level too.
 group_level_estimates <- function(draws, groups, group, ranef, level,
                                   ci_level, ci_method, drop_constants,
                                   call = rlang::caller_env()) {
@@ -798,18 +632,9 @@ group_level_estimates <- function(draws, groups, group, ranef, level,
   )
 }
 
-#' Turn a draws object into the estimates tibble
-#'
-#' The workhorse behind [extract_estimates()]. It takes a draws object
-#' and the fit's grouping factors rather than the fit itself, so that
-#' structures a saved fixture does not contain --- two grouping factors,
-#' a chain with missing draws --- can be tested without running Stan.
-#'
-#' `ranef` is the fit's `ranef` table. The `"sd"` and `"cor"` levels use
-#' it to build brms's variable names; without it they parse the names,
-#' which is enough for hand-built draws.
-#'
-#' @noRd
+# takes draws and the fit's grouping factors, not the fit, so that structures a saved fixture
+# lacks (two grouping factors, a chain with missing draws) are tested without running Stan. The
+# "sd" and "cor" levels build brms's names from `ranef`; without it they parse hand-built draws.
 estimates_from_draws <- function(draws,
                                  groups,
                                  level = "population",
@@ -901,12 +726,7 @@ estimates_from_draws <- function(draws,
   out
 }
 
-#' The convergence verdict of a fit under the default thresholds
-#'
-#' What `converged = NULL` means in [extract_estimates()] and
-#' [extract_correlations()], in one place.
-#'
-#' @noRd
+# what `converged = NULL` means in extract_estimates() and extract_correlations()
 fit_converged <- function(fit, draws) {
   convergence_from_fit(
     fit, draws,
