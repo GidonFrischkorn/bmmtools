@@ -1265,7 +1265,10 @@ allowed_model_readers <- function() {
     "check_generated_data", "print.bmmtools_simulation",
     "format.bmmtools_prior_check",
     # the prior check
-    "yrep_list", "response_range", "ranking_rows"
+    "yrep_list", "response_range", "ranking_rows",
+    # and its summaries of trial-row data
+    "is_trial_row", "stimulus_rows", "pairs_sdt_ranking", "pairs_sdt_cdp",
+    "trial_row_summary"
   )
 }
 

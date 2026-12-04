@@ -5,12 +5,12 @@
 # a test against bmm's own constructors runs only where bmm has them.
 
 trial_model <- function(cls, ..., trial_level = TRUE, response = "y") {
-  structure(
-    list(
-      resp_vars = list(response = response),
-      other_vars = c(list(...), list(trial_level = trial_level))
-    ),
-    class = c("bmmodel", cls)
+  stub_bmmodel(
+    "d",
+    links = list(d = "identity"),
+    resp_vars = list(response = response),
+    other_vars = c(list(...), list(trial_level = trial_level)),
+    class = cls
   )
 }
 
@@ -150,15 +150,15 @@ test_that("rates count subjects, not pooled trials (7)", {
 })
 
 test_that("mpt: a floor, no ceiling and no index (8)", {
-  model <- structure(
-    list(
-      resp_vars = list(resp_cats = c("old", "new")),
-      other_vars = list(
-        tree_id = "item_type", response = "resp",
-        trial_level = TRUE
-      )
+  model <- stub_bmmodel(
+    "d",
+    links = list(d = "logit"),
+    resp_vars = list(resp_cats = c("old", "new")),
+    other_vars = list(
+      tree_id = "item_type", response = "resp",
+      trial_level = TRUE
     ),
-    class = c("bmmodel", "mpt")
+    class = "mpt"
   )
   data <- data.frame(id = factor(rep(1:2, each = 3L)))
   yrep <- one_hot(c(1, 1, 1, 1, 2, 1), 2L, c("old", "new"))
@@ -172,15 +172,15 @@ test_that("mpt: a floor, no ceiling and no index (8)", {
 })
 
 test_that("sdt_cdp: old judgments are every category but new<k>", {
-  model <- structure(
-    list(
-      resp_vars = list(judgment = "judgment", confidence = "confidence"),
-      other_vars = list(
-        stimulus = "s", n_new = 2, n_old = 1,
-        trial_level = TRUE
-      )
+  model <- stub_bmmodel(
+    "d",
+    links = list(d = "identity"),
+    resp_vars = list(judgment = "judgment", confidence = "confidence"),
+    other_vars = list(
+      stimulus = "s", n_new = 2, n_old = 1,
+      trial_level = TRUE
     ),
-    class = c("bmmodel", "sdt", "sdt_cdp")
+    class = c("sdt", "sdt_cdp")
   )
   cats <- c("new1", "new2", "know3", "remember3")
   data <- yn_data(3L)
