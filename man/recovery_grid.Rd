@@ -34,6 +34,7 @@ recovery_grid(
   smoke = FALSE,
   preflight = TRUE,
   cells = NULL,
+  refit = c("stop", "on_change"),
   workers = NULL,
   ...,
   .fitter = NULL
@@ -198,6 +199,17 @@ setup call: it runs no cell. Cell numbers (one element of
 \code{\link[=grid_tasks]{grid_tasks()}}) run those cells of the full grid. See "Running a grid
 in several processes".}
 
+\item{refit}{What to do with a cell whose stored simulation in \code{dir}
+was made from other values than this call's (other true values, SDs,
+correlations, design, seed or generator; see "Stored cells").
+\code{"stop"}, the default, stops before anything in \code{dir} is written and
+names each such cell and what differs. \code{"on_change"} removes those
+cells' simulation, fit and sidecar and simulates and fits them again,
+with a message per cell; the cells that match are read as before. A
+slice (\code{cells} with cell numbers) always stops: the setup call is the
+one to redo the cells. A grid of components is not checked yet and
+takes only \code{"stop"}.}
+
 \item{workers}{Where the cells are fitted. \code{NULL}, the default, or \code{1}
 fits them one after another in this R process. A whole number \code{n} of
 2 or more starts up to \code{n} local workers (a \link[future:multisession]{future::multisession}
@@ -292,6 +304,34 @@ design error rather than a sampler accident. Cell files are
 \verb{cell-<row>-rep-<rep>.rds} with its \code{.key} (the fit, through
 \code{\link[=fit_cached]{fit_cached()}}); a resume reads an existing simulation file rather
 than regenerating, so a cached fit and its truth always match.
+
+\strong{Stored cells.} With a single model, before anything is written,
+every stored simulation the call would read is compared with what the
+call would simulate for that cell: the population values, SDs and
+correlations (after the row's columns, the tasks and the coding are
+applied, and a function-valued truth is evaluated under the cell seed),
+the number of subjects and trials, the seed, the covariates, the tasks
+and their coding and contrasts, the trial design, the generator, the
+model, and the formula a generator reads. Numbers count as equal up to
+a relative difference of 1e-12. Under \code{subjects = "fixed"} a later
+replication must also hold its first replication's subjects, and is
+stale whenever that one is. Each simulation file also records the
+\code{subjects} its cell was drawn under, and a later replication drawn
+under the other one is stale. A field a simulation written by an
+earlier bmmtools lacks is not compared; for \code{subjects}, such a cell is
+taken to be drawn under the \code{subjects} in \verb{<dir>/grid.rds}, which holds
+the last call's value. What a cell differs in is handled by \code{refit}.
+
+Some changes are not seen, so use a new \code{dir} for them. Without a
+\code{seed}, a \code{pars}, \code{sds} or \code{cors} given as a function draws other
+values on every call and is not compared (the arguments that are not
+functions still are). A user \code{generator} is recorded only as being one,
+so another generator function is not seen. A \code{trial_design} function is
+compared by its text, so a changed value it takes from its environment
+is not seen. In a folder written by an earlier bmmtools, a call with
+fewer \code{reps} and the other \code{subjects} rewrites that record, so later
+replications it did not read are not seen to be drawn under the other
+\code{subjects}. A grid of components is not checked yet.
 
 \strong{The sidecar.} While a fit is in memory, everything scored from it is
 written to \verb{cell-<row>-rep-<rep>-est.rds}: the estimates at \code{levels},

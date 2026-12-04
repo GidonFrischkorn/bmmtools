@@ -1,21 +1,9 @@
-# The contrast design: what the fit estimates when the data are cell means.
-#
-# Data generation never changes (D44). Subject values are drawn around cell
-# means exactly as they always were, so `subjects = "fixed"`, the
-# correlation machinery and the RNG stream all keep their behaviour. What a
-# contrast design changes is the *design the fit sees* --- the task column
-# carries a contrast matrix, so brms estimates an intercept and k - 1
-# contrasts --- and therefore the truth those coefficients must be scored
-# against. This file is that transform, and nothing else.
+# The contrast design. Data are generated from cell means as without contrasts; only the design the
+# fit sees changes (the task column carries a contrast matrix), so the truth is transformed to the
+# intercept and k - 1 contrasts brms estimates.
 
-#' Resolve and validate the `contrasts` argument
-#'
-#' @param contrasts A `k` by `k - 1` matrix, or a function `(n) -> matrix`
-#'   such as [stats::contr.treatment] or
-#'   `bayestestR::contr.equalprior`. `NULL` is treatment coding.
-#' @param k The number of task levels.
-#' @return A `k` by `k - 1` matrix.
-#' @noRd
+# `contrasts` is a k by k - 1 matrix, or a function of k such as stats::contr.treatment; NULL is
+# treatment coding
 check_contrasts <- function(contrasts, k, call = rlang::caller_env()) {
   if (is.null(contrasts)) {
     contrasts <- stats::contr.treatment
@@ -77,44 +65,21 @@ check_contrasts <- function(contrasts, k, call = rlang::caller_env()) {
   contrasts
 }
 
-#' The terms a contrast design has, in place of one parameter's cells
-#'
-#' `kappa` over two tasks of `task` becomes `kappa` (the intercept) and
-#' `kappa_task1` (the contrast), which is what brms names the coefficients
-#' of a factor carrying a contrast matrix: measured 2026-09-17, the
-#' coefficient of a two-level factor is `<task_col>1` whatever the levels
-#' are called. *Amended 2026-09-28:* only for a contrast matrix without
-#' column names; `stats::contr.treatment` has them and gives `<task_col>2`,
-#' so [check_contrasts()] drops them.
-#'
-#' @noRd
+# `kappa` over two tasks becomes `kappa` (intercept) and `kappa_task1` (contrast): brms names the
+# coefficient of a factor with an unnamed contrast matrix `<task_col>1` whatever the levels are
+# called. contr.treatment has column names and gives `<task_col>2`, so check_contrasts() drops them.
 contrast_terms <- function(par, k, task_col) {
   c(par, paste0(par, "_", task_col, seq_len(k - 1L)))
 }
 
-#' The linear map from cell means to intercept and contrasts
-#'
-#' With `M = cbind(1, C)` the design over the `k` task levels,
-#' `mu = M beta`, so `beta = L mu` with `L = solve(M)`. The whole transform
-#' is that one matrix: population values, subject values, SDs and
-#' correlations all follow from it.
-#'
-#' @noRd
+# with M = cbind(1, C) the design over the k task levels, mu = M beta, so beta = L mu with
+# L = solve(M); population values, subject values, SDs and correlations all follow from L
 contrast_map <- function(contrasts) {
   solve(cbind(1, contrasts))
 }
 
-#' The block-diagonal transform over every term of a simulation
-#'
-#' Each parameter's `k` cell terms are replaced by its intercept and
-#' contrasts through `L`; covariates, and any term that is not a task cell,
-#' pass through unchanged.
-#'
-#' @param terms The cell terms, parameter-major, as [task_terms()] orders
-#'   them, followed by any covariate names.
-#' @return A matrix whose rows are the new terms and whose columns are
-#'   `terms`.
-#' @noRd
+# covariates, and any term that is not a task cell, pass through unchanged; `terms` is the cell
+# terms in task_terms() order, then the covariate names
 contrast_transform <- function(terms, pars, contrasts, tasks, task_col) {
   k <- length(tasks)
   map <- contrast_map(contrasts)
@@ -136,33 +101,9 @@ contrast_transform <- function(terms, pars, contrasts, tasks, task_col) {
   out
 }
 
-#' The truth of a contrast design, from the truth of the cells it generated
-#'
-#' A pure function: no fit is involved and no data are read. Population and
-#' subject values become `beta = L mu`; the covariance of the subject values
-#' becomes `T Sigma T'`, whose diagonal's square root is the SD truth and
-#' whose off-diagonal, standardised, is the correlation truth --- both on
-#' the link scale, as they already are.
-#'
-#' The transform is exact, not an approximation: the subject values *are* a
-#' linear function of the cell values, so their covariance is the
-#' transformed covariance and nothing is lost. A design whose contrast
-#' column is not orthogonal to the intercept simply gets a nonzero
-#' intercept-contrast correlation, which is the truth for that design.
-#'
-#' @param pars,sds,values,cors The generating truth over cell terms, as
-#'   [simulate_recovery()] holds it: a named vector of population values, a
-#'   named vector of SDs, a subjects-by-terms matrix, and the correlation
-#'   matrix over the varying terms and the covariates.
-#' @param contrasts The `k` by `k - 1` contrast matrix.
-#' @param tasks,task_col The task levels, in the order the contrast matrix
-#'   codes them, and the column that holds them.
-#' @param covariates The covariate specification, whose names pass through
-#'   the transform unchanged.
-#'
-#' @return A list with `pars`, `sds`, `values` and `cors` over the contrast
-#'   terms, in the shape [truth_tables()] takes.
-#' @noRd
+# population and subject values become beta = L mu, their covariance T Sigma T', on the link scale.
+# The transform is exact: subject values are a linear function of the cell values. A contrast not
+# orthogonal to the intercept gets a nonzero intercept-contrast correlation, the truth for it.
 contrast_truth <- function(pars, sds, values, cors, contrasts, tasks,
                            task_col, covariates = NULL) {
   parameters <- unique(sub(
@@ -214,13 +155,8 @@ contrast_truth <- function(pars, sds, values, cors, contrasts, tasks,
   )
 }
 
-#' The correlation matrix over `terms`, identity where it says nothing
-#'
-#' `cors` names only the varying terms and the covariates (see
-#' [check_cors()]); a cell whose SD is zero is absent from it and
-#' contributes a zero row and column to the covariance, which the identity
-#' gives once it is scaled by an SD of zero.
-#' @noRd
+# `cors` names only the varying terms and the covariates; a cell whose SD is zero is absent and
+# contributes a zero row and column to the covariance, which the identity gives once scaled by 0
 full_correlation <- function(cors, terms) {
   out <- diag(length(terms))
   dimnames(out) <- list(terms, terms)
@@ -232,15 +168,9 @@ full_correlation <- function(cors, terms) {
   out
 }
 
-#' A correlation matrix from a covariance, over the terms that vary
-#'
-#' [stats::cov2cor()] divides by the SDs, so a term that does not vary
-#' gives `NaN`. [check_cors()] names only the varying terms and the
-#' covariates, and [cor_table()] enumerates every pair of what it is given,
-#' so the result is restricted to `keep` for the same reason: a constant
-#' has no correlation to record, and recording one would put a row in the
-#' truth that the cell-means truth never had.
-#' @noRd
+# cov2cor() divides by the SDs, so a term that does not vary gives NaN. cor_table() enumerates
+# every pair it is given, so the result is restricted to `keep`: a constant has no correlation to
+# record, and a row for one would be a row the cell-means truth never had.
 correlation_from_covariance <- function(sigma, keep) {
   keep <- intersect(rownames(sigma), keep)
   out <- diag(length(keep))

@@ -1,12 +1,5 @@
-# What ran a fit: the machine and the toolchain, for a study's runtime page.
-
-#' The CPU model string, platform-specific and `NA` where there is none
-#'
-#' `/proc/cpuinfo`'s `model name` field on Linux,
-#' `sysctl -n machdep.cpu.brand_string` on macOS, `NA` on every other
-#' platform and whenever the source cannot be read.
-#'
-#' @noRd
+# the sources are `/proc/cpuinfo` (Linux) and sysctl (macOS); any other platform, or an unreadable
+# source, gives NA
 cpu_model_string <- function(sysname = Sys.info()[["sysname"]]) {
   out <- tryCatch(
     {
@@ -36,13 +29,8 @@ cpu_model_string <- function(sysname = Sys.info()[["sysname"]]) {
   trimws(out)
 }
 
-#' Total system memory in GB, platform-specific and `NA` where unmeasured
-#'
-#' `/proc/meminfo`'s `MemTotal` field on Linux, `sysctl -n hw.memsize` on
-#' macOS, `NA` on every other platform and whenever the source cannot be
-#' read.
-#'
-#' @noRd
+# the sources are `/proc/meminfo` (Linux) and sysctl (macOS); any other platform, or an unreadable
+# source, gives NA
 total_memory_gb <- function(sysname = Sys.info()[["sysname"]]) {
   bytes <- tryCatch(
     {
@@ -70,8 +58,6 @@ total_memory_gb <- function(sysname = Sys.info()[["sysname"]]) {
   if (length(bytes) != 1L || is.na(bytes)) NA_real_ else bytes / 1024^3
 }
 
-#' CmdStan's version, or `NA` when cmdstanr is not installed or errors
-#' @noRd
 cmdstan_version_string <- function(installed = NULL) {
   installed <- installed %||% rlang::is_installed("cmdstanr")
   if (!isTRUE(installed)) {

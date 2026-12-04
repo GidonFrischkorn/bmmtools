@@ -1,20 +1,8 @@
-# Recovery metrics.
-#
-# Every function here takes plain numeric vectors and returns a scalar
-# (or a small named list). None of them touches a fit object, which is
-# what lets the whole score layer be tested without brms.
-#
-# They are internal: summary.bmmtools_recovery() is the supported entry
-# point. The exception is recovery_ccc(), exported for vectors that are not
-# a recovery object (Amendment 2026-09-14); the rest is a 0.2 question.
+# Metrics take plain numeric vectors and return a scalar or a small named list, never a fit, so the
+# score layer tests without brms. summary.bmmtools_recovery() is the entry point; recovery_ccc()
+# is exported for vectors that are not a recovery object.
 
-#' Drop incomplete pairs
-#'
-#' Pairwise deletion, applied before any metric counts its sample size,
-#' so that `n` always reports the pairs actually used.
-#'
-#' @return A list with the two filtered vectors and `n`.
-#' @noRd
+# pairwise deletion before any metric counts its sample size, so `n` is the pairs actually used
 complete_pairs <- function(x, y, arg_x = "estimate", arg_y = "truth") {
   if (length(x) != length(y)) {
     cli::cli_abort(
@@ -26,21 +14,14 @@ complete_pairs <- function(x, y, arg_x = "estimate", arg_y = "truth") {
   list(x = x[keep], y = y[keep], n = sum(keep))
 }
 
-#' Is a vector too degenerate for a correlation?
-#'
-#' Fewer than three pairs, or no spread on either side. Both cases return
-#' `NA` rather than `0`: the seeds returned `0` here, which reads as "no
-#' recovery" when the honest answer is "not estimable from this design".
-#'
-#' @noRd
+# fewer than three pairs, or no spread on either side; callers return NA, not 0, because 0 reads
+# as "no recovery" when the answer is "not estimable from this design"
 correlation_undefined <- function(x, y) {
   length(x) < 3L ||
     !stats::var(x) > 0 ||
     !stats::var(y) > 0
 }
 
-#' Mean signed error
-#' @noRd
 metric_bias <- function(estimate, truth) {
   p <- complete_pairs(estimate, truth)
   if (p$n == 0L) {
@@ -49,8 +30,6 @@ metric_bias <- function(estimate, truth) {
   mean(p$x - p$y)
 }
 
-#' Root mean squared error
-#' @noRd
 metric_rmse <- function(estimate, truth) {
   p <- complete_pairs(estimate, truth)
   if (p$n == 0L) {
@@ -59,8 +38,6 @@ metric_rmse <- function(estimate, truth) {
   sqrt(mean((p$x - p$y)^2))
 }
 
-#' Mean absolute error
-#' @noRd
 metric_mae <- function(estimate, truth) {
   p <- complete_pairs(estimate, truth)
   if (p$n == 0L) {
@@ -69,12 +46,7 @@ metric_mae <- function(estimate, truth) {
   mean(abs(p$x - p$y))
 }
 
-#' Share of credible intervals containing the generating value
-#'
-#' The interval is closed: a bound exactly equal to truth counts as
-#' covered.
-#'
-#' @noRd
+# the interval is closed: a bound exactly equal to truth counts as covered
 metric_coverage <- function(truth, ci_low, ci_high) {
   if (length(truth) != length(ci_low) || length(truth) != length(ci_high)) {
     cli::cli_abort(
@@ -89,16 +61,9 @@ metric_coverage <- function(truth, ci_low, ci_high) {
   mean(truth[keep] >= ci_low[keep] & truth[keep] <= ci_high[keep])
 }
 
-#' The share of replications whose interval excludes zero
-#'
-#' What the number means depends on the truth it sits next to, which is
-#' why it is one column and not two. At a true value of zero it is the
-#' false-positive rate. At a true effect it is power. On a parameter whose
-#' true effect is zero while another parameter carries one, it is the rate
-#' at which an effect leaks into a parameter that has none --- the
-#' quantity a recovery study of a multi-parameter model is run to measure.
-#'
-#' @noRd
+# what the number means depends on the truth beside it, so it is one column: at a true value of
+# zero it is the false-positive rate, at a true effect it is power, and on a zero-effect
+# parameter next to one that carries an effect it is the rate at which the effect leaks
 metric_detected <- function(ci_low, ci_high) {
   keep <- !is.na(ci_low) & !is.na(ci_high)
   if (!any(keep)) {
@@ -107,15 +72,9 @@ metric_detected <- function(ci_low, ci_high) {
   mean(ci_low[keep] > 0 | ci_high[keep] < 0)
 }
 
-#' The share of replications whose estimate has the truth's sign
-#'
-#' `NA` when the truth is zero: zero has no sign, and a "recovered sign"
-#' against it would be a coin flip reported as a score. Replications whose
-#' own truth is zero are left out rather than counted as failures, so a
-#' term whose truth changes across conditions still reports the ones it
-#' can.
-#'
-#' @noRd
+# NA when the truth is zero: zero has no sign, and a "recovered sign" against it would be a coin
+# flip reported as a score. Replications with a zero truth are left out, not counted as failures,
+# so a term whose truth changes across conditions still reports the ones it can.
 metric_sign_recovery <- function(estimate, truth) {
   keep <- !is.na(estimate) & !is.na(truth) & truth != 0
   if (!any(keep)) {
@@ -124,8 +83,6 @@ metric_sign_recovery <- function(estimate, truth) {
   mean(sign(estimate[keep]) == sign(truth[keep]))
 }
 
-#' Mean credible-interval width
-#' @noRd
 metric_ci_width <- function(ci_low, ci_high) {
   p <- complete_pairs(ci_high, ci_low, "ci_high", "ci_low")
   if (p$n == 0L) {
@@ -134,15 +91,8 @@ metric_ci_width <- function(ci_low, ci_high) {
   mean(p$x - p$y)
 }
 
-#' Pearson correlation with a Fisher-z interval
-#'
-#' The interval is computed in base R rather than by calling
-#' `stats::cor.test()`, so nothing at runtime depends on the shape of its
-#' return object; a test asserts the two agree to 1e-8 across several
-#' sample sizes and confidence levels.
-#'
-#' @return A named list: `r`, `r_low`, `r_high`, `n`.
-#' @noRd
+# the Fisher-z interval is computed in base R, not by `stats::cor.test()`, so nothing at runtime
+# depends on the shape of its return object
 metric_r <- function(estimate, truth, ci_level = 0.95) {
   p <- complete_pairs(estimate, truth)
   out <- list(r = NA_real_, r_low = NA_real_, r_high = NA_real_, n = p$n)
@@ -164,34 +114,16 @@ metric_r <- function(estimate, truth, ci_level = 0.95) {
   out
 }
 
-#' Reliability from the truth: the squared correlation of estimate and truth
-#'
-#' One replication's subject estimates against their generating values
-#' (Milestone 24, D96). With no change between sessions it is the
-#' test-retest correlation a second session would show (Katahira et al.,
-#' 2024, Eq. 7). `NA` under the rule of [metric_r()].
-#'
-#' @noRd
+# squared correlation of one replication's subject estimates with their generating values; with
+# no change between sessions it is the test-retest correlation a second session would show
+# (Katahira et al., 2024, Eq. 7); NA under the rule of metric_r()
 metric_reliability_true <- function(estimate, truth) {
   metric_r(estimate, truth)$r^2
 }
 
-#' Reliability from the model: what real data can report (D96)
-#'
-#' For posterior means (`estimator = "bayes"`) the EAP form,
-#' `var(mean) / (var(mean) + mean(sd^2))`, which writes the population
-#' variance by the law of total variance; for unshrunk point estimates
-#' (`"ml"`) the separation form, `1 - mean(se^2) / var(estimate)` (Adams,
-#' 2005, Eqs. 9--11 and 4--6). The EAP form applied to unshrunk estimates
-#' overstates: 0.66 where the truth is 0.50 (spec 24, section 1b). The
-#' separation form is taken only for the label `"ml"`; any other is read
-#' as a posterior mean. It is not clamped at 0; a negative value says the
-#' standard errors exceed the spread. `NA` with fewer than three complete
-#' pairs or no spread among the estimates.
-#'
-#' @param estimate Link-scale posterior means, or point estimates.
-#' @param sd Their posterior SDs, or standard errors.
-#' @noRd
+# what real data can report, on the link scale: the EAP form for posterior means, the separation
+# form for unshrunk point estimates (Adams, 2005, Eqs. 9--11 and 4--6). The EAP form on unshrunk
+# estimates overstates: 0.66 where the truth is 0.50.
 metric_reliability_model <- function(estimate, sd, estimator = "bayes") {
   p <- complete_pairs(estimate, sd, "estimate", "sd")
   if (p$n < 3L || !stats::var(p$x) > 0) {
@@ -199,19 +131,17 @@ metric_reliability_model <- function(estimate, sd, estimator = "bayes") {
   }
   spread <- stats::var(p$x)
   error <- mean(p$y^2)
+  # any label other than "ml" is read as a posterior mean
   if (identical(estimator, "ml")) {
+    # not clamped at 0: a negative value says the standard errors exceed the spread
     1 - error / spread
   } else {
+    # the denominator is the population variance, by the law of total variance
     spread / (spread + error)
   }
 }
 
-#' Binomial Monte Carlo standard error of a rate
-#'
-#' `sqrt(p (1 - p) / n)` (Morris et al., 2019, Table 6). `NA` when the rate
-#' is missing or nothing was counted.
-#'
-#' @noRd
+# `sqrt(p (1 - p) / n)` (Morris et al., 2019, Table 6)
 metric_rate_mcse <- function(p, n) {
   if (is.na(p) || n == 0L) {
     return(NA_real_)
@@ -219,13 +149,8 @@ metric_rate_mcse <- function(p, n) {
   sqrt(p * (1 - p) / n)
 }
 
-#' Spearman rank correlation
-#'
-#' Reported alongside `metric_r()` because a model can order subjects
-#' perfectly while a monotone link makes the Pearson correlation less
-#' than one.
-#'
-#' @noRd
+# reported beside metric_r() because a model can order subjects perfectly while a monotone link
+# makes the Pearson correlation less than one
 metric_rank_r <- function(estimate, truth) {
   p <- complete_pairs(estimate, truth)
   if (correlation_undefined(p$x, p$y)) {
@@ -234,54 +159,29 @@ metric_rank_r <- function(estimate, truth) {
   stats::cor(p$x, p$y, method = "spearman")
 }
 
-#' Asymptotic variance of Lin's Z-transformed concordance
-#'
-#' The variance of `atanh(ccc)` for random bivariate normal pairs: Lin
-#' (1989, p. 259, Eq. 2) as corrected in Lin (2000, Biometrics 56, p. 325,
-#' item 3), where the constant of the second term is 2, not 4, and the 2
-#' of the third term belongs in the denominator. `u` is the location
-#' shift relative to the geometric mean of the standard deviations, and
-#' `n - 2` replaces `n` as Lin recommends for less bias (p. 268).
-#'
-#' `NA` where Z has no finite variance or the formula divides by zero:
-#' three or fewer pairs, a coefficient of +/-1, or a zero correlation. A
-#' result that is not positive is also `NA`; it cannot arise from one data
-#' set, whose `ccc`, `r` and `u` are tied together, only from inconsistent
-#' input.
-#'
-#' @noRd
+# variance of `atanh(ccc)` for random bivariate normal pairs: Lin (1989, p. 259, Eq. 2) as
+# corrected in Lin (2000, Biometrics 56, p. 325, item 3). `u` is the location shift relative to
+# the geometric mean of the standard deviations.
 ccc_z_variance <- function(ccc, r, u, n) {
+  # Z has no finite variance, or the formula divides by zero
   if (anyNA(c(ccc, r, u, n)) || n <= 3 || abs(ccc) >= 1 || r == 0) {
     return(NA_real_)
   }
   one_minus <- 1 - ccc^2
   precision_term <- (1 - r^2) * ccc^2 / (one_minus * r^2)
+  # the correction: the constant of this term is 2, not 4, and the 2 of the next is in the
+  # denominator
   location_term <- 2 * ccc^3 * (1 - ccc) * u^2 / (r * one_minus^2)
   quartic_term <- ccc^4 * u^4 / (2 * r^2 * one_minus^2)
+  # n - 2 replaces n, as Lin (1989, p. 268) recommends for less bias
   out <- (precision_term + location_term - quartic_term) / (n - 2)
+  # not positive only for inconsistent input: `ccc`, `r` and `u` of one data set are tied together
   if (!is.finite(out) || out <= 0) NA_real_ else out
 }
 
-#' Lin's concordance correlation coefficient
-#'
-#' Uses the population (divide by `n`) moments, which is Lin's original
-#' definition (Lin, 1989, p. 258). `truth` is the reference throughout.
-#'
-#' Besides the coefficient, returns Lin's decomposition `ccc = r *
-#' accuracy`, with `accuracy = 2 / (v + 1/v + u^2)`, the scale shift
-#' `v = sd(estimate) / sd(truth)` and the location shift
-#' `u = (mean(estimate) - mean(truth)) / sqrt(sd(estimate) sd(truth))`;
-#' the calibration slope, r divided by `v`, which is the slope of truth
-#' regressed on the estimate, and the intercept of that line (Milestone 12,
-#' decision 47); and a 95% interval from Lin's Z transformation.
-#'
-#' A calibrated posterior mean has `v = r` and `calibration_slope = 1`,
-#' not `v = 1`: shrinkage is not scale bias.
-#'
-#' @return A named list: `ccc`, `ccc_low`, `ccc_high`, `accuracy`,
-#'   `scale_shift`, `location_shift`, `calibration_slope`,
-#'   `calibration_intercept`, `r`, `var_z`, `truth_sd`, `n`.
-#' @noRd
+# population moments (divide by `n`), Lin's original definition (Lin, 1989, p. 258); `truth` is
+# the reference throughout. A calibrated posterior mean has a scale shift of `r` and a calibration
+# slope of 1, not a scale shift of 1: shrinkage is not scale bias.
 metric_ccc <- function(estimate, truth) {
   p <- complete_pairs(estimate, truth)
   y <- p$x # estimate
@@ -298,7 +198,6 @@ metric_ccc <- function(estimate, truth) {
     return(out)
   }
   mean_x <- mean(x)
-  # population moments: Lin's original definition
   var_x <- sum((x - mean_x)^2) / n
   out$truth_sd <- sqrt(var_x)
   if (correlation_undefined(y, x)) {
@@ -315,8 +214,10 @@ metric_ccc <- function(estimate, truth) {
   out$r <- cov_xy / (sd_x * sd_y)
   out$scale_shift <- sd_y / sd_x
   out$location_shift <- (mean_y - mean_x) / sqrt(sd_x * sd_y)
+  # Lin's decomposition: ccc = r * accuracy
   shifts <- out$scale_shift + 1 / out$scale_shift + out$location_shift^2
   out$accuracy <- 2 / shifts
+  # r divided by the scale shift: the slope of truth regressed on the estimate
   out$calibration_slope <- cov_xy / var_y
   out$calibration_intercept <- mean_x - out$calibration_slope * mean_y
 

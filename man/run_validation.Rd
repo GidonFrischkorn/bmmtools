@@ -28,8 +28,11 @@ inputs differ from those of its stored result, or when it has none;
 \code{"never"} reads what is stored and marks every stage without a stored
 result \code{"skipped"}; \code{"always"} reruns every stage, with
 \code{refit = "always"} for the prior fits of \code{\link[=prior_check]{prior_check()}} and \code{\link[=sbc]{sbc()}}.
-The recovery grid keeps its cells by their cache keys in every case
-(see \code{\link[=recovery_grid]{recovery_grid()}}); delete \verb{<dir>/recovery/cells} to refit them.}
+A rerun recovery stage passes \code{refit = "on_change"} to
+\code{\link[=recovery_grid]{recovery_grid()}}: a cell whose stored simulation differs from the
+plan's values is simulated and fitted again, and the other cells are
+read from their cache keys; delete \verb{<dir>/recovery/cells} to refit
+them all.}
 
 \item{workers}{Where the calibration's data-set fits and the recovery
 cells are fitted. \code{NULL}, the default, or \code{1} fits the cells one after
