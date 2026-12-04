@@ -527,7 +527,7 @@ simulate_components <- function(components,
 #' @noRd
 component_links <- function(specs) {
   unlist(unname(lapply(specs, function(spec) {
-    table <- spec$model$links
+    table <- model_links(spec$model)
     stats::setNames(
       as.character(unlist(table, use.names = FALSE)),
       prefix_terms(names(table), spec$name)

@@ -28,10 +28,9 @@ and generating values alike so that both sides of a recovery
 comparison are on the same scale.
 }
 \details{
-The vocabulary and the closed forms are taken from bmm's internal
-\code{link_transform()} (\code{bmm/R/helpers-parameters.R}), so the two cannot
-disagree about what a link name means. bmmtools ships its own copy
-because \code{link_transform()} is not exported.
+The vocabulary and the values are those of bmm's \code{link_transform()}
+with \code{inverse = TRUE}. \code{inverse_link()} computes them itself and
+needs no bmm.
 
 Values outside a link's natural domain are transformed as R computes
 them rather than being replaced by \code{NA}: \code{inverse_link(0, "inverse")}
@@ -39,6 +38,11 @@ is \code{Inf} and \code{inverse_link(-2, "sqrt")} is \code{4}. In a scoring pipe
 a visible \code{Inf} is safer than a silent \code{NA}, which would be absorbed
 by a metric's missing-data guard and reported as a smaller sample
 rather than as a problem.
+
+\code{"softplus"} is the one link whose closed form, \code{log(1 + exp(x))},
+overflows before its value does: from \code{x = 710} on \code{exp(x)} is \code{Inf}
+in double precision while the value is \code{x} itself. There
+\code{inverse_link()} returns \code{x}, and a \code{NaN} comes back as \code{NA}.
 }
 \examples{
 inverse_link(c(-1, 0, 1), "log")

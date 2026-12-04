@@ -201,18 +201,13 @@ when what is planned changes, and rewording a reason reruns nothing.
 }
 
 \examples{
-plan <- validation_plan(
-  structure(
-    list(links = list(kappa = "log", thetat = "logit")),
-    class = c("bmmodel", "circular", "mixture2p")
-  ),
-  seed = 1
-)
+\dontshow{if (requireNamespace("bmm", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+plan <- validation_plan(bmm::mixture2p(resp_error = "y"), seed = 1)
 plan
 \dontrun{
 plan <- validation_plan("ezdm", seed = 20261024)
 }
-
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=run_validation]{run_validation()}}, \code{\link[=validation_defaults]{validation_defaults()}}.

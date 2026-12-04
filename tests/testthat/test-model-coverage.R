@@ -153,14 +153,18 @@ installed_model_versions <- function() {
 # Whether adapter_name() finds an adapter for row `i` of the walk. The stub
 # carries only the classes the adapter table can name, the model's and the
 # version's; the classes between `bmmodel` and the model's own (`circular`,
-# `sdt`, ...) name no adapter.
+# `sdt`, ...) name no adapter. A row with variable precision is the
+# exception: it carries `circular` and lists `tau`, which is how bmm's
+# specification shows such a model, next to the flag bmm 1.4 sets.
 adapter_takes <- function(offered, i) {
-  object <- structure(
-    list(
-      version = offered$version[i],
-      variable_precision = offered$variable_precision[i]
-    ),
-    class = unique(c("bmmodel", offered$model[i], offered$class[i]))
+  vp <- offered$variable_precision[i]
+  pars <- c("kappa", if (vp) "tau")
+  object <- stub_bmmodel(
+    pars,
+    links = stats::setNames(as.list(rep("log", length(pars))), pars),
+    class = c(if (vp) "circular", offered$model[i], offered$class[i]),
+    version = offered$version[i],
+    variable_precision = vp
   )
   !is.na(adapter_name(object))
 }

@@ -172,7 +172,9 @@ subject_table <- function(x,
       means, x$truth, names(x$covariates),
       condition = NA_character_, replication = 1L
     )
-    model_links <- x$model$links
+    # a simulation without a model has no table; the function is called
+    # before the variable of its name exists
+    model_links <- if (!is.null(x$model)) model_links(x$model)
   } else if (inherits(x, "bmmtools_simulation_set")) {
     # separate fits, bound subject by subject under prefixed terms
     is_set <- !is.null(fit) && is_fit_set(fit, call = error_call)

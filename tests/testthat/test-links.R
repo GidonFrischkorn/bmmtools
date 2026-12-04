@@ -135,9 +135,9 @@ test_that("the vocabulary is the twelve links bmm's link_transform() covers", {
 
 test_that("inverse_link() agrees with bmm's own link_transform()", {
   # This is the test that catches divergence between the two tables. It
-  # reaches through ::: deliberately: link_transform() is @noRd, and this
-  # is a test rather than package code. Request B5 asks bmm to export it,
-  # after which the ::: goes away.
+  # reaches through ::: deliberately: bmm exports link_transform() from
+  # 1.5.0 on and keeps it internal before, and ::: reaches both. This is
+  # a test rather than package code.
   skip_if_not_installed("bmm")
   x <- c(-1.5, -0.25, 0.5, 1.75)
   for (link in link_vocabulary()) {
@@ -153,6 +153,71 @@ test_that("logm1 agrees with brms::expp1()", {
   skip_if_not_installed("brms")
   x <- c(-1, 0, 2.5)
   expect_equal(inverse_link(x, "logm1"), brms::expp1(x))
+})
+
+# the grid the two implementations are compared on: the ordinary range,
+# the edges of exp()'s range in doubles, the infinities and the missings
+link_grid <- function() {
+  c(
+    -Inf, -1e308, -745, -710, -709, -100, -37, -20, seq(-10, 10, by = 0.25),
+    1e-300, -1e-300, .Machine$double.eps, 20, 37, 100, 709, 709.5, 710,
+    745, 1e10, 1e308, Inf, NA, NaN
+  )
+}
+
+test_that("softplus returns its argument where exp() overflows", {
+  # log(1 + exp(x)) is x to double precision long before exp(x) is Inf
+  # (from 710 on), so the value there is x, not Inf
+  expect_identical(
+    inverse_link(c(709, 710, 1e308), "softplus"),
+    c(log1p(exp(709)), 710, 1e308)
+  )
+  expect_identical(inverse_link(c(745, 1e10), "softplus"), c(745, 1e10))
+  expect_identical(inverse_link(Inf, "softplus"), Inf)
+  expect_identical(inverse_link(-Inf, "softplus"), 0)
+  # a missing value of either kind comes back as a missing double
+  expect_identical(inverse_link(NaN, "softplus"), NA_real_)
+  expect_identical(inverse_link(NA_real_, "softplus"), NA_real_)
+  expect_identical(inverse_link(c(1, NaN), "softplus"), c(log1p(exp(1)), NA))
+})
+
+test_that("inverse_link() is identical to bmm's link_transform() on the grid", {
+  skip_if_not_installed("bmm")
+  skip_if_not(
+    "link_transform" %in% getNamespaceExports("bmm"),
+    "bmm does not export link_transform()"
+  )
+  grid <- link_grid()
+  expect_length(grid, 104L)
+  transform <- getExportedValue("bmm", "link_transform")
+  for (link in link_vocabulary()) {
+    theirs <- as.double(transform(grid, link, inverse = TRUE))
+    expect_identical(
+      inverse_link(grid, link), theirs,
+      info = paste("bmmtools and bmm disagree on link", link)
+    )
+  }
+})
+
+test_that("inverse_link() does not ask for bmm", {
+  local_mocked_bindings(
+    bmm_exports = function(...) stop("asked what bmm exports"),
+    bmm_fun = function(...) stop("asked for a function of bmm")
+  )
+  for (link in link_vocabulary()) {
+    expect_no_error(inverse_link(c(0, 1), link))
+  }
+})
+
+test_that("bmm_exports() is FALSE, not an error, without the package", {
+  expect_false(bmm_exports("model_spec", package = "notAPackageAnywhere"))
+  expect_false(bmm_exports("surely_not_exported_by_bmm"))
+  skip_if_not_installed("bmm")
+  expect_true(bmm_exports("bmm"))
+  expect_identical(
+    bmm_exports("model_spec"),
+    "model_spec" %in% getNamespaceExports("bmm")
+  )
 })
 
 # Edge cases -------------------------------------------------------------

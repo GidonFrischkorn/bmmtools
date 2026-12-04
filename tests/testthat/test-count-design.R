@@ -41,7 +41,7 @@ test_that("count adapters name their optional design columns", {
   expect_identical(count_design_columns(bmm::mixture2p("y")), character())
   # a model no adapter knows
   expect_identical(
-    count_design_columns(structure(list(), class = "bmmodel")), character()
+    count_design_columns(stub_bmmodel("a", list(a = "log"))), character()
   )
   # an m3 with option columns is a per-trial model
   m3_cols <- bmm::m3(

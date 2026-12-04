@@ -114,10 +114,7 @@ fake_ml_model <- function(free = c("kappa", "thetat"),
   links <- as.list(stats::setNames(
     rep("log", length(free) + length(fixed)), c(free, names(fixed))
   ))
-  structure(
-    list(name = "toy", links = links, fixed_parameters = fixed),
-    class = "bmmodel"
-  )
+  stub_bmmodel(names(links), links = links, fixed = fixed)
 }
 
 #' A data set with `n` subjects and `n_trials` rows each
