@@ -141,7 +141,7 @@ recovery_component <- function(model,
   design <- check_tasks(tasks, task_col, model)
 
   if (is.null(generator)) {
-    if (is.null(generator_for(model))) {
+    if (is.null(default_generator(model))) {
       abort_no_generator(model, call = rlang::current_env())
     }
   } else if (!is.function(generator)) {
@@ -157,7 +157,7 @@ recovery_component <- function(model,
     task_col = design$task_col
   )
   check_trial_design_generator(
-    trial_design, generator %||% generator_for(model), model,
+    trial_design, generator %||% default_generator(model), model,
     adapter = is.null(generator)
   )
   if (!is.null(formula) && !inherits(formula, "bmmformula")) {

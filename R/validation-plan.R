@@ -200,8 +200,11 @@ validation_plan <- function(model,
   entry <- validation_defaults(name)
   model <- resolve_plan_model(model, name, entry)
   # a circular version the adapters refuse fails every generating stage,
-  # so it is refused here rather than one stage at a time in the run
-  if (is.null(generator) && !is.null(circular_refusal(model))) {
+  # so it is refused here rather than one stage at a time in the run; a bmm
+  # whose `simulate_data()` simulates it is the generator then
+  refused <- !is.null(circular_refusal(model)) &&
+    is.null(default_generator(model))
+  if (is.null(generator) && refused) {
     abort_no_generator(model)
   }
   defaults <- if (is.null(entry)) {

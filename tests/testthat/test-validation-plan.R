@@ -655,6 +655,7 @@ test_that("seed is required and must be one number", {
 })
 
 test_that("a circular version no adapter simulates is refused at plan time", {
+  local_simulate_data_export(FALSE)
   slot <- plan_model(c("mixture2p", "mixture2p_slot"))
   slot$version <- "slot"
   vp <- plan_model_vp()
