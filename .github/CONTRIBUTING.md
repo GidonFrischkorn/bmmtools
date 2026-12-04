@@ -6,6 +6,11 @@ minimal example that runs without fitting a model helps most: an
 estimates tibble and a truth tibble reproduce almost every scoring
 problem.
 
+`AGENTS.md` at the top of the repository holds the rules for code,
+comments, documentation and tests. A pull request is checked against the
+countable ones by `Rscript .github/scripts/check-conventions.R`, which CI
+runs and which runs locally from the package root in about a second.
+
 ## Adding a generator adapter for a bmm model
 
 `simulate_recovery()` and `recovery_grid()` need a generator for each
@@ -31,8 +36,9 @@ any other model takes a `generator =` argument (see the article
 The test suite never compiles or samples a model. Scoring is tested on
 estimates tibbles and the saved fixture in `tests/testthat/fixtures/`;
 fitting is tested by injecting a stand-in through `.fitter`; generated
-data are validated through bmm's mock backend. Tests that need bmm use
-`skip_if_not_installed("bmm")`.
+data are validated through bmm's mock backend. Tests that need a bmm
+model skip with `skip_if_no_bmm_model()`, which also checks that the
+installed bmm has the model.
 
 ## Package code
 

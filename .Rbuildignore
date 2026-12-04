@@ -13,6 +13,7 @@
 ^\.DS_Store$
 ^\.claude$
 ^CLAUDE\.md$
+^AGENTS\.md$
 ^dev$
 ^Rplots\.pdf$
 ^tests/testthat/_problems$
