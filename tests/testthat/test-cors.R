@@ -1,7 +1,5 @@
 # Tests for correlated truths: check_cors(), draw_correlated_pars() and
-# cors_from_factors(), written against
-# local/dev/spec-milestone-5-correlation-recovery.md section 5.1. Pure R;
-# nothing here needs bmm.
+# cors_from_factors(). Pure R; nothing here needs bmm.
 
 named_cors <- function(r, names = c("kappa", "thetat")) {
   m <- matrix(c(1, r, r, 1), 2, 2)
@@ -87,11 +85,11 @@ test_that("check_cors refuses malformed matrices, naming the problem", {
 
 # draw_correlated_pars ---------------------------------------------------
 
-test_that("the identity draw reproduces the Milestone 3 draw bit for bit", {
+test_that("identity correlations draw each parameter on its own, bit for bit", {
   pars <- c(a = 1, b = -1, c = 0.5, d = 2)
   sds <- c(a = 0.3, b = 0, c = 0.7, d = 1.1)
   n <- 25L
-  # the Milestone 3 formula, one rnorm() per parameter in pars order
+  # independent draws: one rnorm() per parameter in pars order
   oracle <- withr::with_seed(42, vapply(names(pars), function(p) {
     pars[[p]] + stats::rnorm(n, 0, sds[[p]])
   }, numeric(n)))

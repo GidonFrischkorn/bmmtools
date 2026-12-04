@@ -1,9 +1,8 @@
-# The combined design (Milestone 12.3, spec section 12.3): population
-# intercepts, a contrast-coded effect (D44), correlated subject parameters
-# and their correlations, all from one recovery_grid() call, reported
-# split by estimand family. The mock fitter stands in for the sampler;
-# whether a real fit's draw names match the mock's is a scratch check
-# outside the suite (local/dev/STATE-milestone-12.md).
+# The combined design: population intercepts, a contrast-coded effect,
+# correlated subject parameters and their correlations, all from one
+# recovery_grid() call, reported split by estimand family. The mock fitter
+# stands in for the sampler; nothing here checks that a real fit's draw
+# names match the mock's.
 
 combined_grid_run <- function(dir, fitter, reps = 2L) {
   suppressMessages(recovery_grid(
@@ -76,7 +75,7 @@ test_that("one grid scores intercepts, an effect, SDs, subjects and correlations
   expect_equal(unique(families$population$scale), "natural")
   expect_equal(unique(families$subject$scale), "natural")
 
-  # the truths of the contrast (D44): the effect is the log ratio of the
+  # the truths of the contrast: the effect is the log ratio of the
   # cells, its SD that of a difference of two independent cells
   effect <- families$effect
   expect_equal(

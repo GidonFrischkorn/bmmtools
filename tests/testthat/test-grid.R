@@ -1,8 +1,6 @@
-# Tests for recovery_grid(), written against
-# local/dev/spec-milestone-3-generate-layer.md section 4. The mock fitter and
-# the registered extract_estimates() method for it (helper-generate.R)
-# run the pipeline end to end; bmm is needed for the generate step, a
-# sampler never is.
+# The mock fitter and the registered extract_estimates() method for it
+# (helper-generate.R) run the pipeline end to end; bmm is needed for the
+# generate step, a sampler never is.
 
 grid_run <- function(dir, mock, grid = small_grid(), reps = 2L, ...) {
   recovery_grid(
@@ -248,7 +246,7 @@ test_that("recover() still fills condition with NA when absent", {
   expect_false("condition" %in% names(summary(out)))
 })
 
-# correlated truths (spec 5, section 5.1) ------------------------------
+# correlated truths
 
 test_that("cor_ columns set a correlation per row, in either name order", {
   skip_if_not_installed("bmm")
@@ -417,7 +415,7 @@ test_that("a row-wise model must keep one link table across rows", {
   )
 })
 
-# the sidecar, sd level and correlations (spec 5, section 5.3, D31) -----
+# the sidecar, sd level and correlations
 
 grid_fit_files <- function(dir) {
   list.files(dir,
@@ -728,7 +726,7 @@ test_that("a grid with nothing to score at its levels says so", {
   expect_error(one_sd(dir2, levels = "subject"), "Nothing to score")
 })
 
-# the task dimension (spec 5, section 5.4) --------------------------------
+# the task dimension
 
 task_grid_run <- function(dir, mock = grid_mock_fitter(), grid = small_grid(),
                           reps = 1L, ...) {
@@ -1036,7 +1034,7 @@ test_that("an older simulation file gains NULL tasks on resume", {
   expect_identical(sim$truth, old$truth)
 })
 
-# subject-wise ML (milestone 8, stage 8.4) ---------------------------------
+# subject-wise ML
 
 # the Bayesian mock is `mock`; the ML mock goes in through `ml = list(.fitter)`
 # because the grid's `.fitter` returns fits whose coefficients are not the
@@ -1052,14 +1050,10 @@ ml_grid_run <- function(dir, mock = grid_mock_fitter(),
   )))
 }
 
-#' Muffle the balance warning, and only it
-#'
-#' These fixtures fit at 10 and 20 trials a subject, where some MLEs run to
-#' the boundary, so two estimators really are scored on different subjects
-#' and the warning is the right answer --- it is asserted on its own below.
-#' Every other warning still surfaces.
-#'
-#' @noRd
+# Muffles the balance warning, and only it. These fixtures fit at 10 and 20
+# trials a subject, where some MLEs run to the boundary, so two estimators
+# really are scored on different subjects; the warning is asserted on its
+# own below.
 quietly <- function(expr) {
   withCallingHandlers(expr, warning = function(w) {
     if (grepl("same subjects", conditionMessage(w), fixed = TRUE)) {
@@ -1089,9 +1083,9 @@ test_that("the grid runs the optim route with no ML fitter at all", {
   expect_equal(cells$n_subjects, c(3L, 4L, 3L, 4L))
   expect_true(all(cells$n_converged <= cells$n_subjects))
 
-  # decision 40 through the grid: a subject whose MLE runs to the boundary
-  # keeps its row with estimate NA, so the two estimators are scored on the
-  # same subjects and the difference between them is not selection
+  # a subject whose MLE runs to the boundary keeps its row with estimate NA,
+  # so the two estimators are scored on the same subjects and the
+  # difference between them is not selection
   sub <- out[out$level == "subject", ]
   expect_equal(sum(sub$estimator == "ml"), sum(sub$estimator == "bayes"))
   failed <- sub[sub$estimator == "ml" & !sub$converged, ]
@@ -1443,7 +1437,7 @@ test_that("ml is refused with components", {
   )
 })
 
-# what the review of milestone 8 found ------------------------------------
+# ml argument guards and warnings
 
 test_that("an ml route clash is refused before any cell is fitted", {
   skip_if_not_installed("bmm")
@@ -1498,10 +1492,9 @@ test_that("a grid whose ML fit fails on some subjects says so", {
   skip_if_not_installed("bmm")
   dir <- withr::local_tempdir()
   # 10 and 20 trials a subject is far too little for a stable mixture2p
-  # MLE, so some subjects come back NA (decision 40 keeps their rows) and
-  # the two estimators are not scored on the same people. That is the one
-  # thing the user has to be told, because the metrics drop the pairs in
-  # silence.
+  # MLE, so some subjects come back NA (their rows are kept) and the two
+  # estimators are not scored on the same people. That is the one thing the
+  # user has to be told, because the metrics drop the pairs in silence.
   expect_warning(
     suppressMessages(
       grid_run(dir, grid_mock_fitter(), ml = list(method = "optim"))
@@ -1526,9 +1519,8 @@ test_that("an unknown ml name is refused on the optim route", {
   expect_identical(mock$calls$n, 0L)
 })
 
-# Milestone 9.1: the convergence gate as an argument, the cell's
-# diagnostics in its sidecar, and the grid's own record. See
-# local/dev/spec-milestone-9-study-support.md, D41.
+# the convergence gate as an argument, the cell's diagnostics in its
+# sidecar, and the grid's own record
 
 test_that("each cell stores a diagnostics row in its sidecar", {
   skip_if_not_installed("bmm")
@@ -1670,7 +1662,7 @@ test_that("the gate is computed once and its verdict reaches the estimates", {
   expect_false(unique(strict$estimates$converged))
 })
 
-# the 50 % interval in the cell files (Milestone 12, D46, D49) ------------
+# the 50 % interval in the cell files
 
 strip_inner <- function(path) {
   sidecar <- readRDS(path)
@@ -1766,7 +1758,7 @@ test_that("ML rows without the 50 % interval rerun ML alone", {
   expect_false(anyNA(ml$ci_low_50))
 })
 
-# sidecars without the posterior moments (Milestone 22, D49's shape) ------
+# sidecars without the posterior moments
 
 strip_moments <- function(path, tables = c(
                             "estimates", "cor_estimates", "ml_estimates"
@@ -1847,10 +1839,10 @@ test_that("ML rows without the moments rerun ML alone", {
 })
 
 test_that("a grid run twice through a fitter that draws gives identical sidecars", {
-  # Milestone 34: the fitter draws from R's generator inside the call, as
-  # bmm's initial values do, and the draw moves every estimate; two runs
-  # into two directories (no cache shared) agree in everything but the
-  # fit's wall time, which the sidecar records as `fit_seconds`
+  # the fitter draws from R's generator inside the call, as bmm's initial
+  # values do, and the draw moves every estimate; two runs into two
+  # directories (no cache shared) agree in everything but the fit's wall
+  # time, which the sidecar records as `fit_seconds`
   skip_if_not_installed("bmm")
   dirs <- c(withr::local_tempdir(), withr::local_tempdir())
   runs <- lapply(dirs, function(dir) {

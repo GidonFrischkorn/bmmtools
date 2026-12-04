@@ -1,24 +1,19 @@
-# Grid design columns, the ci_level column and smallest_design()
-# (Milestone 24.3, D97 and D98 with the 2026-10-24 amendments). Grid
+# Grid design columns, the ci_level column and smallest_design(). Grid
 # summaries here are hand-made tibbles; every expected design is read off
 # the rule by hand. The Wilson bound of a perfect rate is n / (n + z^2).
 
 z95 <- stats::qnorm(0.975)
 
-#' The certified design for one target
-#' @noRd
 smallest_at <- function(x, ...) smallest_design(x, c(...))$smallest
 
-#' The Wilson score lower bound, written out from its definition
-#' @noRd
+# Wilson score lower bound, written out from its definition
 wilson_lower <- function(p, n, z = z95) {
   centre <- p + z^2 / (2 * n)
   spread <- z * sqrt(p * (1 - p) / n + z^2 / (4 * n^2))
   (centre - spread) / (1 + z^2 / n)
 }
 
-#' A hand-made grid summary: one row per design for one term and level
-#' @noRd
+# a hand-made grid summary: one row per design for one term and level
 design_summary <- function(n_trials, ..., n_subjects = 50, term = "kappa",
                            level = "subject", n = n_subjects,
                            n_replications = 10) {
@@ -30,7 +25,7 @@ design_summary <- function(n_trials, ..., n_subjects = 50, term = "kappa",
   )
 }
 
-# the summary gains ci_level and the grid's columns -------------------------
+# the summary gains ci_level and the grid's columns
 
 test_that("the summary carries ci_level after sign_recovery_mcse", {
   columns <- recovery_summary_columns()
@@ -99,7 +94,7 @@ test_that("a recovery with conditions but no grid has no design columns", {
   expect_identical(names(s), c("condition", recovery_summary_columns()))
 })
 
-# smallest_design(): the rule ------------------------------------------------
+# smallest_design(): the rule
 
 test_that("a bound column is read as it is; the smallest design is found", {
   x <- design_summary(c(30, 100, 300), r_low = c(0.6, 0.82, 0.9))
@@ -269,7 +264,7 @@ test_that("a group with the target column NA throughout is left out", {
   expect_identical(out$level, "subject")
 })
 
-# smallest_design(): D83's coverage leg ---------------------------------------
+# smallest_design(): the coverage leg
 
 test_that("coverage_check requires population coverage within one MCSE", {
   # subject r_low passes from 30; population coverage is off at 30
@@ -302,11 +297,11 @@ test_that("coverage_check without population rows is refused", {
   )
 })
 
-# smallest_design() on the shipped example (spec 24, section 1d) -------------
+# smallest_design() on the shipped example
 
-test_that("the shipped example gives the spec's worked read-off", {
-  # 50 subjects: thetat reaches r_low >= .80 at 100 trials (0.820),
-  # kappa does not within the grid (0.690 at 100)
+test_that("in the shipped example only thetat reaches r_low .80", {
+  # r_low of summary(recovery_mixture2p) at 50 subjects: thetat 0.582 at 30
+  # trials and 0.820 at 100; kappa 0.517 and 0.690, below .80 anywhere
   out <- smallest_design(recovery_mixture2p, c(r_low = 0.8))
   at50 <- out[out$n_subjects == 50 & out$level == "subject", ]
   expect_identical(at50$smallest[at50$term == "thetat"], 100)
@@ -315,7 +310,7 @@ test_that("the shipped example gives the spec's worked read-off", {
   )
 })
 
-# refusals ------------------------------------------------------------------
+# refusals
 
 test_that("targets without a Monte Carlo bound are refused, naming one", {
   x <- design_summary(c(30, 100), r_low = c(0.5, 0.9))
@@ -338,10 +333,9 @@ test_that("targets without a Monte Carlo bound are refused, naming one", {
   })
 })
 
-# review of 24.3 ---------------------------------------------------------
-
-test_that("the Wilson bound matches the spec's table (section 1c)", {
-  # independent numbers, read off the spec rather than this file's helper
+test_that("Wilson bounds at 10 and 20 replications match prop.test()", {
+  # the lower ends stats::prop.test(x, n, correct = FALSE) gives for 10/10,
+  # 9/10, 20/20 and 18/20, written as numbers and not through wilson_lower()
   expect_equal(round(wilson_lower_bound(1, 10, 0.95), 3), 0.722)
   expect_equal(round(wilson_lower_bound(0.9, 10, 0.95), 3), 0.596)
   expect_equal(round(wilson_lower_bound(1, 20, 0.95), 3), 0.839)

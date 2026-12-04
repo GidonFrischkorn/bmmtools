@@ -1,7 +1,6 @@
-# Tests for skip_if_no_bmm_model() (helper-skip.R) itself: a guard that
-# is silently wrong is worse than no guard, per clean-runner-checks-before-
-# release. testthat::skip() throws a condition of class "skip" rather than
-# aborting the run, so it is caught rather than triggered.
+# A guard that is silently wrong is worse than no guard. testthat::skip()
+# signals a condition of class "skip" rather than aborting the run, so these
+# tests catch it.
 
 run <- function(...) {
   tryCatch(
@@ -15,7 +14,7 @@ run <- function(...) {
 
 test_that("a model whose constructor and generator both exist does not skip", {
   skip_if_not_installed("bmm")
-  # mixture2p ships in every bmm build measured so far (CRAN and develop).
+  # every bmm build has mixture2p
   expect_identical(run("mixture2p"), "ran")
 })
 

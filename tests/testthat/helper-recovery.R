@@ -1,15 +1,9 @@
 # Hand-built estimates and truth tibbles for the recovery tests.
-#
-# recover() takes an estimates tibble as well as a fit (local/ARCHITECTURE.md
-# decision 1), so the whole scoring path can be exercised without brms
-# and without a saved fit. These helpers build the two inputs.
+# recover() takes an estimates tibble as well as a fit, so the scoring path
+# runs without brms and without a saved fit.
 
-#' A hand-built estimates tibble
-#'
-#' Carries the eleven contract columns of `extract_estimates()` plus the
-#' `replication` column `recover()` reads when it is given a list.
-#'
-#' @noRd
+# the eleven contract columns of extract_estimates() plus the `replication`
+# column recover() reads when it is given a list
 fake_estimates <- function(term,
                            estimate,
                            ci_low = estimate - 1,
@@ -35,8 +29,6 @@ fake_estimates <- function(term,
   )
 }
 
-#' A hand-built truth tibble
-#' @noRd
 fake_truth <- function(term, true_value, ...) {
   tibble::tibble(
     term = as.character(term),

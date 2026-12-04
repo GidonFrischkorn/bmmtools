@@ -23,7 +23,7 @@ pass_point <- function(data, n_subjects, n_trials) {
   tile_of(data[data$metric == "pass_rate", ], n_subjects, n_trials)
 }
 
-# designs whose every fit errored ----------------------------------------
+# designs whose every fit errored
 
 test_that("a design whose every fit errored keeps its tile and pass rate", {
   x <- design_fixture()
@@ -80,7 +80,7 @@ test_that("a grid whose fits of one design all errored draws that design", {
   expect_identical(pass_point(points, 6L, 40L)$value, 0)
 })
 
-# a filter on replications -----------------------------------------------
+# a filter on replications
 
 test_that("a filter on replications reaches the correlations, not the cells", {
   x <- design_fixture()
@@ -118,7 +118,7 @@ test_that("a filter on replications reaches the correlations, not the cells", {
   )
 })
 
-# grid columns the cells also use ----------------------------------------
+# grid columns the cells also use
 
 test_that("a design column named like a cell column is refused by name", {
   for (name in c("status", "converged", "failed", "fit_seconds")) {
@@ -134,7 +134,7 @@ test_that("a design column named like a cell column is refused by name", {
   }
 })
 
-# pooled coverage of one estimator ---------------------------------------
+# pooled coverage of one estimator
 
 test_that("pooled coverage refuses rows of two estimators", {
   x <- design_fixture()
@@ -147,7 +147,7 @@ test_that("pooled coverage refuses rows of two estimators", {
   expect_s3_class(plot_design(x, type = "coverage"), "ggplot")
 })
 
-# correlations on two scales ---------------------------------------------
+# correlations on two scales
 
 test_that("correlations on two scales draw the attribute's scale", {
   x <- design_fixture()

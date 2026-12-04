@@ -2249,3 +2249,29 @@ test_that("the pool starts with the plain run's draws and shuffles the rest", {
   rest <- k_pool[-(1:4)]
   expect_false(identical(rest, sort(rest)))
 })
+
+test_that("data set fits on workers run under the session's backend option", {
+  skip_if_not_installed("SBC")
+  skip_if_no_bmm_model("mixture2p")
+  local_test_plan(2L)
+  # a backend no worker resolves on its own, set where no worker sees it
+  withr::local_options(brms.backend = "session_backend")
+  seen <- file.path(withr::local_tempdir(), "backends.log")
+  inner <- sbc_mock_fitter()
+  fitter <- function(formula, data, model, prior = NULL, ...) {
+    cat(getOption("brms.backend", "none"), "\n",
+      sep = "", file = seen,
+      append = TRUE
+    )
+    inner$fitter(formula, data, model, prior, ...)
+  }
+  environment(fitter) <- rlang::env(
+    asNamespace("bmmtools"),
+    seen = seen, inner = inner
+  )
+  sbc_run(list(fitter = fitter), n_sims = 4L)
+  backends <- readLines(seen)
+  # the prior fit in this session, and every data set's on a worker
+  expect_length(backends, 5L)
+  expect_identical(unique(backends), "session_backend")
+})

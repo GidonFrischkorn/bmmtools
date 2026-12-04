@@ -1,10 +1,7 @@
 # Reliability of subject estimates and the MCSEs of the rates
-# (Milestone 24.1, D96 and D98). Every expected value is a formula from the
-# decision applied to hand-made rows, or the normal-normal identity of the
-# spec's section 1b; no test compiles Stan.
+# Every expected value is a formula applied to hand-made rows, or the
+# normal-normal identity; no test compiles Stan.
 
-#' Subject rows of one term with link-scale posterior moments
-#' @noRd
 moment_subjects <- function(mean, sd, truth, replication, term = "kappa",
                             estimator = "bayes") {
   id <- as.character(stats::ave(seq_along(mean), replication, FUN = seq_along))
@@ -26,11 +23,9 @@ subject_summary <- function(rows, scale = "link", links = NULL) {
   ))
 }
 
-#' True values T ~ N(0, 1), observations x = T + e with e ~ N(0, s^2), and
-#' w = 1 / (1 + s^2) the design's reliability. "bayes" rows carry the
-#' sigma-known posterior, mean w * x and SD sqrt(w) * s; "ml" rows carry
-#' the unshrunk x and its standard error s.
-#' @noRd
+# T ~ N(0, 1), x = T + e, e ~ N(0, s^2), reliability w = 1 / (1 + s^2).
+# "bayes" rows: posterior mean w * x, SD sqrt(w) * s. "ml" rows: x and
+# its standard error s.
 normal_normal <- function(n, reps, rho2, estimator = "bayes", seed) {
   withr::local_seed(seed)
   s <- sqrt((1 - rho2) / rho2)
@@ -127,7 +122,7 @@ test_that("reliability is on the link scale whatever `scale` says", {
   expect_false(isTRUE(all.equal(natural$r, linked$r)))
 })
 
-# reliability, the normal-normal identity (spec section 1b) ----------------
+# reliability, the normal-normal identity
 
 test_that("normal-normal: both estimators recover the design's reliability", {
   # both are ratios of a sample variance, so each has a finite-n bias; at
@@ -248,9 +243,11 @@ test_that("a group that mixes ci_levels has no nominal coverage MCSE", {
   expect_identical(out$coverage_mcse, NA_real_)
 })
 
-test_that("the shipped example gives the spec's independent numbers", {
-  # spec 24, section 1a: computed in session 24.0 by a scratch script that
-  # did not use summary(); values there are rounded to three decimals
+test_that("the shipped example gives independently computed reliabilities", {
+  # computed outside summary() from the example's subject rows: per
+  # replication cor(post_mean_link, truth_link)^2 (true) and
+  # var(mean) / (var(mean) + mean(sd^2)) (model), averaged over the 5
+  # replications; rounded to three decimals
   s <- summary(recovery_mixture2p)
   at <- function(condition, term) {
     s[s$condition == condition & s$term == term & s$level == "subject", ]

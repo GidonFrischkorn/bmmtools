@@ -1,5 +1,4 @@
-# Tests for check_convergence(), written against
-# local/dev/spec-milestone-2-run-layer.md section 1.
+# Tests for check_convergence().
 #
 # The gate's logic runs on two tables --- the summarise_draws() output
 # and the nuts_params() output --- so it is tested on hand-built tables
@@ -77,7 +76,7 @@ test_that("a fit meeting every criterion passes with the right numbers", {
 })
 
 test_that("rows with NA rhat are dropped, not failed on", {
-  # constants have NA diagnostics (measured on the fixture); they must
+  # constants have NA diagnostics (as on the saved fixture); they must
   # neither fail the gate nor count as assessed variables
   diagnostics <- fake_diagnostics(
     c("b_mu1", "b_a"),

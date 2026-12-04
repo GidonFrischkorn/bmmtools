@@ -58,7 +58,7 @@ test_that("flat_ml_prior() names the parameters of a dpar model as dpars", {
   expect_true(all(p$class == "b" & !nzchar(p$prior)))
 })
 
-# the rename ---------------------------------------------------------------
+# the rename
 
 ml_population_rows <- function(terms, estimate = 0, sd = 0.5) {
   tibble::tibble(
@@ -142,7 +142,7 @@ test_that("an unrecognised coefficient is an error that names it", {
   )
 })
 
-# fit_ml() -----------------------------------------------------------------
+# fit_ml()
 
 test_that("fit_ml() runs ONE fit for all subjects, on the full data", {
   skip_if_not_installed("bmm")
@@ -261,7 +261,7 @@ test_that("fit_ml() reuses a cached fit", {
 })
 
 
-# the optim route ------------------------------------------------------
+# the optim route
 #
 # Every test below runs without Stan and without a compiler, which is the
 # point of the route: it is the only one a runner can exercise end to end.
@@ -323,7 +323,7 @@ test_that("both routes return the same columns and types", {
     fake_ml_model(free = "kappa"), fake_ml_data(n = 3L),
     method = "optim", nll = ml_square_nll()
   )
-  # decision 37: the routes differ in ci_method and in nothing else
+  # the routes differ in ci_method and in nothing else
   expect_identical(names(stan), names(optim))
   expect_identical(
     vapply(stan, function(x) class(x)[1], character(1)),
@@ -348,9 +348,9 @@ test_that("ci_level sets the width of the Wald interval", {
 test_that("a singular Hessian costs the interval and not the estimate", {
   skip_if_not_installed("bmm")
   # an objective with no curvature: optim stops at the start value and the
-  # Hessian is zero, so solve() fails. Gidon's decision 2026-09-17 is that
-  # such a row keeps its estimate and its verdict and loses the interval,
-  # so the subject still counts in bias, rmse and r.
+  # Hessian is zero, so solve() fails. Such a row keeps its estimate and
+  # its verdict and loses the interval, so the subject still counts in
+  # bias, rmse and r.
   flat <- function(pars, data, model) 0
   out <- fit_ml(
     fake_ml_model(free = "kappa"), fake_ml_data(n = 2L),
@@ -369,7 +369,7 @@ test_that("an estimate outside max_abs_link is not converged", {
     fake_ml_model(free = "kappa"), fake_ml_data(n = 2L),
     method = "optim", nll = far, max_abs_link = 20
   )
-  # decision 40: the row stays so that n is visibly equal across estimators
+  # the row stays so that n is visibly equal across estimators
   expect_equal(nrow(out), 2L)
   expect_false(any(out$converged))
   expect_true(all(is.na(out$estimate)))
@@ -471,14 +471,14 @@ test_that("print names the Wald interval and says there are no priors", {
   expect_false(grepl("flat priors", txt, fixed = TRUE))
 })
 
-# the density adapters -------------------------------------------------
+# the density adapters
 
 test_that("density_for() knows its models and nothing else", {
   skip_if_not_installed("bmm")
   skip_if_no_bmm_model("sdt_yn", density = TRUE)
   skip_if_no_bmm_model("sdt_mafc", density = TRUE)
-  # the generator table grew past it in 21.2 (mixture3p, imm); 13.1 added
-  # the four-parameter ezdm, 13.2 sdt_ranking
+  # the table covers every model with a generator, the four-parameter ezdm
+  # and sdt_ranking among them
   expect_equal(density_classes(), c(
     "sdt_yn", "sdt_mafc", "sdt_ranking", "ezdm", "ezdm_4par", "ddm",
     "cswald", "mixture2p", "sdm"
@@ -541,7 +541,7 @@ test_that("the optim route recovers a real bmm model without Stan", {
   expect_true(all(out$converged))
   s <- summary(suppressMessages(recover_subjects(out, sim$truth$subjects)))
   # a loose gate: this asserts the route is wired to the right likelihood,
-  # not how well ML does. The measured contrast lives in local/dev/sim/.
+  # not how well ML does.
   expect_true(all(s$r > 0.5))
   expect_true(all(abs(s$bias) < 0.5))
 })
@@ -593,13 +593,13 @@ test_that("a bmmtools_ml drops its class when a contract column goes", {
   expect_s3_class(dplyr::filter(out, .data$term == "kappa"), "bmmtools_ml")
 })
 
-# what the review of milestone 8 found ------------------------------------
+# argument and coefficient guards
 
 test_that("a coefficient missing from the fit is an error, not a lost row", {
   est <- fake_ml_population(c("kappa_id1", "kappa_id3"))
   # the map is a cross product of `free` and the levels, so level 2 is
   # expected and absent. Dropping it silently would score the two
-  # estimators on different subjects, which decision 40 exists to prevent.
+  # estimators on different subjects, which keeping every row prevents.
   expect_error(
     ml_subject_rows(est, "kappa", c("1", "2", "3"), "id"),
     "kappa_id2"
@@ -719,7 +719,7 @@ test_that("a bmmtools_ml prints what format() builds", {
   expect_match(paste(format(out[0, ]), collapse = "\n"), "wald")
 })
 
-# the 50 % interval (Milestone 12, D46) -----------------------------------
+# the 50 % interval
 
 test_that("the Wald route gives a 50 % interval at qnorm(0.75) standard errors", {
   skip_if_not_installed("bmm")
@@ -777,7 +777,7 @@ test_that("a Laplace fit whose extractor has no inner bounds fills NA", {
   expect_true(all(is.na(out$ci_low_50)))
 })
 
-# the posterior moments (Milestone 22, D64) -------------------------------
+# the posterior moments
 
 test_that("the Wald route's moments are the ML point and its standard error", {
   skip_if_not_installed("bmm")

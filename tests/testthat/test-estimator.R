@@ -1,12 +1,9 @@
-# Tests for the `estimator` column, written against
-# local/dev/spec-milestone-8-ml-comparison.md decision 35.
-#
 # The column exists so that two estimators of the same parameter ---
 # a hierarchical posterior and a subject-wise ML fit --- can be scored
 # against one truth without being pooled into a single bias and RMSE.
 # Everything here runs on hand-built tibbles: no fit, no bmm, no Stan.
 
-# the fill ---------------------------------------------------------------
+# the fill
 
 test_that("an estimates tibble without an estimator is filled 'bayes'", {
   estimates <- fake_estimates(c("a", "b"), estimate = c(2, -1))
@@ -39,7 +36,7 @@ test_that("the contract carries estimator and recover returns it in order", {
   expect_named(out, recovery_contract_columns())
 })
 
-# the reason the column exists -------------------------------------------
+# the reason the column exists
 
 test_that("summary does not pool two estimators", {
   # one estimator is biased +1, the other -1; pooled they would cancel
@@ -81,7 +78,7 @@ test_that("summary keeps its row order when a second estimator appears", {
   expect_equal(s$term[s$estimator == "bayes"], c("b", "a"))
 })
 
-# the class --------------------------------------------------------------
+# the class
 
 test_that("dropping estimator demotes the recovery class", {
   estimates <- fake_estimates("a", estimate = 1)
@@ -94,7 +91,7 @@ test_that("dropping estimator demotes the recovery class", {
 # the shared-helper trap lives in test-correlations.R, where the
 # three_reps() helper that builds a correlation object is defined.
 
-# printing ---------------------------------------------------------------
+# printing
 
 test_that("format names the estimators only when there is more than one", {
   one <- fake_estimates("a", estimate = 1)
@@ -127,7 +124,7 @@ test_that("an NA estimator is filled rather than becoming its own group", {
   expect_setequal(out$estimator, c("bayes", "ml"))
 })
 
-# annotating a two-estimator panel ---------------------------------------
+# annotating a two-estimator panel
 
 test_that("a panel split by estimator annotates one line per estimator", {
   skip_if_not_installed("ggplot2")
@@ -168,7 +165,7 @@ test_that("a panel mixing estimators still errors without color_by", {
   )
 })
 
-# the balance warning ----------------------------------------------------
+# the balance warning
 
 test_that("scoring warns when two estimators cover different subjects", {
   bayes <- fake_estimates(
@@ -192,7 +189,7 @@ test_that("scoring warns when two estimators cover different subjects", {
   )
 })
 
-test_that("a failed ML row warns, although decision 40 keeps the row", {
+test_that("a failed ML row warns, although the row is kept", {
   # the shape the package actually produces: fit_ml() keeps a failed
   # subject with estimate = NA rather than dropping it, so comparing which
   # ids are present finds nothing. What the metrics drop is the pair.

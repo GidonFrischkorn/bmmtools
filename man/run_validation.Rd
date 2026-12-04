@@ -34,8 +34,21 @@ plan's values is simulated and fitted again, and the other cells are
 read from their cache keys; delete \verb{<dir>/recovery/cells} to refit
 them all.}
 
-\item{workers}{Reserved for parallel recovery cells (#19). Only \code{NULL},
-which runs the cells one after another, is accepted.}
+\item{workers}{Where the calibration's data-set fits and the recovery
+cells are fitted. \code{NULL}, the default, or \code{1} fits the cells one after
+another in this session, and the calibration on the \code{\link[future:plan]{future::plan()}}
+you have set. A count of 2 or more starts that many local workers (a
+\link[future:multisession]{future::multisession} plan) when the first of the two stages runs,
+for both, and stops them when the call ends; a run whose stages are
+all read starts none. \code{"plan"} uses the workers of the plan you have
+set for both. The prior check and the agreement stay single fits in
+this session. The bmm and brms options of this session apply on the
+workers, and a calibration fit on a worker with another bmm, brms or
+Stan toolchain fails; the recovery cells are fitted as
+\code{\link[=recovery_grid]{recovery_grid()}} fits them ("Workers in one session"). Every stage's
+result and key are those of a run without \code{workers}; the run-info rows
+record the backend, the workers (asked for in the start row, started
+in the end row, 0 when every stage was read) and the process mark.}
 
 \item{...}{Passed to the fitter of every stage, after the plan's
 sampler lists, so an argument given here wins (\code{backend}, \code{iter},
@@ -51,12 +64,15 @@ default. Tests inject a stand-in so that nothing is compiled.}
 \value{
 A \code{bmmtools_validation}: a list with \code{plan}; \code{run_info}, the
 \code{\link[=run_info]{run_info()}} rows written when the run started and ended, with
-\code{when} and the elapsed \code{seconds}; \code{generator}, where the data came
-from (\code{"adapter:<name>"}, \code{"bmm::simulate_data"} or \code{"user"});
-\code{stages}, a tibble with one row per stage (\code{stage}, \code{order}, \code{title}, \code{required}, \code{status}, \code{issue},
-\code{reason}, \code{started}, \code{finished}, \code{seconds}, \code{resumed}, \code{message},
-\code{warnings}); one element per stage holding its result object as the
-stage function returned it, or \code{NULL}; \code{numbers}, the
+\code{when}, the elapsed \code{seconds}, \code{backend}, \code{workers} and
+\code{process_mark} (see \code{workers} and \code{\link[=grid_processes]{grid_processes()}}); \code{generator},
+where the data came from (\code{"adapter:<name>"},
+\code{"bmm::simulate_data"} or \code{"user"}); \code{stages}, a
+tibble with one row per stage (\code{stage}, \code{order}, \code{title},
+\code{required}, \code{status}, \code{issue}, \code{reason}, \code{started}, \code{finished},
+\code{seconds}, \code{resumed}, \code{message}, \code{warnings}); one element per stage
+holding its result object as the stage function returned it, or
+\code{NULL}; \code{numbers}, the
 \code{\link[=card_numbers]{card_numbers()}} tibble; \code{verdicts}, the \code{\link[=verdict_table]{verdict_table()}};
 \code{headline}, a list with \code{state} (\code{"validated"}, \code{"not validated"},
 \code{"not judged"} or \code{"incomplete"}), \code{stages} (the stages the state
@@ -122,11 +138,15 @@ replication against the plan's reference.
 \section{Resuming}{
 
 A stage's inputs are the plan fields it reads, its seed, the \code{...} of
-the call, the fitter, the versions of bmm, brms, bmmtools, the Stan
+the call but \code{cores}, \code{refresh} and \code{silent} (which change how a fit
+runs and what it prints, not its draws; \code{threads} is an input), the
+fitter, the versions of bmm, brms, bmmtools, the Stan
 toolchain (and SBC for the calibration) and, for a stage read off the
 grid, the grid's inputs. They are hashed into the stage's status file,
 and a stage is read rather than rerun while its hash is unchanged and
-its status is \code{"ok"}, so a new bmm release reruns every stage. A grid
+its status is \code{"ok"}, so a new bmm release reruns every stage.
+\code{workers} is not an input either: a run resumed with other workers, or
+with fewer \code{cores} to make room for them, reads every stage. A grid
 with failed cells is rerun, which retries those cells and reads the
 others from their cache, and a stage read off the grid is computed
 again whenever the grid was not read. The whole

@@ -1895,6 +1895,16 @@ grid_formula <- function(formula, row, i, model, re_cor, task_col,
 #'   slice (`cells` with cell numbers) always stops: the setup call is the
 #'   one to redo the cells. A grid of components is not checked yet and
 #'   takes only `"stop"`.
+#' @param workers Where the cells are fitted. `NULL`, the default, or `1`
+#'   fits them one after another in this R process. A whole number `n` of
+#'   2 or more starts up to `n` local workers (a [future::multisession]
+#'   plan), never more than the call has cells to fit, and shuts them down
+#'   when it returns; `"plan"` uses the
+#'   workers of the [future::plan()] you have set, such as
+#'   `future::multicore`, a `future::cluster` or
+#'   `future.mirai::mirai_multisession`, and leaves it as it is. Needs the
+#'   future package and a single number as `seed`. See "Workers in one
+#'   session".
 #' @param ... Passed to [fit_cached()] and so to the fitter: `chains`,
 #'   `iter`, `warmup`, `backend`, `cores`, ...
 #' @param .fitter As in [fit_cached()].
@@ -1935,7 +1945,13 @@ grid_formula <- function(formula, row, i, model, re_cor, task_col,
 #'     `<dir>/run-info/`: `call` (`"all"`, `"setup"` or `"slice"`),
 #'     `cells` (as text, `"1-3,7"`), `n_cells`, `n_reused` (cells whose
 #'     hierarchical results were read from their sidecar, not fitted),
-#'     `n_failed`, `started`, `ended`, `pid`, the scheduler's
+#'     `n_failed`, `started`, `ended`, `pid`, `backend` and `workers`
+#'     (how the cells were fitted: `"sequential"` and 1, or the future
+#'     backend and the number of its workers, 0 when every cell was read
+#'     from its sidecar), `process_mark` (the environment variable that
+#'     marks the processes the call started, see [grid_processes()]; these
+#'     three are `NA` in a record written before bmmtools kept them), the
+#'     scheduler's
 #'     `scheduler`, `job_id`, `array_job_id`, `array_task_id` and
 #'     `cores_granted` (`NA` without one, as on a cloud VM), then every
 #'     [run_info()] column. `ended`, `n_reused` and `n_failed` are `NA`
@@ -2051,9 +2067,11 @@ grid_formula <- function(formula, row, i, model, re_cor, task_col,
 #' slice runs it and in whatever order, so the slices together write the
 #' cells one call with `cells = NULL` writes. That needs a single number
 #' as `seed` (a call with `cells` and any other `seed` is refused), and
-#' each slice in its own R process under R's default [RNGkind()]: a
-#' worker of a parallel backend may run another generator (L'Ecuyer-CMRG
-#' under `future.seed = TRUE`), and its fits would differ. Slices given by
+#' each slice in its own R process under one [RNGkind()]: a slice started
+#' by hand as a future runs the generator of its worker (L'Ecuyer-CMRG
+#' under `future.seed = TRUE`), and its fits would differ. Within a slice,
+#' `workers` spreads its cells over workers without that risk (see
+#' "Workers in one session"). Slices given by
 #' [grid_tasks()] share no cell; do not run the same cell in two
 #' processes at once. Start the slices after the setup call has returned:
 #' it simulates the cells last. A slice that is stopped and run again
@@ -2068,6 +2086,53 @@ grid_formula <- function(formula, row, i, model, re_cor, task_col,
 #'
 #' The component form (a list of models) does not take `cells`, and
 #' neither does `smoke = TRUE`.
+#'
+#' @section Workers in one session:
+#' With `workers`, the cells of one call are fitted on several R worker
+#' processes, so a machine with many cores runs one call instead of one
+#' process per slice. A count starts at most that many local workers,
+#' never more than the call has cells to fit, and none when every cell is
+#' already stored; `"plan"` uses the workers of the plan you have set.
+#'
+#' The result, every cell file and every cache key are those of the same
+#' call without `workers`, under any backend, so a run can be resumed with
+#' other workers or none:
+#'
+#' * This session simulates every cell and runs the preflight and the
+#'   prior fits of `prior_sd`; a worker only fits a cell, under the cell's
+#'   own seed and this session's [RNGkind()]. A call with `workers`
+#'   therefore needs a single number as `seed`.
+#' * The bmm and brms options of this session, such as `brms.backend`,
+#'   apply on the workers.
+#' * A cell fails, with a message that says why, when its worker runs
+#'   another bmmtools version than this session, or would fit it with
+#'   another bmm, brms or Stan toolchain. A worker of a plan bmmtools
+#'   starts (`workers = n`) loads the installed bmmtools: after
+#'   `devtools::load_all()`, set a plan whose workers load the same code
+#'   and use `workers = "plan"`.
+#'
+#' Before the first cell is sent, a warning says when the workers' fits
+#' would ask for more cores than the machine has. Inside a multisession
+#' worker the `mc.cores` option is 1, so give `cores` explicitly when the
+#' chains of a cell should run in parallel. Each process compiles the Stan
+#' model once (see "Backend").
+#'
+#' With `cells`, the cells of the slice are spread over its workers. The
+#' setup call (`cells = integer(0)`) accepts `workers` and starts none, so
+#' one list of arguments serves the setup call and every slice. The
+#' component form does not take `workers`.
+#'
+#' **Stopping a run.** Every call, with or without `workers`, sets an
+#' environment variable (`BMMTOOLS<pid>_<time>`, recorded as
+#' `process_mark` in its run record before the first fit) that the workers
+#' it starts and the Stan chains of every fit inherit. A call that ends
+#' with an error or an interrupt (`Ctrl-C`, `SIGINT`) stops those
+#' processes before it returns. A process killed with `SIGTERM` or
+#' `SIGKILL` runs no R code, so its workers and chains can outlive it:
+#' [grid_processes()] finds them from the run records and stops them. To
+#' put a time limit on a run, prefer `timeout -s INT -k <grace>` to a
+#' plain `timeout`. Without the ps package the mark is still set, and a
+#' failed call says that its processes were not stopped.
 #'
 #' @section Subject-wise ML:
 #' With `ml`, every cell is fitted twice on the same simulated data: the
@@ -2198,9 +2263,11 @@ recovery_grid <- function(model,
                           preflight = TRUE,
                           cells = NULL,
                           refit = c("stop", "on_change"),
+                          workers = NULL,
                           ...,
                           .fitter = NULL) {
   refit <- rlang::arg_match(refit)
+  workers <- check_workers_arg(workers)
   first_model <- grid_first_model(model, grid)
   prior_sd <- check_grid_prior_sd(prior_sd)
   if (identical(prior_sd, "analytic") && !is.null(prior)) {
@@ -2223,6 +2290,11 @@ recovery_grid <- function(model,
     if (!identical(refit, "stop")) {
       cli::cli_abort(
         "{.arg refit} is not supported for a grid of components yet."
+      )
+    }
+    if (!is.null(workers)) {
+      cli::cli_abort(
+        "{.arg workers} is not supported for a grid of components."
       )
     }
     if (!is.null(prior_sd)) {
@@ -2289,6 +2361,7 @@ recovery_grid <- function(model,
            one sequential run writes."
     ))
   }
+  check_workers_needs(workers, list(seed))
   setup <- grid_run_setup(grid, reps, dir, smoke, preflight)
   grid <- setup$grid
   reps <- setup$reps
@@ -2560,6 +2633,36 @@ recovery_grid <- function(model,
     write_grid_record(dir, record)
   }
 
+  # every process this call starts (the workers, the chains of every fit)
+  # carries the mark, and the record holds it before the first fit can
+  # start one, so that grid_processes() finds them after a SIGTERM. An
+  # error or an interrupt stops them; one before the cells start also
+  # removes the record, since no cell ran.
+  run <- switch(run_mode,
+    setup = integer(0),
+    slice = selected,
+    seq_len(nrow(cells))
+  )
+  mark <- local_process_mark()
+  completed <- FALSE
+  cells_started <- FALSE
+  withr::defer(if (!completed && mark$owner) {
+    stop_marked_processes(mark$mark)
+  })
+  run_record <- open_run_record(
+    dir, run_mode, run, call_started,
+    backend = workers_plan(workers)$backend,
+    workers = if (workers_parallel(workers)) 0L else 1L,
+    process_mark = mark$mark
+  )
+  withr::defer(if (!cells_started && !completed) {
+    unlink(run_record$path)
+    folder <- dirname(run_record$path)
+    if (length(list.files(folder, all.files = TRUE, no.. = TRUE)) == 0L) {
+      unlink(folder, recursive = TRUE)
+    }
+  })
+
   first_paths <- cell_paths(dir, 1L, 1L)
   run_first <- !identical(run_mode, "slice") && isTRUE(preflight) &&
     !file.exists(paste0(first_paths$fit, ".rds"))
@@ -2615,7 +2718,9 @@ recovery_grid <- function(model,
       if (is.null(sims[[i]])) sims[[i]] <- simulate_cell(i)
     }
     listing <- cell_listing(cells, grid, dir)
-    close_run_record(open_run_record(dir, "setup", integer(0), call_started))
+    # `workers` is accepted and unused: the setup call fits no cell
+    close_run_record(run_record)
+    completed <- TRUE
     cli::cli_inform(c(
       "Set up {nrow(cells)} cells in {.file {dir}}; none is fitted.",
       i = "Run them with {.code cells = grid_tasks(grid, reps, n)[[k]]}, \\
@@ -2624,7 +2729,6 @@ recovery_grid <- function(model,
     return(invisible(listing))
   }
 
-  run <- if (identical(run_mode, "slice")) selected else seq_len(nrow(cells))
   if (identical(run_mode, "slice")) {
     # a cell can read its row's first replication (subjects = "fixed", the
     # member a model's alternatives chose): that one comes first, from its
@@ -2635,19 +2739,120 @@ recovery_grid <- function(model,
     }
   }
 
-  # D117: which process ran which cells, written just before the first fit:
-  # a call that errored before it leaves none, and one stopped before its
-  # cells are done (a killed process, an error outside a cell's fit) leaves
-  # one whose `ended` is NA
-  run_record <- open_run_record(dir, run_mode, run, call_started)
-  for (i in run) {
-    if (is.null(sims[[i]])) sims[[i]] <- simulate_cell(i)
-    runs[[i]] <- run_cell(
-      sims[[i]], model_for(cells$row[[i]]), formula_for(cells$row[[i]]),
-      prior, cell_paths(dir, cells$row[[i]], cells$rep[[i]]),
-      cells$seed[[i]], dots, .fitter, request,
-      ml = ml_args
+  if (!workers_parallel(workers)) {
+    cells_started <- TRUE
+    for (i in run) {
+      if (is.null(sims[[i]])) sims[[i]] <- simulate_cell(i)
+      runs[[i]] <- run_cell(
+        sims[[i]], model_for(cells$row[[i]]), formula_for(cells$row[[i]]),
+        prior, cell_paths(dir, cells$row[[i]], cells$rep[[i]]),
+        cells$seed[[i]], dots, .fitter, request,
+        ml = ml_args
+      )
+    }
+  } else {
+    # every cell's data in this process, before any worker fits: a
+    # worker only fits, extracts and writes its cell's sidecar, so the
+    # data and the member a model's alternatives chose are the ones a
+    # sequential run draws, whatever the backend
+    for (i in run) {
+      if (is.null(sims[[i]])) sims[[i]] <- simulate_cell(i)
+    }
+    cell_args <- function(i) {
+      list(
+        sim = sims[[i]], model = model_for(cells$row[[i]]),
+        formula = formula_for(cells$row[[i]]), prior = prior,
+        paths = cell_paths(dir, cells$row[[i]], cells$rep[[i]]),
+        seed = cells$seed[[i]], dots = dots, fitter = .fitter,
+        request = request, ml = ml_args
+      )
+    }
+    # the session's key of each cell: a cell whose sidecar can be read under
+    # it is read here, and only the others are sent, with their key, so
+    # that a worker that would key the cell otherwise refuses it. Anything
+    # that keeps a key from being computed leaves the cell to its task,
+    # where the error is the cell's.
+    keys <- lapply(run, function(i) {
+      tryCatch(cell_key(cell_args(i)), error = function(e) NULL)
+    })
+    to_fit <- run[vapply(seq_along(run), function(k) {
+      args <- cell_args(run[[k]])
+      extracted <- if (!is.null(keys[[k]])) {
+        tryCatch(
+          read_sidecar(args$paths$est, keys[[k]]$key, args$request),
+          error = function(e) NULL
+        )
+      }
+      is.null(extracted) ||
+        (!is.null(args$ml) && is.null(extracted$ml_estimates))
+    }, logical(1))]
+    pool <- start_workers(workers, length(to_fit), dots)
+    # on an error or an interrupt, the marked processes (the workers and
+    # the chains they run) are stopped before the plan is restored
+    withr::defer({
+      if (!completed && mark$owner) stop_marked_processes(mark$mark)
+      pool$stop()
+    })
+    run_record <- open_run_record(
+      dir, run_mode, run, call_started,
+      backend = pool$backend, workers = pool$workers,
+      process_mark = mark$mark
     )
+    cells_started <- TRUE
+    for (i in setdiff(run, to_fit)) {
+      runs[[i]] <- do.call(run_cell, cell_args(i))
+    }
+    # one future per cell, created in the grid's order with `seed = FALSE`:
+    # every draw of a cell is made under its own seed. A task that fails
+    # outside run_cell() (a worker that died, a value that cannot be sent)
+    # is that cell's error, and the other cells go on.
+    kind <- RNGkind()
+    version <- package_version_string("bmmtools")
+    state <- session_fit_state(dots$backend)
+    task <- worker_cell_task
+    futures <- lapply(to_fit, function(i) {
+      args <- cell_args(i)
+      expected <- keys[[match(i, run)]]$components
+      tryCatch(
+        future::future(
+          task(args, kind, version, mark, state, expected),
+          globals = list(
+            task = task, args = args, kind = kind, version = version,
+            mark = mark$mark, state = state, expected = expected
+          ),
+          packages = character(), seed = FALSE, lazy = FALSE,
+          label = paste0("bmmtools-cell-", i)
+        ),
+        error = function(e) e
+      )
+    })
+    runs[to_fit] <- lapply(seq_along(to_fit), function(k) {
+      out <- if (inherits(futures[[k]], "error")) {
+        list(refused = conditionMessage(futures[[k]]))
+      } else {
+        tryCatch(
+          future::value(futures[[k]]),
+          error = function(e) list(refused = conditionMessage(e))
+        )
+      }
+      if (is.null(out$refused)) {
+        return(out)
+      }
+      # the fields run_cell() returns for a cell whose fit errored
+      failed <- list(
+        status = "error", message = out$refused, estimates = NULL,
+        elapsed = NA_real_, converged = NA,
+        diagnostics = empty_diagnostics(), fit_seconds = NA_real_,
+        sampler = cell_sampler(list())
+      )
+      if (!is.null(ml_args)) {
+        failed["ml_estimates"] <- list(NULL)
+        failed$ml_status <- NA_character_
+        failed$ml_message <- NA_character_
+        failed$ml_elapsed <- NA_real_
+      }
+      failed
+    })
   }
 
   runs <- runs[run]
@@ -2685,6 +2890,7 @@ recovery_grid <- function(model,
     attr(out, "ml_cells") <- ml_cell_table(runs, cells, dir, ml_args)
   }
   attr(out, "run_info") <- read_run_records(dir)
+  completed <- TRUE
   out
 }
 

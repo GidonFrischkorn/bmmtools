@@ -1,5 +1,4 @@
-# Tests for the metric family, written against
-# local/dev/spec-milestone-1-score-layer.md section 3.
+# Tests for the metric family.
 #
 # Every expected value here is either hand-computed (with the arithmetic
 # shown in a comment) or produced by an oracle in the test itself
@@ -402,7 +401,7 @@ test_that("Lin's interval covers the population concordance", {
 
 test_that("correlation metrics are NA with fewer than three pairs", {
   # NA, never 0: 0 reads as "no recovery" when the honest answer is
-  # "not estimable from this design" (spec section 3, Guards).
+  # "not estimable from this design".
   estimate <- c(1, 2)
   truth <- c(1, 3)
   expect_true(is.na(metric_r(estimate, truth)$r))
@@ -489,7 +488,7 @@ test_that("metrics error on inputs of different lengths", {
   expect_error(metric_coverage(c(1, 2), c(1, 2, 3), c(1, 2, 3)), "same length")
 })
 
-# calibration_intercept (Milestone 12, D47) ------------------------------
+# calibration_intercept
 
 test_that("calibration_intercept recovers an exact calibration line", {
   estimate <- c(0.5, 1, 2, 4, 8, 16)

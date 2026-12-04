@@ -1,26 +1,11 @@
-# A mock fitter that draws from R's random number generator, for the
-# seed tests of Milestone 34.
-#
-# bmm draws a fit's initial values from R's generator inside the fit:
-# `new_initfun()` returns a closure that cmdstanr calls once per chain
-# (measured on bmm 1.4.1). The wrapper draws in the same place, inside
-# the call, so a fit is reproducible from its seed only if the call runs
-# under it. Drawing before the call would hand the tests a fit that is
-# reproducible for free.
+# Mock fitters that draw from R's random number generator, for the seed
+# tests. bmm 1.4.1 draws a fit's initial values from R's generator inside the
+# fit: `new_initfun()` returns a closure that cmdstanr calls once per chain.
+# These wrappers draw in the same place, inside the call, so a fit is
+# reproducible from its seed only if the call runs under it.
 
-#' Wrap a mock fitter so that every call draws once from R's generator
-#'
-#' The draw is stored on the fit as `draw` and logged in `draws$values`.
-#' The fit gains the class `rngmockfit` in front of the inner fit's
-#' classes, so the inner mock's methods still apply; the
-#' `extract_estimates()` method below puts the draw into the estimates,
-#' so that a grid's sidecars depend on it.
-#'
-#' @param inner A mock as built by [mock_fitter()], [grid_mock_fitter()] or
-#'   [sbc_mock_fitter()].
-#' @return A list with `fitter`, `calls` (the inner mock's) and `draws`,
-#'   an environment holding `values`.
-#' @noRd
+# wraps a mock so that every call draws once; the draw is stored as `draw`
+# on the fit, logged in `draws$values` and added to the estimates below
 rng_mock_fitter <- function(inner = mock_fitter()) {
   draws <- new.env(parent = emptyenv())
   draws$values <- numeric()
@@ -42,8 +27,6 @@ rng_mock_fitter <- function(inner = mock_fitter()) {
   list(fitter = fitter, calls = inner$calls, draws = draws)
 }
 
-#' Estimates for an RNG mock fit: the inner mock's, moved by the draw
-#' @noRd
 extract_estimates_rngmockfit <- function(fit, ...) {
   out <- extract_estimates_mockfit(fit, ...)
   out$estimate <- out$estimate + fit$draw
@@ -55,8 +38,6 @@ registerS3method(
   envir = asNamespace("bmmtools")
 )
 
-#' A benchmark fitter that draws from R's generator inside the call
-#' @noRd
 rng_bench_fitter <- function() {
   draws <- new.env(parent = emptyenv())
   draws$values <- numeric()
