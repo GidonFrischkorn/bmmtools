@@ -1466,10 +1466,16 @@ verdict_prior_predictive <- function(result, criteria) {
   }
   bounds <- x$statistic %in% c("floor_rate", "ceiling_rate")
   rates <- x$value[x$prior == set & bounds]
+  unit <- attr(result$prior_predictive, "rate_unit")
+  per_subject <- identical(unit, "subject")
   text <- sprintf(
     paste(
-      "largest floor or ceiling rate of the prior predictive draws under %s",
-      "at most %s"
+      c(
+        "largest floor or ceiling rate",
+        if (per_subject) "per simulated subject (draw \u00d7 subject)",
+        "of the prior predictive draws under %s at most %s"
+      ),
+      collapse = " "
     ),
     label, fmt(criteria$prior_bound_rate_max)
   )

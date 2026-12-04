@@ -254,7 +254,15 @@ judged_under <- if (length(pp_pass) == 0L || all(is.na(pp_pass))) {
   "The verdict is judged on the draws under bmm's default priors."
 }
 reasons <- list(
-  prior_predictive = c(plan$prior_check[["range_reason"]], judged_under),
+  # base R's %||% needs R 4.4; the card runs on R 4.1
+  prior_predictive = c(
+    if (!is.null(plan$prior_check[["range_reason"]])) {
+      plan$prior_check[["range_reason"]]
+    } else {
+      attr(result$prior_predictive, "range_reason")
+    },
+    judged_under
+  ),
   # D83: the bar is a convention, and the card says so
   data_requirements = if (!is.null(bar)) {
     paste0(
