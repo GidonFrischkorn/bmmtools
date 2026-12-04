@@ -1931,8 +1931,10 @@ grid_formula <- function(formula, row, i, model, re_cor, task_col,
 #'     `n_failed`, `started`, `ended`, `pid`, `backend` and `workers`
 #'     (how the cells were fitted: `"sequential"` and 1, or the future
 #'     backend and the number of its workers, 0 when every cell was read
-#'     from its sidecar; `NA` in a record written before bmmtools kept
-#'     them), the scheduler's
+#'     from its sidecar), `process_mark` (the environment variable that
+#'     marks the processes the call started, see [grid_processes()]; these
+#'     three are `NA` in a record written before bmmtools kept them), the
+#'     scheduler's
 #'     `scheduler`, `job_id`, `array_job_id`, `array_task_id` and
 #'     `cores_granted` (`NA` without one, as on a cloud VM), then every
 #'     [run_info()] column. `ended`, `n_reused` and `n_failed` are `NA`
@@ -2075,6 +2077,18 @@ grid_formula <- function(formula, row, i, model, re_cor, task_col,
 #' setup call (`cells = integer(0)`) accepts `workers` and starts none, so
 #' one list of arguments serves the setup call and every slice. The
 #' component form does not take `workers`.
+#'
+#' **Stopping a run.** Every call, with or without `workers`, sets an
+#' environment variable (`BMMTOOLS<pid>_<time>`, recorded as
+#' `process_mark` in its run record) that the workers it starts and the
+#' Stan chains of every fit inherit. A call that ends with an error or an
+#' interrupt (`Ctrl-C`, `SIGINT`) stops those processes before it
+#' returns, then restores the plan. A process killed with `SIGTERM` or
+#' `SIGKILL` runs no R code, so its workers and chains can outlive it:
+#' [grid_processes()] finds them from the run records and stops them. To
+#' put a time limit on a run, prefer `timeout -s INT -k <grace>` to a
+#' plain `timeout`. Without the ps package the mark is still set, and a
+#' failed call says that its processes were not stopped.
 #'
 #' @section Subject-wise ML:
 #' With `ml`, every cell is fitted twice on the same simulated data: the
@@ -2297,6 +2311,14 @@ recovery_grid <- function(model,
     ))
   }
   check_workers_needs(workers, list(seed))
+  # every process this call starts (workers, the chains of every fit)
+  # carries the mark; a call that ends with an error or an interrupt
+  # stops them
+  mark <- local_process_mark()
+  completed <- FALSE
+  withr::defer(if (!completed && mark$owner) {
+    stop_marked_processes(mark$mark)
+  })
   setup <- grid_run_setup(grid, reps, dir, smoke, preflight)
   grid <- setup$grid
   reps <- setup$reps
@@ -2593,8 +2615,10 @@ recovery_grid <- function(model,
     pool <- start_workers(workers, 0L)
     close_run_record(open_run_record(
       dir, "setup", integer(0), call_started,
-      backend = pool$backend, workers = pool$workers
+      backend = pool$backend, workers = pool$workers,
+      process_mark = mark$mark
     ))
+    completed <- TRUE
     cli::cli_inform(c(
       "Set up {nrow(cells)} cells in {.file {dir}}; none is fitted.",
       i = "Run them with {.code cells = grid_tasks(grid, reps, n)[[k]]}, \\
@@ -2619,7 +2643,10 @@ recovery_grid <- function(model,
   # cells are done (a killed process, an error outside a cell's fit) leaves
   # one whose `ended` is NA
   if (!workers_parallel(workers)) {
-    run_record <- open_run_record(dir, run_mode, run, call_started)
+    run_record <- open_run_record(
+      dir, run_mode, run, call_started,
+      process_mark = mark$mark
+    )
     for (i in run) {
       if (is.null(sims[[i]])) sims[[i]] <- simulate_cell(i)
       runs[[i]] <- run_cell(
@@ -2652,15 +2679,21 @@ recovery_grid <- function(model,
       run, function(i) cell_needs_fit(cell_args(i)), logical(1)
     )]
     pool <- start_workers(workers, length(to_fit))
-    withr::defer(pool$stop())
+    # on an error or an interrupt, the marked processes (the workers and
+    # the chains they run) are stopped before the plan is restored
+    withr::defer({
+      if (!completed && mark$owner) stop_marked_processes(mark$mark)
+      pool$stop()
+    })
     run_record <- open_run_record(
       dir, run_mode, run, call_started,
-      backend = pool$backend, workers = pool$workers
+      backend = pool$backend, workers = pool$workers,
+      process_mark = mark$mark
     )
     for (i in setdiff(run, to_fit)) {
       runs[[i]] <- do.call(run_cell, cell_args(i))
     }
-    runs[to_fit] <- dispatch_cells(lapply(to_fit, cell_args))
+    runs[to_fit] <- dispatch_cells(lapply(to_fit, cell_args), mark$mark)
     pool$stop()
   }
 
@@ -2699,6 +2732,7 @@ recovery_grid <- function(model,
     attr(out, "ml_cells") <- ml_cell_table(runs, cells, dir, ml_args)
   }
   attr(out, "run_info") <- read_run_records(dir)
+  completed <- TRUE
   out
 }
 

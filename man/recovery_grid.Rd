@@ -254,8 +254,10 @@ hierarchical results were read from their sidecar, not fitted),
 \code{n_failed}, \code{started}, \code{ended}, \code{pid}, \code{backend} and \code{workers}
 (how the cells were fitted: \code{"sequential"} and 1, or the future
 backend and the number of its workers, 0 when every cell was read
-from its sidecar; \code{NA} in a record written before bmmtools kept
-them), the scheduler's
+from its sidecar), \code{process_mark} (the environment variable that
+marks the processes the call started, see \code{\link[=grid_processes]{grid_processes()}}; these
+three are \code{NA} in a record written before bmmtools kept them), the
+scheduler's
 \code{scheduler}, \code{job_id}, \code{array_job_id}, \code{array_task_id} and
 \code{cores_granted} (\code{NA} without one, as on a cloud VM), then every
 \code{\link[=run_info]{run_info()}} column. \code{ended}, \code{n_reused} and \code{n_failed} are \code{NA}
@@ -413,6 +415,18 @@ With \code{cells}, the cells of the slice are spread over its workers. The
 setup call (\code{cells = integer(0)}) accepts \code{workers} and starts none, so
 one list of arguments serves the setup call and every slice. The
 component form does not take \code{workers}.
+
+\strong{Stopping a run.} Every call, with or without \code{workers}, sets an
+environment variable (\verb{BMMTOOLS<pid>_<time>}, recorded as
+\code{process_mark} in its run record) that the workers it starts and the
+Stan chains of every fit inherit. A call that ends with an error or an
+interrupt (\code{Ctrl-C}, \code{SIGINT}) stops those processes before it
+returns, then restores the plan. A process killed with \code{SIGTERM} or
+\code{SIGKILL} runs no R code, so its workers and chains can outlive it:
+\code{\link[=grid_processes]{grid_processes()}} finds them from the run records and stops them. To
+put a time limit on a run, prefer \verb{timeout -s INT -k <grace>} to a
+plain \code{timeout}. Without the ps package the mark is still set, and a
+failed call says that its processes were not stopped.
 }
 
 \section{Subject-wise ML}{

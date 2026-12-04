@@ -98,10 +98,13 @@ cells_text <- function(cells) {
 #' @param backend,workers How the cells were fitted: `"sequential"` and
 #'   1 in this process, or the future backend and the number of its
 #'   workers (0 when no cell needed a fit).
+#' @param process_mark The environment variable that marks the processes
+#'   the call started, for [grid_processes()].
 #' @return The record, with its `path`, for `close_run_record()`.
 #' @noRd
 open_run_record <- function(dir, call, cells, started = Sys.time(),
-                            backend = "sequential", workers = 1L) {
+                            backend = "sequential", workers = 1L,
+                            process_mark = NA_character_) {
   info <- run_info()
   # counted before tibble(): there `cells` would be the column just made
   n_cells <- length(cells)
@@ -116,6 +119,7 @@ open_run_record <- function(dir, call, cells, started = Sys.time(),
     pid = Sys.getpid(),
     backend = backend,
     workers = as.integer(workers),
+    process_mark = process_mark,
     grid_job_info(),
     info
   )

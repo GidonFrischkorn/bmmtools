@@ -166,10 +166,11 @@ with_rng_kind <- function(kind, expr) {
   old_kind <- RNGkind()
   on.exit({
     suppressWarnings(RNGkind(old_kind[[1L]], old_kind[[2L]], old_kind[[3L]]))
+    # R's own name for the stream, in both branches
     if (had_seed) {
+      # nolint next: object_name_linter.
       assign(".Random.seed", old_seed, envir = env)
     } else if (exists(".Random.seed", envir = env, inherits = FALSE)) {
-      # nolint next: object_name_linter. R's own name for the stream.
       rm(".Random.seed", envir = env)
     }
   })
@@ -191,8 +192,11 @@ with_rng_kind <- function(kind, expr) {
 #' @param args The arguments of `run_cell()`.
 #' @param kind The session's [RNGkind()].
 #' @param version The session's bmmtools version.
+#' @param mark The session's process mark, set in the worker while the
+#'   cell runs unless the worker already carries it, so that the chains
+#'   the fit starts carry it too.
 #' @noRd
-worker_cell_task <- function(args, kind, version) {
+worker_cell_task <- function(args, kind, version, mark = NULL) {
   here <- tryCatch(
     as.character(utils::packageVersion("bmmtools")),
     error = function(e) "not installed"
@@ -203,6 +207,10 @@ worker_cell_task <- function(args, kind, version) {
       ". Install this session's bmmtools where the workers run, or use ",
       "`workers = \"plan\"` with workers that load it."
     )))
+  }
+  if (!is.null(mark) && !nzchar(Sys.getenv(mark))) {
+    do.call(Sys.setenv, stats::setNames(list("YES"), mark))
+    on.exit(Sys.unsetenv(mark), add = TRUE)
   }
   with_rng_kind(kind, do.call(run_cell, args))
 }
@@ -216,9 +224,10 @@ worker_cell_task <- function(args, kind, version) {
 #' is that cell's error, and the other cells go on.
 #'
 #' @param tasks A list of `run_cell()` argument lists.
+#' @param mark The process mark of the call.
 #' @return A list of `run_cell()` results, in the order of `tasks`.
 #' @noRd
-dispatch_cells <- function(tasks) {
+dispatch_cells <- function(tasks, mark = NULL) {
   kind <- RNGkind()
   version <- package_version_string("bmmtools")
   task <- worker_cell_task
@@ -226,10 +235,10 @@ dispatch_cells <- function(tasks) {
     args <- tasks[[k]]
     tryCatch(
       future::future(
-        task(args, kind, version),
+        task(args, kind, version, mark),
         globals = list(
           task = task, args = args, kind = kind,
-          version = version
+          version = version, mark = mark
         ),
         packages = character(), seed = FALSE, lazy = FALSE,
         label = paste0("bmmtools-cell-", k)

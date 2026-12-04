@@ -138,6 +138,8 @@ test_that("the run record names the backend and its workers", {
   expect_identical(record$n_failed, 0L)
   expect_identical(record$backend, "cluster")
   expect_identical(record$workers, 2L)
+  expect_match(record$process_mark, "^BMMTOOLS[0-9]+_[0-9]+$")
+  expect_match(seq_record$process_mark, "^BMMTOOLS[0-9]+_[0-9]+$")
 
   # a rerun with every cell stored starts no worker
   again <- attr(
