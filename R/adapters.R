@@ -245,10 +245,18 @@ abort_no_generator <- function(model, call = rlang::caller_env()) {
 
 #' Whether the installed bmm exports `name`
 #'
-#' `simulate_data()` is exported from bmm 1.5.0 on, not by CRAN 1.4.1.
+#' `simulate_data()`, `model_spec()` and `link_transform()` are exported
+#' from bmm 1.5.0 on, not by CRAN 1.4. Asked at call time and about the
+#' export, not the version: a development build of bmm carries the same
+#' version number with and without them. `FALSE` when bmm is not
+#' installed, so that the code that asks needs no guard of its own.
+#'
+#' @param package The package asked, which is bmm everywhere but in a
+#'   test of the answer for a package that is not installed.
 #' @noRd
-bmm_exports <- function(name) {
-  name %in% getNamespaceExports("bmm")
+bmm_exports <- function(name, package = "bmm") {
+  requireNamespace(package, quietly = TRUE) &&
+    name %in% getNamespaceExports(package)
 }
 
 #' Look an adapter up by the model's class
