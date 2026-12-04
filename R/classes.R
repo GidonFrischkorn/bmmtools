@@ -1,21 +1,9 @@
-# The recovery classes.
-#
-# `bmmtools_recovery` is a tibble subclass: one row per fit x parameter,
-# carrying the apabayes `parameters` columns first and bmmtools's
-# additions after. Subclassing a tibble
-# means dplyr verbs keep working; a verb that drops a contract column
-# drops the class, which is what dplyr_reconstruct() below implements.
+# `bmmtools_recovery` is a tibble subclass, one row per fit x parameter, with the apabayes
+# `parameters` columns first. dplyr verbs keep working; a verb that drops a contract column drops
+# the class.
 
-#' The recovery contract
-#'
-#' Column names and their `typeof()`. `replication` is listed separately
-#' because its type is the caller's choice --- an index, a name or a
-#' grid identifier --- and only its presence is required. The 50 %
-#' interval and `covered_50` follow (Milestone 12, decision 46), then the
-#' link-scale posterior mean and SD (Milestone 22, decisions 59 to 61),
-#' then the posterior z-score and contraction computed from them.
-#'
-#' @noRd
+# `replication` is not in the contract: its type is the caller's choice (an index, a name or a grid
+# identifier) and only its presence is required
 recovery_contract <- function() {
   c(
     term = "character",
@@ -46,21 +34,13 @@ recovery_contract <- function() {
   )
 }
 
-#' @noRd
 recovery_contract_columns <- function() {
   c(names(recovery_contract()), "replication")
 }
 
-#' Contract columns a caller may leave out
-#'
-#' `converged` is unknown for a hand-built estimates tibble and
-#' `condition` exists only for a grid; both are filled with `NA` rather
-#' than demanded. So are the 50 % interval and whether it covered, which
-#' a table from before that interval existed does not have: its 50 %
-#' coverage is then unknown, never 0. So are the posterior moments, and
-#' the z-score and contraction a table from before them lacks.
-#'
-#' @noRd
+# `converged` is unknown for a hand-built estimates tibble and `condition` exists only for a grid.
+# A table from before the 50 % interval, the posterior moments or the z-score existed lacks those
+# columns; their values are then unknown (NA), never 0.
 fill_optional_columns <- function(x) {
   if (!"converged" %in% names(x)) x$converged <- rep(NA, nrow(x))
   if (!"condition" %in% names(x)) x$condition <- rep(NA_character_, nrow(x))
@@ -72,20 +52,9 @@ fill_optional_columns <- function(x) {
   x
 }
 
-#' The columns `summary()` of a recovery object returns
-#'
-#' The apabayes request A1 columns, plus `n_replications`, then the
-#' posterior z-score and contraction columns with their Monte Carlo
-#' standard errors (Milestone 22, D61 and D90), then the two reliabilities
-#' of subject estimates with their paired gap and the MCSEs of the rates
-#' (Milestone 24, D96 and D98), and the `ci_level` the coverages are
-#' nominal against (2026-10-24 amendment to D98). A single
-#' shape serves both [recover()] and [recover_subjects()] so that
-#' downstream code reads one contract. At population level `n` and
-#' `n_replications` differ only when a replication contributed no
-#' complete pair, since one replication gives one pair per term.
-#'
-#' @noRd
+# one shape serves recover() and recover_subjects(), so downstream code reads one contract. At
+# population level `n` and `n_replications` differ only when a replication contributed no complete
+# pair, since one replication gives one pair per term. The coverages are nominal against `ci_level`.
 recovery_summary_columns <- function() {
   c(
     "term", "estimator", "level", "scale", "n", "n_replications",
@@ -103,35 +72,20 @@ recovery_summary_columns <- function() {
   )
 }
 
-#' Default a missing or `NA` estimator to `"bayes"`
-#'
-#' Deliberately *not* part of [fill_optional_columns()], which is shared
-#' with `new_bmmtools_cor_recovery()`: the correlation contract requires
-#' an `estimator` column of its own with a different vocabulary
-#' (`"model"`, `"draws"`, `"point"`), and filling it in the shared helper
-#' would stop a malformed correlation object from erroring and silently
-#' stamp it `"bayes"` (milestone 8, trap 2).
-#'
-#' `NA` is filled as well as a missing column, because binding a labelled
-#' tibble to an unlabelled one leaves `NA`, which would otherwise become
-#' its own summary group.
-#'
-#' @noRd
+# not part of fill_optional_columns(), which new_bmmtools_cor_recovery() shares: the correlation
+# contract requires its own `estimator` column ("model", "draws", "point"), and filling it there
+# would stamp a malformed correlation object "bayes" instead of erroring
 fill_estimator <- function(x) {
   if (!"estimator" %in% names(x)) {
     return(rep("bayes", nrow(x)))
   }
   out <- as.character(x[["estimator"]])
+  # binding a labelled tibble to an unlabelled one leaves NA, which would become its own summary
+  # group
   out[is.na(out)] <- "bayes"
   out
 }
 
-#' Construct a recovery object
-#'
-#' Validates the contract columns and their types, then attaches the
-#' class and the attributes a print method and a plot need.
-#'
-#' @noRd
 new_bmmtools_recovery <- function(x,
                                   scale,
                                   ci_level,
@@ -145,11 +99,6 @@ new_bmmtools_recovery <- function(x,
   }
 
   x <- fill_optional_columns(x)
-  # Not in fill_optional_columns(): that helper is shared with
-  # new_bmmtools_cor_recovery(), whose contract *requires* an `estimator`
-  # column with a different vocabulary ("model", "draws", "point").
-  # Filling it there would stop a malformed correlation object from
-  # erroring and stamp it "bayes" instead (milestone 8, trap 2).
   x$estimator <- fill_estimator(x)
   missing <- setdiff(recovery_contract_columns(), names(x))
   if (length(missing) > 0L) {
@@ -183,14 +132,10 @@ new_bmmtools_recovery <- function(x,
   )
 }
 
-#' The columns `summary(precision = )` appends (Milestone 24, D95)
-#' @noRd
 precision_summary_columns <- function() {
   c("precision_target", "precision_met", "precision_met_mcse")
 }
 
-#' @param design The grid's design columns, which follow `condition`.
-#' @noRd
 new_bmmtools_recovery_summary <- function(x, design = character()) {
   columns <- recovery_summary_columns()
   if ("condition" %in% names(x)) columns <- c("condition", design, columns)
@@ -202,17 +147,8 @@ new_bmmtools_recovery_summary <- function(x, design = character()) {
   structure(x, class = c("bmmtools_recovery_summary", class(x)))
 }
 
-# dplyr ------------------------------------------------------------------
-
-#' Demote to a plain tibble when a contract column has gone
-#'
-#' The one place that decides whether a result still satisfies its
-#' contract. A print, summary or plot method that assumed a missing
-#' column would fail later and further from the cause.
-#'
-#' @param x The object a verb returned.
-#' @param columns The contract it has to satisfy to keep its class.
-#' @noRd
+# the one place that decides whether a result still satisfies its contract: a print, summary or plot
+# method that assumed a missing column would fail later and further from the cause
 demote_if_incomplete <- function(x, columns) {
   if (!all(columns %in% names(x))) {
     return(tibble::as_tibble(x))
@@ -260,14 +196,9 @@ dplyr_reconstruct.bmmtools_recovery <- function(data, template) {
   demote_if_incomplete(NextMethod(), recovery_contract_columns())
 }
 
-#' Refuse to work on an object whose contract has been broken by hand
-#'
-#' Reached only when the class was attached to something that does not
-#' satisfy the contract, since `[` and `dplyr_reconstruct()` demote. A
-#' named error beats the length mismatch a metric would raise three
-#' frames deeper.
-#'
-#' @noRd
+# reached only when the class was attached to something that does not satisfy the contract, since
+# `[` and dplyr_reconstruct() demote; a named error beats the length mismatch a metric would raise
+# three frames deeper
 check_recovery_contract <- function(x, call = rlang::caller_env()) {
   missing <- setdiff(recovery_contract_columns(), names(x))
   if (length(missing) > 0L) {
@@ -284,34 +215,17 @@ check_recovery_contract <- function(x, call = rlang::caller_env()) {
   invisible(x)
 }
 
-# summary ----------------------------------------------------------------
-
-#' Back-transform a Fisher z that may be undefined
-#'
-#' A perfect correlation puts z at infinity, and `tanh()` maps that back
-#' to 1 or -1, which is right. Two of them with opposite signs average to
-#' `NaN` instead: there is no combined correlation to report, and the
-#' answer is `NA_real_` --- what the metric guard returns everywhere else
-#' --- rather than `NaN`, which is a different missing value and prints
-#' differently.
-#'
-#' @noRd
+# a perfect correlation puts z at infinity and tanh() maps that back to 1 or -1, which is right; two
+# of opposite sign average to NaN, and there is no combined correlation: NA_real_, as the metric
+# guard returns everywhere else, not NaN, a different missing value that prints differently
 tanh_or_na <- function(z) {
   out <- tanh(z)
   if (length(out) == 1L && is.nan(out)) NA_real_ else out
 }
 
-#' Combine correlations across replications on Fisher's z scale
-#'
-#' Pooling subject-level pairs across replications mixes between-subject
-#' with between-replication variance and inflates the correlation, so
-#' each replication is correlated on its own and the results are combined
-#' with inverse-variance weights (`n - 3`, the variance of Fisher's z).
-#' With one replication this reduces exactly to `stats::cor.test()`'s
-#' interval, and with equal subject counts to the plain average of the
-#' transformed correlations.
-#'
-#' @noRd
+# pooling subject-level pairs across replications mixes between-subject with between-replication
+# variance and inflates the correlation, so each replication is correlated on its own and combined
+# with inverse-variance weights. One replication gives stats::cor.test()'s interval.
 fisher_z_combine <- function(r, n, ci_level = 0.95) {
   out <- list(r = NA_real_, r_low = NA_real_, r_high = NA_real_)
   keep <- !is.na(r) & !is.na(n)
@@ -322,6 +236,8 @@ fisher_z_combine <- function(r, n, ci_level = 0.95) {
   n <- n[keep]
 
   z <- atanh(r)
+  # the inverse variance of Fisher's z; with equal subject counts the result is the plain average
+  # of the transformed correlations
   w <- pmax(n - 3, 0)
   if (sum(w) == 0) {
     out$r <- tanh_or_na(mean(z))
@@ -342,20 +258,9 @@ fisher_z_combine <- function(r, n, ci_level = 0.95) {
   out
 }
 
-#' Combine concordance coefficients across replications on Lin's Z scale
-#'
-#' Each replication's `atanh(ccc)` is weighted by the inverse of Lin's
-#' asymptotic variance (Lin, 1989, p. 259), which depends on `r` and the
-#' location shift as well as on `n`, so `fisher_z_combine()`'s `n - 3`
-#' weights would be wrong for it.
-#'
-#' All or nothing: a replication with a coefficient but no variance
-#' (three subjects, `ccc` of exactly 0 or +/-1) is not given weight 0,
-#' because those are exactly the extreme values and dropping them biases
-#' the pooled value. The point estimate is then the unweighted Z mean
-#' and there is no interval.
-#'
-#' @noRd
+# each replication's atanh(ccc) is weighted by the inverse of Lin's asymptotic variance (Lin, 1989,
+# p. 259), which depends on `r` and the location shift as well as on `n`, so fisher_z_combine()'s
+# n - 3 weights would be wrong here
 ccc_z_combine <- function(ccc, var_z, ci_level = 0.95) {
   out <- list(ccc = NA_real_, ccc_low = NA_real_, ccc_high = NA_real_)
   keep <- !is.na(ccc)
@@ -365,6 +270,9 @@ ccc_z_combine <- function(ccc, var_z, ci_level = 0.95) {
   z <- atanh(ccc[keep])
   var_z <- var_z[keep]
 
+  # all or nothing: a replication with a coefficient but no variance (three subjects, ccc of
+  # exactly 0 or +/-1) is not given weight 0, because those are the extreme values and dropping
+  # them biases the pooled value. The estimate is the unweighted Z mean, with no interval.
   if (anyNA(var_z)) {
     out$ccc <- tanh_or_na(mean(z))
     return(out)
@@ -382,12 +290,7 @@ ccc_z_combine <- function(ccc, var_z, ci_level = 0.95) {
   out
 }
 
-#' Replications whose fit passed the convergence gate
-#'
-#' `NA` when no row carries a verdict, never `0`: an unknown is not a
-#' failure.
-#'
-#' @noRd
+# NA when no row carries a verdict, never 0: an unknown is not a failure
 count_converged <- function(rows) {
   if (all(is.na(rows$converged))) {
     return(NA_integer_)
@@ -395,27 +298,18 @@ count_converged <- function(rows) {
   length(unique(rows$replication[rows$converged %in% TRUE]))
 }
 
-#' Mean of the values that are not missing
-#' @noRd
 mean_or_na <- function(x) {
   x <- x[!is.na(x)]
   if (length(x) == 0L) NA_real_ else mean(x)
 }
 
-#' Geometric mean of the values that are not missing
-#'
-#' For ratios, where `v` and `1/v` are equal departures from 1. `NA` when
-#' nothing remains or any value is not positive: a negative calibration
-#' slope has no geometric mean, and a plain mean would hide the sign.
-#'
-#' @noRd
+# for ratios, where v and 1/v are equal departures from 1; NA when any value is not positive: a
+# negative calibration slope has no geometric mean, and a plain mean would hide the sign
 geomean_or_na <- function(x) {
   x <- x[!is.na(x)]
   if (length(x) == 0L || any(x <= 0)) NA_real_ else exp(mean(log(x)))
 }
 
-#' Metrics that do not depend on how rows are grouped
-#' @noRd
 summarise_errors <- function(rows) {
   list(
     bias = metric_bias(rows$estimate, rows$true_value),
@@ -430,16 +324,8 @@ summarise_errors <- function(rows) {
   )
 }
 
-#' The z-score and contraction summary of a group of rows (D90)
-#'
-#' z is standardised per row, so the rows of every replication pool
-#' without the within-then-combine step the subject correlations need.
-#' `NA` rows are left out, and `n` is the count of those that remain.
-#' The MCSEs are exact for independent normal z only: subject rows of one
-#' replication share a population posterior, and heavy tails widen the
-#' SD's sampling error, so both understate there.
-#'
-#' @noRd
+# z is standardised per row, so rows of every replication pool without the within-then-combine step
+# the subject correlations need
 summarise_z <- function(rows) {
   z <- rows$z[!is.na(rows$z)]
   n <- length(z)
@@ -450,20 +336,16 @@ summarise_z <- function(rows) {
     # `[[`: a correlation recovery has no contraction column, and a
     # tibble warns on `$` of one it does not have
     contraction = mean_or_na(rows[["contraction"]]),
+    # exact for independent normal z only: subject rows of one replication share a population
+    # posterior, and heavy tails widen the SD's sampling error, so both MCSEs understate there
     z_mean_mcse = if (n >= 2L) z_sd / sqrt(n) else NA_real_,
     z_sd_mcse = if (n >= 2L) z_sd / sqrt(2 * (n - 1)) else NA_real_
   )
 }
 
-#' Monte Carlo standard errors of the rates of population rows (D98)
-#'
-#' One interval per replication, so binomial (Morris et al., 2019,
-#' Table 6). The two coverages at their nominal mass, so that a perfect
-#' coverage still has an MCSE to compare against; `detected` and
-#' `sign_recovery` at the observed rate, which gives 0 at 0 and 1. `n` is
-#' the rows that entered each rate.
-#'
-#' @noRd
+# one interval per replication, so binomial (Morris et al., 2019, Table 6). The two coverages use
+# their nominal mass, so that a perfect coverage still has an MCSE to compare against; `detected`
+# and `sign_recovery` use the observed rate, which gives 0 at 0 and 1.
 population_rate_mcse <- function(rows, detected, sign_recovery) {
   truth <- !is.na(rows$true_value)
   interval <- !is.na(rows$ci_low) & !is.na(rows$ci_high)
@@ -480,12 +362,7 @@ population_rate_mcse <- function(rows, detected, sign_recovery) {
   )
 }
 
-#' The mean of per-replication values and its Monte Carlo SE
-#'
-#' `SD / sqrt(R)` over the replications that gave a value; `NA` with fewer
-#' than two.
-#'
-#' @noRd
+# MCSE is SD / sqrt(R) over the replications that gave a value; NA with fewer than two
 replication_mean <- function(x) {
   x <- x[!is.na(x)]
   list(
@@ -494,13 +371,8 @@ replication_mean <- function(x) {
   )
 }
 
-#' The generating value on the link scale
-#'
-#' A link-scale row carries it; a natural-scale row is undone through its
-#' z-score, `post_mean_link - z * post_sd_link`, which is exact because z
-#' was computed on the link scale (D60). Without z it is `NA`.
-#'
-#' @noRd
+# a natural-scale row is undone through its z-score, post_mean_link - z * post_sd_link, which is
+# exact because z is computed on the link scale; without z the result is NA
 truth_on_link <- function(rows) {
   ifelse(
     rows$scale == "link",
@@ -509,13 +381,9 @@ truth_on_link <- function(rows) {
   )
 }
 
-#' Reliabilities of the subject rows of one group (D96)
-#'
-#' Per replication on the link scale and from the posterior mean, then
-#' averaged; the gap is the mean of the paired difference, model minus
-#' truth, so its MCSE carries the pairing the two marginal MCSEs lose.
-#'
-#' @noRd
+# per replication on the link scale and from the posterior mean, then averaged; the gap is the mean
+# of the paired difference, model minus truth, so its MCSE carries the pairing the two marginal
+# MCSEs lose
 summarise_reliability <- function(per) {
   pull <- function(name) vapply(per, function(p) p[[name]], 0)
   true <- replication_mean(pull("reliability_true"))
@@ -531,16 +399,7 @@ summarise_reliability <- function(per) {
   )
 }
 
-#' Read `precision` into a table of targets (D95)
-#'
-#' A data frame with `term`, `level`, `width` and optionally
-#' `condition`, or a named numeric vector, which is shorthand for
-#' `level = "population"`. Each width must be positive and finite, and
-#' each key may appear once.
-#'
-#' @return `NULL`, or a tibble with `term`, `level`, `width` and, when
-#'   given, `condition`.
-#' @noRd
+# a named numeric vector is shorthand for `level = "population"`
 check_precision <- function(precision, call = rlang::caller_env()) {
   if (is.null(precision)) {
     return(NULL)
@@ -619,16 +478,12 @@ check_precision <- function(precision, call = rlang::caller_env()) {
   out
 }
 
-#' The key a precision target and a summary group share
-#' @noRd
 precision_key <- function(x, condition = "condition" %in% names(x)) {
   parts <- list(x$term, x$level)
   if (condition) parts <- c(list(x$condition), parts)
   do.call(paste, c(parts, sep = "\r"))
 }
 
-#' Refuse a target that names nothing the recovery scored
-#' @noRd
 check_precision_matches <- function(precision, object,
                                     call = rlang::caller_env()) {
   by_condition <- "condition" %in% names(precision)
@@ -660,16 +515,8 @@ check_precision_matches <- function(precision, object,
   )
 }
 
-#' The share of a group's intervals no wider than its target (D95)
-#'
-#' Inclusive, up to floating-point error in `ci_high - ci_low`. One
-#' interval per replication at population level, so the MCSE is binomial
-#' at the observed rate; at subject level every subject interval of every
-#' replication counts, and the MCSE is the SD of the per-replication
-#' shares over the square root of their number, because the subjects of
-#' one fit are not independent.
-#'
-#' @noRd
+# one interval per replication at population level, so the MCSE is binomial at the observed rate;
+# at subject level every subject interval of every replication counts
 summarise_precision <- function(rows, target) {
   out <- list(
     precision_target = target,
@@ -694,6 +541,7 @@ summarise_precision <- function(rows, target) {
   met <- width[keep] <= target + slack
   out$precision_met <- mean(met)
   out$precision_met_mcse <- if (identical(rows$level[[1L]], "subject")) {
+    # the SD of the per-replication shares over sqrt(R): the subjects of one fit are not independent
     shares <- vapply(split(met, rows$replication[keep]), mean, 0)
     replication_mean(shares)$mcse
   } else {
@@ -702,8 +550,6 @@ summarise_precision <- function(rows, target) {
   out
 }
 
-#' The six reliability columns, which a population row leaves NA
-#' @noRd
 no_reliability <- function() {
   columns <- c(
     "reliability_true", "reliability_true_mcse", "reliability_model",
@@ -712,8 +558,6 @@ no_reliability <- function() {
   stats::setNames(as.list(rep(NA_real_, length(columns))), columns)
 }
 
-#' Population-level summary: one correlation across replications
-#' @noRd
 summarise_population <- function(rows) {
   r <- metric_r(rows$estimate, rows$true_value)
   ccc <- metric_ccc(rows$estimate, rows$true_value)
@@ -748,8 +592,6 @@ summarise_population <- function(rows) {
   )
 }
 
-#' Subject-level summary: correlate within replication, then combine
-#' @noRd
 summarise_subject <- function(rows) {
   per <- lapply(split(rows, rows$replication), function(sub) {
     r <- metric_r(sub$estimate, sub$true_value)
@@ -814,7 +656,7 @@ summarise_subject <- function(rows) {
       ccc_scale_shift = geomean_or_na(pull("ccc_scale_shift")),
       ccc_location_shift = mean_or_na(pull("ccc_location_shift")),
       calibration_slope = geomean_or_na(pull("calibration_slope")),
-      # an intercept can be 0 or negative: arithmetic mean (decision 48)
+      # an intercept can be 0 or negative: arithmetic mean
       calibration_intercept = mean_or_na(pull("calibration_intercept")),
       truth_sd = sqrt(mean_or_na(pull("truth_sd")^2))
     ),
@@ -823,8 +665,7 @@ summarise_subject <- function(rows) {
     list(
       # the subjects of one fit share its population posterior, so their
       # intervals are not independent draws: the between-replication SD of
-      # the shares, not a binomial over subjects x replications (D98, as
-      # ruled 2026-10-24)
+      # the shares, not a binomial over subjects x replications
       coverage_mcse = replication_mean(pull("coverage"))$mcse,
       coverage_50_mcse = replication_mean(pull("coverage_50"))$mcse,
       detected_mcse = NA_real_,
@@ -1129,16 +970,9 @@ summary.bmmtools_recovery <- function(object, precision = NULL, ...) {
   new_bmmtools_recovery_summary(out, design)
 }
 
-#' The design columns a grid summary carries (D98)
-#'
-#' The grid's own columns, one row per `condition` (`"row-<i>"` is grid
-#' row i), so that a planner reads "50 subjects, 100 trials" and the
-#' design survives `dplyr::filter()` and `dplyr::bind_rows()`, where an
-#' attribute does not. A grid column named like a summary column, such
-#' as a parameter called `bias`, becomes `grid_<name>` (amended
-#' 2026-10-24). `NULL` when the recovery carries no grid.
-#'
-#' @noRd
+# the grid's own columns, one row per `condition` ("row-<i>" is grid row i), so a planner reads "50
+# subjects, 100 trials" and the design survives dplyr::filter() and dplyr::bind_rows(), where an
+# attribute does not
 grid_design_columns <- function(object) {
   grid <- attr(object, "grid")
   if (is.null(grid) || nrow(grid) == 0L) {
@@ -1149,8 +983,8 @@ grid_design_columns <- function(object) {
   taken <- c(
     "condition", recovery_summary_columns(), precision_summary_columns()
   )
-  # prefixed until free, so a grid with both `bias` and `grid_bias` keeps
-  # both
+  # a grid column named like a summary column, such as a parameter called `bias`, becomes
+  # `grid_<name>`: prefixed until free, so a grid with both `bias` and `grid_bias` keeps both
   for (k in seq_along(grid)) {
     while (names(grid)[[k]] %in% c(taken, names(grid)[-k])) {
       names(grid)[[k]] <- paste0("grid_", names(grid)[[k]])
@@ -1160,7 +994,6 @@ grid_design_columns <- function(object) {
   grid
 }
 
-#' @noRd
 empty_recovery_summary <- function() {
   types <- c(
     term = "character", estimator = "character", level = "character",
@@ -1193,8 +1026,6 @@ summary.bmmtools_recovery_summary <- function(object, ...) {
   rlang::check_dots_empty()
   object
 }
-
-# printing ---------------------------------------------------------------
 
 #' Format and print a recovery object
 #'
@@ -1269,20 +1100,8 @@ print.bmmtools_recovery <- function(x, ...) {
   invisible(x)
 }
 
-#' The columns the summary print shows (Milestone 12, decision 50)
-#'
-#' The ones a reader scans first, in contract order: which row, how far
-#' off, whether the intervals hold, and how well subjects are ordered.
-#' `condition` only for a grid and `estimator` only when there is a
-#' comparison to make; the calibration columns only when present; the
-#' two reliabilities only when a subject level is there to have them
-#' (Milestone 24, D98); the precision target and its share only when
-#' `precision` asked for them. A grid summary's design columns, which
-#' sit between `condition` and `term`, follow `condition`, so a row reads
-#' "50 subjects, 100 trials" rather than "row-4" (Gidon, 2026-10-24).
-#' Every MCSE stays hidden (D66).
-#'
-#' @noRd
+# the columns a reader scans first, in contract order: which row, how far off, whether the intervals
+# hold, how well subjects are ordered. Every MCSE stays hidden.
 summary_print_columns <- function(x) {
   core <- c(
     "condition", "term", "estimator", "level", "scale", "n", "bias",
@@ -1291,8 +1110,8 @@ summary_print_columns <- function(x) {
     "calibration_slope", "calibration_intercept",
     "precision_target", "precision_met"
   )
-  # `[[` rather than `$`: a column subset keeps the class, and a tibble
-  # warns on `$` of a column it does not have
+  # `estimator` only when there is a comparison to make. `[[` rather than `$`: a column subset
+  # keeps the class, and a tibble warns on `$` of a column it does not have
   if (length(unique(x[["estimator"]])) <= 1L) {
     core <- setdiff(core, "estimator")
   }
@@ -1302,6 +1121,8 @@ summary_print_columns <- function(x) {
   columns <- names(x)
   first <- match("condition", columns)
   last <- match("term", columns)
+  # a grid's design columns follow `condition`, so a row reads "50 subjects, 100 trials" rather
+  # than "row-4"
   if (!is.na(first) && !is.na(last) && last > first + 1L) {
     core <- append(core, columns[seq(first + 1L, last - 1L)], after = 1L)
   }
@@ -1323,14 +1144,7 @@ print.bmmtools_recovery_summary <- function(x, ...) {
   invisible(x)
 }
 
-# correlation recovery ---------------------------------------------------
-
-#' The correlation-recovery contract
-#'
-#' As for `recovery_contract()`, `replication` is required but its type is
-#' the caller's choice.
-#'
-#' @noRd
+# as in recovery_contract(), `replication` is required but its type is the caller's choice
 cor_recovery_contract <- function() {
   c(
     term = "character",
@@ -1365,13 +1179,10 @@ cor_recovery_contract <- function() {
   )
 }
 
-#' @noRd
 cor_recovery_contract_columns <- function() {
   c(names(cor_recovery_contract()), "replication")
 }
 
-#' The columns `summary()` of a correlation recovery returns
-#' @noRd
 cor_recovery_summary_columns <- function() {
   c(
     "term", "estimator", "scale", "n_replications", "n_converged",
@@ -1384,8 +1195,6 @@ cor_recovery_summary_columns <- function() {
   )
 }
 
-#' Construct a correlation-recovery object
-#' @noRd
 new_bmmtools_cor_recovery <- function(x,
                                       scale,
                                       ci_level,
@@ -1429,7 +1238,6 @@ new_bmmtools_cor_recovery <- function(x,
   )
 }
 
-#' @noRd
 check_cor_recovery_contract <- function(x, call = rlang::caller_env()) {
   missing <- setdiff(cor_recovery_contract_columns(), names(x))
   if (length(missing) > 0L) {
@@ -1472,15 +1280,11 @@ dplyr_reconstruct.bmmtools_cor_recovery <- function(data, template) {
   demote_if_incomplete(NextMethod(), cor_recovery_contract_columns())
 }
 
-#' Standard deviation of the values that are not missing
-#' @noRd
 sd_or_na <- function(x) {
   x <- x[!is.na(x)]
   if (length(x) < 2L) NA_real_ else stats::sd(x)
 }
 
-#' The summary metrics of one term x estimator x scale group
-#' @noRd
 summarise_cor_rows <- function(rows) {
   truth <- unique(rows$true_value)
   rejection <- mean_or_na(as.double(rows$excludes_zero))
@@ -1522,12 +1326,11 @@ summarise_cor_rows <- function(rows) {
       ccc_low = ccc$ccc_low,
       ccc_high = ccc$ccc_high
     ),
-    # z only: correlation contraction is NA in 0.3.0 (D63)
+    # z only: a correlation recovery has no contraction
     summarise_z(rows)[c("z_mean", "z_sd", "z_mean_mcse", "z_sd_mcse")]
   )
 }
 
-#' @noRd
 empty_cor_recovery_summary <- function() {
   columns <- cor_recovery_summary_columns()
   types <- stats::setNames(rep("double", length(columns)), columns)
@@ -1536,7 +1339,6 @@ empty_cor_recovery_summary <- function() {
   tibble::as_tibble(lapply(types, function(type) vector(type, 0L)))
 }
 
-#' @noRd
 new_cor_recovery_summary <- function(x) {
   columns <- cor_recovery_summary_columns()
   if ("condition" %in% names(x)) columns <- c("condition", columns)
@@ -1689,16 +1491,7 @@ print.bmmtools_cor_recovery_summary <- function(x, ...) {
   invisible(x)
 }
 
-# the cross-check --------------------------------------------------------
-
-#' The cross-check contract
-#'
-#' The apabayes `parameters` columns first, then the reference and the
-#' comparison. There is no
-#' `replication` column: `cross_check()` takes one fit, and a list of
-#' them is `recover()`'s shape.
-#'
-#' @noRd
+# no `replication` column: cross_check() takes one fit, and a list of them is recover()'s shape
 cross_check_contract <- function() {
   c(
     term = "character",
@@ -1724,14 +1517,8 @@ cross_check_contract <- function() {
   )
 }
 
-#' The columns `summary()` of a cross-check returns
-#'
-#' `bias`, `rmse` and `coverage` are `summary.bmmtools_recovery()`'s
-#' words for the same quantities, so the three scorers read with one
-#' vocabulary. `share_overlap` has no analogue there and keeps
-#' its own name.
-#'
-#' @noRd
+# `bias`, `rmse` and `coverage` are summary.bmmtools_recovery()'s words for the same quantities, so
+# the scorers read with one vocabulary; `share_overlap` has no analogue there
 cross_check_summary_columns <- function() {
   c(
     "term", "level", "scale", "n", "n_converged",
@@ -1740,8 +1527,6 @@ cross_check_summary_columns <- function() {
   )
 }
 
-#' Construct a cross-check object
-#' @noRd
 new_bmmtools_cross_check <- function(x,
                                      scale,
                                      ci_level,
@@ -1788,7 +1573,6 @@ new_bmmtools_cross_check <- function(x,
   )
 }
 
-#' @noRd
 check_cross_check_contract <- function(x, call = rlang::caller_env()) {
   missing <- setdiff(names(cross_check_contract()), names(x))
   if (length(missing) > 0L) {
@@ -1831,13 +1615,8 @@ dplyr_reconstruct.bmmtools_cross_check <- function(data, template) {
   demote_if_incomplete(NextMethod(), names(cross_check_contract()))
 }
 
-#' Rows whose fit passed the convergence gate
-#'
-#' `count_converged()` counts replications, which a cross-check does not
-#' have: it compares one fit. Counting rows keeps `n_converged` on the
-#' same footing as `n`. `NA` when no row carries a verdict, never `0`.
-#'
-#' @noRd
+# count_converged() counts replications, which a cross-check does not have: it compares one fit.
+# Counting rows keeps `n_converged` on the same footing as `n`. NA when no row carries a verdict.
 count_converged_rows <- function(converged) {
   if (all(is.na(converged))) {
     return(NA_integer_)
@@ -1845,7 +1624,6 @@ count_converged_rows <- function(converged) {
   sum(converged %in% TRUE)
 }
 
-#' @noRd
 empty_cross_check_summary <- function() {
   columns <- cross_check_summary_columns()
   types <- stats::setNames(rep("double", length(columns)), columns)
@@ -1854,7 +1632,6 @@ empty_cross_check_summary <- function() {
   tibble::as_tibble(lapply(types, function(type) vector(type, 0L)))
 }
 
-#' @noRd
 new_cross_check_summary <- function(x) {
   x <- tibble::as_tibble(x)[cross_check_summary_columns()]
   structure(x, class = c("bmmtools_cross_check_summary", class(x)))
@@ -2009,10 +1786,6 @@ print.bmmtools_cross_check_summary <- function(x, ...) {
   invisible(x)
 }
 
-# the prior check --------------------------------------------------------
-
-#' The prior-check contract
-#' @noRd
 prior_check_contract <- function() {
   c(
     prior = "character",
@@ -2022,13 +1795,8 @@ prior_check_contract <- function() {
   )
 }
 
-#' Construct a prior-check object
-#'
-#' The summary rows are the object; the draws that produced them travel
-#' as an attribute, because a table of statistics cannot be plotted as a
-#' distribution and the distribution is the picture the check exists for.
-#'
-#' @noRd
+# the draws that produced the summary rows travel as an attribute: a table of statistics cannot be
+# plotted as a distribution, and the distribution is the picture the check exists for
 new_bmmtools_prior_check <- function(x, ..., error_call = rlang::caller_env()) {
   contract <- prior_check_contract()
   missing <- setdiff(names(contract), names(x))
@@ -2049,7 +1817,6 @@ new_bmmtools_prior_check <- function(x, ..., error_call = rlang::caller_env()) {
   structure(x, class = c("bmmtools_prior_check", class(x)), ...)
 }
 
-#' @noRd
 check_prior_check_contract <- function(x, call = rlang::caller_env()) {
   missing <- setdiff(names(prior_check_contract()), names(x))
   if (length(missing) > 0L) {

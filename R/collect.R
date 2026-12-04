@@ -1,12 +1,5 @@
-# Reading a finished grid back from its cell files, on any machine.
-
-#' The cell files of one cell, read back into the shape score_cells() wants
-#'
-#' A cell with no sidecar is `status = "missing"`, which excludes it from
-#' the scoring exactly as a failed fit is excluded, and says so in
-#' `cells` rather than silently shortening the result.
-#'
-#' @noRd
+# a cell with no sidecar is `status = "missing"`: it is excluded from scoring like a failed fit and
+# listed in `cells`, so the result is not silently shortened
 collect_cell <- function(paths) {
   sim <- if (file.exists(paths$sim)) {
     tryCatch(upgrade_simulation(readRDS(paths$sim)), error = function(e) NULL)
@@ -28,8 +21,7 @@ collect_cell <- function(paths) {
   if (!is.null(stored$estimates) && nrow(stored$estimates) > 0L) {
     converged <- stored$estimates$converged[[1L]]
   }
-  # a cell file written before the 50 % interval (decision 49) or the
-  # posterior moments (Milestone 22) existed: what it lacks is unknown,
+  # a cell file may lack the 50 % interval or the posterior moments: what it lacks is unknown,
   # filled with NA, and collect_grid() says so
   tables <- c("estimates", "cor_estimates", "ml_estimates")
   lacks <- function(columns) {
@@ -63,8 +55,6 @@ collect_cell <- function(paths) {
   ))
 }
 
-#' Check that the sidecars hold what is being asked of them
-#' @noRd
 check_collected <- function(stored, levels, correlations,
                             call = rlang::caller_env()) {
   missing_levels <- setdiff(levels, stored$levels)
@@ -268,8 +258,6 @@ collect_grid <- function(dir, scale = NULL, levels = NULL,
   out
 }
 
-#' The prior SD table a grid was scored with, or `NULL`
-#' @noRd
 read_prior_sd_record <- function(dir) {
   path <- prior_sd_record_path(dir)
   if (!file.exists(path)) {
