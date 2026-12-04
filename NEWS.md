@@ -1,39 +1,35 @@
 # bmmtools (development version)
 
 * `recovery_grid()` and `run_validation()` take `workers`, to fit on
-  several R workers in one session (#19). `workers = 4` starts four
-  local workers (a `future::multisession` plan) for the call and stops
-  them at its end; `workers = "plan"` uses the workers of the
-  `future::plan()` you have set, such as a cluster.
-  `recovery_grid()` spreads its cells over them, `cells =` slices
-  included; `run_validation()` spreads the recovery cells and the
-  calibration's data-set fits, and keeps the prior check and the
-  agreement in the session. A run on workers gives the results, files and
-  cache keys of the same run without them, so a run can be resumed with
-  other workers or none: every cell is simulated in the session, fitted
-  by one task under its own seed and the session's `RNGkind()`, and
-  `workers` enters no key. It needs a single number as `seed` and the
-  future package. A worker that loads another bmmtools version than the
-  session refuses its cell. The run records gain `backend`, `workers`
-  and `process_mark`, and a warning says when the workers would use more
-  cores than the machine has.
-* Every `recovery_grid()` and `run_validation()` call, with or without
-  `workers`, marks the processes it starts (its workers and the chains of
-  every fit) with an environment variable, and stops them when it ends
-  with an error or an interrupt. A process killed with `SIGTERM` or
-  `SIGKILL` runs no R code, so its workers and chains can outlive it: the
-  new `grid_processes()` lists the marked processes still running for the
-  runs recorded in a directory, and stops them with `kill = TRUE`. Both
-  need the ps package.
+  several R workers in one session (#19). `workers = 4` starts local
+  workers for the call and stops them at its end; `recovery_grid()` starts
+  at most four, never more than it has cells to fit. `workers = "plan"`
+  uses the `future::plan()` you have set. The results and files are those
+  of the same run without workers, so a run can be resumed with other
+  workers or none, and your session's bmm and brms options apply on the
+  workers. It needs a single number as `seed` and the future package.
+
+* With `workers`, `recovery_grid()` fails a cell whose worker runs another
+  bmmtools, bmm, brms or Stan toolchain than your session, with a message
+  that names the difference, and warns before it starts when its workers
+  would ask for more cores than the machine has (#19).
+
+* Every `recovery_grid()` and `run_validation()` call stops the processes
+  it started (its workers and the chains of every fit) when it ends with
+  an error or an interrupt. A run killed with `SIGTERM` or `SIGKILL` can
+  leave them running: the new `grid_processes()` lists them for the runs
+  recorded in a directory, and `kill = TRUE` stops them. It needs the ps
+  package (#19).
+
 * `run_validation()` no longer reruns its stages when only `cores`,
-  `refresh` or `silent` change in its `...`: they change how a fit runs
-  and what it prints, not its draws, and leave a stage's key. `threads`,
-  `iter` and every other argument still rerun the stages they reach. A
-  stage stored by a call that named one of the three is recomputed once:
-  the prior check's fits, the calibration's prior fit and the recovery
-  cells are read from their caches, and the calibration's data-set fits
-  are refitted. A stage stored by a call that named none of them is read
-  as before.
+  `refresh` or `silent` change in its `...` (#19). A validation stored by
+  a call that named one of them reruns once: the prior check and the
+  recovery cells are read from their caches, the calibration is refitted.
+
+* `sbc()` fits its data sets under your session's bmm and brms options,
+  such as `brms.backend`, also on the workers of a `future::plan()`, and
+  a fit on a worker with another bmm, brms or Stan toolchain fails with a
+  message that names it (#19).
 
 * The `mixture2p` entry of `validation_defaults()` writes its SBC prior in
   the form of the installed bmm: with bmm 1.5.0 the parameters are `dpar`
