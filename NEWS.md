@@ -1,5 +1,22 @@
 # bmmtools (development version)
 
+* `recovery_grid()` with a single model no longer returns an earlier run's
+  cells when it is called again in the same `dir` with other values or
+  another design (#69). Before, after a run with `kappa = 8` the same call
+  with `kappa = 5` fitted nothing and returned rows whose true `kappa` was
+  8, and with `n_subjects` changed from 5 to 7 the rows were labelled 7
+  subjects but held 5. Such a call now stops before it writes anything and
+  names each changed cell. A grid of components is not checked yet.
+* `recovery_grid()` gains `refit = c("stop", "on_change")`:
+  `"on_change"` simulates and fits the changed cells again and reads the
+  rest. A `refit` given to `recovery_grid()` used to reach the fitter's
+  cache; it is now this argument. Without a seed, a `pars`, `sds` or
+  `cors` given as a function is not compared, and neither is a user
+  `generator`: use a new `dir` when you change one.
+* `run_validation()` reruns the recovery cells of a changed plan. Before,
+  with other `pars` its recovery stage reported "ok", fitted no cell and
+  kept the old true values.
+
 * The `mixture2p` entry of `validation_defaults()` writes its SBC prior in
   the form of the installed bmm: with bmm 1.5.0 the parameters are `dpar`
   and the intercept row is `class = "Intercept"`, so a fit no longer

@@ -656,7 +656,7 @@ test_that("the grid records the activations, not the parameter formulas", {
   dir <- withr::local_tempdir()
   mock <- custom_m3_fitter()
   # the messages a run gives, collected rather than suppressed
-  run <- function(formula) {
+  run <- function(formula, ...) {
     said <- character()
     withCallingHandlers(
       recovery_grid(
@@ -664,7 +664,7 @@ test_that("the grid records the activations, not the parameter formulas", {
         grid = small_grid(), reps = 1L,
         pars = c(c = log(3), a = log(0.5)),
         dir = dir, seed = 1, formula = formula, preflight = FALSE,
-        .fitter = mock$fitter
+        ..., .fitter = mock$fitter
       ),
       message = function(m) {
         said <<- c(said, conditionMessage(m))
@@ -682,10 +682,12 @@ test_that("the grid records the activations, not the parameter formulas", {
     c ~ 1 + (1 | id), a ~ 1
   )
   expect_false(any(grepl("Rewriting", run(wider))))
-  # new activations are named
+  # new activations make the stored cells stale; redone, they are named
   other <- bmm::bmf(
     npl ~ b, corr ~ b + a + c, other ~ b + 2 * a,
     c ~ 1 + (1 | id), a ~ 1 + (1 | id)
   )
-  expect_true(any(grepl("Rewriting.*formula", run(other))))
+  err <- expect_error(run(other), class = "bmmtools_stale_cells")
+  expect_identical(err$stale$fields, list("formula", "formula"))
+  expect_true(any(grepl("Rewriting.*formula", run(other, refit = "on_change"))))
 })
