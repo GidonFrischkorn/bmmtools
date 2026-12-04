@@ -11,16 +11,21 @@
 #'
 #' What `simulate_recovery()` would record for the cell, computed as it
 #' computes them, without drawing any data. A function-valued truth is
-#' evaluated under the cell seed, as the simulation evaluates it; without a
-#' seed it is random, and `pars`, `sds` and `cors` are left out.
+#' evaluated under the cell seed, as the simulation evaluates it. Without a
+#' seed it is random and is not compared: the stored values stand in for
+#' it, so that the arguments that are not functions are still checked, and
+#' nothing is drawn from the caller's random stream.
 #'
 #' @param first_rep `NULL`, or the stored first replication of the row,
 #'   whose values a later replication takes under `subjects = "fixed"`.
+#' @param stored The stored simulation of the cell.
+#' @param call The call an error in the truth is reported from.
 #' @return A named list, one element per compared field.
 #' @noRd
 expected_simulation <- function(model, values, row, seed, first_rep,
                                 generator, covariates, tasks, task_col,
-                                coding, contrasts, trial_design, formula) {
+                                coding, contrasts, trial_design, formula,
+                                stored, call = rlang::caller_env()) {
   adapter <- is.null(generator)
   covariates <- check_covariates(covariates, model)
   design <- check_tasks(tasks, task_col, model, covariates)
@@ -59,18 +64,22 @@ expected_simulation <- function(model, values, row, seed, first_rep,
       pars = first_rep$pars, sds = first_rep$sds, cors = first_rep$cors
     )
   }
-  if (is.na(seed) && any(vapply(values, is.function, logical(1)))) {
-    return(out)
+  random <- character()
+  if (is.na(seed)) {
+    random <- names(values)[vapply(values, is.function, logical(1))]
+    for (name in random) values[name] <- list(stored[[name]])
   }
   truth <- with_seed_if(if (!is.na(seed)) seed, {
     resolve_simulation_truth(
       values$pars, values$sds, values$cors, model, design$tasks,
-      design$task_col, covariates
+      design$task_col, covariates,
+      call = call
     )
   })
-  out$pars <- truth$pars
-  out$sds <- truth$sds
-  out["cors"] <- list(if (nrow(truth$cors) < 2L) NULL else truth$cors)
+  truth["cors"] <- list(if (nrow(truth$cors) < 2L) NULL else truth$cors)
+  for (name in setdiff(c("pars", "sds", "cors"), random)) {
+    out[name] <- list(truth[[name]])
+  }
   out
 }
 
@@ -114,22 +123,38 @@ generating_subjects <- function(sim) {
   list(subjects = generating$subjects, covariates = generating$covariates)
 }
 
+#' The `subjects` the grid record in `dir` was written with, or `NULL`
+#' @noRd
+stored_grid_subjects <- function(dir) {
+  path <- file.path(dir, "grid.rds")
+  stored <- if (file.exists(path)) {
+    tryCatch(readRDS(path), error = function(e) NULL)
+  }
+  if (is.list(stored)) stored$subjects
+}
+
 #' The stored cells that differ from this call
 #'
 #' Cells are visited replication by replication, so a row's first
 #' replication comes before its later ones. Under `subjects = "fixed"` a
 #' later replication takes the first one's values and subjects: it is
 #' compared with the stored first replication, and is stale whenever that
-#' one is, since its data were drawn for the first one's subjects.
+#' one is, since its data were drawn for the first one's subjects. When the
+#' grid record says the stored cells were drawn under the other `subjects`,
+#' every later replication is stale; without a record nothing is assumed.
 #'
 #' @param which The cells (rows of `cells`) the call would read.
-#' @param expected A `function(i, first_rep)` giving `expected_simulation()`
-#'   for cell `i`.
+#' @param stored_subjects The `subjects` of the grid record, or `NULL`.
+#' @param expected A `function(i, first_rep, stored)` giving
+#'   `expected_simulation()` for cell `i`.
 #' @return A tibble with `cell` (row of `cells`), `condition`,
 #'   `replication` and `fields` (a list of character vectors), one row per
 #'   stale cell.
 #' @noRd
-stale_grid_cells <- function(cells, which, dir, subjects, expected) {
+stale_grid_cells <- function(cells, which, dir, subjects, expected,
+                             stored_subjects = NULL) {
+  switched <- !is.null(stored_subjects) &&
+    !identical(stored_subjects, subjects)
   first <- list()
   stale_rows <- integer()
   found <- list()
@@ -141,7 +166,7 @@ stale_grid_cells <- function(cells, which, dir, subjects, expected) {
     reuses_first <- identical(subjects, "fixed") && cells$rep[[i]] > 1L
     key <- as.character(r)
     first_rep <- if (reuses_first && !r %in% stale_rows) first[[key]]
-    fields <- simulation_changes(stored, expected(i, first_rep))
+    fields <- simulation_changes(stored, expected(i, first_rep, stored))
     if (reuses_first && r %in% stale_rows) {
       fields <- c(fields, "subjects")
     } else if (!is.null(first_rep)) {
@@ -151,6 +176,8 @@ stale_grid_cells <- function(cells, which, dir, subjects, expected) {
       ))
       if (!same) fields <- c(fields, "subjects")
     }
+    if (switched && cells$rep[[i]] > 1L) fields <- c(fields, "subjects")
+    fields <- unique(fields)
     if (cells$rep[[i]] == 1L) {
       first[[key]] <- upgrade_simulation(stored)
       if (length(fields) > 0L) stale_rows <- c(stale_rows, r)

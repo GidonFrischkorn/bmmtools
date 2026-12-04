@@ -206,7 +206,8 @@ names each such cell and what differs. \code{"on_change"} removes those
 cells' simulation, fit and sidecar and simulates and fits them again,
 with a message per cell; the cells that match are read as before. A
 slice (\code{cells} with cell numbers) always stops: the setup call is the
-one to redo the cells.}
+one to redo the cells. A grid of components is not checked yet and
+takes only \code{"stop"}.}
 
 \item{...}{Passed to \code{\link[=fit_cached]{fit_cached()}} and so to the fitter: \code{chains},
 \code{iter}, \code{warmup}, \code{backend}, \code{cores}, ...}
@@ -286,20 +287,28 @@ design error rather than a sampler accident. Cell files are
 \code{\link[=fit_cached]{fit_cached()}}); a resume reads an existing simulation file rather
 than regenerating, so a cached fit and its truth always match.
 
-\strong{Stored cells.} Before anything is written, every stored simulation
-the call would read is compared with what the call would simulate for
-that cell: the population values, SDs and correlations (after the row's
-columns, the tasks and the coding are applied, and a function-valued
-truth is evaluated under the cell seed), the number of subjects and
-trials, the seed, the covariates, the tasks and their coding and
-contrasts, the trial design, the generator, the model, and the formula
-a generator reads. Numbers count as equal up to a relative difference
-of 1e-12. Under \code{subjects = "fixed"} a later replication must also hold
-its first replication's subjects, and is stale whenever that one is. A
+\strong{Stored cells.} With a single model, before anything is written,
+every stored simulation the call would read is compared with what the
+call would simulate for that cell: the population values, SDs and
+correlations (after the row's columns, the tasks and the coding are
+applied, and a function-valued truth is evaluated under the cell seed),
+the number of subjects and trials, the seed, the covariates, the tasks
+and their coding and contrasts, the trial design, the generator, the
+model, and the formula a generator reads. Numbers count as equal up to
+a relative difference of 1e-12. Under \code{subjects = "fixed"} a later
+replication must also hold its first replication's subjects, and is
+stale whenever that one is; when \verb{<dir>/grid.rds} says the cells were
+drawn under the other \code{subjects}, every later replication is stale. A
 field a simulation written by an earlier bmmtools lacks is not
-compared. What a cell differs in is handled by \code{refit}. A user
-\code{generator} is recorded only as \code{"user"}, so a changed generator
-function is not seen: use a new \code{dir} for it.
+compared. What a cell differs in is handled by \code{refit}.
+
+Some changes are not seen, so use a new \code{dir} for them. Without a
+\code{seed}, a \code{pars}, \code{sds} or \code{cors} given as a function draws other
+values on every call and is not compared (the arguments that are not
+functions still are). A user \code{generator} is recorded only as being one,
+so another generator function is not seen. A \code{trial_design} function is
+compared by its text, so a changed value it takes from its environment
+is not seen. A grid of components is not checked yet.
 
 \strong{The sidecar.} While a fit is in memory, everything scored from it is
 written to \verb{cell-<row>-rep-<rep>-est.rds}: the estimates at \code{levels},

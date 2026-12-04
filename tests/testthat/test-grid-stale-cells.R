@@ -508,3 +508,173 @@ test_that("smoke runs are checked in their own directory", {
     class = "bmmtools_stale_cells"
   )
 })
+
+# switching subjects, unseeded truths, other inputs -------------------------
+
+test_that("fixed subjects then redraw in the same dir redoes the later cells", {
+  skip_if_not_installed("bmm")
+  dir <- withr::local_tempdir()
+  suppressMessages(stale_run(dir, grid_mock_fitter(), subjects = "fixed"))
+  mock <- grid_mock_fitter()
+  err <- expect_error(
+    suppressMessages(stale_run(dir, mock, subjects = "redraw")),
+    class = "bmmtools_stale_cells"
+  )
+  expect_identical(mock$calls$n, 0L)
+  # the first replication draws its own subjects under both
+  expect_identical(err$stale$replication, 2L)
+  expect_identical(err$stale$fields, list("subjects"))
+
+  out <- suppressMessages(
+    stale_run(dir, mock, subjects = "redraw", refit = "on_change")
+  )
+  expect_identical(mock$calls$n, 1L)
+  fresh <- suppressMessages(stale_run(
+    withr::local_tempdir(), grid_mock_fitter(),
+    subjects = "redraw"
+  ))
+  expect_identical(result_rows(out), result_rows(fresh))
+  first <- readRDS(file.path(dir, "cell-1-rep-1-sim.rds"))
+  later <- readRDS(file.path(dir, "cell-1-rep-2-sim.rds"))
+  expect_false(identical(later$truth$subjects, first$truth$subjects))
+})
+
+test_that("a folder without a record of its subjects is not refused", {
+  skip_if_not_installed("bmm")
+  # nothing says which subjects the stored cells were drawn under, so a
+  # call that matches them in every recorded field reads them
+  dir <- withr::local_tempdir()
+  suppressMessages(stale_run(dir, grid_mock_fitter(), subjects = "fixed"))
+  unlink(file.path(dir, "grid.rds"))
+  mock <- grid_mock_fitter()
+  expect_no_error(suppressMessages(stale_run(dir, mock, subjects = "fixed")))
+  expect_identical(mock$calls$n, 0L)
+})
+
+unseeded_run <- function(dir, mock, sds = c(kappa = 0.3), mean = 2, ...) {
+  recovery_grid(
+    stale_model(),
+    grid = data.frame(n_subjects = 5L, n_trials = 10L),
+    pars = function(row) {
+      c(kappa = stats::rnorm(1, mean, 0.01), thetat = 1)
+    },
+    sds = sds, dir = dir, reps = 2L, preflight = FALSE,
+    ..., .fitter = mock$fitter
+  )
+}
+
+test_that("without a seed, the truth that is not a function is compared", {
+  skip_if_not_installed("bmm")
+  dir <- withr::local_tempdir()
+  suppressMessages(unseeded_run(dir, grid_mock_fitter()))
+  mock <- grid_mock_fitter()
+  err <- expect_error(
+    suppressMessages(unseeded_run(dir, mock, sds = c(kappa = 0.9))),
+    class = "bmmtools_stale_cells"
+  )
+  expect_identical(mock$calls$n, 0L)
+  expect_identical(err$stale$fields, list("sds", "sds"))
+
+  out <- suppressMessages(
+    unseeded_run(dir, mock, sds = c(kappa = 0.9), refit = "on_change")
+  )
+  expect_identical(mock$calls$n, 2L)
+  expect_identical(nrow(attr(out, "cells")), 2L)
+  stored <- readRDS(file.path(dir, "cell-1-rep-1-sim.rds"))
+  expect_equal(stored$sds[["kappa"]], 0.9)
+
+  # the function itself is not compared without a seed: a call that
+  # changes it reads the stored cells
+  same <- grid_mock_fitter()
+  suppressMessages(
+    unseeded_run(dir, same, sds = c(kappa = 0.9), mean = 1)
+  )
+  expect_identical(same$calls$n, 0L)
+})
+
+test_that("the comparison leaves the caller's random stream alone", {
+  skip_if_not_installed("bmm")
+  dir <- withr::local_tempdir()
+  suppressMessages(unseeded_run(dir, grid_mock_fitter()))
+  withr::local_seed(11)
+  before <- .Random.seed
+  mock <- grid_mock_fitter()
+  suppressMessages(unseeded_run(dir, mock))
+  expect_identical(mock$calls$n, 0L)
+  expect_identical(.Random.seed, before)
+  # seeded, a function of the truth is evaluated under the cell seed only
+  seeded <- withr::local_tempdir()
+  suppressMessages(unseeded_run(seeded, grid_mock_fitter(), seed = 4))
+  before <- .Random.seed
+  suppressMessages(unseeded_run(seeded, grid_mock_fitter(), seed = 4))
+  expect_identical(.Random.seed, before)
+})
+
+test_that("a bad truth on a dir with stored cells names the same call", {
+  skip_if_not_installed("bmm")
+  bad <- function(row) c(kappa = "8", thetat = "1")
+  run <- function(dir) {
+    recovery_grid(
+      stale_model(),
+      grid = data.frame(n_subjects = 5L, n_trials = 10L), pars = bad,
+      sds = c(kappa = 0.3, thetat = 0.5), dir = dir, seed = 3,
+      preflight = FALSE, .fitter = grid_mock_fitter()$fitter
+    )
+  }
+  fresh_err <- expect_error(suppressMessages(run(withr::local_tempdir())))
+  dir <- withr::local_tempdir()
+  suppressMessages(stale_run(dir, grid_mock_fitter(), reps = 1L))
+  stored_err <- expect_error(suppressMessages(run(dir)))
+  expect_identical(
+    rlang::call_name(stored_err$call), rlang::call_name(fresh_err$call)
+  )
+  expect_identical(conditionMessage(stored_err), conditionMessage(fresh_err))
+})
+
+test_that("another model in the same dir stops before any fit", {
+  skip_if_not_installed("bmm")
+  dir <- withr::local_tempdir()
+  suppressMessages(stale_run(dir, grid_mock_fitter(), reps = 1L))
+  mock <- grid_mock_fitter()
+  err <- expect_error(
+    suppressMessages(recovery_grid(
+      bmm::mixture2p(resp_error = "dev"),
+      grid = data.frame(n_subjects = 5L, n_trials = 10L),
+      pars = stale_pars(8), sds = c(kappa = 0.3, thetat = 0.5),
+      dir = dir, seed = 3, preflight = FALSE, .fitter = mock$fitter
+    )),
+    class = "bmmtools_stale_cells"
+  )
+  expect_identical(mock$calls$n, 0L)
+  expect_identical(err$stale$fields, list("model"))
+})
+
+test_that("other tasks or another coding in the same dir stop before a fit", {
+  skip_if_not_installed("bmm")
+  dir <- withr::local_tempdir()
+  run <- function(mock, ...) {
+    stale_run(dir, mock, reps = 1L, grid = data.frame(
+      n_subjects = 5L, n_trials = 12L
+    ), ...)
+  }
+  suppressMessages(run(grid_mock_fitter(), tasks = c("a", "b")))
+  mock <- grid_mock_fitter()
+  err <- expect_error(
+    suppressMessages(run(mock, tasks = c("a", "b", "c"))),
+    class = "bmmtools_stale_cells"
+  )
+  expect_contains(err$stale$fields[[1L]], "tasks")
+  err <- expect_error(
+    suppressMessages(run(mock, tasks = c("a", "b"), coding = "contrast")),
+    class = "bmmtools_stale_cells"
+  )
+  expect_contains(err$stale$fields[[1L]], "coding")
+  expect_identical(mock$calls$n, 0L)
+  # the stored cells are still the first call's: read, nothing fitted
+  again <- suppressMessages(run(mock, tasks = c("a", "b")))
+  expect_identical(mock$calls$n, 0L)
+  expect_setequal(
+    unique(again$term[again$level == "population"]),
+    c("kappa_taska", "kappa_taskb", "thetat_taska", "thetat_taskb")
+  )
+})

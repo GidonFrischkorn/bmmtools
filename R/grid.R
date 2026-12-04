@@ -1887,7 +1887,8 @@ grid_formula <- function(formula, row, i, model, re_cor, task_col,
 #'   cells' simulation, fit and sidecar and simulates and fits them again,
 #'   with a message per cell; the cells that match are read as before. A
 #'   slice (`cells` with cell numbers) always stops: the setup call is the
-#'   one to redo the cells.
+#'   one to redo the cells. A grid of components is not checked yet and
+#'   takes only `"stop"`.
 #' @param ... Passed to [fit_cached()] and so to the fitter: `chains`,
 #'   `iter`, `warmup`, `backend`, `cores`, ...
 #' @param .fitter As in [fit_cached()].
@@ -1953,20 +1954,28 @@ grid_formula <- function(formula, row, i, model, re_cor, task_col,
 #' [fit_cached()]); a resume reads an existing simulation file rather
 #' than regenerating, so a cached fit and its truth always match.
 #'
-#' **Stored cells.** Before anything is written, every stored simulation
-#' the call would read is compared with what the call would simulate for
-#' that cell: the population values, SDs and correlations (after the row's
-#' columns, the tasks and the coding are applied, and a function-valued
-#' truth is evaluated under the cell seed), the number of subjects and
-#' trials, the seed, the covariates, the tasks and their coding and
-#' contrasts, the trial design, the generator, the model, and the formula
-#' a generator reads. Numbers count as equal up to a relative difference
-#' of 1e-12. Under `subjects = "fixed"` a later replication must also hold
-#' its first replication's subjects, and is stale whenever that one is. A
+#' **Stored cells.** With a single model, before anything is written,
+#' every stored simulation the call would read is compared with what the
+#' call would simulate for that cell: the population values, SDs and
+#' correlations (after the row's columns, the tasks and the coding are
+#' applied, and a function-valued truth is evaluated under the cell seed),
+#' the number of subjects and trials, the seed, the covariates, the tasks
+#' and their coding and contrasts, the trial design, the generator, the
+#' model, and the formula a generator reads. Numbers count as equal up to
+#' a relative difference of 1e-12. Under `subjects = "fixed"` a later
+#' replication must also hold its first replication's subjects, and is
+#' stale whenever that one is; when `<dir>/grid.rds` says the cells were
+#' drawn under the other `subjects`, every later replication is stale. A
 #' field a simulation written by an earlier bmmtools lacks is not
-#' compared. What a cell differs in is handled by `refit`. A user
-#' `generator` is recorded only as `"user"`, so a changed generator
-#' function is not seen: use a new `dir` for it.
+#' compared. What a cell differs in is handled by `refit`.
+#'
+#' Some changes are not seen, so use a new `dir` for them. Without a
+#' `seed`, a `pars`, `sds` or `cors` given as a function draws other
+#' values on every call and is not compared (the arguments that are not
+#' functions still are). A user `generator` is recorded only as being one,
+#' so another generator function is not seen. A `trial_design` function is
+#' compared by its text, so a changed value it takes from its environment
+#' is not seen. A grid of components is not checked yet.
 #'
 #' **The sidecar.** While a fit is in memory, everything scored from it is
 #' written to `cell-<row>-rep-<rep>-est.rds`: the estimates at `levels`,
@@ -2506,7 +2515,7 @@ recovery_grid <- function(model,
   check_stale_cells <- function(call = rlang::caller_env()) {
     stale <- stale_grid_cells(
       cells, reading_cells, dir, subjects,
-      expected = function(i, first_rep) {
+      expected = function(i, first_rep, stored) {
         r <- cells$row[[i]]
         row <- grid[r, , drop = FALSE]
         expected_simulation(
@@ -2514,9 +2523,13 @@ recovery_grid <- function(model,
           row_values(row, pars, sds, cors, design$tasks, design$task_col),
           row, cells$seed[[i]], first_rep, generator, covariates, tasks,
           task_col, coding, contrasts, trial_design,
-          formula = if (reads_formula(r)) formula_for(r)
+          formula = if (reads_formula(r)) formula_for(r),
+          stored = stored,
+          # an error in the truth reads as it does on a fresh `dir`
+          call = quote(simulate_recovery())
         )
-      }
+      },
+      stored_subjects = stored_grid_subjects(dir)
     )
     handle_stale_cells(stale, cells, dir, refit, run_mode, call = call)
   }
