@@ -95,9 +95,13 @@ cells_text <- function(cells) {
 #'
 #' @param started When the call started, so that the record's span
 #'   includes the preflight and the prior fits.
+#' @param backend,workers How the cells were fitted: `"sequential"` and
+#'   1 in this process, or the future backend and the number of its
+#'   workers (0 when no cell needed a fit).
 #' @return The record, with its `path`, for `close_run_record()`.
 #' @noRd
-open_run_record <- function(dir, call, cells, started = Sys.time()) {
+open_run_record <- function(dir, call, cells, started = Sys.time(),
+                            backend = "sequential", workers = 1L) {
   info <- run_info()
   # counted before tibble(): there `cells` would be the column just made
   n_cells <- length(cells)
@@ -110,6 +114,8 @@ open_run_record <- function(dir, call, cells, started = Sys.time()) {
     started = started,
     ended = as.POSIXct(NA),
     pid = Sys.getpid(),
+    backend = backend,
+    workers = as.integer(workers),
     grid_job_info(),
     info
   )

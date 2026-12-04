@@ -520,7 +520,9 @@ cache_announce <- function(paths, lookup, refit) {
 #' partial sum (`static = TRUE` repeats); the caller's `RNGkind()`, which
 #' `withr::with_seed()` keeps, so a fit inside a future with
 #' `future.seed = TRUE` (L'Ecuyer-CMRG) draws other initial values than
-#' the same fit run sequentially under the default kind; and the random
+#' the same fit run sequentially under the default kind (the cells
+#' [recovery_grid()] sends to `workers` are fitted under the kinds of the
+#' session that sent them, so they are not affected); and the random
 #' number arithmetic of another platform or R version.
 #'
 #' Fits cached before bmmtools seeded the initial values (0.3.0 and

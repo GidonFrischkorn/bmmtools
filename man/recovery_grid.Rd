@@ -34,6 +34,7 @@ recovery_grid(
   smoke = FALSE,
   preflight = TRUE,
   cells = NULL,
+  workers = NULL,
   ...,
   .fitter = NULL
 )
@@ -197,6 +198,16 @@ setup call: it runs no cell. Cell numbers (one element of
 \code{\link[=grid_tasks]{grid_tasks()}}) run those cells of the full grid. See "Running a grid
 in several processes".}
 
+\item{workers}{Where the cells are fitted. \code{NULL}, the default, or \code{1}
+fits them one after another in this R process. A whole number \code{n} of
+2 or more starts \code{n} local workers (a \link[future:multisession]{future::multisession} plan) for
+this call and shuts them down when it returns; \code{"plan"} uses the
+workers of the \code{\link[future:plan]{future::plan()}} you have set, such as
+\code{future::multicore}, a \code{future::cluster} or
+\code{future.mirai::mirai_multisession}, and leaves it as it is. Needs the
+future package and a single number as \code{seed}. See "Workers in one
+session".}
+
 \item{...}{Passed to \code{\link[=fit_cached]{fit_cached()}} and so to the fitter: \code{chains},
 \code{iter}, \code{warmup}, \code{backend}, \code{cores}, ...}
 
@@ -240,7 +251,11 @@ turns it into one row per subject.
 \verb{<dir>/run-info/}: \code{call} (\code{"all"}, \code{"setup"} or \code{"slice"}),
 \code{cells} (as text, \code{"1-3,7"}), \code{n_cells}, \code{n_reused} (cells whose
 hierarchical results were read from their sidecar, not fitted),
-\code{n_failed}, \code{started}, \code{ended}, \code{pid}, the scheduler's
+\code{n_failed}, \code{started}, \code{ended}, \code{pid}, \code{backend} and \code{workers}
+(how the cells were fitted: \code{"sequential"} and 1, or the future
+backend and the number of its workers, 0 when every cell was read
+from its sidecar; \code{NA} in a record written before bmmtools kept
+them), the scheduler's
 \code{scheduler}, \code{job_id}, \code{array_job_id}, \code{array_task_id} and
 \code{cores_granted} (\code{NA} without one, as on a cloud VM), then every
 \code{\link[=run_info]{run_info()}} column. \code{ended}, \code{n_reused} and \code{n_failed} are \code{NA}
@@ -340,9 +355,11 @@ A cell has the seed and the files the full grid gives it, whichever
 slice runs it and in whatever order, so the slices together write the
 cells one call with \code{cells = NULL} writes. That needs a single number
 as \code{seed} (a call with \code{cells} and any other \code{seed} is refused), and
-each slice in its own R process under R's default \code{\link[=RNGkind]{RNGkind()}}: a
-worker of a parallel backend may run another generator (L'Ecuyer-CMRG
-under \code{future.seed = TRUE}), and its fits would differ. Slices given by
+each slice in its own R process under one \code{\link[=RNGkind]{RNGkind()}}: a slice started
+by hand as a future runs the generator of its worker (L'Ecuyer-CMRG
+under \code{future.seed = TRUE}), and its fits would differ. Within a slice,
+\code{workers} spreads its cells over workers without that risk (see
+"Workers in one session"). Slices given by
 \code{\link[=grid_tasks]{grid_tasks()}} share no cell; do not run the same cell in two
 processes at once. Start the slices after the setup call has returned:
 it simulates the cells last. A slice that is stopped and run again
@@ -357,6 +374,45 @@ the same executable at the same time.
 
 The component form (a list of models) does not take \code{cells}, and
 neither does \code{smoke = TRUE}.
+}
+
+\section{Workers in one session}{
+
+With \code{workers}, the cells of one call are fitted on several R worker
+processes of this session, so a machine with many cores runs one call
+instead of one process per slice. The result, every cell file and
+every cache key are those of a sequential run, under any backend:
+\itemize{
+\item This process does everything but the fits: the record, the
+preflight, the prior fits of \code{prior_sd} and every cell's simulation.
+A worker fits one cell at a time, extracts its estimates and writes
+its fit and sidecar; no two workers share a cell.
+\item Each cell is fitted under its own seed, in the random number
+generator kinds this session runs (\code{\link[=RNGkind]{RNGkind()}}), whatever kind the
+worker started with. A call with \code{workers} therefore needs a single
+number as \code{seed}.
+\item A cell whose sidecar can be read is read in this process. When no
+cell is left to fit, no worker is started.
+\item \code{workers} enters no cache key, no \code{grid.rds} field and no result but
+the run record, which gives the backend and the number of workers.
+A grid run with \code{workers = 4} and resumed without it reads every
+cell.
+}
+
+A worker of a plan that bmmtools starts (\code{workers = n}) loads the
+installed bmmtools; a cell whose worker runs another bmmtools version
+than this session fails with a message that says so, rather than being
+fitted by other code. After \code{devtools::load_all()}, set a plan whose
+workers load the same code and use \code{workers = "plan"}.
+
+Inside a multisession worker the \code{mc.cores} option is 1, so give
+\code{cores} explicitly when the chains of a cell should run in parallel.
+Each process compiles the Stan model once (see "Backend").
+
+With \code{cells}, the cells of the slice are spread over its workers. The
+setup call (\code{cells = integer(0)}) accepts \code{workers} and starts none, so
+one list of arguments serves the setup call and every slice. The
+component form does not take \code{workers}.
 }
 
 \section{Subject-wise ML}{

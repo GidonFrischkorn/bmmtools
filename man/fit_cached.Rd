@@ -103,7 +103,9 @@ differ between runs once the data are split into more than one
 partial sum (\code{static = TRUE} repeats); the caller's \code{RNGkind()}, which
 \code{withr::with_seed()} keeps, so a fit inside a future with
 \code{future.seed = TRUE} (L'Ecuyer-CMRG) draws other initial values than
-the same fit run sequentially under the default kind; and the random
+the same fit run sequentially under the default kind (the cells
+\code{\link[=recovery_grid]{recovery_grid()}} sends to \code{workers} are fitted under the kinds of the
+session that sent them, so they are not affected); and the random
 number arithmetic of another platform or R version.
 
 Fits cached before bmmtools seeded the initial values (0.3.0 and
