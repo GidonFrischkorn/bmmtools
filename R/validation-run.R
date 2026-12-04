@@ -67,11 +67,14 @@
 #' `run_validation()`.
 #'
 #' The headline is `"incomplete"` while a required stage that
-#' exists is not `"ok"`; `"not validated"` when a required criterion
-#' failed; `"not judged"` when none failed but one could not be evaluated
-#' (a response without a known range, say); and `"validated"`, printed
-#' with the plan version and hash, only when every required criterion was
-#' evaluated and met.
+#' exists is not `"ok"`; `"not validated"` when a criterion of a stage
+#' that gates the headline failed; `"not judged"` when none failed but one
+#' could not be evaluated (a response without a known range, say); and
+#' `"validated"`, printed with the plan version and hash, only when every
+#' such criterion was evaluated and met. A stage gates the headline when
+#' it is required, unless the plan's `gating` says otherwise (see
+#' [validation_plan()]); a required stage that does not gate must still
+#' run for the run to be complete, and its verdicts are reported.
 #'
 #' What each stage runs:
 #' * `run_record`: [run_info()], written to `<dir>/run-info.rds` before any
@@ -579,9 +582,12 @@ stage_input_hash <- function(plan, stage, dots, fitter = NULL) {
     recovery = "recovery",
     NULL
   )
+  inputs <- without_plan_reasons(unclass(plan)[fields])
+  # the read-off does not read the SBC tolerance (#63)
+  if (is.list(inputs$criteria)) inputs$criteria["sbc_flagged_fits_max"] <- NULL
   parts <- list(
     stage = stage,
-    fields = plan_key(without_plan_reasons(unclass(plan)[fields])),
+    fields = plan_key(inputs),
     seed = if (!is.null(seed_name)) plan$seeds[[seed_name]],
     dots = plan_key(dots),
     # the prior check reads the calibration's prior, nothing else of it
@@ -1279,7 +1285,9 @@ numbers_agreement <- function(x) {
 #'
 #' @param result A `bmmtools_validation`.
 #'
-#' @return A tibble with `stage`, `title`, `required`, `status` (the
+#' @return A tibble with `stage`, `title`, `required`, `gates` (whether
+#'   the stage's verdicts enter the headline; see `gating` in
+#'   [validation_plan()]), `status` (the
 #'   stage's), `criterion` (the bar in words), `value` (the number judged),
 #'   `pass` (`TRUE`, `FALSE`, or `NA` when the stage did not run or the
 #'   criterion cannot be evaluated) and `note`.
@@ -1293,7 +1301,12 @@ numbers_agreement <- function(x) {
 #' * SBC: no ranked variable outside the `sbc_ecdf_prob` simultaneous
 #'   ECDF band, and no failed check (a high Rhat, a low rank ESS or
 #'   missing diagnostics) in any fit. The value is the number of failed
-#'   checks, so a fit that fails two counts twice.
+#'   checks, so a fit that fails two counts twice. With
+#'   `sbc_flagged_fits_max` above 0 the second row judges fits instead:
+#'   the share of fits that fail any check, a fit failing two counted
+#'   once, at most `sbc_flagged_fits_max`; the value is that share and
+#'   the note gives the count ("3 of 100 fits flagged; the plan allows up
+#'   to 0.05 (5 of 100)").
 #' * computation: the share of converged cells at least
 #'   `convergence_rate_min`.
 #' * recovery: the coverage of every population parameter, pooled over the
@@ -1326,6 +1339,13 @@ verdict_table <- function(result) {
   # a plan stored before a criterion existed is judged by its default
   criteria <- default_validation_criteria()
   criteria[names(result$plan$criteria)] <- result$plan$criteria
+  # #63: a stage gates the headline when it is required, unless the
+  # plan's `gating` says otherwise; a plan stored before `gating` existed
+  # has none
+  gates <- stats::setNames(stages$required, stages$stage)
+  given <- result$plan$gating
+  given <- given[names(given) %in% names(gates)]
+  gates[names(given)] <- given
   rows <- lapply(seq_len(nrow(stages)), function(i) {
     stage <- stages$stage[[i]]
     status <- stages$status[[i]]
@@ -1344,6 +1364,7 @@ verdict_table <- function(result) {
     judged$stage <- stage
     judged$title <- stages$title[[i]]
     judged$required <- stages$required[[i]]
+    judged$gates <- gates[[stage]]
     judged$status <- status
     judged
   })
@@ -1351,13 +1372,13 @@ verdict_table <- function(result) {
   if (nrow(out) == 0L) {
     return(tibble::tibble(
       stage = character(), title = character(), required = logical(),
-      status = character(), criterion = character(), value = double(),
+      gates = logical(), status = character(), criterion = character(), value = double(),
       pass = logical(), note = character()
     ))
   }
   out[c(
-    "stage", "title", "required", "status", "criterion", "value", "pass",
-    "note"
+    "stage", "title", "required", "gates", "status", "criterion", "value",
+    "pass", "note"
   )]
 }
 
@@ -1509,6 +1530,12 @@ verdict_sbc <- function(result, criteria) {
       if (length(outside) > 0L) paste(outside, collapse = ", ") else NA
     )
   }
+  tolerated <- criteria$sbc_flagged_fits_max %||% 0
+  if (tolerated > 0) {
+    return(dplyr::bind_rows(
+      band_row, verdict_sbc_flagged(result$sbc, d, tolerated)
+    ))
+  }
   dplyr::bind_rows(
     band_row,
     verdict_row(
@@ -1522,6 +1549,48 @@ verdict_sbc <- function(result, criteria) {
       ),
       bad, if (is.na(bad)) NA else bad == 0L,
       if (is.na(bad)) "not judged: no SBC diagnostics" else NA
+    )
+  )
+}
+
+#' The SBC fits row under a tolerance: the share of fits flagged
+#'
+#' #63: a fit is flagged when it fails any of the checks
+#' `sbc_diagnostics()` counts (Rhat above its bar, rank ESS ratio below
+#' its bar, a missing diagnostic), so a fit that fails two counts once.
+#' The fits are read from SBC's per-fit diagnostics, which survive
+#' `keep_fits = FALSE`; the bars are the ones bmmtools' record states.
+#' The stage passes when at most `floor(tolerated * n)` fits are flagged,
+#' a count, so the comparison does not depend on how the share rounds.
+#' @noRd
+verdict_sbc_flagged <- function(sbc, d, tolerated) {
+  text <- sprintf(
+    paste(
+      "at most a share of %s of the fits with a failed check (Rhat above",
+      "%s, rank ESS ratio below %s, or missing diagnostics); the value is",
+      "the share of fits flagged, and a fit that fails two checks counts",
+      "once"
+    ),
+    fmt(tolerated), fmt(d$rhat_max), fmt(d$ess_to_rank_min)
+  )
+  fits <- if (is.list(sbc)) sbc$default_diagnostics
+  needed <- c("max_rhat", "min_ess_to_rank")
+  if (!is.data.frame(fits) || !all(needed %in% names(fits)) ||
+    nrow(fits) == 0L || is.na(d$rhat_max) || is.na(d$ess_to_rank_min)) {
+    return(verdict_row(
+      text, NA_real_, NA, "not judged: no per-fit SBC diagnostics"
+    ))
+  }
+  flagged <- is.na(fits$max_rhat) | is.na(fits$min_ess_to_rank) |
+    fits$max_rhat > d$rhat_max | fits$min_ess_to_rank < d$ess_to_rank_min
+  k <- sum(flagged %in% TRUE)
+  n <- nrow(fits)
+  allowed <- floor(tolerated * n + 1e-8)
+  verdict_row(
+    text, k / n, k <= allowed,
+    sprintf(
+      "%d of %d fits flagged; the plan allows up to %s (%d of %d)",
+      k, n, fmt(tolerated), as.integer(allowed), n
     )
   )
 }
@@ -1687,8 +1756,9 @@ verdict_agreement <- function(result) {
 #' Complete, validated, or neither
 #'
 #' D80: complete when every required stage that exists ran to a stored
-#' result; validated at plan V when, in addition, no required criterion
-#' failed. A criterion that cannot be evaluated is named, not counted.
+#' result; validated at plan V when, in addition, no criterion of a stage
+#' that gates the headline (#63; by default the required ones) failed.
+#' A criterion that cannot be evaluated is named, not counted.
 #'
 #' @noRd
 validation_headline <- function(result) {
@@ -1711,7 +1781,8 @@ validation_headline <- function(result) {
   # carry a stale verdict into its headline; a stage that did not run is
   # judged by completeness above, not here
   verdicts <- verdict_table(result)
-  verdicts <- verdicts[verdicts$required & verdicts$status == "ok", ]
+  # #63: the stages that gate it; the others are reported only
+  verdicts <- verdicts[verdicts$gates & verdicts$status == "ok", ]
   failed <- unique(verdicts$stage[verdicts$pass %in% FALSE])
   if (length(failed) > 0L) {
     return(list(
