@@ -8,23 +8,17 @@
 # lives in the worker that called it: assertions read files and run
 # records instead.
 
-#' Whether the package under test was loaded by load_all()
-#' @noRd
+# Whether the package under test was loaded by load_all(); pkgload is in
+# Suggests, and without it the package under test is the installed one
 workers_dev_package <- function() {
   requireNamespace("pkgload", quietly = TRUE) &&
     pkgload::is_dev_package("bmmtools")
 }
 
-#' Load the package under test into a worker, helpers included
-#'
-#' Its environment is set to the global one before it is sent, so that
-#' unserialising it in a fresh worker loads no namespace. On an installed
-#' build the session's test environment is a copy of the namespace, which
-#' serialises as the namespace itself: a mock that finds a helper there
-#' finds it in the worker only if the helper is on the worker's search
-#' path. The global environment will not do, since a cluster future
-#' clears it before each task.
-#' @noRd
+# Loads the package under test into a worker, helpers included. Sent with
+# the global environment, so that a fresh worker loads no namespace to read
+# it. On an installed build a mock finds a helper in the worker only on its
+# search path; a cluster future clears the global environment before a task.
 workers_load_package <- function(dev, pkg, tests, kind) {
   if (dev) {
     suppressMessages(pkgload::load_all(pkg, helpers = TRUE, quiet = TRUE))
@@ -40,14 +34,8 @@ workers_load_package <- function(dev, pkg, tests, kind) {
   Sys.getpid()
 }
 
-#' A cluster of `n` workers that load the package under test, as the plan
-#'
-#' Each worker loads the package as this session did; `kind` sets
-#' `RNGkind()` in every worker. The plan the caller had is restored and the
-#' cluster stopped when `envir` ends.
-#'
-#' @return The worker pids, invisibly.
-#' @noRd
+# A cluster of `n` workers that load the package under test as this session
+# did, with `RNGkind(kind)`, as the plan until `envir` ends; the worker pids
 local_test_plan <- function(n = 2L, kind = NULL, envir = parent.frame()) {
   skip_on_cran()
   skip_if_not_installed("future")
@@ -76,8 +64,7 @@ local_test_plan <- function(n = 2L, kind = NULL, envir = parent.frame()) {
   invisible(pids)
 }
 
-#' Pretend the machine has `n` cores until `envir` ends
-#' @noRd
+# Pretends the machine has `n` cores until `envir` ends
 local_machine_cores <- function(n, envir = parent.frame()) {
   testthat::local_mocked_bindings(
     available_cores = function() as.integer(n),
@@ -85,14 +72,12 @@ local_machine_cores <- function(n, envir = parent.frame()) {
   )
 }
 
-#' The grid the worker tests run: three rows, two replications
-#' @noRd
+# The grid the worker tests run: three rows, two replications
 workers_grid <- function() {
   data.frame(n_subjects = c(3L, 4L, 3L), n_trials = c(10L, 20L, 15L))
 }
 
-#' One recovery_grid() call on workers_grid(), messages dropped
-#' @noRd
+# One recovery_grid() call on workers_grid(), messages dropped
 workers_run <- function(dir, mock, cells = NULL, workers = NULL, seed = 100,
                         ...) {
   suppressMessages(recovery_grid(
@@ -111,8 +96,7 @@ workers_run <- function(dir, mock, cells = NULL, workers = NULL, seed = 100,
   ))
 }
 
-#' Every file of one kind in `dir`, read back, named by file
-#' @noRd
+# Every file of one kind in `dir`, read back, named by file
 workers_files <- function(dir, pattern, drop = character()) {
   files <- sort(list.files(dir, pattern))
   stats::setNames(lapply(file.path(dir, files), function(path) {
@@ -121,21 +105,35 @@ workers_files <- function(dir, pattern, drop = character()) {
   }), files)
 }
 
-#' The sidecars without the fit's wall time, which no two runs share
-#' @noRd
+# The sidecars without the fit's wall time, which no two runs share
 workers_sidecars <- function(dir) {
   workers_files(dir, "-est\\.rds$", drop = "fit_seconds")
 }
 
-#' The fit files of a grid directory
-#' @noRd
+# The fit files of a grid directory
 workers_fits <- function(dir) {
   workers_files(dir, "^cell-[0-9]+-rep-[0-9]+\\.rds$")
 }
 
-#' The key files of a grid directory, line by line
-#' @noRd
+# The key files of a grid directory, line by line
 workers_keys <- function(dir) {
   files <- sort(list.files(dir, "^cell-.*\\.key$"))
   stats::setNames(lapply(file.path(dir, files), readLines), files)
+}
+
+# The run records of a grid directory, one row per call, read from its files
+workers_records <- function(dir) {
+  files <- sort(list.files(file.path(dir, "run-info"), full.names = TRUE))
+  dplyr::bind_rows(lapply(files, readRDS))
+}
+
+# The input hash each stage of a validation directory stored, by stage
+stored_stage_hashes <- function(dir, stages) {
+  vapply(stages, function(stage) {
+    path <- file.path(dir, gsub("_", "-", stage, fixed = TRUE), "status.rds")
+    if (!file.exists(path)) {
+      return(NA_character_)
+    }
+    readRDS(path)$input_hash %||% NA_character_
+  }, character(1))
 }

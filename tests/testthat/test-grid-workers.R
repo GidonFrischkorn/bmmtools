@@ -9,14 +9,12 @@
 # records, never a mock's counter, which lives in the worker that called
 # it.
 
-#' The fitter of rng_mock_fitter(grid_mock_fitter()): one draw from R's
-#' generator inside every fit, so a cell fitted under another stream or
-#' another kind gives other estimates
-#' @noRd
+# The fitter of rng_mock_fitter(grid_mock_fitter()): one draw from R's
+# generator inside every fit, so a cell fitted under another stream or
+# another kind gives other estimates
 workers_mock <- function() rng_mock_fitter(grid_mock_fitter())
 
-#' Expect two grid directories to hold the same cells
-#' @noRd
+# Expects two grid directories to hold the same cells
 expect_same_cells <- function(dir, reference) {
   expect_identical(
     workers_files(dir, "-sim\\.rds$"), workers_files(reference, "-sim\\.rds$")
@@ -29,7 +27,7 @@ expect_same_cells <- function(dir, reference) {
 # identity ---------------------------------------------------------------------
 
 test_that("cells fitted on workers are the cells of a sequential run", {
-  skip_if_not_installed("bmm")
+  skip_if_no_bmm_model("mixture2p")
   local_test_plan(2L)
   sequential <- withr::local_tempdir()
   parallel <- withr::local_tempdir()
@@ -64,7 +62,7 @@ test_that("cells fitted on workers are the cells of a sequential run", {
 })
 
 test_that("workers that start under another generator kind fit the same", {
-  skip_if_not_installed("bmm")
+  skip_if_no_bmm_model("mixture2p")
   local_test_plan(2L, kind = "L'Ecuyer-CMRG")
   sequential <- withr::local_tempdir()
   parallel <- withr::local_tempdir()
@@ -74,7 +72,7 @@ test_that("workers that start under another generator kind fit the same", {
 })
 
 test_that("a caller with another generator kind gets its own cells back", {
-  skip_if_not_installed("bmm")
+  skip_if_no_bmm_model("mixture2p")
   local_test_plan(2L)
   withr::local_seed(1, .rng_kind = "L'Ecuyer-CMRG")
   sequential <- withr::local_tempdir()
@@ -113,7 +111,7 @@ test_that("fixed subjects and a chosen member are drawn as in sequence", {
 # the run record ---------------------------------------------------------------
 
 test_that("the run record names the backend and its workers", {
-  skip_if_not_installed("bmm")
+  skip_if_no_bmm_model("mixture2p")
   local_test_plan(2L)
   sequential <- withr::local_tempdir()
   parallel <- withr::local_tempdir()
@@ -154,7 +152,7 @@ test_that("the run record names the backend and its workers", {
 # slices and the setup call ----------------------------------------------------
 
 test_that("slices with workers write the cells of a sequential run", {
-  skip_if_not_installed("bmm")
+  skip_if_no_bmm_model("mixture2p")
   local_test_plan(2L)
   sequential <- withr::local_tempdir()
   sliced <- withr::local_tempdir()
@@ -171,7 +169,7 @@ test_that("slices with workers write the cells of a sequential run", {
 })
 
 test_that("the setup call takes `workers` and starts none", {
-  skip_if_not_installed("bmm")
+  skip_if_no_bmm_model("mixture2p")
   skip_if_not_installed("future")
   plain <- withr::local_tempdir()
   given <- withr::local_tempdir()
@@ -185,7 +183,7 @@ test_that("the setup call takes `workers` and starts none", {
     workers_files(given, "-sim\\.rds$"), workers_files(plain, "-sim\\.rds$")
   )
   expect_length(list.files(given, "-est\\.rds$"), 0L)
-  record <- read_run_records(given)
+  record <- workers_records(given)
   expect_identical(record$call, "setup")
   expect_identical(record$workers, 0L)
 })
@@ -193,20 +191,21 @@ test_that("the setup call takes `workers` and starts none", {
 # refusals ---------------------------------------------------------------------
 
 test_that("a `workers` that is no count and not \"plan\" is refused", {
-  skip_if_not_installed("bmm")
-  for (bad in list(0, -1, 1.5, "x", NA, c(2, 3), Inf)) {
+  skip_if_no_bmm_model("mixture2p")
+  for (bad in list(0, -1, 1.5, "x", NA, c(2, 3), Inf, 1e10)) {
     dir <- file.path(withr::local_tempdir(), "grid")
     expect_error(
       workers_run(dir, grid_mock_fitter(), workers = bad),
-      "must be `NULL`, a whole number of at least 1, or `\"plan\"`",
-      fixed = TRUE
+      "must be `NULL`, a whole number from 1 to",
+      fixed = TRUE,
+      info = format(bad)
     )
     expect_false(dir.exists(dir))
   }
 })
 
 test_that("`workers` needs a single number as `seed`", {
-  skip_if_not_installed("bmm")
+  skip_if_no_bmm_model("mixture2p")
   for (seed in list(NULL, NA, c(1, 2), "1")) {
     dir <- file.path(withr::local_tempdir(), "grid")
     expect_error(
@@ -223,7 +222,7 @@ test_that("`workers` needs a single number as `seed`", {
 })
 
 test_that("a grid of components refuses `workers`", {
-  skip_if_not_installed("bmm")
+  skip_if_no_bmm_model("mixture2p")
   dir <- file.path(withr::local_tempdir(), "grid")
   components <- list(recovery_component(
     bmm::mixture2p(resp_error = "y"), c(kappa = 2, thetat = 0),
@@ -242,7 +241,7 @@ test_that("a grid of components refuses `workers`", {
 })
 
 test_that("every cell is fitted once, by one task", {
-  skip_if_not_installed("bmm")
+  skip_if_no_bmm_model("mixture2p")
   local_test_plan(2L)
   dir <- withr::local_tempdir()
   # the hook every fit calls, here only to log the cell's seed to a file
@@ -255,23 +254,19 @@ test_that("every cell is fitted once, by one task", {
     FALSE
   }
   environment(fail_on) <- rlang::env(baseenv(), log = log)
-  workers_run(
+  out <- workers_run(
     dir, rng_mock_fitter(grid_mock_fitter(fail_on = fail_on)),
     workers = "plan"
   )
   fitted <- as.numeric(readLines(log))
-  seeds <- c(
-    vapply(1:3, function(i) cell_seed(100, i, 1L), numeric(1)),
-    vapply(1:3, function(i) cell_seed(100, i, 2L), numeric(1))
-  )
   expect_length(fitted, 6L)
-  expect_setequal(fitted, seeds)
+  expect_setequal(fitted, attr(out, "cells")$seed)
 })
 
 # failures ---------------------------------------------------------------------
 
 test_that("a cell that fails on a worker fails alone, and a rerun fits it", {
-  skip_if_not_installed("bmm")
+  skip_if_no_bmm_model("mixture2p")
   local_test_plan(2L)
   dir <- withr::local_tempdir()
   # cell 3 is row 3, replication 1; the preflight passes no seed
@@ -296,7 +291,7 @@ test_that("a cell that fails on a worker fails alone, and a rerun fits it", {
 })
 
 test_that("a worker on another bmmtools refuses its cells", {
-  skip_if_not_installed("bmm")
+  skip_if_no_bmm_model("mixture2p")
   local_test_plan(2L)
   real <- package_version_string
   local_mocked_bindings(package_version_string = function(pkg) {
@@ -319,7 +314,67 @@ test_that("a worker on another bmmtools refuses its cells", {
   expect_match(warnings, "6 cells failed to fit", fixed = TRUE)
   expect_match(warnings, "A worker runs bmmtools", fixed = TRUE)
   expect_match(warnings, "this session runs 0.0.1", fixed = TRUE)
-  expect_identical(read_run_records(dir)$n_failed, 6L)
+  expect_identical(workers_records(dir)$n_failed, 6L)
+  expect_length(list.files(dir, "-est\\.rds$"), 0L)
+  expect_length(workers_fits(dir), 0L)
+})
+
+# the session's options --------------------------------------------------------
+
+test_that("a backend set in the session only keys and fits the cells", {
+  skip_if_no_bmm_model("mixture2p")
+  local_test_plan(2L)
+  # a backend no worker resolves on its own, set where no worker sees it
+  withr::local_options(brms.backend = "session_backend")
+  seen <- file.path(withr::local_tempdir(), "backends.log")
+  inner <- workers_mock()
+  fitter <- function(formula, data, model, prior = NULL, ...) {
+    cat(getOption("brms.backend", "none"), "\n",
+      sep = "", file = seen,
+      append = TRUE
+    )
+    inner$fitter(formula, data, model, prior, ...)
+  }
+  environment(fitter) <- rlang::env(baseenv(), seen = seen, inner = inner)
+  sequential <- withr::local_tempdir()
+  parallel <- withr::local_tempdir()
+  workers_run(sequential, workers_mock())
+  out <- workers_run(parallel, list(fitter = fitter), workers = "plan")
+  expect_true(all(attr(out, "cells")$status == "ok"))
+  expect_identical(unique(readLines(seen)), "session_backend")
+  expect_identical(workers_keys(parallel), workers_keys(sequential))
+  # resumed without workers, every cell is read
+  again <- attr(workers_run(parallel, workers_mock()), "run_info")
+  expect_identical(again$n_reused[[2L]], 6L)
+})
+
+test_that("a worker that keys a cell otherwise than the session refuses it", {
+  skip_if_no_bmm_model("mixture2p")
+  local_test_plan(2L)
+  # a toolchain only this session reports, as a worker on another CmdStan
+  real <- backend_version_string
+  local_mocked_bindings(backend_version_string = function(backend) {
+    paste(real(backend), "patched")
+  })
+  dir <- withr::local_tempdir()
+  warnings <- character()
+  expect_error(
+    withCallingHandlers(
+      workers_run(dir, workers_mock(), workers = "plan"),
+      warning = function(w) {
+        warnings <<- c(warnings, conditionMessage(w))
+        invokeRestart("muffleWarning")
+      }
+    ),
+    "No cell produced a fit"
+  )
+  expect_length(warnings, 1L)
+  expect_match(warnings, "6 cells failed to fit", fixed = TRUE)
+  expect_match(
+    warnings, "differs from the session's in toolchain (toolchain is",
+    fixed = TRUE
+  )
+  expect_match(warnings, "patched in the session", fixed = TRUE)
   expect_length(list.files(dir, "-est\\.rds$"), 0L)
   expect_length(workers_fits(dir), 0L)
 })
@@ -327,7 +382,7 @@ test_that("a worker on another bmmtools refuses its cells", {
 # the caller's plan and random stream ------------------------------------------
 
 test_that("the caller's plan is back after workers, and after an error", {
-  skip_if_not_installed("bmm")
+  skip_if_no_bmm_model("mixture2p")
   skip_on_cran()
   skip_if_not_installed("future")
   withr::local_options(parallelly.maxWorkers.localhost = c(2, 2))
@@ -356,7 +411,7 @@ test_that("the caller's plan is back after workers, and after an error", {
 })
 
 test_that("a run with workers draws nothing from the caller's stream", {
-  skip_if_not_installed("bmm")
+  skip_if_no_bmm_model("mixture2p")
   local_test_plan(2L)
   withr::local_seed(42)
   before <- .Random.seed
@@ -372,7 +427,7 @@ test_that("a run with workers draws nothing from the caller's stream", {
 # oversubscription -------------------------------------------------------------
 
 test_that("more cores asked for than the machine has is a warning", {
-  skip_if_not_installed("bmm")
+  skip_if_no_bmm_model("mixture2p")
   local_test_plan(2L)
   local_machine_cores(4L)
   dir <- withr::local_tempdir()
@@ -425,7 +480,7 @@ test_that("workers started by bmmtools fit the cells of a sequential run", {
   # a multisession worker loads the installed bmmtools; under load_all()
   # that is not the code under test, so this runs on an installed build
   skip_if(workers_dev_package(), "the workers would run the installed build")
-  skip_if_not_installed("bmm")
+  skip_if_no_bmm_model("mixture2p")
   skip_on_cran()
   skip_if_not_installed("future")
   withr::local_options(parallelly.maxWorkers.localhost = c(2, 2))

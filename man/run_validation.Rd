@@ -36,13 +36,16 @@ cells are fitted. \code{NULL}, the default, or \code{1} fits the cells one after
 another in this session, and the calibration on the \code{\link[future:plan]{future::plan()}}
 you have set. A count of 2 or more starts that many local workers (a
 \link[future:multisession]{future::multisession} plan) when the first of the two stages runs,
-for both, and stops them when the call ends; \code{"plan"} uses the
-workers of the plan you have set for both. The prior check and the
-agreement stay single fits in this session. Every stage's result and
-key are those of a run without \code{workers} (see \code{\link[=recovery_grid]{recovery_grid()}},
-"Workers in one session"); the run-info rows record the backend, the
-workers (asked for in the start row, started in the end row, 0 when
-every stage was read) and the process mark.}
+for both, and stops them when the call ends; a run whose stages are
+all read starts none. \code{"plan"} uses the workers of the plan you have
+set for both. The prior check and the agreement stay single fits in
+this session. The bmm and brms options of this session apply on the
+workers, and a calibration fit on a worker with another bmm, brms or
+Stan toolchain fails; the recovery cells are fitted as
+\code{\link[=recovery_grid]{recovery_grid()}} fits them ("Workers in one session"). Every stage's
+result and key are those of a run without \code{workers}; the run-info rows
+record the backend, the workers (asked for in the start row, started
+in the end row, 0 when every stage was read) and the process mark.}
 
 \item{...}{Passed to the fitter of every stage, after the plan's
 sampler lists, so an argument given here wins (\code{backend}, \code{iter},

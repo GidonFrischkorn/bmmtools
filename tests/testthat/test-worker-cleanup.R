@@ -12,7 +12,7 @@
 # the mark ---------------------------------------------------------------------
 
 test_that("a fit sees the mark, the record keeps it, and it is gone after", {
-  skip_if_not_installed("bmm")
+  skip_if_no_bmm_model("mixture2p")
   seen <- new.env(parent = emptyenv())
   inner <- grid_mock_fitter()
   fitter <- function(formula, data, model, prior = NULL, ...) {
@@ -35,7 +35,7 @@ test_that("a fit sees the mark, the record keeps it, and it is gone after", {
 })
 
 test_that("the mark is set and removed again after an error", {
-  skip_if_not_installed("bmm")
+  skip_if_no_bmm_model("mixture2p")
   dir <- withr::local_tempdir()
   local_mocked_bindings(open_run_record = function(...) stop("record failed"))
   local_mocked_bindings(stop_marked_processes = function(mark) {
@@ -46,7 +46,7 @@ test_that("the mark is set and removed again after an error", {
 })
 
 test_that("the cleanup runs on an error before the cells are done only", {
-  skip_if_not_installed("bmm")
+  skip_if_no_bmm_model("mixture2p")
   stopped <- character()
   local_mocked_bindings(stop_marked_processes = function(mark) {
     stopped <<- c(stopped, mark)
@@ -64,27 +64,46 @@ test_that("the cleanup runs on an error before the cells are done only", {
   expect_match(stopped, "^BMMTOOLS[0-9]+_[0-9]+$")
 })
 
-test_that("without ps the cleanup says it was skipped and why", {
+test_that("without ps a failed grid says its processes were not stopped", {
+  skip_if_no_bmm_model("mixture2p")
   local_mocked_bindings(ps_available = function() FALSE)
-  expect_message(
-    stop_marked_processes("BMMTOOLS1_1"),
-    "not stopped: the ps package is not installed"
+  local_mocked_bindings(close_run_record = function(...) stop("close failed"))
+  messages <- character()
+  expect_error(
+    withCallingHandlers(
+      recovery_grid(
+        bmm::mixture2p(resp_error = "y"),
+        grid = workers_grid(), pars = c(kappa = log(8), thetat = 0),
+        sds = c(kappa = 0.3, thetat = 0.4), dir = withr::local_tempdir(),
+        seed = 1, preflight = FALSE, .fitter = grid_mock_fitter()$fitter
+      ),
+      message = function(m) {
+        messages <<- c(messages, conditionMessage(m))
+        invokeRestart("muffleMessage")
+      }
+    ),
+    "close failed"
   )
-  dir <- withr::local_tempdir()
-  expect_error(grid_processes(dir), "ps")
+  expect_match(
+    messages, "not stopped: the ps package is not installed",
+    all = FALSE
+  )
 })
 
-test_that("a call inside another call reuses its mark", {
-  outer <- local_process_mark()
-  expect_true(outer$owner)
-  inner <- local({
-    m <- local_process_mark()
-    expect_false(m$owner)
-    m
+test_that("a plain argument error neither marks nor stops anything", {
+  skip_if_no_bmm_model("mixture2p")
+  stopped <- character()
+  local_mocked_bindings(stop_marked_processes = function(mark) {
+    stopped <<- c(stopped, mark)
+    invisible(integer())
   })
-  expect_identical(inner$mark, outer$mark)
-  # the inner call ended and left the outer mark set
-  expect_true(nzchar(Sys.getenv(outer$mark)))
+  dir <- withr::local_tempdir()
+  expect_error(
+    workers_run(dir, grid_mock_fitter(), cells = 99L),
+    "must lie between"
+  )
+  expect_length(stopped, 0L)
+  expect_false(dir.exists(file.path(dir, "run-info")))
 })
 
 # grid_processes() -------------------------------------------------------------
@@ -148,18 +167,16 @@ test_that("grid_processes() finds a marked process and stops it", {
 
 # a signalled run --------------------------------------------------------------
 
-#' The R script of a grid whose one cell starts two sleeping "chains"
-#'
-#' It loads the package under test as this session did, sets a cluster of
-#' one worker as the plan, and runs `recovery_grid(workers = "plan")`.
-#' The cell's fit writes the worker's pid and the chains' pids to
-#' `pidfile`, then sleeps.
-#' @noRd
+# The R script of a grid whose first fit starts two sleeping "chains" and
+# writes the fitting process's pid and theirs to `pidfile`. It loads the
+# package under test as this session did; with `preflight` that fit is the
+# preflight's, in the script's own process, and otherwise the one cell's, on
+# a cluster worker of a plan the script sets (`workers = "plan"`).
 cleanup_script <- function() {
   '
   args <- commandArgs(TRUE)
   dev <- args[[1]] == "TRUE"; pkg <- args[[2]]; dir <- args[[3]]
-  pidfile <- args[[4]]
+  pidfile <- args[[4]]; preflight <- args[[5]] == "TRUE"
   load_pkg <- function(dev, pkg) {
     if (dev) {
       suppressMessages(pkgload::load_all(pkg, helpers = FALSE, quiet = TRUE))
@@ -169,12 +186,14 @@ cleanup_script <- function() {
     Sys.getpid()
   }
   load_pkg(dev, pkg)
-  options(parallelly.maxWorkers.localhost = c(2, 2))
-  cl <- parallelly::makeClusterPSOCK(
-    1, rscript = file.path(R.home("bin"), "Rscript")
-  )
-  parallel::clusterCall(cl, load_pkg, dev, pkg)
-  future::plan(future::cluster, workers = cl)
+  if (!preflight) {
+    options(parallelly.maxWorkers.localhost = c(2, 2))
+    cl <- parallelly::makeClusterPSOCK(
+      1, rscript = file.path(R.home("bin"), "Rscript")
+    )
+    parallel::clusterCall(cl, load_pkg, dev, pkg)
+    future::plan(future::cluster, workers = cl)
+  }
   fitter <- function(formula, data, model, prior = NULL, ...) {
     rscript <- file.path(R.home("bin"), "Rscript")
     # without processx cleanup, so that nothing but the mark stops them
@@ -193,21 +212,20 @@ cleanup_script <- function() {
     bmm::mixture2p(resp_error = "y"),
     grid = data.frame(n_subjects = 3L, n_trials = 10L),
     pars = c(kappa = log(8), thetat = 0), sds = c(kappa = 0.3, thetat = 0.4),
-    dir = dir, seed = 1, preflight = FALSE, workers = "plan",
+    dir = dir, seed = 1, preflight = preflight,
+    workers = if (!preflight) "plan",
     .fitter = fitter
   )
   '
 }
 
-#' Start the script, wait until the cell's chains run, and return them
-#'
-#' Every process it starts is stopped when `envir` ends.
-#' @return A list with the R process `parent`, the cluster `worker`'s pid,
-#'   the `chains`' pids, and the grid `dir`.
-#' @noRd
-start_signalled_grid <- function(envir = parent.frame()) {
+# Starts the script, waits until its chains run, and returns the R process
+# `parent`, the pid of the process that fits (`fitting`), the `chains`' pids
+# and the grid `dir`. Every process it starts is stopped when `envir` ends.
+start_signalled_grid <- function(preflight = FALSE, envir = parent.frame()) {
   skip_on_cran()
-  skip_if_not_installed("bmm")
+  skip_on_os("windows")
+  skip_if_no_bmm_model("mixture2p")
   skip_if_not_installed("future")
   skip_if_not_installed("parallelly")
   skip_if_not_installed("processx")
@@ -221,7 +239,8 @@ start_signalled_grid <- function(envir = parent.frame()) {
     file.path(R.home("bin"), "Rscript"),
     c(
       script, as.character(workers_dev_package()),
-      normalizePath(testthat::test_path("..", "..")), dir, pidfile
+      normalizePath(testthat::test_path("..", "..")), dir, pidfile,
+      as.character(preflight)
     ),
     stdout = file.path(scratch, "out.log"), stderr = "2>&1",
     env = c(
@@ -251,17 +270,14 @@ start_signalled_grid <- function(envir = parent.frame()) {
     ))
   }
   pids <- as.integer(readLines(pidfile))
-  list(parent = parent, worker = pids[[1L]], chains = pids[-1L], dir = dir)
+  list(parent = parent, fitting = pids[[1L]], chains = pids[-1L], dir = dir)
 }
 
-#' Whether a process is running
-#' @noRd
 pid_running <- function(pid) {
   tryCatch(ps::ps_is_running(ps::ps_handle(pid)), error = function(e) FALSE)
 }
 
-#' Wait up to `seconds` until none of `pids` runs; whether none does
-#' @noRd
+# Waits up to `seconds` until none of `pids` runs; whether none does
 wait_gone <- function(pids, seconds = 10) {
   for (i in seq_len(seconds * 5)) {
     if (!any(vapply(pids, pid_running, logical(1)))) {
@@ -279,24 +295,30 @@ test_that("an interrupt stops the chains a cell on a worker started", {
   expect_true(wait_gone(run$chains, 10))
 })
 
-test_that("after SIGTERM, grid_processes() finds the chains and stops them", {
-  run <- start_signalled_grid()
-  run$parent$signal(ps::signals()$SIGTERM)
-  for (i in 1:50) {
-    if (!run$parent$is_alive()) break
-    Sys.sleep(0.2)
-  }
-  expect_false(run$parent$is_alive())
-  # nothing ran on the way out: the chains are still there
-  expect_true(all(vapply(run$chains, pid_running, logical(1))))
+for (preflight in c(FALSE, TRUE)) {
+  where <- if (preflight) "the preflight" else "a cell on a worker"
+  title <- paste("after SIGTERM in", where, "grid_processes() finds the chains")
+  test_that(title, {
+    run <- start_signalled_grid(preflight)
+    run$parent$signal(ps::signals()$SIGTERM)
+    for (i in 1:50) {
+      if (!run$parent$is_alive()) break
+      Sys.sleep(0.2)
+    }
+    expect_false(run$parent$is_alive())
+    # nothing ran on the way out: the chains are still there
+    expect_true(all(vapply(run$chains, pid_running, logical(1))))
 
-  found <- grid_processes(run$dir)
-  expect_setequal(found$pid, run$chains)
-  record <- read_run_records(run$dir)
-  expect_identical(unique(found$process_mark), record$process_mark)
-  expect_true(is.na(record$ended))
+    found <- grid_processes(run$dir)
+    expect_setequal(found$pid, run$chains)
+    record <- readRDS(
+      list.files(file.path(run$dir, "run-info"), full.names = TRUE)
+    )
+    expect_identical(unique(found$process_mark), record$process_mark)
+    expect_true(is.na(record$ended))
 
-  grid_processes(run$dir, kill = TRUE)
-  expect_true(wait_gone(run$chains, 10))
-  expect_identical(nrow(grid_processes(run$dir)), 0L)
-})
+    grid_processes(run$dir, kill = TRUE)
+    expect_true(wait_gone(run$chains, 10))
+    expect_identical(nrow(grid_processes(run$dir)), 0L)
+  })
+}

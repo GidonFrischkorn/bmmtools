@@ -235,19 +235,14 @@ test_that("a second run that changes only cores reads every stage", {
   dir <- withr::local_tempdir()
   plan <- small_validation_plan()
   mock_validation(plan, dir, validation_mock_fitter(), cores = 1)
-  stages <- validation_stage_table()$stage
-  stored <- function() {
-    lapply(stages, function(stage) {
-      read_stage_status(validation_stage_paths(dir, stage))$input_hash
-    })
-  }
-  before <- stored()
+  stages <- plan$stages$stage
+  before <- stored_stage_hashes(dir, stages)
   mock <- validation_mock_fitter()
   again <- mock_validation(plan, dir, mock, cores = 4)
   expect_identical(mock$calls$n, 0L)
   read <- again$stages$status == "ok" & again$stages$stage != "run_record"
   expect_true(all(again$stages$resumed[read]))
-  expect_identical(stored(), before)
+  expect_identical(stored_stage_hashes(dir, stages), before)
 })
 
 test_that("a new bmm version reruns every stage", {
@@ -1058,11 +1053,11 @@ test_that("run_validation checks its arguments", {
 test_that("workers is checked before anything is written", {
   skip_validation_run()
   plan <- small_validation_plan()
-  for (bad in list(0, -1, 1.5, "x", NA)) {
+  for (bad in list(0, -1, 1.5, "x", NA, 1e10)) {
     dir <- file.path(withr::local_tempdir(), "run")
     expect_error(
       run_validation(plan, dir, workers = bad),
-      "`workers` must be `NULL`, a whole number of at least 1, or `\"plan\"`.",
+      "`workers` must be `NULL`, a whole number from 1 to",
       fixed = TRUE
     )
     expect_false(dir.exists(dir))
@@ -1084,14 +1079,9 @@ test_that("workers is checked before anything is written", {
   expect_false(dir.exists(dir))
 })
 
-#' What a validation run produced, minus what no two runs share
-#' @noRd
+# What a validation run produced, minus what no two runs share
 validation_outputs <- function(result, dir) {
-  stages <- result$stages$stage
-  hashes <- vapply(stages, function(stage) {
-    status <- read_stage_status(validation_stage_paths(dir, stage))
-    status$input_hash %||% NA_character_
-  }, character(1))
+  hashes <- stored_stage_hashes(dir, result$stages$stage)
   recovery <- as.data.frame(result$recovery)
   recovery <- recovery[!grepl("elapsed|seconds", names(recovery))]
   list(
@@ -1111,7 +1101,9 @@ validation_outputs <- function(result, dir) {
 
 test_that("a run on workers is the run without them, stage for stage", {
   skip_validation_run()
+  skip_on_cran()
   skip_if_not_installed("future")
+  skip_if_not_installed("parallelly")
   plan <- small_validation_plan()
   sequential_dir <- withr::local_tempdir()
   sequential <- mock_validation(
@@ -1167,33 +1159,19 @@ test_that("a run on workers is the run without them, stage for stage", {
   )
 })
 
-test_that("a validation's workers start when a stage first needs them", {
+test_that("a validation whose stages are all read starts no worker", {
+  skip_validation_run()
   skip_on_cran()
   skip_if_not_installed("future")
-  withr::local_options(parallelly.maxWorkers.localhost = c(2, 2))
+  plan <- small_validation_plan()
+  dir <- withr::local_tempdir()
+  mock_validation(plan, dir, validation_mock_fitter())
   old <- future::plan()
-  sequential <- validation_pool(NULL)
-  expect_false(sequential$parallel)
-  sequential$use()
-  expect_identical(sequential$started(), 1L)
-  expect_identical(future::plan(), old)
-
-  pool <- validation_pool(2L)
-  withr::defer(pool$stop())
-  expect_identical(pool$backend, "multisession")
-  expect_identical(pool$asked, 2L)
-  expect_identical(pool$started(), 0L)
-  expect_identical(future::plan(), old)
-  pool$use()
-  expect_identical(pool$started(), 2L)
-  expect_true(inherits(future::plan(), "multisession"))
-  expect_identical(as.integer(future::nbrOfWorkers()), 2L)
-  # a second stage reuses the workers
-  pool$use()
-  expect_true(inherits(future::plan(), "multisession"))
-  pool$stop()
-  expect_identical(future::plan(), old)
-  pool$stop()
+  again <- mock_validation(plan, dir, validation_mock_fitter(), workers = 2)
+  read <- again$stages$status == "ok" & again$stages$stage != "run_record"
+  expect_true(all(again$stages$resumed[read]))
+  expect_identical(again$run_info$backend, c("multisession", "multisession"))
+  expect_identical(again$run_info$workers, c(2L, 0L))
   expect_identical(future::plan(), old)
 })
 

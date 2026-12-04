@@ -9,7 +9,8 @@ grid_processes(dir, kill = FALSE)
 \arguments{
 \item{dir}{The directory of a \code{\link[=recovery_grid]{recovery_grid()}} or a \code{\link[=run_validation]{run_validation()}}.}
 
-\item{kill}{\code{TRUE} stops the processes found.}
+\item{kill}{\code{TRUE} stops the processes found. They are stopped even when
+the run that marked them is still going on in another session.}
 }
 \value{
 A tibble with one row per running process that carries a mark

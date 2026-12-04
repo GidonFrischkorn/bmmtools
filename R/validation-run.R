@@ -35,13 +35,16 @@
 #'   another in this session, and the calibration on the [future::plan()]
 #'   you have set. A count of 2 or more starts that many local workers (a
 #'   [future::multisession] plan) when the first of the two stages runs,
-#'   for both, and stops them when the call ends; `"plan"` uses the
-#'   workers of the plan you have set for both. The prior check and the
-#'   agreement stay single fits in this session. Every stage's result and
-#'   key are those of a run without `workers` (see [recovery_grid()],
-#'   "Workers in one session"); the run-info rows record the backend, the
-#'   workers (asked for in the start row, started in the end row, 0 when
-#'   every stage was read) and the process mark.
+#'   for both, and stops them when the call ends; a run whose stages are
+#'   all read starts none. `"plan"` uses the workers of the plan you have
+#'   set for both. The prior check and the agreement stay single fits in
+#'   this session. The bmm and brms options of this session apply on the
+#'   workers, and a calibration fit on a worker with another bmm, brms or
+#'   Stan toolchain fails; the recovery cells are fitted as
+#'   [recovery_grid()] fits them ("Workers in one session"). Every stage's
+#'   result and key are those of a run without `workers`; the run-info rows
+#'   record the backend, the workers (asked for in the start row, started
+#'   in the end row, 0 when every stage was read) and the process mark.
 #' @param ... Passed to the fitter of every stage, after the plan's
 #'   sampler lists, so an argument given here wins (`backend`, `iter`,
 #'   `refresh`, ...). The arguments [sbc()] refuses in its `...`, such as
@@ -627,7 +630,16 @@ stage_input_hash <- function(plan, stage, dots, fitter = NULL) {
     stage = stage,
     fields = plan_key(inputs),
     seed = if (!is.null(seed_name)) plan$seeds[[seed_name]],
-    dots = plan_key(stage_hash_dots(dots)),
+    # `cores`, `refresh` and `silent` change how a fit runs and what it
+    # prints, never its draws; `threads` can change the draws. Without
+    # another argument the dots hash as a call without `...` does.
+    dots = plan_key(
+      if (all(names(dots) %in% c("cores", "refresh", "silent"))) {
+        list()
+      } else {
+        dots[!names(dots) %in% c("cores", "refresh", "silent")]
+      }
+    ),
     # the prior check reads the calibration's prior, nothing else of it
     sbc_prior = if (identical(stage, "prior_predictive")) {
       plan_key(plan$sbc[["prior"]])
@@ -640,24 +652,6 @@ stage_input_hash <- function(plan, stage, dots, fitter = NULL) {
     upstream = if (!is.na(reads)) stage_input_hash(plan, reads, dots, fitter)
   )
   rlang::hash(parts)
-}
-
-#' The call's `...` as a stage's hash reads them
-#'
-#' `cores`, `refresh` and `silent` change how a fit runs and what it
-#' prints, never its draws, so a run that changes only them reads every
-#' stage. `threads` stays: within-chain threading can change the draws.
-#' Without any other argument the dots hash as an empty list, as a call
-#' without `...` does.
-#'
-#' @noRd
-stage_hash_dots <- function(dots) {
-  drop <- names(dots) %in% c("cores", "refresh", "silent")
-  if (!any(drop)) {
-    return(dots)
-  }
-  kept <- dots[!drop]
-  if (length(kept) == 0L) list() else kept
 }
 
 #' The software versions a stage's result depends on
@@ -678,13 +672,9 @@ stage_software <- function(stage, plan, dots) {
   )
 }
 
-#' The stage-specific work
-#'
-#' The calibration's data-set fits and the recovery cells run on the
-#' call's workers, started here when the first of them runs; `workers`
-#' reaches neither through `dots`, so it enters no stage's key.
-#'
-#' @noRd
+# The stage-specific work. The calibration's data-set fits and the recovery
+# cells run on the call's workers; `workers` reaches neither through `dots`,
+# so it enters no stage's key.
 run_stage_body <- function(stage, plan, paths, dots, fitter, refit, results,
                            pool = validation_pool(NULL)) {
   if (stage %in% c("sbc", "recovery")) pool$use()

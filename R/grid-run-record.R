@@ -84,24 +84,10 @@ cells_text <- function(cells) {
   }, character(1)), collapse = ",")
 }
 
-#' Open the record of this call, just before its first fit (D117)
-#'
-#' Written at once with `ended` `NA`, so that a process stopped while it
-#' fits still says that it ran and which cells it held. `ended` stays
-#' `NA` for any call that stops before `close_run_record()`: a killed
-#' process, or an R error outside a cell's fit (a cell's fit error is
-#' caught and counted). A call that errors before its cells (a failed
-#' preflight, a refused slice) never gets this far and leaves no record.
-#'
-#' @param started When the call started, so that the record's span
-#'   includes the preflight and the prior fits.
-#' @param backend,workers How the cells were fitted: `"sequential"` and
-#'   1 in this process, or the future backend and the number of its
-#'   workers (0 when no cell needed a fit).
-#' @param process_mark The environment variable that marks the processes
-#'   the call started, for [grid_processes()].
-#' @return The record, with its `path`, for `close_run_record()`.
-#' @noRd
+# The record of a call, written before its first fit with `ended` NA, so
+# that a process stopped while it fits still says which cells it held and
+# which process mark it set. Called again with the same `started` it rewrites
+# the same file.
 open_run_record <- function(dir, call, cells, started = Sys.time(),
                             backend = "sequential", workers = 1L,
                             process_mark = NA_character_) {

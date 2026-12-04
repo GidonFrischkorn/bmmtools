@@ -8,44 +8,25 @@
 # that a call inside it (the recovery stage of run_validation()) reuses it
 the <- new.env(parent = emptyenv())
 
-#' Whether the ps package can be used
-#'
-#' A function of its own so that a test can answer it both ways without
-#' uninstalling anything.
-#'
-#' @noRd
+# Whether the ps package can be used; a function of its own so that a test
+# can answer it both ways without uninstalling anything
 ps_available <- function() {
   rlang::is_installed("ps")
 }
 
-#' The name of a process mark: `BMMTOOLS<pid>_<unix time>`
-#'
-#' Built from the process id and the clock, never from R's random number
-#' generator, so that marking a call draws nothing from the caller's
-#' stream. The `<name>_<time>` shape is the one [ps::ps_find_tree()]
-#' reads: it looks only at processes started after `<time>`.
-#'
-#' @noRd
-process_mark_name <- function() {
-  sprintf(
-    "BMMTOOLS%d_%d", Sys.getpid(), as.integer(floor(as.numeric(Sys.time())))
-  )
-}
-
-#' Mark the processes this call starts, until `envir` ends
-#'
-#' Sets the environment variable named by `process_mark_name()`, which
-#' every process started from here inherits: the workers a plan starts
-#' and the chains of every fit. A call made while another call's mark is
-#' set reuses that mark and owns neither its removal nor its cleanup.
-#'
-#' @return A list with `mark` and `owner`.
-#' @noRd
+# Sets the mark, which every process started from here inherits, until
+# `envir` ends. A call made while another call's mark is set reuses it and
+# owns neither its removal nor its cleanup.
 local_process_mark <- function(envir = parent.frame()) {
   if (!is.null(the$mark)) {
     return(list(mark = the$mark, owner = FALSE))
   }
-  mark <- process_mark_name()
+  # from the process id and the clock, never from R's random number
+  # generator, so that marking a call draws nothing from the caller's
+  # stream; ps::ps_find_tree() reads `<name>_<time>` as "started after"
+  mark <- sprintf(
+    "BMMTOOLS%d_%d", Sys.getpid(), as.integer(floor(as.numeric(Sys.time())))
+  )
   do.call(Sys.setenv, stats::setNames(list("YES"), mark))
   the$mark <- mark
   withr::defer(
@@ -58,12 +39,8 @@ local_process_mark <- function(envir = parent.frame()) {
   list(mark = mark, owner = TRUE)
 }
 
-#' Stop every process that carries `mark`, this one excepted
-#'
-#' Called when a fitting call ends with an error or an interrupt: the
-#' workers it started and the chains of the cells that were running.
-#'
-#' @noRd
+# Stops every process that carries `mark`, this one excepted, when a fitting
+# call ends with an error or an interrupt
 stop_marked_processes <- function(mark) {
   if (!ps_available()) {
     cli::cli_inform(c(
@@ -107,7 +84,8 @@ stop_marked_processes <- function(mark) {
 #' `timeout -s INT -k <grace>` to a plain `timeout` as a time limit.
 #'
 #' @param dir The directory of a [recovery_grid()] or a [run_validation()].
-#' @param kill `TRUE` stops the processes found.
+#' @param kill `TRUE` stops the processes found. They are stopped even when
+#'   the run that marked them is still going on in another session.
 #'
 #' @return A tibble with one row per running process that carries a mark
 #'   of `dir`: `pid`, `ppid`, `name`, `process_mark` and `record`, the run
@@ -138,13 +116,26 @@ grid_processes <- function(dir, kill = FALSE) {
   if (!rlang::is_bool(kill)) {
     cli::cli_abort("{.arg kill} must be {.code TRUE} or {.code FALSE}.")
   }
-  if (!ps_available()) {
-    cli::cli_abort(c(
-      "The {.pkg ps} package is required to find the processes of a run.",
-      i = "Install it with {.code install.packages(\"ps\")}."
-    ))
-  }
-  marks <- recorded_process_marks(dir)
+  rlang::check_installed("ps", "to find the processes of a run.")
+  # a grid's records in `<dir>/run-info/`, a validation's
+  # `<dir>/run-info.rds`; a record without a mark, or one that cannot be
+  # read, gives none
+  files <- c(
+    file.path("run-info", list.files(file.path(dir, "run-info"), "\\.rds$")),
+    if (file.exists(file.path(dir, "run-info.rds"))) "run-info.rds"
+  )
+  marks <- dplyr::bind_rows(
+    tibble::tibble(process_mark = character(), record = character()),
+    lapply(files, function(file) {
+      x <- tryCatch(readRDS(file.path(dir, file)), error = function(e) NULL)
+      mark <- if (is.data.frame(x)) x[["process_mark"]]
+      mark <- unique(mark[!is.na(mark)])
+      if (length(mark) > 0L) {
+        tibble::tibble(process_mark = as.character(mark), record = file)
+      }
+    })
+  )
+  marks <- marks[!duplicated(marks$process_mark), , drop = FALSE]
   rows <- lapply(seq_len(nrow(marks)), function(i) {
     procs <- tryCatch(
       ps::ps_find_tree(marks$process_mark[[i]]),
@@ -182,34 +173,4 @@ grid_processes <- function(dir, kill = FALSE) {
     tryCatch(ps::ps_kill_tree(mark), error = function(e) NULL)
   }
   invisible(out)
-}
-
-#' The process marks a directory's run records hold, one row per mark
-#'
-#' A grid's records in `<dir>/run-info/`, and a validation's
-#' `<dir>/run-info.rds`. A record written before bmmtools kept marks, or
-#' one that cannot be read, gives none.
-#'
-#' @return A tibble with `process_mark` and `record` (the first record
-#'   that holds the mark, relative to `dir`).
-#' @noRd
-recorded_process_marks <- function(dir) {
-  files <- c(
-    file.path("run-info", list.files(file.path(dir, "run-info"), "\\.rds$")),
-    if (file.exists(file.path(dir, "run-info.rds"))) "run-info.rds"
-  )
-  marks <- lapply(files, function(file) {
-    x <- tryCatch(readRDS(file.path(dir, file)), error = function(e) NULL)
-    mark <- if (is.data.frame(x)) x[["process_mark"]]
-    mark <- unique(mark[!is.na(mark)])
-    if (length(mark) == 0L) {
-      return(NULL)
-    }
-    tibble::tibble(process_mark = as.character(mark), record = file)
-  })
-  out <- dplyr::bind_rows(
-    tibble::tibble(process_mark = character(), record = character()),
-    marks
-  )
-  out[!duplicated(out$process_mark), , drop = FALSE]
 }

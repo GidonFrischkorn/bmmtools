@@ -230,6 +230,16 @@ backend_version_string <- function(backend) {
   backend
 }
 
+# The software a fit's key holds, by component name: bmm, brms and the
+# toolchain of the backend in use
+fit_versions <- function(backend = NULL) {
+  c(
+    bmm = package_version_string("bmm"),
+    brms = package_version_string("brms"),
+    toolchain = backend_version_string(backend)
+  )
+}
+
 #' Hash every component that determines a fit
 #'
 #' @return A list with `components`, a named character vector of hashes,
@@ -253,11 +263,7 @@ cache_key <- function(formula, data, model, prior, dots) {
       prior = prior
     ),
     sampler,
-    list(
-      bmm = package_version_string("bmm"),
-      brms = package_version_string("brms"),
-      toolchain = backend_version_string(dots$backend)
-    )
+    as.list(fit_versions(dots$backend))
   )
   components <- vapply(parts, rlang::hash, character(1))
   list(components = components, key = rlang::hash(components))

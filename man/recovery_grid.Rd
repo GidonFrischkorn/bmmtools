@@ -200,8 +200,9 @@ in several processes".}
 
 \item{workers}{Where the cells are fitted. \code{NULL}, the default, or \code{1}
 fits them one after another in this R process. A whole number \code{n} of
-2 or more starts \code{n} local workers (a \link[future:multisession]{future::multisession} plan) for
-this call and shuts them down when it returns; \code{"plan"} uses the
+2 or more starts up to \code{n} local workers (a \link[future:multisession]{future::multisession}
+plan), never more than the call has cells to fit, and shuts them down
+when it returns; \code{"plan"} uses the
 workers of the \code{\link[future:plan]{future::plan()}} you have set, such as
 \code{future::multicore}, a \code{future::cluster} or
 \code{future.mirai::mirai_multisession}, and leaves it as it is. Needs the
@@ -381,35 +382,34 @@ neither does \code{smoke = TRUE}.
 \section{Workers in one session}{
 
 With \code{workers}, the cells of one call are fitted on several R worker
-processes of this session, so a machine with many cores runs one call
-instead of one process per slice. The result, every cell file and
-every cache key are those of a sequential run, under any backend:
+processes, so a machine with many cores runs one call instead of one
+process per slice. A count starts at most that many local workers,
+never more than the call has cells to fit, and none when every cell is
+already stored; \code{"plan"} uses the workers of the plan you have set.
+
+The result, every cell file and every cache key are those of the same
+call without \code{workers}, under any backend, so a run can be resumed with
+other workers or none:
 \itemize{
-\item This process does everything but the fits: the record, the
-preflight, the prior fits of \code{prior_sd} and every cell's simulation.
-A worker fits one cell at a time, extracts its estimates and writes
-its fit and sidecar; no two workers share a cell.
-\item Each cell is fitted under its own seed, in the random number
-generator kinds this session runs (\code{\link[=RNGkind]{RNGkind()}}), whatever kind the
-worker started with. A call with \code{workers} therefore needs a single
-number as \code{seed}.
-\item A cell whose sidecar can be read is read in this process. When no
-cell is left to fit, no worker is started.
-\item \code{workers} enters no cache key, no \code{grid.rds} field and no result but
-the run record, which gives the backend and the number of workers.
-A grid run with \code{workers = 4} and resumed without it reads every
-cell.
+\item This session simulates every cell and runs the preflight and the
+prior fits of \code{prior_sd}; a worker only fits a cell, under the cell's
+own seed and this session's \code{\link[=RNGkind]{RNGkind()}}. A call with \code{workers}
+therefore needs a single number as \code{seed}.
+\item The bmm and brms options of this session, such as \code{brms.backend},
+apply on the workers.
+\item A cell fails, with a message that says why, when its worker runs
+another bmmtools version than this session, or would fit it with
+another bmm, brms or Stan toolchain. A worker of a plan bmmtools
+starts (\code{workers = n}) loads the installed bmmtools: after
+\code{devtools::load_all()}, set a plan whose workers load the same code
+and use \code{workers = "plan"}.
 }
 
-A worker of a plan that bmmtools starts (\code{workers = n}) loads the
-installed bmmtools; a cell whose worker runs another bmmtools version
-than this session fails with a message that says so, rather than being
-fitted by other code. After \code{devtools::load_all()}, set a plan whose
-workers load the same code and use \code{workers = "plan"}.
-
-Inside a multisession worker the \code{mc.cores} option is 1, so give
-\code{cores} explicitly when the chains of a cell should run in parallel.
-Each process compiles the Stan model once (see "Backend").
+Before the first cell is sent, a warning says when the workers' fits
+would ask for more cores than the machine has. Inside a multisession
+worker the \code{mc.cores} option is 1, so give \code{cores} explicitly when the
+chains of a cell should run in parallel. Each process compiles the Stan
+model once (see "Backend").
 
 With \code{cells}, the cells of the slice are spread over its workers. The
 setup call (\code{cells = integer(0)}) accepts \code{workers} and starts none, so
@@ -418,10 +418,10 @@ component form does not take \code{workers}.
 
 \strong{Stopping a run.} Every call, with or without \code{workers}, sets an
 environment variable (\verb{BMMTOOLS<pid>_<time>}, recorded as
-\code{process_mark} in its run record) that the workers it starts and the
-Stan chains of every fit inherit. A call that ends with an error or an
-interrupt (\code{Ctrl-C}, \code{SIGINT}) stops those processes before it
-returns, then restores the plan. A process killed with \code{SIGTERM} or
+\code{process_mark} in its run record before the first fit) that the workers
+it starts and the Stan chains of every fit inherit. A call that ends
+with an error or an interrupt (\code{Ctrl-C}, \code{SIGINT}) stops those
+processes before it returns. A process killed with \code{SIGTERM} or
 \code{SIGKILL} runs no R code, so its workers and chains can outlive it:
 \code{\link[=grid_processes]{grid_processes()}} finds them from the run records and stops them. To
 put a time limit on a run, prefer \verb{timeout -s INT -k <grace>} to a
