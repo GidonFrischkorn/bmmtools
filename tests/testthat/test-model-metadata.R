@@ -1249,12 +1249,7 @@ allowed_model_readers <- function() {
     "recovery_grid",
     # a write, not a read: the numbers of options, set on a copy of the
     # model that is handed to bmm::rm3()
-    "m3_counts",
-    # the prior check
-    "yrep_list", "response_range", "ranking_rows",
-    # and its summaries of trial-row data
-    "is_trial_row", "stimulus_rows", "pairs_sdt_ranking", "pairs_sdt_cdp",
-    "trial_row_summary"
+    "m3_counts"
   )
 }
 
