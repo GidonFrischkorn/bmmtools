@@ -79,7 +79,7 @@ test_that("a component validates what needs no draw", {
   )
   expect_error(
     recovery_component(
-      stub_bmmodel("a", list(a = "logit"), class = "mpt"), c(a = 1),
+      stub_bmmodel("a", list(a = "logit"), class = "toy"), c(a = 1),
       n_trials = 2, name = "a"
     ),
     "No generator"

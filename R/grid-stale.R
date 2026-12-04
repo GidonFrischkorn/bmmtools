@@ -34,11 +34,7 @@ expected_simulation <- function(model, values, row, seed, first_rep,
     n_subjects = n_subjects, n_trials = n_trials,
     seed = if (is.na(seed)) NA_real_ else as.double(seed),
     model = model,
-    generator = if (adapter) {
-      paste0("adapter:", adapter_name(model))
-    } else {
-      "user"
-    },
+    generator = if (adapter) generator_label(model) else "user",
     tasks = design$tasks, task_col = design$task_col,
     trial_design = function_key(trial_design),
     # the activations only: they are what the data are drawn from, as the

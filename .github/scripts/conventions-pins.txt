@@ -12,12 +12,12 @@ milestone.R        17
 decision.R         100
 date.R             49
 pointer.R          12
-issue.R            33
+issue.R            30
 milestone.tests    97
 decision.tests     98
 date.tests         41
 pointer.tests      64
-issue.tests        43
+issue.tests        32
 milestone.man      0
 decision.man       0
 date.man           2
@@ -28,6 +28,6 @@ decision.docs      3
 date.docs          4
 pointer.docs       0
 issue.docs         7
-noRd               521
+noRd               520
 superassign        9
 test_title         4

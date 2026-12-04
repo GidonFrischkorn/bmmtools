@@ -1,5 +1,14 @@
 # bmmtools (development version)
 
+* With a bmm that exports `simulate_data()`, `simulate_recovery()`,
+  `recovery_grid()`, `sbc()` and `run_validation()` simulate `mpt`,
+  `sdt_cdp`, `sdt_rating`, `psychometric_function`, the `slot` versions
+  of `mixture2p` and `mixture3p`, models with `variable_precision`, and
+  trial-row layouts of the SDT models through it, with no `generator`
+  argument (#22). Results record the source: `sim$generator`, the
+  `generator_source` attribute of `sbc()` and `generator` in a
+  validation. Other models keep their adapters.
+
 * `recovery_grid()` and `run_validation()` take `workers`, to fit on
   several R workers in one session (#19). `workers = 4` starts local
   workers for the call and stops them at its end; `recovery_grid()` starts

@@ -701,10 +701,11 @@ test_that("the attribute records what bmmtools decided", {
     info,
     c(
       "model", "n_sims", "level", "variables", "seed", "prior", "layout",
-      "diagnostics", "generator", "accept"
+      "diagnostics", "generator", "accept", "generator_source"
     )
   )
   expect_identical(info$generator, "simulate_recovery")
+  expect_identical(info$generator_source, "adapter:mixture2p")
   # without a rule there is no record, rather than a record of nothing
   expect_null(info$accept)
   # the model's most specific class: mixture2p on bmm 1.4.1,
@@ -2041,6 +2042,7 @@ test_that("check_sbc_args refuses a seed beyond R's integer range", {
 test_that("a model with no generator is refused before the prior fit", {
   skip_if_not_installed("SBC")
   skip_if_not_installed("bmm")
+  local_simulate_data_export(FALSE)
   # refused late, the no-generator error came out of simulate_from_draw()
   # as a prior too wide to simulate from, after a Stan prior fit
   # bmm 1.4 has no variable-precision model; there the flag is set by hand

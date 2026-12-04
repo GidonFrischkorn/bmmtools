@@ -36,14 +36,12 @@ bmmtools ships generator adapters for eleven bmm models: `sdt_yn`,
 `sdt_mafc`, `sdt_ranking`, `ezdm` (both versions), `ddm`, `cswald`
 (both the `simple` and the `crisk` version), `mixture2p`, `sdm`,
 `mixture3p`, `imm` (all three versions) and `m3` (`ss`, `cs` and
-`custom`). Three bmm models still need a generator of your own:
-`sdt_rating`, `sdt_cdp` and `mpt`. For the two SDT models, bmm builds
-the thresholds from `criterion` and the spacing parameters inside the
-package, and bmmtools will not keep a second copy of that map
-([#8](https://github.com/GidonFrischkorn/bmmtools/issues/8)). `mpt`
-has no adapter.
-A model you are developing, for example one started with
-`bmm::use_model_template()`, has none, and `simulate_recovery()` stops
+`custom`). A model without an adapter is simulated by bmm's own
+`simulate_data()` where the bmm you have loaded exports it and has a
+method for the model: `simulate_recovery()` and `sbc()` call it by
+default, and each result records `bmm::simulate_data` as its source.
+With a bmm that does not, as with a model of your own, for example one
+started with `bmm::use_model_template()`, `simulate_recovery()` stops
 with an error asking for `generator`. This article shows how to write
 one, including one that needs to know what was shown on each trial,
 what the rest of the loop needs from it, and how to score fits and
