@@ -35,7 +35,7 @@ workers_load_package <- function(dev, pkg, tests, kind) {
 }
 
 # A cluster of `n` workers that load the package under test as this session
-# did, with `RNGkind(kind)`, as the plan until `envir` ends; the worker pids
+# did, with `RNGkind(kind)`, as the plan until `envir` ends; the cluster
 local_test_plan <- function(n = 2L, kind = NULL, envir = parent.frame()) {
   skip_on_cran()
   skip_if_not_installed("future")
@@ -53,15 +53,15 @@ local_test_plan <- function(n = 2L, kind = NULL, envir = parent.frame()) {
   withr::defer(parallel::stopCluster(cl), envir = envir)
   loader <- workers_load_package
   environment(loader) <- globalenv()
-  pids <- unlist(parallel::clusterCall(
+  parallel::clusterCall(
     cl, loader, workers_dev_package(),
     normalizePath(testthat::test_path("..", "..")),
     normalizePath(testthat::test_path()), kind
-  ))
+  )
   old <- future::plan(future::cluster, workers = cl)
   # registered after stopCluster(), so it runs first
   withr::defer(future::plan(old), envir = envir)
-  invisible(pids)
+  invisible(cl)
 }
 
 # Pretends the machine has `n` cores until `envir` ends

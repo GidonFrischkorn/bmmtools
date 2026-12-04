@@ -232,6 +232,25 @@ cell_key <- function(args) {
 # and random number generator kinds apply while the cell runs, and a worker
 # whose key for the cell still differs from the session's refuses it.
 worker_cell_task <- function(args, kind, version, mark, state, expected) {
+  # the worker's kinds and `.Random.seed` are put back on every exit: keying
+  # a cell can load rstan, which creates the stream, and future warns of a
+  # task that changes it; under a plan that evaluates in this process the
+  # stream is the session's
+  env <- globalenv()
+  had_seed <- exists(".Random.seed", envir = env, inherits = FALSE)
+  old_seed <- if (had_seed) get(".Random.seed", envir = env, inherits = FALSE)
+  old_kind <- RNGkind()
+  on.exit({
+    if (!identical(RNGkind(), old_kind)) {
+      suppressWarnings(RNGkind(old_kind[[1L]], old_kind[[2L]], old_kind[[3L]]))
+    }
+    if (had_seed) {
+      # nolint next: object_name_linter. R's own name for the stream.
+      assign(".Random.seed", old_seed, envir = env)
+    } else if (exists(".Random.seed", envir = env, inherits = FALSE)) {
+      rm(".Random.seed", envir = env)
+    }
+  })
   here <- tryCatch(
     as.character(utils::packageVersion("bmmtools")),
     error = function(e) "not installed"
@@ -262,31 +281,11 @@ worker_cell_task <- function(args, kind, version, mark, state, expected) {
     do.call(Sys.setenv, stats::setNames(list("YES"), mark))
     on.exit(Sys.unsetenv(mark), add = TRUE)
   }
-  if (identical(RNGkind(), kind)) {
-    return(do.call(run_cell, args))
+  if (!identical(RNGkind(), kind)) {
+    # "Rounding" as the sample kind warns that it is not the default; the
+    # session chose it, and the cell must draw as the session would
+    suppressWarnings(RNGkind(kind[[1L]], kind[[2L]], kind[[3L]]))
   }
-  # the worker's own kinds and `.Random.seed` are restored afterwards, so the
-  # task leaves no trace in its stream, nor in the session's when the plan
-  # evaluates in this process
-  env <- globalenv()
-  had_seed <- exists(".Random.seed", envir = env, inherits = FALSE)
-  old_seed <- if (had_seed) get(".Random.seed", envir = env, inherits = FALSE)
-  old_kind <- RNGkind()
-  on.exit(
-    {
-      suppressWarnings(RNGkind(old_kind[[1L]], old_kind[[2L]], old_kind[[3L]]))
-      if (had_seed) {
-        # nolint next: object_name_linter. R's own name for the stream.
-        assign(".Random.seed", old_seed, envir = env)
-      } else if (exists(".Random.seed", envir = env, inherits = FALSE)) {
-        rm(".Random.seed", envir = env)
-      }
-    },
-    add = TRUE
-  )
-  # "Rounding" as the sample kind warns that it is not the default; the
-  # session chose it, and the cell must draw as the session would
-  suppressWarnings(RNGkind(kind[[1L]], kind[[2L]], kind[[3L]]))
   do.call(run_cell, args)
 }
 

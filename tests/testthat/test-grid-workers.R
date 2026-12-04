@@ -453,6 +453,43 @@ test_that("a run with workers draws nothing from the caller's stream", {
   expect_identical(.Random.seed, before)
   workers_run(withr::local_tempdir(), workers_mock(), preflight = FALSE)
   expect_identical(.Random.seed, before)
+
+  # a plan that evaluates in this session
+  old <- future::plan(future::sequential)
+  withr::defer(future::plan(old))
+  workers_run(withr::local_tempdir(), workers_mock(),
+    workers = "plan",
+    preflight = FALSE
+  )
+  expect_identical(.Random.seed, before)
+})
+
+test_that("a task that creates the worker's stream leaves none behind", {
+  skip_if_no_bmm_model("mixture2p")
+  cl <- local_test_plan(2L)
+  # rstan creates `.Random.seed` when it loads, which a task does when it
+  # keys a cell before any seed applies; on the workers this toolchain
+  # lookup draws on every call, and so creates the stream where none was.
+  # A cluster worker starts each task without a stream and has none after
+  # it whatever the task did, so the trace is future's warning.
+  patch <- function() {
+    real <- get("backend_version_string", envir = asNamespace("bmmtools"))
+    drawing <- function(backend) {
+      stats::runif(1L)
+      real(backend)
+    }
+    utils::assignInNamespace("backend_version_string", drawing, "bmmtools")
+    NULL
+  }
+  environment(patch) <- globalenv()
+  parallel::clusterCall(cl, patch)
+  sequential <- withr::local_tempdir()
+  parallel <- withr::local_tempdir()
+  workers_run(sequential, workers_mock())
+
+  # future warns of a task that changed the stream, as "UNRELIABLE VALUE"
+  expect_no_warning(workers_run(parallel, workers_mock(), workers = "plan"))
+  expect_same_cells(parallel, sequential)
 })
 
 # oversubscription -------------------------------------------------------------
