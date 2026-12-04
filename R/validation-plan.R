@@ -363,22 +363,25 @@ plan_constructor_call <- function(name) {
   if (!is.null(exported(name))) {
     return(paste0("bmm::", name, "(...)"))
   }
-  parts <- regmatches(name, regexec("^(.+)_([^_]+)$", name))[[1L]]
-  if (length(parts) != 3L) {
-    return(NULL)
+  # a version may hold an underscore (`slot_averaging`), so the name is
+  # split at each underscore in turn
+  splits <- gregexpr("_", name, fixed = TRUE)[[1L]]
+  for (at in splits[splits > 0L]) {
+    model <- substr(name, 1L, at - 1L)
+    version <- substr(name, at + 1L, nchar(name))
+    constructor <- exported(model)
+    if (is.null(constructor) || !"version" %in% names(formals(constructor))) {
+      next
+    }
+    versions <- tryCatch(
+      eval(formals(constructor)$version, environment(constructor)),
+      error = function(e) NULL
+    )
+    if (is.character(versions) && version %in% versions) {
+      return(paste0("bmm::", model, "(..., version = \"", version, "\")"))
+    }
   }
-  constructor <- exported(parts[[2L]])
-  if (is.null(constructor) || !"version" %in% names(formals(constructor))) {
-    return(NULL)
-  }
-  versions <- tryCatch(
-    eval(formals(constructor)$version, environment(constructor)),
-    error = function(e) NULL
-  )
-  if (!is.character(versions) || !parts[[3L]] %in% versions) {
-    return(NULL)
-  }
-  paste0("bmm::", parts[[2L]], "(..., version = \"", parts[[3L]], "\")")
+  NULL
 }
 
 #' Build a named model from its entry

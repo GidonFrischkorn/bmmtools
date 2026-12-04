@@ -639,6 +639,15 @@ test_that("the hint for a name without defaults names a bmm call that exists", {
   expect_match(conditionMessage(err), "bmm::sdt_rating(...)", fixed = TRUE)
 })
 
+test_that("the hint keeps an underscore inside the version", {
+  skip_if_not_installed("bmm")
+  versioned <- "version" %in% names(formals(bmm::mixture2p))
+  expect_identical(
+    plan_constructor_call("mixture2p_slot_averaging"),
+    if (versioned) 'bmm::mixture2p(..., version = "slot_averaging")'
+  )
+})
+
 test_that("the hint names no bmm call for a name bmm cannot build", {
   err <- expect_error(validation_plan("toy", seed = 1))
   expect_match(conditionMessage(err), "has no validation defaults")

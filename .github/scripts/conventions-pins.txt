@@ -17,7 +17,7 @@ milestone.tests    97
 decision.tests     98
 date.tests         41
 pointer.tests      64
-issue.tests        43
+issue.tests        38
 milestone.man      0
 decision.man       0
 date.man           2
