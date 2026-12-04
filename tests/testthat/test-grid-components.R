@@ -1,7 +1,5 @@
-# Tests for recovery_grid() with a list of components, written against
-# local/dev/spec-milestone-5-correlation-recovery.md section 5.5 as amended
-# for 5.5b. Fits come from the grid's mock fitter (helper-generate.R);
-# nothing compiles Stan.
+# recovery_grid() with a list of components. Fits come from the grid's mock
+# fitter (helper-generate.R); nothing compiles Stan.
 
 # The grid saves each set with its components, generators included. A
 # generator from a helper file encloses the load_all() package environment,
@@ -139,7 +137,7 @@ test_that("a component grid scores prefixed terms per cell and component", {
   ))
 })
 
-# resume --------------------------------------------------------------------
+# resume
 
 # counts the calls of fit_cached(), which reads (or fits) a cell's fit
 local_fit_counter <- function(env = parent.frame()) {
@@ -273,7 +271,7 @@ test_that("a failing set extraction marks every component of the cell", {
   expect_true(file.exists(file.path(dir, "cell-1-rep-1-a-est.rds")))
 })
 
-# grid columns --------------------------------------------------------------
+# grid columns
 
 test_that("component grid columns change each row's set", {
   skip_if_not_installed("bmm")
@@ -425,7 +423,7 @@ test_that("a component grid refuses what does not fit the component form", {
   expect_identical(mock$calls$n, 0L)
 })
 
-# failures, estimators, preflight -------------------------------------------
+# failures, estimators, preflight
 
 test_that("a failed component fit is recorded and the grid goes on", {
   skip_if_not_installed("bmm")
@@ -555,7 +553,7 @@ test_that("a component sidecar has the moments when its extractor does not", {
 })
 
 test_that("the component form refuses `cells`", {
-  # D115: a sliced run of a component grid is a stated limit
+  # a sliced run of a component grid is a stated limit
   skip_if_not_installed("bmm")
   dir <- withr::local_tempdir()
   mock <- grid_mock_fitter()

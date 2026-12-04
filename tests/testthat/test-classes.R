@@ -1,6 +1,3 @@
-# Tests for the recovery classes and their methods, written against
-# local/dev/spec-milestone-1-score-layer.md section 6.
-
 # Truth varies across replications, so the correlation metrics are
 # estimable once there are three or more of them --- which is what makes
 # the degenerate-case note appear for one fit and not for eight.
@@ -24,7 +21,7 @@ recovery_example <- function(n_replications = 5L) {
   )
 }
 
-# the constructor -------------------------------------------------------
+# the constructor
 
 test_that("the constructor names the first missing contract column", {
   x <- recovery_example()
@@ -57,7 +54,7 @@ test_that("the constructor stores scale, ci_level and the call", {
   expect_equal(attr(out, "call"), quote(f(1)))
 })
 
-# printing --------------------------------------------------------------
+# printing
 
 test_that("print returns its input invisibly", {
   x <- recovery_example()
@@ -97,7 +94,7 @@ test_that("the summary prints and returns invisibly", {
   expect_true(any(grepl("kappa", out)))
 })
 
-# the core print (Milestone 12, D50) -------------------------------------
+# the core print
 
 test_that("the summary print shows the core columns and hides the rest", {
   s <- summary(recovery_example())
@@ -187,7 +184,7 @@ test_that("the recovery format carries the core print", {
   expect_false(any(grepl("ccc_accuracy", out, fixed = TRUE)))
 })
 
-# dplyr ------------------------------------------------------------------
+# dplyr
 
 test_that("dplyr verbs keep the object usable", {
   x <- recovery_example()
@@ -236,7 +233,7 @@ test_that("a hand-broken object is named, not crashed into", {
   expect_error(format(broken), "true_value")
 })
 
-# summary ----------------------------------------------------------------
+# summary
 
 test_that("summary is a tibble subclass and is idempotent", {
   s <- summary(recovery_example())
@@ -274,7 +271,7 @@ test_that("summary of a mixed-level object keeps the levels apart", {
   expect_equal(s$n_replications[s$level == "subject"], 1L)
 })
 
-# combining correlations -------------------------------------------------
+# combining correlations
 
 test_that("fisher_z_combine reduces to the weighted average it documents", {
   # equal subject counts: the plain average of the transformed values
@@ -307,7 +304,7 @@ test_that("opposite perfect correlations give NA, not NaN", {
   expect_equal(fisher_z_combine(r = c(1, 1), n = c(20, 20))$r, 1)
 })
 
-# the cross-check class --------------------------------------------------
+# the cross-check class
 
 # One fit, several subjects: the shape summary() needs to have three or
 # more complete pairs per term, so the NA guards can be tested on both

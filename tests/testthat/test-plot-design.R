@@ -1,8 +1,7 @@
-# Tests for plot_design() (Milestone 33.1, D102-D103). What each figure
-# must show is worked out from the rows of the fixture, by the formulas
-# the documentation states: Morris, White & Crowther (2019, Table 6) for
-# the MCSE of a bias and of an MSE, the Wilson score interval for rates.
-# Numbers are read from the plot's data; the drawing from ggplot_build().
+# What each figure must show is worked out from the rows of the fixture by
+# the formulas the documentation states: Morris, White & Crowther (2019,
+# Table 6) for the MCSE of a bias and of an MSE, the Wilson score interval for
+# rates. Numbers are read from the plot's data; the drawing from ggplot_build().
 
 skip_if_not_installed("ggplot2")
 
@@ -37,7 +36,7 @@ cell_row <- function(data, metric, n_subjects, n_trials) {
   data[keep & data$n_trials == n_trials, ]
 }
 
-# the profile ------------------------------------------------------------
+# the profile
 
 test_that("a profile: n_trials on a log axis, a line per n_subjects", {
   x <- design_fixture()
@@ -249,7 +248,7 @@ test_that("subject coverage takes the Wilson interval at the effective n", {
   p <- plot_design(x, level = "subject", metric = "coverage")
   s <- summary_row(x, "subject", "a", 10L, 30L)
   # the binomial count behind the between-replication MCSE, capped at
-  # every interval there is (D97)
+  # every interval there is
   n <- min(
     s$coverage * (1 - s$coverage) / s$coverage_mcse^2,
     s$n * s$n_replications
@@ -314,7 +313,7 @@ test_that("a grid with another design column can be drawn along it", {
   expect_identical(levels(p$data$colour_group), c("30", "100"))
 })
 
-# summaries -------------------------------------------------------------
+# summaries
 
 test_that("a grid summary draws the same values, bars where it has them", {
   x <- design_fixture()
@@ -341,7 +340,7 @@ test_that("a summary without design columns is refused", {
   expect_error(plot_design(summary(x), type = "convergence"), "recovery")
 })
 
-# the convergence tile and pooled coverage --------------------------------
+# the convergence tile and pooled coverage
 
 test_that("the convergence tile shows the share of fits passing per design", {
   x <- design_fixture()
@@ -402,7 +401,7 @@ test_that("pooled coverage counts only the rows with an interval", {
   expect_identical(got50$n, length(sd_b))
 })
 
-# the shipped grid --------------------------------------------------------
+# the shipped grid
 
 test_that("the shipped example grid draws at both of its levels", {
   p <- plot_design(recovery_mixture2p)
@@ -419,7 +418,7 @@ test_that("the shipped example grid draws at both of its levels", {
   )
 })
 
-# errors ------------------------------------------------------------------
+# errors
 
 test_that("plot_design() refuses what it cannot draw", {
   x <- design_fixture()
@@ -461,7 +460,7 @@ test_that("a grid run through the mock fitter draws end to end", {
   )
 })
 
-# third design columns, cells and rate counts -----------------------------
+# third design columns, cells and rate counts
 
 # a copy of `x` with its rows replaced, keeping the grid's attributes
 with_rows <- function(x, rows) {

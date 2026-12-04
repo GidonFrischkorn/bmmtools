@@ -7,8 +7,8 @@ test_that("bmm_parameter_info() gives the table the tests read", {
 
 test_that("parameter_info() and parameters() agree where bmm has both", {
   skip_if_not_installed("bmm")
-  # parameters() is removed in bmm 1.6.0 (#54); the comparison then has
-  # nothing to compare
+  # parameters() is removed in bmm 1.6.0; the comparison then has nothing to
+  # compare
   skip_if_not(
     "parameters" %in% getNamespaceExports("bmm"),
     "installed bmm has no parameters() (removed in bmm 1.6.0)"

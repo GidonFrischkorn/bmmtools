@@ -1,8 +1,7 @@
-# A hand-built recovery grid for the plot_design() tests (Milestone 33,
-# D103): two subject counts by two trial counts, four replications, two
-# terms, every level, model correlations and a cells table. The values are
-# random but seeded, so a test computes what a figure must show from the
-# rows themselves rather than from the function under test.
+# A hand-built recovery grid for the plot_design() tests: two subject counts
+# by two trial counts, four replications, two terms, every level, model
+# correlations and a cells table. The values are random but seeded, so a
+# test computes what a figure must show from the rows themselves.
 
 design_fixture <- function(reps = 4L) {
   withr::local_seed(33)
@@ -81,8 +80,7 @@ design_fixture <- function(reps = 4L) {
   x
 }
 
-#' Model correlations for the fixture: one pair, generating value 0.4
-#' @noRd
+# model correlations for the fixture: one pair, generating value 0.4
 design_cor_fixture <- function(grid, reps) {
   rows <- dplyr::bind_rows(lapply(seq_len(nrow(grid)), function(i) {
     noise <- 0.3 / sqrt(grid$n_subjects[[i]] / 10)
@@ -108,9 +106,8 @@ design_cor_fixture <- function(grid, reps) {
   new_bmmtools_cor_recovery(rows, scale = "link", ci_level = 0.95)
 }
 
-#' The 95 % Wilson score interval, written out here so the tests do not
-#' check the package against itself
-#' @noRd
+# the 95 % Wilson score interval, written out here so the tests do not
+# check the package against itself
 wilson_by_hand <- function(k, n, z = stats::qnorm(0.975)) {
   p <- k / n
   centre <- (p + z^2 / (2 * n)) / (1 + z^2 / n)
@@ -118,8 +115,7 @@ wilson_by_hand <- function(k, n, z = stats::qnorm(0.975)) {
   c(centre - spread, centre + spread)
 }
 
-#' The data of the layer drawn with `geom`, with the panel's facet values
-#' @noRd
+# the data of the layer drawn with `geom`, with the panel's facet values
 design_layer <- function(p, geom) {
   built <- ggplot2::ggplot_build(p)
   which <- vapply(

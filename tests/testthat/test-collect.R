@@ -1,8 +1,5 @@
-# Tests for collect_grid(), written against
-# local/dev/spec-milestone-9-study-support.md section 9.2.
-#
-# The point of the function is that it needs neither the fits nor the
-# versions that made them, so every test deletes the fits first.
+# collect_grid() needs neither the fits nor the versions that made them, so
+# every test deletes the fits first.
 
 collect_run <- function(dir, ..., .fitter = grid_mock_fitter()$fitter) {
   suppressMessages(recovery_grid(
@@ -158,7 +155,7 @@ test_that("a bad dir is refused before anything is read", {
   expect_error(collect_grid(c("a", "b")), "single path")
 })
 
-# cell files written before the 50 % interval (Milestone 12, D49) ---------
+# cell files written without the 50 % interval
 
 test_that("cell files without the 50 % interval collect with NA, and say so", {
   skip_if_not_installed("bmm")
@@ -189,7 +186,7 @@ test_that("current cell files collect without the message", {
   expect_false(anyNA(out$ci_low_50))
 })
 
-# cell files written before the posterior moments (Milestone 22) ----------
+# cell files written without the posterior moments
 
 test_that("cell files without the moments collect with NA, and say so", {
   skip_if_not_installed("bmm")

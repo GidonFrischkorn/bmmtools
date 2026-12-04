@@ -1,4 +1,4 @@
-# Posterior z-scores and contraction (Milestone 22.2, D59-D66, D86-D90).
+# Posterior z-scores and contraction.
 # Every case is analytic or a hand-built posterior; no test compiles Stan.
 
 moment_estimates <- function(term, mean, sd, level = "population",
@@ -150,7 +150,7 @@ test_that("a prior_sd table with a condition column joins per condition", {
   expect_equal(out$contraction, c(1 - 1 / 4, 1 - 1 / 16))
 })
 
-test_that("ML rows get z on the standard error and no contraction (D64)", {
+test_that("ML rows get z on the standard error and no contraction", {
   estimates <- moment_estimates("a", c(1.2, 1.4), c(0.2, 0.2),
     replication = 1:2
   )
@@ -177,7 +177,7 @@ test_that("prior_sd is refused in a shape it cannot use", {
   )
 })
 
-test_that("recover_subjects() has no prior_sd and gives subjects NA (D63)", {
+test_that("recover_subjects() has no prior_sd and gives subjects NA", {
   expect_false("prior_sd" %in% names(formals(recover_subjects)))
   estimates <- moment_estimates(c("a", "a"), c(0.5, 1), c(0.5, 0.5),
     level = "subject", id = c("1", "2")
@@ -293,10 +293,9 @@ test_that("the print shows z_mean, z_sd, contraction after coverage_50", {
   expect_false(any(c("z_mean_mcse", "z_sd_mcse") %in% columns))
 })
 
-# prior_sd from a prior-only fit or a prior check (D87) -----------------------
+# prior_sd from a prior-only fit or a prior check
 
-#' A stand-in brmsfit whose extractor gives the moments of stored draws
-#' @noRd
+# a stand-in brmsfit whose extractor gives the moments of stored draws
 fake_prior_fit <- function(draws, sample_prior = "only") {
   structure(
     list(
@@ -381,10 +380,10 @@ test_that("a prior check with several sets or no file is refused", {
   )
 })
 
-# prior_sd_table(): closed forms from a fit's priors (D88) -------------------
+# prior_sd_table(): closed forms from a fit's priors
 
-#' A prior_summary() of the shape the mixture2p fixture has (measured
-#' 2026-10-05), with a cell-means parameter and a flat one added
+# a prior_summary() of the shape the mixture2p fixture has, with a
+# cell-means parameter and a flat one added
 fake_priors <- function() {
   data.frame(
     prior = c(
@@ -426,7 +425,8 @@ test_that("prior_sd_table() gives the closed-form prior SD of each term", {
   # cell means inherit the class prior of their parameter
   expect_equal(get("c_tasklow", "population"), 0.5)
   expect_equal(get("c_taskhigh", "population"), 0.5)
-  # half-t(3, 0, 2.5): checked against integrate() in spec 22.2.0
+  # half-t(3, 0, 2.5): sd = sqrt(18.75 - 2.756644^2), E[X^2] = 2.5^2 * 3;
+  # agrees with integrate()
   expect_equal(get("kappa", "sd"), 3.339298, tolerance = 1e-6)
   expect_equal(get("thetat", "sd"), 3.339298, tolerance = 1e-6)
   expect_identical(get("flat", "population"), NA_real_)
@@ -435,10 +435,10 @@ test_that("prior_sd_table() gives the closed-form prior SD of each term", {
 })
 
 test_that("prior_sd_table() reads bmm 1.5.0's intercept priors on dpars", {
-  # bmm's develop (c13dd2c5, 2026-11-09) fits kappa and thetat as
-  # distributional parameters: default_prior() puts an intercept-only
+  # bmm 1.5.0 fits kappa and thetat as distributional parameters:
+  # default_prior() puts an intercept-only
   # parameter's prior on class "Intercept" with no coef, where 1.4.1 put
-  # it on class "b", coef "Intercept" (#52). brms's Intercept class is the
+  # it on class "b", coef "Intercept". brms's Intercept class is the
   # centred intercept, the reported one only without other population
   # coefficients: `c`, which has a slope, keeps its intercept row, so that
   # the slope is still named c_x, but with no prior SD.
@@ -551,7 +551,7 @@ test_that("the closed forms match the distributions they describe", {
   )
   # a half prior is only half of a distribution centred on 0
   expect_identical(sd_of("normal(1, 1.5)", class = "sd"), NA_real_)
-  # bmm 1.3.2.9000's default on a standard deviation (measured 2026-10-05)
+  # bmm 1.3.2.9000's default on a standard deviation
   expect_equal(sd_of("exponential(1)", class = "sd"), 1)
   expect_equal(sd_of("exponential(4)", class = "sd"), 0.25)
   # on an unbounded coefficient it is not the prior's distribution
@@ -588,10 +588,10 @@ test_that("the table it returns is a prior_sd for recover()", {
   expect_equal(out$contraction, 1 - 0.25^2)
 })
 
-# recovery_grid(prior_sd = ) (D89) ---------------------------------------------
+# recovery_grid(prior_sd = )
 
-#' The grid mock fitter, but a prior-only call returns a prior fit with
-#' known SDs and is counted apart
+# the grid mock fitter, but a prior-only call returns a prior fit with
+# known SDs and is counted apart
 prior_grid_fitter <- function() {
   mock <- grid_mock_fitter()
   prior_calls <- new.env(parent = emptyenv())
@@ -676,13 +676,13 @@ test_that("prior_sd = 'analytic' reads bmm's default priors, no extra fit", {
   out <- zgrid_run(withr::local_tempdir(), mock$fitter, prior_sd = "analytic")
   expect_identical(mock$prior_calls$n, 0L)
   population <- out[out$level == "population", ]
-  # the measured defaults: normal(2, 1) on kappa, logistic(0, 1) on thetat
+  # bmm's default priors: normal(2, 1) on kappa, logistic(0, 1) on thetat
   prior <- c(kappa = 1, thetat = pi / sqrt(3))[population$term]
   expect_equal(population$contraction, unname(1 - 25 / prior^2))
 })
 
-#' Whether the installed bmm fits mixture2p's kappa as a distributional
-#' parameter, whose intercept brms centres (bmm develop, c13dd2c5)
+# whether the installed bmm fits mixture2p's kappa as a distributional
+# parameter, whose intercept brms centres (bmm develop)
 bmm_kappa_is_dpar <- function() {
   priors <- bmm::default_prior(
     bmm::bmf(kappa ~ 1, thetat ~ 1),
@@ -793,11 +793,9 @@ test_that("a grid rerun without prior_sd leaves collect_grid() none", {
   expect_true(all(is.na(collected$contraction)))
 })
 
-# review fixes (22.2) ----------------------------------------------------------
-
 test_that("prior_sd = 'analytic' with a user prior is refused before fitting", {
   # bmm::default_prior(prior = ) replaces bmm's own priors instead of
-  # merging them as bmm() does (measured 2026-10-05, bmm 1.3.2.9000)
+  # merging them as bmm() does (bmm 1.3.2.9000)
   skip_if_not_installed("bmm")
   mock <- prior_grid_fitter()
   expect_error(
@@ -851,10 +849,10 @@ test_that("a Student t without a finite nu has no closed form", {
   )
 })
 
-# review fixes (PR #58): bounds, grid means, messages --------------------------
+# bounds, grid means, messages
 
-#' A pattern for a message's words, whatever line breaks cli puts between
-#' them
+# a pattern for a message's words, whatever line breaks cli puts between
+# them
 words_re <- function(text) gsub(" ", "\\s+", text, fixed = TRUE)
 
 test_that("a coefficient takes its class row's bounds, as brms does", {
@@ -899,9 +897,9 @@ test_that("a coefficient takes its class row's bounds, as brms does", {
   )
 })
 
-#' A fit with nothing sampled: `kappa ~ 1 + x` under a normal(0, 1) prior
-#' bounded at 0 on kappa's class b, as a dpar or an nlpar as the
-#' installed bmm fits kappa
+# a fit with nothing sampled: `kappa ~ 1 + x` under a normal(0, 1) prior
+# bounded at 0 on kappa's class b, as a dpar or an nlpar as the installed
+# bmm fits kappa
 bounded_empty_fit <- function(data) {
   model <- bmm::mixture2p(resp_error = "y")
   formula <- bmm::bmf(kappa ~ 1 + x, thetat ~ 1)

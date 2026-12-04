@@ -33,7 +33,7 @@ doubled_designs <- function(x) {
   y
 }
 
-# design columns named like the plot data -------------------------------
+# design columns named like the plot data
 
 test_that("a design column named like a profile's own column is refused", {
   x <- rename_design(design_fixture(), "n_subjects", "value")
@@ -93,7 +93,7 @@ test_that("a design column that is no plot column's name still draws", {
   expect_identical(nrow(tiles), 4L)
 })
 
-# duplicates no design column explains ----------------------------------
+# duplicates no design column explains
 
 test_that("a duplicate no design column explains names no empty list", {
   data <- data.frame(
@@ -129,7 +129,7 @@ test_that("a duplicate a design column explains still names that column", {
   )
 })
 
-# summaries whose columns were moved -------------------------------------
+# summaries whose columns were moved
 
 test_that("a summary finds its design columns by name, not position", {
   x <- design_fixture()

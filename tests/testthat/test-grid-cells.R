@@ -1,7 +1,3 @@
-# Tests for recovery_grid(cells = ) and grid_tasks(), written against
-# local/dev/spec-milestone-25-parallel.md (D115, D116; invariants I1--I5,
-# I7).
-#
 # The contract: a grid run as a setup call and then as disjoint slices,
 # each by its own call (on a VM, its own process), writes the cells one
 # sequential run writes. Every slice below gets its own mock, as a
@@ -29,8 +25,7 @@ cells_run <- function(dir, mock, cells = NULL, grid = cells_grid(),
   )
 }
 
-#' Every file of one kind in `dir`, read back, named by file
-#' @noRd
+# every file of one kind in `dir`, read back, named by file
 cell_files <- function(dir, pattern, drop = character()) {
   files <- sort(list.files(dir, pattern))
   stats::setNames(lapply(file.path(dir, files), function(path) {
@@ -39,23 +34,19 @@ cell_files <- function(dir, pattern, drop = character()) {
   }), files)
 }
 
-#' The sidecars without the fit's wall time, which no two runs share
-#' @noRd
+# the sidecars without the fit's wall time, which no two runs share
 cell_sidecars <- function(dir) {
   cell_files(dir, "-est\\.rds$", drop = "fit_seconds")
 }
 
-#' A recovery as a plain data frame, without its attributes
-#' @noRd
 cells_rows <- function(x) {
   out <- as.data.frame(x)
   attributes(out) <- attributes(out)[c("names", "row.names", "class")]
   out
 }
 
-#' The setup call, then every slice in the order given, each with its
-#' own mock and its own caller seed
-#' @noRd
+# the setup call, then every slice in the order given, each with its own
+# mock and its own caller seed
 run_sliced <- function(dir, make_mock, n, order = seq_len(n), ...) {
   suppressMessages(cells_run(dir, make_mock(), cells = integer(0), ...))
   slices <- grid_tasks(cells_grid(), 2L, n)
@@ -67,7 +58,7 @@ run_sliced <- function(dir, make_mock, n, order = seq_len(n), ...) {
   invisible(slices)
 }
 
-# grid_tasks() -----------------------------------------------------------------
+# grid_tasks()
 
 test_that("grid_tasks() splits the cells into contiguous runs", {
   grid <- cells_grid()
@@ -90,7 +81,7 @@ test_that("grid_tasks() refuses what is not a split of the grid", {
   expect_error(grid_tasks(list(1), 2, 2), "grid")
 })
 
-# the setup call ---------------------------------------------------------------
+# the setup call
 
 test_that("the setup call writes the record and every sim, and fits nothing", {
   skip_if_not_installed("bmm")
@@ -123,7 +114,7 @@ test_that("the setup call without a preflight calls no fitter at all", {
   expect_length(list.files(dir, "-sim\\.rds$"), 6L)
 })
 
-# I1: identity -----------------------------------------------------------------
+# identity
 
 test_that("setup and three slices write the cells one sequential run writes", {
   skip_if_not_installed("bmm")
@@ -196,7 +187,7 @@ test_that("a full run after the setup call is the sequential run", {
   expect_identical(cell_sidecars(staged), cell_sidecars(sequential))
 })
 
-# I3, I4: the record and the preflight belong to the setup call ---------------
+# the record and the preflight belong to the setup call
 
 test_that("a slice fits its cells only and never writes the grid record", {
   skip_if_not_installed("bmm")
@@ -255,7 +246,7 @@ test_that("a slice of another grid stops and leaves the record alone", {
 })
 
 test_that("a slice under another bmmtools, bmm or brms stops", {
-  # D116: the record names the versions the setup call ran under, and a
+  # the record names the versions the setup call ran under, and a
   # slice on others would write cells of another build under its names
   skip_if_not_installed("bmm")
   dir <- withr::local_tempdir()
@@ -288,7 +279,7 @@ test_that("a slice under another bmmtools, bmm or brms stops", {
   expect_length(list.files(dir, "-est\\.rds$"), 0L)
 })
 
-# I5: resume -------------------------------------------------------------------
+# resume
 
 test_that("a slice run again fits only the cells it has no sidecar for", {
   skip_if_not_installed("bmm")
@@ -310,10 +301,9 @@ test_that("a slice run again fits only the cells it has no sidecar for", {
   expect_identical(cell_sidecars(dir), first)
 })
 
-# prior_sd: fitted by the setup call, read by the slices -----------------------
+# prior_sd: fitted by the setup call, read by the slices
 
-#' The grid mock, but a prior-only call returns a prior fit and is counted
-#' @noRd
+# the grid mock, but a prior-only call returns a prior fit and is counted
 cells_prior_fitter <- function() {
   mock <- grid_mock_fitter()
   prior_calls <- new.env(parent = emptyenv())
@@ -495,8 +485,8 @@ test_that("a full run with the setup call's arguments keeps the slices", {
 })
 
 test_that("a full run leaves a setup record without `fit` untouched", {
-  # I7 for a record from before `fit` was written: the full run's own key
-  # is not stored back into it, and the file does not change
+  # a setup record without `fit`: the full run's own key is not stored
+  # back into it, and the file does not change
   skip_if_not_installed("bmm")
   dir <- withr::local_tempdir()
   suppressMessages(cells_run(dir, grid_mock_fitter(), cells = integer(0)))
@@ -515,7 +505,7 @@ test_that("a full run leaves a setup record without `fit` untouched", {
 })
 
 test_that("a full run leaves a record written without `cells` untouched", {
-  # I7: what a call without `cells` wrote does not change, byte for byte
+  # what a call without `cells` wrote does not change, byte for byte
   skip_if_not_installed("bmm")
   dir <- withr::local_tempdir()
   suppressMessages(cells_run(dir, grid_mock_fitter()))
@@ -562,7 +552,7 @@ test_that("cells in any order run the cells they name", {
   )
 })
 
-# what `cells` accepts ---------------------------------------------------------
+# what `cells` accepts
 
 test_that("cells must name cells of the grid, each once", {
   skip_if_not_installed("bmm")

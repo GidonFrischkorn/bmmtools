@@ -1,6 +1,3 @@
-# Tests for benchmark() and its summary, written against
-# local/dev/spec-milestone-15-benchmark.md (decisions D69-D77).
-#
 # Every run goes through a mock fitter and a mock `.metrics`, so the
 # orchestration is tested with no model, no Stan and no brms.
 
@@ -19,9 +16,9 @@ mock_implementations <- function(a_leapfrog = 1000, b_leapfrog = 2000,
   )
 }
 
-# order and bookkeeping --------------------------------------------------
+# order and bookkeeping
 
-test_that("runs are interleaved A, B, A, B (D74)", {
+test_that("runs are interleaved A, B, A, B", {
   out <- benchmark(
     mock_implementations(),
     data = two_sets(3L), runs = 2L, warmup_runs = 1L,
@@ -93,7 +90,7 @@ test_that("every run_info() column is present and timestamps do not go back", {
   expect_false(is.unsorted(out$timestamp))
 })
 
-test_that("a benchmark writes no fit and leaves no cache behind (D73)", {
+test_that("a benchmark writes no fit and leaves no cache behind", {
   dir <- withr::local_tempdir()
   withr::local_dir(dir)
   out <- benchmark(
@@ -108,7 +105,7 @@ test_that("a benchmark writes no fit and leaves no cache behind (D73)", {
   ), 0L)
 })
 
-# errors in a run --------------------------------------------------------
+# errors in a run
 
 test_that("on_error = 'record' keeps the row and goes on", {
   expect_warning(
@@ -140,7 +137,7 @@ test_that("on_error = 'stop' aborts", {
   )
 })
 
-# compile measurement ----------------------------------------------------
+# compile measurement
 
 test_that("a compile hook is timed once per implementation", {
   calls <- 0L
@@ -184,7 +181,7 @@ test_that("an implementation without a compile hook says so", {
   expect_true(all(out$compile_source == "none"))
 })
 
-# input validation -------------------------------------------------------
+# input validation
 
 test_that("benchmark() validates its arguments", {
   good_data <- two_sets(2L)
@@ -221,7 +218,7 @@ test_that("a data list shorter than the pairs needed is an error", {
   )
 })
 
-# the summary ------------------------------------------------------------
+# the summary
 
 test_that("summary() excludes the warmup runs and reports spread beside the centre", {
   out <- benchmark(
@@ -240,7 +237,7 @@ test_that("summary() excludes the warmup runs and reports spread beside the cent
   expect_setequal(unique(per$implementation), c("a", "b"))
 })
 
-test_that("the ratio is paired, with an interval (D77)", {
+test_that("the ratio is paired, with an interval", {
   # b takes twice as many leapfrog steps for the same time: half the cost
   out <- benchmark(
     mock_implementations(a_leapfrog = 1000, b_leapfrog = 2000),
@@ -329,7 +326,7 @@ test_that("print() shows the implementations and the run count", {
   expect_output(print(summary(out)), "us_per_gradient")
 })
 
-# the remaining branches -------------------------------------------------
+# the remaining branches
 
 test_that("benchmark() validates compile, .metrics and a malformed spec", {
   good <- two_sets(2L)
@@ -434,8 +431,6 @@ test_that("a verb that drops a contract column drops the class", {
   expect_s3_class(kept, "bmmtools_benchmark")
 })
 
-# what the review of 15.2 found ------------------------------------------
-
 test_that("compile time is one measurement, not one per pair", {
   impls <- list(
     a = list(
@@ -536,7 +531,7 @@ test_that("a failed run still carries the run_info() columns", {
   expect_true(all(!is.na(out$platform)))
 })
 
-test_that("the fitter is never handed a cache file (D73)", {
+test_that("the fitter is never handed a cache file", {
   seen <- list()
   recording <- function(data, ...) {
     seen[[length(seen) + 1L]] <<- names(rlang::list2(...))
@@ -552,7 +547,7 @@ test_that("the fitter is never handed a cache file (D73)", {
   expect_true("chains" %in% passed)
 })
 
-test_that("each fit runs under the seed it is given (Milestone 34, D112)", {
+test_that("each fit runs under the seed it is given", {
   # the fitter draws from R's generator inside the call, as bmm's initial
   # values do; every run gets the same `seed`, so every run draws the same
   run_twice <- lapply(1:2, function(i) {

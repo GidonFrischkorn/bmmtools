@@ -30,4 +30,4 @@ pointer.docs       0
 issue.docs         7
 noRd               523
 superassign        9
-test_title         20
+test_title         4

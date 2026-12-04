@@ -1,8 +1,7 @@
 # summary(precision = ): the share of intervals no wider than a target
-# (Milestone 24.2, D95). Widths are hand-built, so every share is a count.
+# Widths are hand-built, so every share is a count.
 
-#' Population rows of one term whose `ci_level` intervals have given widths
-#' @noRd
+# population rows of one term whose `ci_level` intervals have given widths
 width_rows <- function(width, term = "kappa", level = "population",
                        replication = seq_along(width), id = NA_character_) {
   fake_estimates(term,
@@ -265,8 +264,6 @@ test_that("the print shows the target and the share, not the MCSE", {
   expect_true(all(c("precision_target", "precision_met") %in% shown))
   expect_false("precision_met_mcse" %in% shown)
 })
-
-# refusals ----------------------------------------------------------------
 
 test_that("precision is refused in a shape it cannot use", {
   recovery <- recover(width_rows(c(1, 2)), fake_truth("kappa", 1),

@@ -19,14 +19,13 @@ fixture_dir <- "tests/testthat/fixtures"
 stopifnot(dir.exists(fixture_dir))
 
 # Deliberately tiny. The fixture exists to exercise extract_estimates()'s
-# handling of the *structure* of a bmm fit --- population terms, subject
-# terms, fixed constants with NA diagnostics --- not to be a good fit.
+# handling of the *structure* of a bmm fit (population terms, subject terms,
+# fixed constants with NA diagnostics), not to be a good fit.
 n_subjects <- 8L
 n_trials <- 30L
 
 # Generating values on the natural scale, then the link scale, because
-# the truth tibble contract (local/ARCHITECTURE.md decision 3) records truth on
-# the link scale under bmm's parameter names.
+# a truth tibble records truth on the link scale under bmm's parameter names.
 kappa_pop <- 8
 thetat_pop <- 0.75
 kappa_sd <- 0.3 # on the log scale
@@ -69,7 +68,7 @@ fit <- bmm::bmm(
 )
 
 # The truth that goes with the fit, on the link scale under bmm's
-# parameter names --- the contract recover() expects.
+# parameter names, as recover() expects it.
 truth_population <- tibble::tibble(
   term = c("kappa", "thetat"),
   true_value = c(log(kappa_pop), stats::qlogis(thetat_pop))
@@ -99,7 +98,7 @@ if (size_mb > 1) {
 cat("variables:\n")
 print(posterior::variables(posterior::as_draws_array(fit)))
 
-# ---- mixture2p-cor-draws.rds (Milestone 5.2) --------------------------
+# mixture2p-cor-draws.rds
 #
 # A separate block with its own seed, so that rebuilding it does not touch
 # the random stream of the fixture above and the fixture above does not
@@ -166,9 +165,9 @@ cor_fit <- bmm::bmm(
   seed = 20260914
 )
 
-# Only the population, SD and correlation draws are kept. Keeping the 40
-# subject deviations as well gave 0.162 MB against 0.019 MB (measured
-# 2026-09-14), and the 5.2 tests do not read them.
+# Only the population, SD and correlation draws are kept: the 40 subject
+# deviations would make the file 0.162 MB instead of 0.019 MB, and the tests of
+# the "sd" and "cor" levels do not read them.
 cor_draws <- posterior::as_draws_array(cor_fit)
 cor_keep <- grep("^(b|sd|cor)_", posterior::variables(cor_draws), value = TRUE)
 cor_draws <- posterior::subset_draws(cor_draws, variable = cor_keep)
@@ -190,21 +189,19 @@ cat(sprintf("mixture2p-cor-draws.rds: %.3f MB\n", cor_size_mb))
 cat("variables:\n")
 print(posterior::variables(cor_draws))
 
-# ---- mixture2p-effect-fit.rds (Milestone 9.3f) -------------------------
+# mixture2p-effect-fit.rds
 #
-# The first fixture built under coding = "contrast" and the first place
-# any of Milestone 9.3's design meets real brms draws --- 9.3a-e were all
-# built and tested against the mock fitter. The draw names the extractor
-# side assumes (b_<par>_<task_col>1, r_id__<par>[i,<task_col>1],
-# sd_id__<par>_<task_col>1) come from a make_standata() measurement
-# recorded in the spec, not from a fit; this fixture is what pins them.
+# The fit under coding = "contrast". The other contrast tests run against the
+# mock fitter, so this fixture is where the draw names the extractor assumes
+# (b_<par>_<task_col>1, r_id__<par>[i,<task_col>1], sd_id__<par>_<task_col>1)
+# meet real brms draws.
 #
 # A separate block with its own seed, so rebuilding it does not touch the
 # random stream of the fixtures above, and generated through
 # simulate_recovery()/recovery_formula() themselves (unlike the fixtures
 # above, which are hand-rolled) because what is under test here is the
-# extractor's reading of real draws, not the generation math --- that is
-# already covered by test-contrasts.R's hand and Monte-Carlo checks.
+# extractor's reading of real draws, not the generation math, which
+# test-contrasts.R covers with hand and Monte-Carlo checks.
 
 devtools::load_all()
 library(bmmtools)
