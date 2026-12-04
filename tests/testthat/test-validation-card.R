@@ -591,15 +591,25 @@ test_that("a token is explained by a value it rounds", {
 
 test_that("the calibration's section prints the rule, its reason and the counts", {
   skip_card_render()
-  # random, so some data sets are refused: the run's seed fixes which
-  rule <- function(data) stats::runif(1) < 0.6
+  # refuses the first data set it sees and keeps every later one, so
+  # n_rejected is 1 on any build, whatever the run draws before the rule
+  rule <- function(data) {
+    if (seen) {
+      return(TRUE)
+    }
+    seen <<- TRUE
+    FALSE
+  }
   # parented to the namespace: the plan is saved with the result, and a
   # function reaching the attached package makes serialize() warn
-  environment(rule) <- asNamespace("bmmtools")
+  state <- new.env(parent = asNamespace("bmmtools"))
+  state$seen <- FALSE
+  environment(rule) <- state
   card <- render_prior_card(list(
-    accept = rule, accept_reason = "Refused at random, for this test."
+    accept = rule, accept_reason = "The first data set is refused."
   ))
   record <- attr(card$result$sbc, "bmmtools_sbc")$accept
+  expect_identical(record$rejected, 1L)
   expect_gt(record$n_rejected, 0L)
   numbers <- card$result$numbers
   counts <- numbers[numbers$stage == "sbc", ]
@@ -608,10 +618,10 @@ test_that("the calibration's section prints the rule, its reason and the counts"
     as.double(c(record$n_generated, record$n_rejected))
   )
   section <- card_section(card$text, "Implementation (SBC)", "Recovery")
-  expect_match(section, "Refused at random, for this test.", fixed = TRUE)
+  expect_match(section, "The first data set is refused.", fixed = TRUE)
   # the rule is printed as highlighted code, whose tokens the visible
   # text separates with spaces
-  expect_match(gsub(" ", "", section), "stats::runif(1)<0.6", fixed = TRUE)
+  expect_match(gsub(" ", "", section), "seen<<-TRUE", fixed = TRUE)
   expect_match(
     section,
     sprintf(
