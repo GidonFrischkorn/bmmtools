@@ -1,23 +1,9 @@
-# The benchmark module.
-#
-# A speed claim needs units that say what they measure. Two facts, both
-# measured 2026-10-05 (spec 15 § 15.0a), shape everything here:
-# `rstan::get_elapsed_time()` gives per-chain warmup and sampling
-# seconds under both backends, and nothing in a fit records compile
-# time. Per-chain times are chain-local work --- they barely move
-# between `cores = 4` and `cores = 1`, while wall time nearly doubles ---
-# so every rate divides by seconds summed over chains, never by wall
-# time, which would be wrong by about the number of cores (D69, D70).
-# The rules live in benchmark_from_parts() so that they are tested on
-# hand-built tables, as convergence_from_parts() is.
+# per-chain seconds (`rstan::get_elapsed_time()`, both backends) are chain-local work: they barely
+# move between `cores = 4` and `cores = 1` while wall time nearly doubles, so every rate divides by
+# seconds summed over chains, never wall time. No fit records compile time.
 
-#' The benchmark row contract
-#'
-#' Column names and their `typeof()`. Identity and settings first, then
-#' time, work, efficiency and the convergence numbers a speed figure
-#' must not be read without.
-#'
-#' @noRd
+# column order: identity and settings, time, work, efficiency, then the convergence numbers a speed
+# figure must not be read without
 benchmark_contract <- function() {
   c(
     implementation = "character",
@@ -63,25 +49,16 @@ benchmark_contract <- function() {
   )
 }
 
-#' @noRd
 benchmark_contract_columns <- function() {
   names(benchmark_contract())
 }
 
-#' Metrics measured once per implementation, not once per run
-#'
-#' The compile is timed once and its value copied into every run's row,
-#' so treating it as one value per pair would present a single
-#' measurement as `runs` independent ones, with an interval of width
-#' zero. It is reported as the single measurement it is.
-#'
-#' @noRd
+# the compile is timed once and copied into every run's row: treated as one value per pair it would
+# pass a single measurement off as `runs` independent ones, with an interval of width zero
 metrics_measured_once <- function() {
   "compile_seconds"
 }
 
-#' The metrics `summary()` reports unless told otherwise
-#' @noRd
 benchmark_default_metrics <- function() {
   c(
     "us_per_gradient",
@@ -93,8 +70,6 @@ benchmark_default_metrics <- function() {
   )
 }
 
-#' The settings a run records, with every slot present
-#' @noRd
 benchmark_settings <- function(settings = list()) {
   defaults <- list(
     backend = NA_character_, chains = NA_integer_, iter = NA_integer_,
@@ -114,17 +89,9 @@ benchmark_settings <- function(settings = list()) {
   out
 }
 
-#' Drop the sampler's own variables from a diagnostics table
-#'
-#' D75: the ESS minimum describes the **estimated parameters**. `lp__`
-#' and `lprior` have a finite rhat and ESS, so the rhat rule that drops
-#' constants keeps them, and on the committed fixture `lp__` *was* the
-#' minimum (204.71 against 220.34 for the smallest parameter, measured
-#' 2026-10-05). `lprior` is worse than cosmetic here: it is defined by
-#' each implementation's own priors and parametrisation, so a rate built
-#' on it would compare priors rather than speed.
-#'
-#' @noRd
+# the ESS minimum describes the estimated parameters. `lp__` and `lprior` have a finite rhat, so
+# the rule that drops constants keeps them, and `lp__` can be the minimum; `lprior` depends on
+# each implementation's priors and parametrisation, so a rate built on it compares priors
 drop_sampler_variables <- function(diagnostics) {
   if (is.null(diagnostics) || !"variable" %in% names(diagnostics)) {
     return(diagnostics)
@@ -132,12 +99,8 @@ drop_sampler_variables <- function(diagnostics) {
   diagnostics[!diagnostics$variable %in% c("lp__", "lprior"), , drop = FALSE]
 }
 
-#' A ratio that is `NA` rather than `Inf` or `NaN`
-#'
-#' A rate whose denominator is zero or unknown is unknown, and a
-#' benchmark that printed `Inf` would be read as a measurement.
-#'
-#' @noRd
+# a rate whose denominator is zero or unknown is unknown: printed as `Inf` it would read as a
+# measurement
 safe_ratio <- function(numerator, denominator) {
   ok <- length(numerator) == 1L && length(denominator) == 1L &&
     !is.na(numerator) && !is.na(denominator) && denominator > 0
@@ -147,44 +110,30 @@ safe_ratio <- function(numerator, denominator) {
   as.double(numerator / denominator)
 }
 
-#' Summaries that give `NA` for nothing rather than `Inf` or a warning
-#' @noRd
+# min, max and median give NA for nothing rather than `Inf` or a warning
 min_finite <- function(x) {
   x <- x[is.finite(x)]
   if (length(x) == 0L) NA_real_ else min(x)
 }
 
-#' @noRd
 max_finite <- function(x) {
   x <- x[is.finite(x)]
   if (length(x) == 0L) NA_real_ else max(x)
 }
 
-#' @noRd
 median_finite <- function(x) {
   x <- x[is.finite(x)]
   if (length(x) == 0L) NA_real_ else as.double(stats::median(x))
 }
 
-#' A sum over chains that is `NA` when any chain is unmeasured
-#'
-#' Summing the chains that did report would understate the total and
-#' overstate every rate built on it, with nothing to show that a chain
-#' was missing.
-#'
-#' @noRd
+# summing only the chains that reported would understate the total and overstate every rate built on
+# it, with nothing to show that a chain was missing
 sum_or_na <- function(x) {
   if (length(x) == 0L || anyNA(x)) NA_real_ else sum(x)
 }
 
-#' The per-chain table, from an elapsed matrix and leapfrog counts
-#'
-#' One row per chain. `leapfrog_sampling` is `NA` when the fit carried no
-#' sampler parameters, and `leapfrog_warmup` is `NA` unless warmup draws
-#' were saved (measured: `nuts_params()` returns the saved draws only, so
-#' `save_warmup = TRUE` is what makes the warmup phase visible).
-#'
-#' @noRd
+# `leapfrog_warmup` is NA unless warmup draws were saved: `nuts_params()` returns the saved draws
+# only, so `save_warmup = TRUE` is what makes the warmup phase visible
 benchmark_chain_table <- function(elapsed, leapfrog, leapfrog_warmup) {
   elapsed <- as.matrix(elapsed)
   n <- nrow(elapsed)
@@ -217,19 +166,9 @@ benchmark_chain_table <- function(elapsed, leapfrog, leapfrog_warmup) {
   )
 }
 
-#' Refuse a gradient cost when the draws were thinned
-#'
-#' `brms::nuts_params()` reports the **saved** draws, so with `thin = k`
-#' the leapfrog steps cover one iteration in k while the sampler's
-#' `sample` time covers all of them. Measured 2026-10-05 on one
-#' `mixture2p` fit, 2 chains, iter 1000: 256 µs per gradient at
-#' `thin = 1`, 495 µs at `thin = 2` and 1271 µs at `thin = 5`, while the
-#' sampling time barely moved (0.53-0.58 s) — thinning discards output,
-#' not work. The count is what it says it is and stays; the cost, whose
-#' numerator and denominator then cover different iterations, is `NA`
-#' (D78).
-#'
-#' @noRd
+# `brms::nuts_params()` reports the saved draws, so with `thin = k` the leapfrog steps cover one
+# iteration in k while the sampler's `sample` time covers all of them: the cost per gradient would
+# grow with `thin` (thinning discards output, not work), so it is NA; the leapfrog count stays
 blank_cost_if_thinned <- function(chain_table, thin) {
   if (is.na(thin) || thin <= 1L) {
     return(chain_table)
@@ -239,20 +178,9 @@ blank_cost_if_thinned <- function(chain_table, thin) {
   chain_table
 }
 
-#' One benchmark row from parts already extracted
-#'
-#' @param elapsed A chains x `c("warmup", "sample")` matrix of seconds,
-#'   as `rstan::get_elapsed_time()` returns.
-#' @param leapfrog A table with `chain` and `leapfrog`, the post-warmup
-#'   leapfrog steps per chain, or `NULL` when the fit has none.
-#' @param leapfrog_warmup The same for the warmup phase, or `NULL`.
-#' @param diagnostics,nuts Passed to [convergence_from_parts()].
-#' @param wall_seconds,compile_seconds,compile_source What the caller
-#'   measured around the fit; no fit records either.
-#' @param identity Identity columns (`implementation`, `pair`, ...).
-#' @param settings Sampler settings as run.
-#' @param error The message of a run that failed, `""` otherwise.
-#' @noRd
+# takes extracted parts so the rules are tested on hand-built tables, as convergence_from_parts()
+# is; `elapsed` is the chains x c("warmup", "sample") matrix of `rstan::get_elapsed_time()`, and the
+# caller measures wall and compile time, which no fit records
 benchmark_from_parts <- function(elapsed,
                                  leapfrog,
                                  diagnostics,
@@ -339,8 +267,6 @@ benchmark_from_parts <- function(elapsed,
   new_bmmtools_benchmark(row, chains = chain_table)
 }
 
-#' Write the identity columns a caller knows into a row
-#' @noRd
 fill_benchmark_identity <- function(row, identity) {
   identity <- identity[!vapply(identity, is.null, logical(1))]
   coercers <- list(
@@ -353,11 +279,7 @@ fill_benchmark_identity <- function(row, identity) {
   row
 }
 
-#' A row for a run that never produced a fit
-#'
-#' Its measurements are `NA`, not zero: the run was not measured.
-#'
-#' @noRd
+# a run that never produced a fit has NA, not zero, in every measurement column
 empty_benchmark_row <- function(identity = list(), settings = list(),
                                 error = "", compile_seconds = NA_real_,
                                 compile_source = NA_character_) {
@@ -383,8 +305,6 @@ empty_benchmark_row <- function(identity = list(), settings = list(),
   )
 }
 
-#' Attach the benchmark class and its attributes
-#' @noRd
 new_bmmtools_benchmark <- function(x, chains = NULL, settings = NULL,
                                    compile = NULL) {
   out <- tibble::as_tibble(x)
@@ -395,15 +315,8 @@ new_bmmtools_benchmark <- function(x, chains = NULL, settings = NULL,
   out
 }
 
-# reading the parts out of a fit ------------------------------------------
-
-#' Per-chain warmup and sampling seconds, or an `NA` matrix
-#'
-#' `rstan::get_elapsed_time(fit$fit)` survives brms's conversion of a
-#' cmdstanr run, because `fit$fit` is a `stanfit` under both backends
-#' (measured 2026-10-05).
-#'
-#' @noRd
+# `rstan::get_elapsed_time(fit$fit)` survives brms's conversion of a cmdstanr run, because `fit$fit`
+# is a `stanfit` under both backends
 fit_elapsed_time <- function(fit) {
   out <- tryCatch(rstan::get_elapsed_time(fit$fit), error = function(e) NULL)
   ok <- is.matrix(out) && all(c("warmup", "sample") %in% colnames(out)) &&
@@ -420,8 +333,6 @@ fit_elapsed_time <- function(fit) {
   out[, c("warmup", "sample"), drop = FALSE]
 }
 
-#' Leapfrog steps per chain from a `nuts_params()` table
-#' @noRd
 leapfrog_from_nuts <- function(nuts) {
   wanted <- c("Chain", "Parameter", "Value")
   if (is.null(nuts) || !all(wanted %in% names(nuts))) {
@@ -443,8 +354,6 @@ leapfrog_from_nuts <- function(nuts) {
   )
 }
 
-#' Whether the fit kept its warmup draws
-#' @noRd
 fit_saved_warmup <- function(fit) {
   value <- tryCatch(fit$fit@sim$warmup2, error = function(e) NULL)
   if (!is.numeric(unlist(value))) {
@@ -453,13 +362,8 @@ fit_saved_warmup <- function(fit) {
   as.integer(max(unlist(value), na.rm = TRUE))
 }
 
-#' The sampling and warmup leapfrog tables
-#'
-#' `brms::nuts_params()` reports the **saved** draws, so the warmup phase
-#' is reachable only when the fit was run with `save_warmup = TRUE`; the
-#' warmup counts are then the total minus the post-warmup ones.
-#'
-#' @noRd
+# `brms::nuts_params()` reports the saved draws, so the warmup phase is reachable only when the fit
+# was run with `save_warmup = TRUE`; the warmup counts are then the total minus the post-warmup ones
 fit_leapfrog_tables <- function(fit, inc_warmup) {
   nuts_or_null <- function(warmup) {
     tryCatch(
@@ -481,13 +385,8 @@ fit_leapfrog_tables <- function(fit, inc_warmup) {
   list(sampling = sampling, warmup = warmup)
 }
 
-#' The warmup phase as the difference between all saved draws and the
-#' post-warmup ones
-#'
-#' Kept separate from the fit so that the subtraction is tested on
-#' hand-built tables; `nuts_params()` itself cannot be injected.
-#'
-#' @noRd
+# separate from the fit so that the subtraction is tested on hand-built tables; `nuts_params()`
+# itself cannot be injected
 leapfrog_warmup_from_totals <- function(total, sampling) {
   if (is.null(total) || is.null(sampling)) {
     return(NULL)
@@ -509,8 +408,6 @@ leapfrog_warmup_from_totals <- function(total, sampling) {
   )
 }
 
-#' The sampler settings a fit records
-#' @noRd
 fit_settings <- function(fit) {
   sim <- tryCatch(fit$fit@sim, error = function(e) NULL)
   args <- tryCatch(fit$fit@stan_args[[1L]], error = function(e) NULL)
@@ -530,8 +427,6 @@ fit_settings <- function(fit) {
     seed = if (is.numeric(args$seed)) as.double(args$seed[[1L]]) else NA_real_
   )
 }
-
-# benchmark_metrics() ----------------------------------------------------
 
 #' Measure one fit: compile, per-chain time, ESS per second, gradient cost
 #'
@@ -642,10 +537,6 @@ benchmark_metrics.brmsfit <- function(fit,
   )
 }
 
-# benchmark_compile() ----------------------------------------------------
-
-#' Compile Stan code with the backend, forcing a fresh compile
-#' @noRd
 compile_stan_model <- function(code, backend, force, ...) {
   if (identical(backend, "cmdstanr")) {
     rlang::check_installed("cmdstanr", "to compile a model.")
@@ -725,10 +616,6 @@ benchmark_compile <- function(code, backend = "cmdstanr", force = TRUE, ...,
   )
 }
 
-# benchmark() ------------------------------------------------------------
-
-#' Check and normalise the implementations
-#' @noRd
 normalise_implementations <- function(implementations,
                                       call = rlang::caller_env()) {
   if (!is.list(implementations) || length(implementations) == 0L) {
@@ -769,8 +656,6 @@ normalise_implementations <- function(implementations,
   })
 }
 
-#' The data sets, one per pair, checked for length
-#' @noRd
 benchmark_data_list <- function(data, needed, call = rlang::caller_env()) {
   if (is.data.frame(data)) {
     sets <- rep(list(data), needed)
@@ -802,8 +687,6 @@ benchmark_data_list <- function(data, needed, call = rlang::caller_env()) {
   sets
 }
 
-#' Fill settings columns the metrics did not know
-#' @noRd
 fill_na_columns <- function(row, values) {
   for (nm in names(values)) {
     value <- values[[nm]]
@@ -817,8 +700,6 @@ fill_na_columns <- function(row, values) {
   row
 }
 
-#' Coerce `value` to the type of `template`
-#' @noRd
 coerce_like <- function(value, template) {
   if (is.integer(template)) {
     return(as.integer(value)[[1L]])
@@ -1004,9 +885,8 @@ benchmark <- function(implementations,
   )
 }
 
-#' A plain tibble again, so that binding rows does not dispatch on the
-#' benchmark class or carry one run's attributes into the whole table
-#' @noRd
+# a plain tibble, so that binding rows does not dispatch on the benchmark class or carry one run's
+# attributes into the whole table
 strip_benchmark_class <- function(row) {
   attr(row, "chains") <- NULL
   attr(row, "settings") <- NULL
@@ -1015,8 +895,6 @@ strip_benchmark_class <- function(row) {
   row
 }
 
-#' The per-chain table of one run, labelled with the run's identity
-#' @noRd
 run_chain_table <- function(row, identity) {
   chains <- attr(row, "chains")
   if (is.null(chains) || nrow(chains) == 0L) {
@@ -1032,8 +910,6 @@ run_chain_table <- function(row, identity) {
   )
 }
 
-#' Time one forced compile per implementation that offers a hook
-#' @noRd
 benchmark_compile_step <- function(impls, data, dots, compile, .compiler) {
   backend <- dots[["backend"]]
   backend <- if (is.character(backend) && length(backend) == 1L) {
@@ -1074,8 +950,6 @@ benchmark_compile_step <- function(impls, data, dots, compile, .compiler) {
   dplyr::bind_rows(rows)
 }
 
-#' Fit once, measure it, and label the row
-#' @noRd
 benchmark_one_run <- function(fitter, data, dots, metrics, identity,
                               compile_seconds, compile_source, on_error) {
   settings <- list(
@@ -1084,8 +958,8 @@ benchmark_one_run <- function(fitter, data, dots, metrics, identity,
     warmup = dots[["warmup"]], thin = dots[["thin"]]
   )
   started <- Sys.time()
-  # under the seed, as fit_cached() fits, so that the initial values bmm
-  # draws from R's generator repeat (D112)
+  # under the seed, as fit_cached() fits, so that the initial values bmm draws from R's generator
+  # repeat
   fit <- tryCatch(
     with_seed_if(
       fit_rng_seed(dots[["seed"]]), rlang::exec(fitter, data, !!!dots)
@@ -1152,20 +1026,12 @@ benchmark_one_run <- function(fitter, data, dots, metrics, identity,
   row
 }
 
-# summary ----------------------------------------------------------------
-
-#' `TRUE` where `x` is `TRUE`, never where it is `NA`
-#' @noRd
 is_true_vec <- function(x) {
   !is.na(x) & x
 }
 
-#' Warn when the implementations were not run the same way
-#'
-#' A rate compared across implementations that sampled differently
-#' carries a design difference as well as a speed difference.
-#'
-#' @noRd
+# a rate compared across implementations that sampled differently carries a design difference as
+# well as a speed difference
 warn_benchmark_settings <- function(rows) {
   columns <- c("chains", "iter", "warmup", "thin")
   differing <- columns[vapply(columns, function(nm) {
@@ -1183,8 +1049,7 @@ warn_benchmark_settings <- function(rows) {
   invisible(rows)
 }
 
-#' Warn about runs that did not converge, which are kept in the summary
-#' @noRd
+# runs that did not converge are kept in the summary
 warn_benchmark_convergence <- function(rows) {
   bad <- sum(!is.na(rows$converged) & !rows$converged)
   if (bad > 0L) {
@@ -1199,8 +1064,6 @@ warn_benchmark_convergence <- function(rows) {
   invisible(rows)
 }
 
-#' One row per implementation and metric: centre, spread and counts
-#' @noRd
 benchmark_per_implementation <- function(rows, metrics) {
   implementations <- unique(rows$implementation)
   out <- lapply(implementations, function(name) {
@@ -1236,12 +1099,8 @@ benchmark_per_implementation <- function(rows, metrics) {
   dplyr::bind_rows(out)
 }
 
-#' The paired ratio of one metric between two implementations
-#'
-#' Pairs are the data sets each implementation ran, so the ratio is taken
-#' within a pair and the interval is a t interval on the log ratios.
-#'
-#' @noRd
+# pairs are the data sets each implementation ran: the ratio is taken within a pair, and the
+# interval is a t interval on the log ratios
 paired_ratio <- function(numerator, denominator, metric, ci_level) {
   if (metric %in% metrics_measured_once()) {
     return(single_measurement_ratio(numerator, denominator, metric))
@@ -1280,12 +1139,8 @@ paired_ratio <- function(numerator, denominator, metric, ci_level) {
   )
 }
 
-#' The ratio of two quantities each measured once
-#'
-#' No interval: one measurement over one measurement. Said so in
-#' `ci_method`, rather than dressed as a paired interval of width zero.
-#'
-#' @noRd
+# no interval: one measurement over one measurement, said so in `ci_method` rather than dressed as a
+# paired interval of width zero
 single_measurement_ratio <- function(numerator, denominator, metric) {
   value <- unique(numerator[[metric]][is.finite(numerator[[metric]])])
   base <- unique(denominator[[metric]][is.finite(denominator[[metric]])])
@@ -1302,8 +1157,6 @@ single_measurement_ratio <- function(numerator, denominator, metric) {
   )
 }
 
-#' Every implementation against the reference, every metric
-#' @noRd
 benchmark_ratios <- function(rows, metrics, reference, ci_level) {
   implementations <- unique(rows$implementation)
   reference <- reference %||% implementations[[1L]]
@@ -1411,8 +1264,6 @@ summary.bmmtools_benchmark <- function(object, metrics = NULL,
     class = "bmmtools_benchmark_summary"
   )
 }
-
-# printing and subsetting -------------------------------------------------
 
 #' Print a benchmark or its summary
 #'
