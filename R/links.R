@@ -1,7 +1,7 @@
 #' The link vocabulary
 #'
-#' The link names `inverse_link()` understands, in the order
-#' `bmm:::link_transform()` lists them.
+#' The link names `inverse_link()` understands, in the order bmm's
+#' `link_transform()` lists them.
 #'
 #' @return A character vector of the twelve supported link names.
 #' @noRd
@@ -22,10 +22,9 @@ link_vocabulary <- function() {
 #' and generating values alike so that both sides of a recovery
 #' comparison are on the same scale.
 #'
-#' The vocabulary and the closed forms are taken from bmm's internal
-#' `link_transform()` (`bmm/R/helpers-parameters.R`), so the two cannot
-#' disagree about what a link name means. bmmtools ships its own copy
-#' because `link_transform()` is not exported.
+#' The vocabulary and the values are those of bmm's `link_transform()`
+#' with `inverse = TRUE`. `inverse_link()` computes them itself and
+#' needs no bmm.
 #'
 #' @param x A numeric vector of values on the link scale. `NA` is passed
 #'   through at its own position.
@@ -43,6 +42,11 @@ link_vocabulary <- function() {
 #' a visible `Inf` is safer than a silent `NA`, which would be absorbed
 #' by a metric's missing-data guard and reported as a smaller sample
 #' rather than as a problem.
+#'
+#' `"softplus"` is the one link whose closed form, `log(1 + exp(x))`,
+#' overflows before its value does: from `x = 710` on `exp(x)` is `Inf`
+#' in double precision while the value is `x` itself. There
+#' `inverse_link()` returns `x`, and a `NaN` comes back as `NA`.
 #'
 #' @examples
 #' inverse_link(c(-1, 0, 1), "log")
@@ -78,10 +82,12 @@ inverse_link <- function(x, link) {
 
   x <- as.double(x)
 
-  switch(link,
+  out <- switch(link,
     identity = x,
     log = exp(x),
-    softplus = log1p(exp(x)),
+    # where exp(x) overflows the value is x to double precision; ifelse()
+    # turns a NaN into NA, as bmm's link_transform() does
+    softplus = ifelse(log1p(exp(x)) < Inf, log1p(exp(x)), x),
     log1p = expm1(x),
     logm1 = exp(x) + 1,
     inverse = 1 / x,
@@ -92,6 +98,7 @@ inverse_link <- function(x, link) {
     loglog = exp(-exp(x)),
     cloglog = -expm1(-exp(x))
   )
+  as.double(out)
 }
 
 #' The link of a term, looked up by name and then by prefix

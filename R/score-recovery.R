@@ -139,6 +139,11 @@ names_or_empty <- function(x) {
 }
 
 #' The link table a bmm fit carries, if there is one
+#'
+#' That of the model the fit carries, read as any model is
+#' ([model_links()]), so that the names are those of the fit's own draws.
+#' A fit that carries no model has no table, and scoring then stays on
+#' the link scale.
 #' @noRd
 model_links_of <- function(fits) {
   fit <- fits
@@ -150,8 +155,12 @@ model_links_of <- function(fits) {
   if (!inherits(fit, "brmsfit")) {
     return(NULL)
   }
-  links <- fit$bmm$model$links
-  if (is.null(links) || length(links) == 0L) {
+  model <- fit$bmm$model
+  if (is.null(model)) {
+    return(NULL)
+  }
+  links <- model_links(model)
+  if (length(links) == 0L) {
     return(NULL)
   }
   unlist(links)

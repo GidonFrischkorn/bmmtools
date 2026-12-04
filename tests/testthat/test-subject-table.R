@@ -20,7 +20,10 @@ table_simulation <- function() {
         )
       ),
       covariates = list(G = c(mean = 0, sd = 1)),
-      model = list(links = list(kappa = "log", thetat = "logit"))
+      model = stub_bmmodel(
+        c("kappa", "thetat"),
+        links = list(kappa = "log", thetat = "logit")
+      )
     ),
     class = "bmmtools_simulation"
   )

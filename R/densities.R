@@ -94,8 +94,8 @@ check_density_data <- function(data, model, call = rlang::caller_env()) {
   if (!identical(adapter_name(model), "sdt_ranking")) {
     return(invisible(data))
   }
-  vars <- model$other_vars
-  response <- unname(model$resp_vars$response)
+  vars <- model_other_vars(model)
+  response <- unname(model_resp_vars(model)$response)
   absent <- setdiff(c(response, if (is.character(vars$m)) vars$m), names(data))
   if (length(absent) > 0L) {
     cli::cli_abort(
@@ -130,24 +130,28 @@ check_density_data <- function(data, model, call = rlang::caller_env()) {
 #' Yes/no signal detection: one row per stimulus class
 #' @noRd
 density_sdt_yn <- function(pars, data, model) {
+  info <- model_metadata(model)
+  vars <- info$other_vars
   rlang::exec(
     bmm_fun("dsdt_yn"),
-    data[[model$resp_vars$response]],
-    data[[model$other_vars$n_trials]],
-    data[[model$other_vars$stimulus]],
+    data[[info$resp_vars$response]],
+    data[[vars$n_trials]],
+    data[[vars$stimulus]],
     d = pars$d, !!!sdt_location(pars), sdratio = pars$sdratio,
-    dist = model$other_vars$dist, log = TRUE
+    dist = vars$dist, log = TRUE
   )
 }
 
 #' m-alternative forced choice: one row of correct counts
 #' @noRd
 density_sdt_mafc <- function(pars, data, model) {
+  info <- model_metadata(model)
+  vars <- info$other_vars
   bmm_fun("dsdt_mafc")(
-    data[[model$resp_vars$response]],
-    data[[model$other_vars$n_trials]],
-    m = model$other_vars$m, d = pars$d,
-    dist = model$other_vars$dist, log = TRUE
+    data[[info$resp_vars$response]],
+    data[[vars$n_trials]],
+    m = vars$m, d = pars$d,
+    dist = vars$dist, log = TRUE
   )
 }
 
@@ -161,8 +165,9 @@ density_sdt_mafc <- function(pars, data, model) {
 #' the ratio, as to the generator ([ranking_sdratio()]).
 #' @noRd
 density_sdt_ranking <- function(pars, data, model) {
-  vars <- model$other_vars
-  counts <- as.matrix(as.data.frame(data)[unname(model$resp_vars$response)])
+  info <- model_metadata(model)
+  vars <- info$other_vars
+  counts <- as.matrix(as.data.frame(data)[unname(info$resp_vars$response)])
   counts[is.na(counts)] <- 0
   m <- if (is.character(vars$m)) data[[vars$m]] else vars$m
   bmm::dsdt_ranking(
@@ -175,11 +180,13 @@ density_sdt_ranking <- function(pars, data, model) {
 #' EZ diffusion: one row of summary statistics
 #' @noRd
 density_ezdm <- function(pars, data, model) {
+  info <- model_metadata(model)
+  resp <- info$resp_vars
   bmm::dezdm(
-    data[[model$resp_vars$mean_rt]],
-    data[[model$resp_vars$var_rt]],
-    data[[model$resp_vars$n_upper]],
-    data[[model$other_vars$n_trials]],
+    data[[resp$mean_rt]],
+    data[[resp$var_rt]],
+    data[[resp$n_upper]],
+    data[[info$other_vars$n_trials]],
     drift = pars$drift, bound = pars$bound, ndt = pars$ndt, s = pars$s,
     log = TRUE
   )
@@ -197,7 +204,7 @@ density_ezdm_4par <- function(pars, data, model) {
     as.matrix(data[unname(columns[c("mean_rt_upper", "mean_rt_lower")])]),
     as.matrix(data[unname(columns[c("var_rt_upper", "var_rt_lower")])]),
     data[[columns[["n_upper"]]]],
-    data[[model$other_vars$n_trials]],
+    data[[model_other_vars(model)$n_trials]],
     drift = pars$drift, bound = pars$bound, ndt = pars$ndt, zr = pars$zr,
     s = pars$s, version = "4par", log = TRUE
   )
@@ -206,9 +213,10 @@ density_ezdm_4par <- function(pars, data, model) {
 #' Diffusion decision model: one row per trial
 #' @noRd
 density_ddm <- function(pars, data, model) {
+  resp <- model_resp_vars(model)
   bmm::dddm(
-    data[[model$resp_vars$rt]],
-    data[[model$resp_vars$response]],
+    data[[resp$rt]],
+    data[[resp$response]],
     drift = pars$drift, bound = pars$bound, ndt = pars$ndt, zr = pars$zr,
     log = TRUE
   )
@@ -233,9 +241,10 @@ density_ddm <- function(pars, data, model) {
 #' finite number, as it does any density that fails at an extreme.
 #' @noRd
 density_cswald <- function(pars, data, model) {
+  resp <- model_resp_vars(model)
   args <- list(
-    rt = data[[model$resp_vars$rt]],
-    response = data[[model$resp_vars$response]],
+    rt = data[[resp$rt]],
+    response = data[[resp$response]],
     drift = pars$drift,
     bound = pars$bound,
     ndt = pars$ndt,
@@ -254,7 +263,7 @@ density_cswald <- function(pars, data, model) {
 #' @noRd
 density_mixture2p <- function(pars, data, model) {
   bmm::dmixture2p(
-    data[[model$resp_vars$resp_error]],
+    data[[model_resp_vars(model)$resp_error]],
     mu = pars[[location_parameter(model)]], kappa = pars$kappa,
     p_mem = pars$thetat, log = TRUE
   )
@@ -265,7 +274,7 @@ density_mixture2p <- function(pars, data, model) {
 density_sdm <- function(pars, data, model) {
   do.call(bmm::dsdm, c(
     list(
-      data[[model$resp_vars$resp_error]],
+      data[[model_resp_vars(model)$resp_error]],
       mu = pars$mu, c = pars$c, kappa = pars$kappa, log = TRUE
     ),
     sdm_options(model)

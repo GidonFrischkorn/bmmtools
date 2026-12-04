@@ -27,7 +27,7 @@ Imports:
 Suggests:
     bayesplot,
     bayestestR,
-    bmm (>= 1.4.1),
+    bmm (>= 1.4.2),
     brms,
     cmdstanr,
     future,

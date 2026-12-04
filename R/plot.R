@@ -472,7 +472,7 @@ prior_draws_long <- function(x, draws) {
 prior_observed <- function(x) {
   data <- attr(x, "data")
   model <- attr(x, "model")
-  columns <- unlist(model$resp_vars, use.names = FALSE)
+  columns <- model_response_columns(model)
   columns <- intersect(columns, names(data))
   if (length(columns) == 0L) {
     return(NULL)

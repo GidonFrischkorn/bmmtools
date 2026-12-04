@@ -44,7 +44,7 @@ expected_simulation <- function(model, values, row, seed, first_rep,
     # the activations only: they are what the data are drawn from, as the
     # grid record keys them
     formula = if (!is.null(formula)) {
-      formula_key(formula[model$resp_vars$resp_cats])
+      formula_key(formula[model_resp_vars(model)$resp_cats])
     }
   )
   if (!is.null(first_rep)) {

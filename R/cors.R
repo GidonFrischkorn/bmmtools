@@ -267,7 +267,7 @@ check_covariates <- function(covariates, model, call = rlang::caller_env()) {
   }
 
   info <- model_parameters(model)
-  columns <- Filter(is.character, c(model$resp_vars, model$other_vars))
+  columns <- model_columns(model)
   taken <- c(
     "id", info$candidates, info$fixed, unlist(columns, use.names = FALSE)
   )

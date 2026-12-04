@@ -30,6 +30,18 @@
   such as `brms.backend`, also on the workers of a `future::plan()`, and
   a fit on a worker with another bmm, brms or Stan toolchain fails with a
   message that names it (#19).
+* With bmm 1.5.0, a model is read as bmm describes it and no longer from
+  the fields of its object (#47). A model object put together by hand
+  stops with "`model` can't be read through bmm's `model_spec()`": build
+  it with its bmm constructor. For `ddm()`, `cswald()` and `ezdm()`, `mu`
+  is no longer a fixed parameter: `simulate_recovery()` refuses `pars`
+  that name it and accepts a covariate called `mu`. With bmm 1.4 nothing
+  changes. bmmtools now needs bmm 1.4.2 or later.
+
+* `inverse_link(x, "softplus")` no longer overflows at large values:
+  `inverse_link(710, "softplus")` is `710`, where it was `Inf`, and for
+  this link a `NaN` comes back as `NA` (#47). No bmm model has a
+  `softplus` link, so no result for a bmm model changes.
 
 * `recovery_grid()` with a single model no longer returns an earlier run's
   cells when it is called again in the same `dir` with other values or
@@ -91,6 +103,10 @@
   grouping factor. The `rate_unit` and `range_reason` attributes name the
   unit and the definitions. A given `range` or `summary` works as before,
   and aggregated models give the same rows as before.
+
+## Developer-facing changes
+
+* A bmm model is read through `R/model-metadata.R`; a test fails on a new direct read of a model's field (#47).
 
 # bmmtools 0.3.1
 

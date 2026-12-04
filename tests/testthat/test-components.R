@@ -79,7 +79,7 @@ test_that("a component validates what needs no draw", {
   )
   expect_error(
     recovery_component(
-      structure(list(), class = c("bmmodel", "mpt")), c(a = 1),
+      stub_bmmodel("a", list(a = "logit"), class = "mpt"), c(a = 1),
       n_trials = 2, name = "a"
     ),
     "No generator"
@@ -737,7 +737,7 @@ test_that("a set's links are every fit's table, prefixed", {
 
   # a bmm fit's table is read and prefixed
   class(fa) <- c("brmsfit", "arrayfit")
-  fa$bmm <- list(model = list(links = list(kappa = "log")))
+  fa$bmm <- list(model = stub_bmmodel("kappa", list(kappa = "log")))
   expect_equal(set_model_links(list(a = fa, b = fb)), c(a_kappa = "log"))
   expect_null(set_model_links(list(b = fb)))
 })

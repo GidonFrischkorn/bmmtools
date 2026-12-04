@@ -2530,6 +2530,9 @@ recovery_grid <- function(model,
   # one link table scores every cell, so a row-wise model must not
   # change it; a differing table would score some cells on the wrong
   # scale without any sign of it
+  # the object's own table, not the reader's: the reader's has another
+  # entry and order for m3 under bmm's model_spec(), and the table goes
+  # into the grid record, which a grid resumed under another bmm compares
   links <- model_for(1L)$links
   for (i in seq_len(nrow(grid))[-1L]) {
     if (!identical(model_for(i)$links, links)) {
@@ -2566,7 +2569,7 @@ recovery_grid <- function(model,
   if (length(reading) > 0L) {
     first <- reading[[1L]]
     record$formula <- formula_key(
-      formula_for(first)[model_for(first)$resp_vars$resp_cats]
+      formula_for(first)[model_resp_vars(model_for(first))$resp_cats]
     )
   }
   # what decides a cell's fit beyond the record's fields (prior, model,

@@ -4,13 +4,10 @@
 # reads `links` and `resp_vars`, and a user generator does the rest.
 
 td_model <- function() {
-  structure(
-    list(
-      name = "toy",
-      links = list(a = "identity", b = "identity"),
-      resp_vars = list(y = "y")
-    ),
-    class = "bmmodel"
+  stub_bmmodel(
+    c("a", "b"),
+    links = list(a = "identity", b = "identity"),
+    resp_vars = list(y = "y")
   )
 }
 

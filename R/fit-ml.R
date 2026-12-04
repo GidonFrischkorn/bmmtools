@@ -78,12 +78,12 @@ no_pooling_formula <- function(model, by = "id", formula = NULL,
 #' non-linear ones, and marks such a model with `dpar_since`. bmm still
 #' takes `nlpar =` for them, but translates it and warns on every fit, so
 #' a prior bmmtools builds names them as `dpar`. Every other model keeps
-#' the column it has always used.
+#' the column it has always used. The mark is read in [model_metadata()].
 #'
 #' @return `"dpar"` or `"nlpar"`.
 #' @noRd
 prior_par_column <- function(model) {
-  if (is.null(model$dpar_since)) "nlpar" else "dpar"
+  model_metadata(model)$prior_column
 }
 
 #' A flat prior on every free parameter

@@ -6,7 +6,19 @@
 #' @noRd
 plan_model <- function(name = "mixture2p",
                        links = list(kappa = "log", thetat = "logit")) {
-  structure(list(links = links), class = c("bmmodel", "circular", name))
+  stub_bmmodel(names(links), links = links, class = c("circular", name))
+}
+
+#' The same with variable precision: the flag bmm 1.4 sets, and the `tau`
+#' by which bmm's specification shows it
+#' @noRd
+plan_model_vp <- function(name = "mixture2p") {
+  model <- plan_model(
+    name,
+    links = list(kappa = "log", tau = "log", thetat = "logit")
+  )
+  model$variable_precision <- TRUE
+  model
 }
 
 #' The ezdm stand-in: a plan of it fills from the ezdm entry without bmm
@@ -527,11 +539,10 @@ test_that("a circular version no adapter simulates takes no entry (#52)", {
   # variable precision keeps the version class on develop, and adds no
   # class on a hand-made 1.4.1-shaped model: neither takes an entry, nor
   # would an entry keyed on the version class
-  vp_classed <- plan_model(c("mixture2p", "mixture2p_simple"))
+  vp_classed <- plan_model_vp(c("mixture2p", "mixture2p_simple"))
   vp_classed$version <- "simple"
-  vp_bare <- plan_model()
+  vp_bare <- plan_model_vp()
   for (model in list(vp_classed, vp_bare)) {
-    model$variable_precision <- TRUE
     expect_identical(
       validation_model_name(model), "mixture2p_simple_variable_precision"
     )
@@ -646,8 +657,7 @@ test_that("seed is required and must be one number", {
 test_that("a circular version no adapter simulates is refused at plan time", {
   slot <- plan_model(c("mixture2p", "mixture2p_slot"))
   slot$version <- "slot"
-  vp <- plan_model()
-  vp$variable_precision <- TRUE
+  vp <- plan_model_vp()
   # every stage that generates data would refuse it in the run; the plan
   # refuses it before anything is fitted
   err <- expect_error(

@@ -79,13 +79,13 @@ prior_predict_draws.default <- function(fit, ndraws, seed = NULL, ...) {
 #' @noRd
 yrep_list <- function(yrep, model, call = rlang::caller_env()) {
   if (is.matrix(yrep)) {
-    name <- unlist(model$resp_vars, use.names = FALSE)[[1L]] %||% "response"
+    name <- model_response_columns(model)[[1L]] %||% "response"
     return(stats::setNames(list(yrep), name))
   }
   if (is.array(yrep) && length(dim(yrep)) == 3L) {
     k <- dim(yrep)[[3L]]
     # a multinomial model (m3, sdt_ranking) has one slice per category
-    cats <- model$resp_vars$resp_cats %||% count_total_columns(model)
+    cats <- model_resp_vars(model)$resp_cats %||% count_total_columns(model)
     names_k <- dimnames(yrep)[[3L]] %||%
       (if (length(cats) == k) cats) %||%
       paste0("response_", seq_len(k))
@@ -144,7 +144,8 @@ response_range <- function(model, data, call = rlang::caller_env()) {
   # bmm takes to be the row's total, reading NA as 0 (check_data.m3(),
   # check_data.sdt_ranking())
   if (key %in% c("m3", "sdt_ranking")) {
-    cats <- unname(model$resp_vars$resp_cats %||% model$resp_vars$response)
+    resp <- model_resp_vars(model)
+    cats <- unname(resp$resp_cats %||% resp$response)
     missing <- setdiff(cats, names(data))
     if (length(missing) > 0L) {
       return(none(
@@ -156,7 +157,7 @@ response_range <- function(model, data, call = rlang::caller_env()) {
     return(list(floor = 0, ceiling = unname(rowSums(counts, na.rm = TRUE))))
   }
   # sdt_yn and sdt_mafc: a count out of the trials in that row
-  column <- model$other_vars$n_trials
+  column <- model_other_vars(model)$n_trials
   if (is.null(column) || !is.character(column) || !column %in% names(data)) {
     return(none(
       "The column {.val {column %||% 'n_trials'}} is not in {.arg data}, \\
@@ -217,12 +218,12 @@ bound_rate <- function(yrep, bound, side) {
 #'   rank column, `TRUE` on the rows that predict that rank.
 #' @noRd
 ranking_rows <- function(model, data, n_rows, quiet = FALSE) {
-  column <- model$other_vars$m
+  column <- model_other_vars(model)$m
   ranking <- identical(adapter_name(model), "sdt_ranking")
   if (!ranking || !is.character(column)) {
     return(NULL)
   }
-  ranks <- unname(model$resp_vars$response)
+  ranks <- unname(model_resp_vars(model)$response)
   if (!column %in% names(data)) {
     if (!quiet) {
       cli::cli_inform(c(

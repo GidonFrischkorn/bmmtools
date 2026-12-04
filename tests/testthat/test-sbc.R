@@ -2043,8 +2043,14 @@ test_that("a model with no generator is refused before the prior fit", {
   skip_if_not_installed("bmm")
   # refused late, the no-generator error came out of simulate_from_draw()
   # as a prior too wide to simulate from, after a Stan prior fit
-  model <- bmm::mixture2p(resp_error = "y")
-  model$variable_precision <- TRUE
+  # bmm 1.4 has no variable-precision model; there the flag is set by hand
+  model <- if ("variable_precision" %in% names(formals(bmm::mixture2p))) {
+    bmm::mixture2p(resp_error = "y", variable_precision = TRUE)
+  } else {
+    hand_made <- bmm::mixture2p(resp_error = "y")
+    hand_made$variable_precision <- TRUE
+    hand_made
+  }
   mock <- sbc_mock_fitter()
   err <- expect_error(
     sbc(
