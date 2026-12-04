@@ -55,6 +55,9 @@ local_test_plan <- function(n = 2L, kind = NULL, envir = parent.frame()) {
   withr::local_options(
     parallelly.maxWorkers.localhost = c(2, 2), .local_envir = envir
   )
+  # a machine large enough for the workers: inside a sandbox parallelly
+  # counts one core, and every run would warn of oversubscription
+  local_machine_cores(64L, envir)
   cl <- parallelly::makeClusterPSOCK(
     n,
     rscript = file.path(R.home("bin"), "Rscript")
@@ -71,6 +74,15 @@ local_test_plan <- function(n = 2L, kind = NULL, envir = parent.frame()) {
   # registered after stopCluster(), so it runs first
   withr::defer(future::plan(old), envir = envir)
   invisible(pids)
+}
+
+#' Pretend the machine has `n` cores until `envir` ends
+#' @noRd
+local_machine_cores <- function(n, envir = parent.frame()) {
+  testthat::local_mocked_bindings(
+    available_cores = function() as.integer(n),
+    .package = "bmmtools", .env = envir
+  )
 }
 
 #' The grid the worker tests run: three rows, two replications

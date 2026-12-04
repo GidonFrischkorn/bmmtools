@@ -82,12 +82,16 @@ current_plan_name <- function() {
 #' `"plan"` uses the plan as it is and never changes it. With nothing to
 #' fit (`n` is 0) no worker is started.
 #'
+#' Before any cell is sent, warns when the workers' fits would ask for
+#' more cores than the machine has (see `warn_oversubscribed()`).
+#'
 #' @param n The number of cells to fit.
+#' @param dots The fitter's arguments, for the cores each fit uses.
 #' @return A list with `backend`, `workers` (the number started, or the
 #'   user's plan's), `parallel`, and `stop()`, which restores the plan
 #'   the caller had and so shuts down the workers started here.
 #' @noRd
-start_workers <- function(workers, n) {
+start_workers <- function(workers, n, dots = list()) {
   none <- function() invisible(NULL)
   if (!workers_parallel(workers)) {
     return(list(
@@ -103,14 +107,15 @@ start_workers <- function(workers, n) {
     return(list(backend = backend, workers = 0L, parallel = TRUE, stop = none))
   }
   if (identical(workers, "plan")) {
+    count <- future::nbrOfWorkers()
+    count <- if (is.finite(count)) as.integer(count) else NA_integer_
+    warn_oversubscribed(count, dots)
     return(list(
-      backend = backend,
-      workers = as.integer(future::nbrOfWorkers()),
-      parallel = TRUE,
-      stop = none
+      backend = backend, workers = count, parallel = TRUE, stop = none
     ))
   }
   count <- min(workers, n)
+  warn_oversubscribed(count, dots)
   old <- future::plan(future::multisession, workers = count)
   stopped <- FALSE
   list(
@@ -284,4 +289,61 @@ cell_needs_fit <- function(args) {
     error = function(e) NULL
   )
   is.null(extracted) || (!is.null(args$ml) && is.null(extracted$ml_estimates))
+}
+
+# Cores ------------------------------------------------------------------------
+
+#' The cores this machine offers, as parallelly counts them
+#'
+#' A function of its own so that a test can set the machine's size.
+#'
+#' @noRd
+available_cores <- function() {
+  as.integer(parallelly::availableCores())
+}
+
+#' The cores one fit asks for: `min(chains, cores) * threads`
+#'
+#' `cores` and `threads` as the fitter receives them; without `cores` a
+#' fit runs its chains one after another (a multisession worker's
+#' `mc.cores` is 1), and without `chains` it runs bmm's four.
+#'
+#' @noRd
+cores_per_cell <- function(dots) {
+  chains <- dots$chains %||% 4L
+  cores <- dots$cores %||% 1L
+  threads <- threads_key(dots$threads)
+  if (is.na(threads)) threads <- 1L
+  as.integer(min(chains, cores) * threads)
+}
+
+#' Warn when the workers' fits ask for more cores than the machine has
+#'
+#' Oversubscription makes a run slow, not wrong, and the count can be
+#' off (a container, other sessions' load), so the run goes on.
+#'
+#' @param workers The number of workers that will fit cells.
+#' @param dots The fitter's arguments.
+#' @noRd
+warn_oversubscribed <- function(workers, dots) {
+  if (is.na(workers) || workers < 2L) {
+    return(invisible(FALSE))
+  }
+  per_cell <- cores_per_cell(dots)
+  total <- workers * per_cell
+  available <- tryCatch(available_cores(), error = function(e) NA_integer_)
+  if (is.na(available) || total <= available) {
+    return(invisible(FALSE))
+  }
+  cli::cli_warn(
+    c(
+      paste0(
+        workers, " workers \u00d7 ", per_cell, " cores per cell is ", total,
+        " cores; this machine has ", available, "."
+      ),
+      i = "Lower {.arg workers} or {.arg cores}."
+    ),
+    class = "bmmtools_warning_oversubscribed"
+  )
+  invisible(TRUE)
 }

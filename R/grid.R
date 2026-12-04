@@ -2678,7 +2678,7 @@ recovery_grid <- function(model,
     to_fit <- run[vapply(
       run, function(i) cell_needs_fit(cell_args(i)), logical(1)
     )]
-    pool <- start_workers(workers, length(to_fit))
+    pool <- start_workers(workers, length(to_fit), dots)
     # on an error or an interrupt, the marked processes (the workers and
     # the chains they run) are stopped before the plan is restored
     withr::defer({

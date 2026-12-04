@@ -304,6 +304,7 @@ test_that("the caller's plan is back after workers, and after an error", {
   skip_on_cran()
   skip_if_not_installed("future")
   withr::local_options(parallelly.maxWorkers.localhost = c(2, 2))
+  local_machine_cores(64L)
   old <- future::plan(future::sequential)
   withr::defer(future::plan(old))
   before <- future::plan()
@@ -341,6 +342,56 @@ test_that("a run with workers draws nothing from the caller's stream", {
   expect_identical(.Random.seed, before)
 })
 
+# oversubscription -------------------------------------------------------------
+
+test_that("more cores asked for than the machine has is a warning", {
+  skip_if_not_installed("bmm")
+  local_test_plan(2L)
+  local_machine_cores(4L)
+  dir <- withr::local_tempdir()
+  # two chains (chains = 2 in every run here) on two cores, two threads each
+  w <- expect_warning(
+    workers_run(dir, workers_mock(), workers = "plan", cores = 2, threads = 2),
+    class = "bmmtools_warning_oversubscribed"
+  )
+  expect_match(
+    conditionMessage(w),
+    "2 workers \u00d7 4 cores per cell is 8 cores; this machine has 4.",
+    fixed = TRUE
+  )
+  expect_match(conditionMessage(w), "Lower `workers` or `cores`.", fixed = TRUE)
+  expect_no_match(conditionMessage(w), "\\", fixed = TRUE)
+  # the run went on
+  expect_length(workers_fits(dir), 6L)
+
+  # without threads the same run fits: 2 workers x 2 cores
+  expect_no_warning(
+    workers_run(withr::local_tempdir(), workers_mock(),
+      workers = "plan", cores = 2
+    ),
+    class = "bmmtools_warning_oversubscribed"
+  )
+  # cores beyond the chains are not used
+  expect_no_warning(
+    workers_run(withr::local_tempdir(), workers_mock(),
+      workers = "plan", cores = 8
+    ),
+    class = "bmmtools_warning_oversubscribed"
+  )
+  # a rerun that fits nothing starts no worker and does not warn
+  expect_no_warning(
+    workers_run(dir, workers_mock(), workers = "plan", cores = 2, threads = 2),
+    class = "bmmtools_warning_oversubscribed"
+  )
+  # nor does a sequential run
+  expect_no_warning(
+    workers_run(withr::local_tempdir(), workers_mock(),
+      cores = 2, threads = 4
+    ),
+    class = "bmmtools_warning_oversubscribed"
+  )
+})
+
 # the count path: workers bmmtools starts --------------------------------------
 
 test_that("workers started by bmmtools fit the cells of a sequential run", {
@@ -351,6 +402,7 @@ test_that("workers started by bmmtools fit the cells of a sequential run", {
   skip_on_cran()
   skip_if_not_installed("future")
   withr::local_options(parallelly.maxWorkers.localhost = c(2, 2))
+  local_machine_cores(64L)
   # a worker bmmtools starts has never seen the test helpers: the first
   # fit in a worker sources them (and so registers the mock's methods)
   loader <- workers_load_package
