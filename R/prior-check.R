@@ -119,6 +119,12 @@ response_range <- function(model, data, call = rlang::caller_env()) {
     ))
     list(floor = NA_real_, ceiling = NA_real_)
   }
+  # one row per trial: every cell sits at a bound of its own range, so no
+  # per-cell range is given; the per-subject default (or its inform) says
+  # why the cell rates are absent
+  if (is_trial_row(model)) {
+    return(list(floor = NA_real_, ceiling = NA_real_))
+  }
   # every circular model, whichever version, answers on the circle; read
   # before the adapter, which a version it cannot simulate does not have
   if (inherits(model, "circular")) {
@@ -251,8 +257,16 @@ ranking_rows <- function(model, data, n_rows, quiet = FALSE) {
 #' The rows a ranking design does not ask a rank of are left out of that
 #' rank's statistics ([ranking_rows()]).
 #'
+#' A trial-row model (`other_vars$trial_level`) with no range given
+#' (`range = NULL`) takes the per-subject path instead
+#' ([trial_row_prior_summary()]); its subject is the single grouping factor
+#' of `formula`.
+#'
 #' @noRd
-default_prior_summary <- function(range, model) {
+default_prior_summary <- function(range, model, formula = NULL) {
+  if (is.null(range) && is_trial_row(model)) {
+    return(trial_row_prior_summary(model, formula))
+  }
   range <- as_range(range)
   # prior_check() calls the summary once per prior set on the same data,
   # so a missing set-size column is reported once, not once per set
@@ -481,7 +495,9 @@ prior_fit <- function(set, prior, formula, data, model, base, refit, seed,
 #'   row's total for `m3` and `sdt_ranking`, `-pi` and `pi` for
 #'   `mixture2p`, `sdm`, `mixture3p` and `imm`. Where they are not known
 #'   (the response-time models among them) the two rates are `NA` rather
-#'   than invented.
+#'   than invented. For a model fitted to one row per trial, `NULL` judges
+#'   floor and ceiling per simulated subject instead (see Details); a range
+#'   given there keeps the per-cell meaning.
 #' @param file Where to cache the fits. `NULL` uses a temporary file, so
 #'   the compile is reused within the session and nothing is left behind;
 #'   a path caches durably and each set gets `<file>-<set>`.
@@ -516,8 +532,31 @@ prior_fit <- function(set, prior, formula, data, model, base, refit, seed,
 #' exact equality to a boundary has probability zero and the quantiles
 #' are what to read. For `sdt_ranking` whose `m` names a column, the rank
 #' columns beyond a row's set size are not predictions, and the default
-#' summary leaves those cells out of that rank's rates and quantiles. A
-#' circular response error is best read through a summary of your own on
+#' summary leaves those cells out of that rank's rates and quantiles.
+#'
+#' **One row per trial.** A model bmm builds for trial-level data (from
+#' bmm 1.5.0: `sdt_yn`, `sdt_mafc`, `sdt_rating`, `sdt_ranking`, `sdt_cdp`
+#' and `mpt` without count columns; bmm marks them in
+#' `other_vars$trial_level`) has every cell at a bound of its own range, so
+#' per-cell rates would describe the row format, not the prior. With
+#' `range = NULL` and no `summary`, the default counts (draw, subject)
+#' pairs instead, under `response = "per subject"`: `floor_rate`,
+#' `ceiling_rate`, `bound_rate_any` (either), and `index_q05`, `index_q50`
+#' and `index_q95` of a per-subject accuracy index. The ceiling is the best
+#' outcome on every trial (for `sdt_yn`, every signal trial "old" and every
+#' noise trial "new"); the floor is one response on every trial (`sdt_yn`,
+#' `sdt_rating`, `sdt_cdp`, `mpt`) or the worst outcome on every trial
+#' (`sdt_mafc`, `sdt_ranking`). `mpt` has no ceiling and no index, because
+#' a generic tree does not say which category is correct. The subject is
+#' the single grouping factor of `formula`; with none, or with more than
+#' one (nested or crossed, as in `(1 | id) + (1 | item)`), the rates are
+#' `NA` and an inform says so. The result's `range_reason` attribute states the
+#' definitions, and its `rate_unit` attribute is `"subject"` (`"cell"` for
+#' the per-cell rates, `NA` for a summary of your own). A trial-row model
+#' bmmtools has no definition for gets `NA` rates beside its per-cell
+#' quantiles.
+#'
+#' A circular response error is best read through a summary of your own on
 #' the absolute error, because the quantiles of a signed error are
 #' symmetric about zero and say nothing:
 #'
@@ -592,9 +631,20 @@ prior_check <- function(model,
     )
   }
 
+  # a trial-row model with no range given is judged per simulated subject
+  per_subject <- is.null(range) && is.null(summary) && is_trial_row(model)
   if (is.null(range)) range <- response_range(model, data)
   range <- as_range(range)
-  summarise <- summary %||% default_prior_summary(range, model)
+  summarise <- summary %||%
+    default_prior_summary(if (!per_subject) range, model, formula)
+  entry <- if (per_subject) trial_row_entry(model)
+  rate_unit <- if (!is.null(summary)) {
+    NA_character_
+  } else if (!is.null(entry)) {
+    "subject"
+  } else {
+    "cell"
+  }
   sets <- prior_sets(prior)
   check_improper_priors(formula, data, model, sets)
 
@@ -644,6 +694,8 @@ prior_check <- function(model,
     n_draws = n_draws,
     seed = if (is.null(seed)) NA_real_ else as.double(seed),
     range = range,
+    rate_unit = rate_unit,
+    range_reason = if (!is.null(entry)) trial_row_reason(entry),
     files = vapply(names(sets), function(s) set_path(base, s), character(1)),
     call = match.call()
   )

@@ -50,7 +50,9 @@ numbers. \code{NULL} derives them from the model where they are known:
 row's total for \code{m3} and \code{sdt_ranking}, \code{-pi} and \code{pi} for
 \code{mixture2p}, \code{sdm}, \code{mixture3p} and \code{imm}. Where they are not known
 (the response-time models among them) the two rates are \code{NA} rather
-than invented.}
+than invented. For a model fitted to one row per trial, \code{NULL} judges
+floor and ceiling per simulated subject instead (see Details); a range
+given there keeps the per-cell meaning.}
 
 \item{file}{Where to cache the fits. \code{NULL} uses a temporary file, so
 the compile is reused within the session and nothing is left behind;
@@ -100,8 +102,31 @@ implying perfect or floor performance. For a \strong{continuous} response
 exact equality to a boundary has probability zero and the quantiles
 are what to read. For \code{sdt_ranking} whose \code{m} names a column, the rank
 columns beyond a row's set size are not predictions, and the default
-summary leaves those cells out of that rank's rates and quantiles. A
-circular response error is best read through a summary of your own on
+summary leaves those cells out of that rank's rates and quantiles.
+
+\strong{One row per trial.} A model bmm builds for trial-level data (from
+bmm 1.5.0: \code{sdt_yn}, \code{sdt_mafc}, \code{sdt_rating}, \code{sdt_ranking}, \code{sdt_cdp}
+and \code{mpt} without count columns; bmm marks them in
+\code{other_vars$trial_level}) has every cell at a bound of its own range, so
+per-cell rates would describe the row format, not the prior. With
+\code{range = NULL} and no \code{summary}, the default counts (draw, subject)
+pairs instead, under \code{response = "per subject"}: \code{floor_rate},
+\code{ceiling_rate}, \code{bound_rate_any} (either), and \code{index_q05}, \code{index_q50}
+and \code{index_q95} of a per-subject accuracy index. The ceiling is the best
+outcome on every trial (for \code{sdt_yn}, every signal trial "old" and every
+noise trial "new"); the floor is one response on every trial (\code{sdt_yn},
+\code{sdt_rating}, \code{sdt_cdp}, \code{mpt}) or the worst outcome on every trial
+(\code{sdt_mafc}, \code{sdt_ranking}). \code{mpt} has no ceiling and no index, because
+a generic tree does not say which category is correct. The subject is
+the single grouping factor of \code{formula}; with none, or with more than
+one (nested or crossed, as in \code{(1 | id) + (1 | item)}), the rates are
+\code{NA} and an inform says so. The result's \code{range_reason} attribute states the
+definitions, and its \code{rate_unit} attribute is \code{"subject"} (\code{"cell"} for
+the per-cell rates, \code{NA} for a summary of your own). A trial-row model
+bmmtools has no definition for gets \code{NA} rates beside its per-cell
+quantiles.
+
+A circular response error is best read through a summary of your own on
 the absolute error, because the quantiles of a signed error are
 symmetric about zero and say nothing:
 
