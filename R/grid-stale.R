@@ -7,21 +7,9 @@
 # it were this call's. Every stored simulation a call would read is compared
 # with what the call would record before anything in `dir` is written.
 
-#' The values a stored simulation of one cell is compared on
-#'
-#' What `simulate_recovery()` would record for the cell, computed as it
-#' computes them, without drawing any data. A function-valued truth is
-#' evaluated under the cell seed, as the simulation evaluates it. Without a
-#' seed it is random and is not compared: the stored values stand in for
-#' it, so that the arguments that are not functions are still checked, and
-#' nothing is drawn from the caller's random stream.
-#'
-#' @param first_rep `NULL`, or the stored first replication of the row,
-#'   whose values a later replication takes under `subjects = "fixed"`.
-#' @param stored The stored simulation of the cell.
-#' @param call The call an error in the truth is reported from.
-#' @return A named list, one element per compared field.
-#' @noRd
+# What `simulate_recovery()` would record for one cell, computed as it computes
+# it, without drawing data. Without a seed a function-valued truth is random:
+# the stored value stands in for it, so the caller's random stream is untouched.
 expected_simulation <- function(model, values, row, seed, first_rep,
                                 generator, covariates, tasks, task_col,
                                 coding, contrasts, trial_design, formula,
@@ -83,15 +71,9 @@ expected_simulation <- function(model, values, row, seed, first_rep,
   out
 }
 
-#' Whether a stored value is the one the call would store
-#'
-#' Numbers are compared up to a relative difference of 1e-12, so that a
-#' value computed another way or read back from text (a difference in the
-#' last bits) is not a change; the model by its hash. A stored formula
-#' holds every part, of which only those the expected one names (the
-#' activations) are compared.
-#'
-#' @noRd
+# Numbers count as equal up to a relative difference of 1e-12, so a value that
+# differs in its last bits is not a change. A model is compared by its hash, a
+# formula on the parts the expected one names.
 same_simulation_value <- function(stored, expected, field) {
   if (identical(field, "model")) {
     return(identical(rlang::hash(stored), rlang::hash(expected)))
@@ -103,12 +85,8 @@ same_simulation_value <- function(stored, expected, field) {
     isTRUE(all.equal(stored, expected, tolerance = 1e-12))
 }
 
-#' The fields of a stored simulation that differ from the expected ones
-#'
-#' A field the stored simulation lacks (written by an earlier bmmtools) is
-#' not compared.
-#'
-#' @noRd
+# A field the stored simulation lacks (written by an earlier bmmtools) is not
+# compared, so a folder from an earlier version still resumes.
 simulation_changes <- function(stored, expected) {
   fields <- intersect(names(expected), names(stored))
   fields[!vapply(fields, function(f) {
@@ -116,15 +94,15 @@ simulation_changes <- function(stored, expected) {
   }, logical(1))]
 }
 
-#' The subjects a simulation's data were drawn for
-#' @noRd
+# What a later replication under `subjects = "fixed"` must share with its
+# row's first replication.
 generating_subjects <- function(sim) {
   generating <- sim$cell_truth %||% sim$truth
   list(subjects = generating$subjects, covariates = generating$covariates)
 }
 
-#' The `subjects` the grid record in `dir` was written with, or `NULL`
-#' @noRd
+# Stands in for cells that do not say how their subjects were drawn. A missing
+# or unreadable record gives `NULL`: nothing is assumed about such a folder.
 stored_grid_subjects <- function(dir) {
   path <- file.path(dir, "grid.rds")
   stored <- if (file.exists(path)) {
@@ -133,26 +111,9 @@ stored_grid_subjects <- function(dir) {
   if (is.list(stored)) stored$subjects
 }
 
-#' The stored cells that differ from this call
-#'
-#' Cells are visited replication by replication, so a row's first
-#' replication comes before its later ones. Under `subjects = "fixed"` a
-#' later replication takes the first one's values and subjects: it is
-#' compared with the stored first replication, and is stale whenever that
-#' one is, since its data were drawn for the first one's subjects. A later
-#' replication drawn under the other `subjects` is stale. Each cell says
-#' how it was drawn (the `"subjects"` attribute of its stored file); a cell
-#' written before it did falls back to the grid record, and without either
-#' nothing is assumed.
-#'
-#' @param which The cells (rows of `cells`) the call would read.
-#' @param stored_subjects The `subjects` of the grid record, or `NULL`.
-#' @param expected A `function(i, first_rep, stored)` giving
-#'   `expected_simulation()` for cell `i`.
-#' @return A tibble with `cell` (row of `cells`), `condition`,
-#'   `replication` and `fields` (a list of character vectors), one row per
-#'   stale cell.
-#' @noRd
+# Cells are visited so that a row's first replication comes before its later
+# ones: under `subjects = "fixed"` a later one is stale whenever the first is,
+# since its data were drawn for the first one's subjects.
 stale_grid_cells <- function(cells, which, dir, subjects, expected,
                              stored_subjects = NULL) {
   first <- list()
@@ -176,6 +137,8 @@ stale_grid_cells <- function(cells, which, dir, subjects, expected,
       ))
       if (!same) fields <- c(fields, "subjects")
     }
+    # a cell written before cells recorded how their subjects were drawn
+    # falls back to the folder's record
     drawn <- attr(stored, "subjects") %||% stored_subjects
     if (cells$rep[[i]] > 1L && !is.null(drawn) && !identical(drawn, subjects)) {
       fields <- c(fields, "subjects")
@@ -196,13 +159,9 @@ stale_grid_cells <- function(cells, which, dir, subjects, expected,
   )
 }
 
-#' Stop on stale cells, or remove them so they are simulated and fitted again
-#'
-#' Removing a cell's files is what makes it new: its simulation, its fit
-#' with its key and meta files, its sidecar and its ML fit. Nothing of the
-#' old cell can then be read back.
-#'
-#' @noRd
+# Removing every file of a stale cell (simulation, fit with its key and meta
+# files, sidecar, ML fit) is what makes it new: nothing of the old cell can be
+# read back.
 handle_stale_cells <- function(stale, cells, dir, refit, run_mode,
                                call = rlang::caller_env()) {
   if (nrow(stale) == 0L) {

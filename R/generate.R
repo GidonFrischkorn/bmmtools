@@ -1602,14 +1602,9 @@ simulate_recovery <- function(model,
   )
 }
 
-#' The population values, SDs and correlations a simulation draws from
-#'
-#' A function-valued argument is evaluated here, so under a seed this is
-#' called first inside it, as `simulate_recovery()` does; the grid calls it
-#' the same way to know what a cell's stored simulation should hold.
-#'
-#' @return A list with `pars`, `sds` and `cors` (always a matrix).
-#' @noRd
+# A function-valued truth is evaluated here, so under a seed this runs first
+# inside it. The grid calls it the same way to know what a stored cell should
+# hold.
 resolve_simulation_truth <- function(pars, sds, cors, model, tasks, task_col,
                                      covariates, call = rlang::caller_env()) {
   pars <- resolve_truth_arg(pars, "pars", call = call)
