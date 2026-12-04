@@ -42,6 +42,7 @@ reference:
   - check_convergence
   - recovery_grid
   - grid_tasks
+  - grid_processes
   - collect_grid
   - run_info
 

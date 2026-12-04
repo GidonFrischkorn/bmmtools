@@ -1521,7 +1521,18 @@ sbc_accept_generator <- function(inner, accept, n_draws,
 #'
 #' @noRd
 sbc_backend <- function(formula, model, prior, dots, fitter) {
+  # SBC fits on the user's future plan, whose workers inherit no option
+  state <- session_fit_state(dots$backend)
   fit_one <- function(generated, cores) {
+    local_fit_state(state)
+    differ <- fit_versions_differ(state$versions, dots$backend)
+    if (!is.null(differ)) {
+      cli::cli_abort(c(
+        "A data set's fit would run on other software than the session's.",
+        x = "{differ}.",
+        i = "Give the workers the session's bmm, brms and Stan toolchain."
+      ))
+    }
     rlang::exec(
       fitter,
       formula = formula, data = generated, model = model, prior = prior,

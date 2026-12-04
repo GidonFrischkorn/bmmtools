@@ -1,5 +1,35 @@
 # bmmtools (development version)
 
+* `recovery_grid()` and `run_validation()` take `workers`, to fit on
+  several R workers in one session (#19). `workers = 4` starts local
+  workers for the call and stops them at its end; `recovery_grid()` starts
+  at most four, never more than it has cells to fit. `workers = "plan"`
+  uses the `future::plan()` you have set. The results and files are those
+  of the same run without workers, so a run can be resumed with other
+  workers or none, and your session's bmm and brms options apply on the
+  workers. It needs a single number as `seed` and the future package.
+
+* With `workers`, `recovery_grid()` fails a cell whose worker runs another
+  bmmtools, bmm, brms or Stan toolchain than your session, with a message
+  that names the difference, and warns before it starts when its workers
+  would ask for more cores than the machine has (#19).
+
+* Every `recovery_grid()` and `run_validation()` call stops the processes
+  it started (its workers and the chains of every fit) when it ends with
+  an error or an interrupt. A run killed with `SIGTERM` or `SIGKILL` can
+  leave them running: the new `grid_processes()` lists them for the runs
+  recorded in a directory, and `kill = TRUE` stops them. It needs the ps
+  package (#19).
+
+* `run_validation()` no longer reruns its stages when only `cores`,
+  `refresh` or `silent` change in its `...` (#19). A validation stored by
+  a call that named one of them reruns once: the prior check and the
+  recovery cells are read from their caches, the calibration is refitted.
+
+* `sbc()` fits its data sets under your session's bmm and brms options,
+  such as `brms.backend`, also on the workers of a `future::plan()`, and
+  a fit on a worker with another bmm, brms or Stan toolchain fails with a
+  message that names it (#19).
 * With bmm 1.5.0, a model is read as bmm describes it and no longer from
   the fields of its object (#47). A model object put together by hand
   stops with "`model` can't be read through bmm's `model_spec()`": build

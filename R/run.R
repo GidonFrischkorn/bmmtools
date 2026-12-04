@@ -230,6 +230,16 @@ backend_version_string <- function(backend) {
   backend
 }
 
+# The software a fit's key holds, by component name: bmm, brms and the
+# toolchain of the backend in use
+fit_versions <- function(backend = NULL) {
+  c(
+    bmm = package_version_string("bmm"),
+    brms = package_version_string("brms"),
+    toolchain = backend_version_string(backend)
+  )
+}
+
 #' Hash every component that determines a fit
 #'
 #' @return A list with `components`, a named character vector of hashes,
@@ -253,11 +263,7 @@ cache_key <- function(formula, data, model, prior, dots) {
       prior = prior
     ),
     sampler,
-    list(
-      bmm = package_version_string("bmm"),
-      brms = package_version_string("brms"),
-      toolchain = backend_version_string(dots$backend)
-    )
+    as.list(fit_versions(dots$backend))
   )
   components <- vapply(parts, rlang::hash, character(1))
   list(components = components, key = rlang::hash(components))
@@ -520,7 +526,9 @@ cache_announce <- function(paths, lookup, refit) {
 #' partial sum (`static = TRUE` repeats); the caller's `RNGkind()`, which
 #' `withr::with_seed()` keeps, so a fit inside a future with
 #' `future.seed = TRUE` (L'Ecuyer-CMRG) draws other initial values than
-#' the same fit run sequentially under the default kind; and the random
+#' the same fit run sequentially under the default kind (the cells
+#' [recovery_grid()] sends to `workers` are fitted under the kinds of the
+#' session that sent them, so they are not affected); and the random
 #' number arithmetic of another platform or R version.
 #'
 #' Fits cached before bmmtools seeded the initial values (0.3.0 and
