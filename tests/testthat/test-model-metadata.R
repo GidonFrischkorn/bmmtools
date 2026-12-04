@@ -1245,25 +1245,11 @@ allowed_model_readers <- function() {
   c(
     # the two backends, which is where the reads belong
     "metadata_from_fields", "metadata_from_spec",
-    # a grid's record of its models' link tables, and its response columns
+    # a grid's record of its models' link tables
     "recovery_grid",
-    # the columns a model names, in the adapters
-    "trial_design_columns", "count_design_columns", "count_total_columns",
-    "check_ranking_design", "generate_sdt_yn", "generate_sdt_mafc",
-    "generate_sdt_ranking", "generate_ezdm", "ezdm_4par_columns",
-    "generate_ezdm_4par", "generate_ddm", "generate_cswald",
-    "generate_mixture2p", "generate_sdm", "generate_mixture3p",
-    "generate_imm", "sdm_options", "nontarget_trials", "m3_activations",
-    "m3_options", "m3_counts", "generate_m3",
-    # in the densities
-    "check_density_data", "density_sdt_yn", "density_sdt_mafc",
-    "density_sdt_ranking", "density_ezdm", "density_ezdm_4par",
-    "density_ddm", "density_cswald", "density_mixture2p", "density_sdm",
-    # and in the engine, the checks, the calibration and the printing
-    "check_generated", "check_tasks", "check_trial_design_columns",
-    "check_covariates", "prior_observed", "sbc_parameter_formulas",
-    "check_generated_data", "print.bmmtools_simulation",
-    "format.bmmtools_prior_check",
+    # a write, not a read: the numbers of options, set on a copy of the
+    # model that is handed to bmm::rm3()
+    "m3_counts",
     # the prior check
     "yrep_list", "response_range", "ranking_rows",
     # and its summaries of trial-row data

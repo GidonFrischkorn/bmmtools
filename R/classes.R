@@ -2158,7 +2158,7 @@ format.bmmtools_prior_check <- function(x, ...) {
   header <- c(
     "<bmmtools_prior_check>",
     paste0(
-      "Model: ", model$name %||% class(model)[[2L]] %||% "unknown",
+      "Model: ", model_display_name(model),
       "; ", length(sets), " prior set", if (length(sets) != 1L) "s", ": ",
       paste(sets, collapse = ", "), "."
     ),

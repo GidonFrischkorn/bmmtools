@@ -35,7 +35,7 @@ model_parameters <- function(model, named = NULL) {
   links <- info$links
   fixed <- info$fixed
   candidates <- setdiff(names(links), names(fixed))
-  groups <- alternative_groups(model)
+  groups <- estimated_groups(info$alternatives, candidates)
   unchosen <- character()
   for (group in groups) {
     hits <- group[names_alternative(group, named)]
@@ -63,8 +63,21 @@ model_parameters <- function(model, named = NULL) {
 #' @noRd
 alternative_groups <- function(model) {
   info <- model_metadata(model)
-  candidates <- setdiff(names(info$links), names(info$fixed))
-  groups <- lapply(info$alternatives, function(g) {
+  estimated_groups(
+    info$alternatives, setdiff(names(info$links), names(info$fixed))
+  )
+}
+
+#' The groups among `alternatives`, restricted to the estimated parameters
+#'
+#' Apart from [alternative_groups()] so that [model_parameters()], which
+#' every density evaluation reaches, reads the model once.
+#'
+#' @param alternatives A model's groups, as [model_metadata()] gives them.
+#' @param candidates The linked parameters that are not fixed.
+#' @noRd
+estimated_groups <- function(alternatives, candidates) {
+  groups <- lapply(alternatives, function(g) {
     intersect(as.character(g), candidates)
   })
   Filter(function(g) length(g) >= 2L, groups)
@@ -469,7 +482,7 @@ check_generated <- function(data, model, covariate_names = NULL,
       call = call
     )
   }
-  needed <- unlist(model$resp_vars, use.names = FALSE)
+  needed <- model_response_columns(model)
   missing <- setdiff(needed, names(data))
   if (length(missing) > 0L) {
     cli::cli_abort(
@@ -536,7 +549,7 @@ check_tasks <- function(tasks, task_col, model, covariates = NULL,
   # equal to one is refused too; that is deliberate, as in
   # check_covariates(): it catches a clash with a real column such as
   # n_trials before any generator runs, at the price of a few odd names
-  columns <- Filter(is.character, c(model$resp_vars, model$other_vars))
+  columns <- model_columns(model)
   taken <- c(
     "id", info$candidates, info$fixed, unlist(columns, use.names = FALSE),
     names(covariates)
@@ -749,7 +762,7 @@ check_trial_design_columns <- function(columns, model, cov_names = NULL,
     )
   }
   taken <- c(
-    unlist(model$resp_vars, use.names = FALSE), cov_names, task_col
+    model_response_columns(model), cov_names, task_col
   )
   clash <- intersect(columns, taken)
   if (length(clash) > 0L) {
@@ -1630,7 +1643,7 @@ print.bmmtools_simulation <- function(x, ...) {
     ))
   }
   activations <- intersect(
-    names(x$formula), unlist(x$model$resp_vars, use.names = FALSE)
+    names(x$formula), model_response_columns(x$model)
   )
   if (length(activations) > 0L) {
     extra <- c(extra, paste0(
@@ -1648,7 +1661,7 @@ print.bmmtools_simulation <- function(x, ...) {
     ))
   }
   cat(
-    "<bmmtools_simulation> ", x$model$name %||% class(x$model)[[2L]], ": ",
+    "<bmmtools_simulation> ", model_display_name(x$model), ": ",
     x$n_subjects, " subjects, ", x$n_trials, " trials, ",
     nrow(x$data), " rows; varying: ",
     if (length(varying) == 0L) "none" else paste(varying, collapse = ", "),

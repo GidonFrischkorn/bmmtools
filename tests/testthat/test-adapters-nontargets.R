@@ -505,5 +505,6 @@ test_that("an sdm with Laplace activation is simulated and scored as one", {
 })
 
 test_that("a model without sdm options gets no extra arguments", {
-  expect_length(sdm_options(list(other_vars = list())), 0L)
+  plain <- stub_bmmodel("c", list(c = "log"), class = c("circular", "sdm"))
+  expect_length(sdm_options(plain), 0L)
 })

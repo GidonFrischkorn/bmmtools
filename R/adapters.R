@@ -318,18 +318,18 @@ adapter_reads_formula <- function(model) {
 #' @noRd
 trial_design_columns <- function(model) {
   key <- adapter_name(model)
+  vars <- model_other_vars(model)
   if (identical(key, "m3")) {
-    options <- model$other_vars$num_options
+    options <- vars$num_options
     return(if (is.character(options)) unname(options) else character())
   }
   if (identical(key, "sdt_ranking")) {
-    m <- model$other_vars$m
+    m <- vars$m
     return(if (is.character(m)) unname(m) else character())
   }
   if (!key %in% c("mixture3p", "imm")) {
     return(character())
   }
-  vars <- model$other_vars
   regex <- intersect(
     model_regex_vars(model), c("set_size", "nt_features", "nt_distances")
   )
@@ -368,7 +368,7 @@ count_design_columns <- function(model) {
   if (is.na(key)) {
     return(character())
   }
-  vars <- model$other_vars
+  vars <- model_other_vars(model)
   switch(key,
     sdt_yn = unname(c(vars$stimulus, vars$n_trials)),
     sdt_mafc = ,
@@ -391,10 +391,13 @@ count_design_columns <- function(model) {
 count_total_columns <- function(model) {
   key <- adapter_name(model)
   if (identical(key, "sdt_ranking")) {
-    return(unname(model$resp_vars$response))
+    return(unname(model_resp_vars(model)$response))
   }
-  if (identical(key, "m3") && !is.character(model$other_vars$num_options)) {
-    return(model$resp_vars$resp_cats)
+  if (identical(key, "m3")) {
+    options <- model_other_vars(model)$num_options
+    if (!is.character(options)) {
+      return(model_resp_vars(model)$resp_cats)
+    }
   }
   NULL
 }
@@ -498,7 +501,7 @@ check_ranking_design <- function(design, model, where,
     return(invisible(design))
   }
   m <- design[[column]]
-  largest <- length(model$resp_vars$response)
+  largest <- length(model_resp_vars(model)$response)
   bad <- if (is.numeric(m)) {
     which(is.na(m) | m != round(m) | m < 2 | m > largest)
   } else {
@@ -546,6 +549,8 @@ sdt_location <- function(pars) {
 #' class and number of trials; the generator then returns the counts only.
 #' @noRd
 generate_sdt_yn <- function(pars, n_trials, model, trial_design = NULL) {
+  resp <- model_resp_vars(model)
+  vars <- model_other_vars(model)
   if (!is.null(trial_design)) {
     columns <- count_design_columns(model)
     counts <- rlang::exec(
@@ -553,23 +558,20 @@ generate_sdt_yn <- function(pars, n_trials, model, trial_design = NULL) {
       nrow(trial_design), trial_design[[columns[[2L]]]],
       trial_design[[columns[[1L]]]],
       d = pars$d, !!!sdt_location(pars), sdratio = pars$sdratio,
-      dist = model$other_vars$dist
+      dist = vars$dist
     )
-    return(name_columns(data.frame(counts), list(model$resp_vars$response)))
+    return(name_columns(data.frame(counts), list(resp$response)))
   }
   stimulus <- c(1, 0)
   counts <- rlang::exec(
     bmm_fun("rsdt_yn"),
     2L, n_trials, stimulus,
     d = pars$d, !!!sdt_location(pars), sdratio = pars$sdratio,
-    dist = model$other_vars$dist
+    dist = vars$dist
   )
   name_columns(
     data.frame(counts, stimulus, n_trials),
-    list(
-      model$resp_vars$response, model$other_vars$stimulus,
-      model$other_vars$n_trials
-    )
+    list(resp$response, vars$stimulus, vars$n_trials)
   )
 }
 
@@ -578,20 +580,22 @@ generate_sdt_yn <- function(pars, n_trials, model, trial_design = NULL) {
 #' With a trial design, one row per design row of its own number of trials.
 #' @noRd
 generate_sdt_mafc <- function(pars, n_trials, model, trial_design = NULL) {
+  resp <- model_resp_vars(model)
+  vars <- model_other_vars(model)
   if (!is.null(trial_design)) {
     counts <- bmm_fun("rsdt_mafc")(
       nrow(trial_design), trial_design[[count_design_columns(model)]],
-      m = model$other_vars$m, d = pars$d, dist = model$other_vars$dist
+      m = vars$m, d = pars$d, dist = vars$dist
     )
-    return(name_columns(data.frame(counts), list(model$resp_vars$response)))
+    return(name_columns(data.frame(counts), list(resp$response)))
   }
   counts <- bmm_fun("rsdt_mafc")(
     1L, n_trials,
-    m = model$other_vars$m, d = pars$d, dist = model$other_vars$dist
+    m = vars$m, d = pars$d, dist = vars$dist
   )
   name_columns(
     data.frame(counts, n_trials),
-    list(model$resp_vars$response, model$other_vars$n_trials)
+    list(resp$response, vars$n_trials)
   )
 }
 
@@ -621,8 +625,8 @@ ranking_sdratio <- function(pars) {
 #' that differs from the number of rank columns.
 #' @noRd
 generate_sdt_ranking <- function(pars, n_trials, model, trial_design = NULL) {
-  vars <- model$other_vars
-  response <- unname(model$resp_vars$response)
+  vars <- model_other_vars(model)
+  response <- unname(model_resp_vars(model)$response)
   if (is.null(trial_design)) {
     rows <- 1L
     sizes <- n_trials
@@ -652,6 +656,7 @@ generate_sdt_ranking <- function(pars, n_trials, model, trial_design = NULL) {
 #' 1.3.2), so it is called once per row.
 #' @noRd
 generate_ezdm <- function(pars, n_trials, model, trial_design = NULL) {
+  resp <- model_resp_vars(model)
   if (!is.null(trial_design)) {
     rows <- lapply(trial_design[[count_design_columns(model)]], function(n) {
       bmm::rezdm(
@@ -661,10 +666,7 @@ generate_ezdm <- function(pars, n_trials, model, trial_design = NULL) {
     })
     return(name_columns(
       do.call(rbind, rows),
-      list(
-        model$resp_vars$mean_rt, model$resp_vars$var_rt,
-        model$resp_vars$n_upper
-      )
+      list(resp$mean_rt, resp$var_rt, resp$n_upper)
     ))
   }
   out <- bmm::rezdm(
@@ -674,8 +676,8 @@ generate_ezdm <- function(pars, n_trials, model, trial_design = NULL) {
   name_columns(
     out[c("mean_rt", "var_rt", "n_upper", "n_trials")],
     list(
-      model$resp_vars$mean_rt, model$resp_vars$var_rt,
-      model$resp_vars$n_upper, model$other_vars$n_trials
+      resp$mean_rt, resp$var_rt, resp$n_upper,
+      model_other_vars(model)$n_trials
     )
   )
 }
@@ -689,7 +691,7 @@ generate_ezdm <- function(pars, n_trials, model, trial_design = NULL) {
 #' objects, so a model like that is refused here, before any data are drawn.
 #' @noRd
 ezdm_4par_columns <- function(model) {
-  vars <- model$resp_vars
+  vars <- model_resp_vars(model)
   if (length(vars$mean_rt) != 2L || length(vars$var_rt) != 2L) {
     cli::cli_abort(c(
       "The built-in generator for {.cls ezdm_4par} needs two column names \\
@@ -731,7 +733,7 @@ generate_ezdm_4par <- function(pars, n_trials, model, trial_design = NULL) {
   out <- draw(n_trials)
   name_columns(
     out[c(names(columns), "n_trials")],
-    c(as.list(columns), list(model$other_vars$n_trials))
+    c(as.list(columns), list(model_other_vars(model)$n_trials))
   )
 }
 
@@ -742,10 +744,8 @@ generate_ddm <- function(pars, n_trials, model) {
     n_trials,
     drift = pars$drift, bound = pars$bound, ndt = pars$ndt, zr = pars$zr
   )
-  name_columns(
-    out[c("rt", "response")],
-    list(model$resp_vars$rt, model$resp_vars$response)
-  )
+  resp <- model_resp_vars(model)
+  name_columns(out[c("rt", "response")], list(resp$rt, resp$response))
 }
 
 #' Censored-shifted Wald: one row per trial
@@ -790,10 +790,8 @@ generate_cswald <- function(pars, n_trials, model) {
     args$sndt <- pars$sndt
   }
   out <- do.call(bmm::rcswald, args)
-  name_columns(
-    out[c("rt", "response")],
-    list(model$resp_vars$rt, model$resp_vars$response)
-  )
+  resp <- model_resp_vars(model)
+  name_columns(out[c("rt", "response")], list(resp$rt, resp$response))
 }
 
 #' Two-parameter mixture model: one response error per trial
@@ -804,7 +802,7 @@ generate_mixture2p <- function(pars, n_trials, model) {
     mu = pars[[location_parameter(model)]], kappa = pars$kappa,
     p_mem = pars$thetat
   )
-  name_columns(data.frame(y), list(model$resp_vars$resp_error))
+  name_columns(data.frame(y), list(model_resp_vars(model)$resp_error))
 }
 
 #' The activation and scaling an `sdm()` model was built with
@@ -818,7 +816,7 @@ generate_mixture2p <- function(pars, n_trials, model) {
 #' @return A named list, empty when the model records neither.
 #' @noRd
 sdm_options <- function(model) {
-  vars <- model$other_vars
+  vars <- model_other_vars(model)
   Filter(Negate(is.null), list(
     activation = vars$activation, scaling = vars$scaling
   ))
@@ -831,7 +829,7 @@ generate_sdm <- function(pars, n_trials, model) {
     list(n_trials, mu = pars$mu, c = pars$c, kappa = pars$kappa),
     sdm_options(model)
   ))
-  name_columns(data.frame(y), list(model$resp_vars$resp_error))
+  name_columns(data.frame(y), list(model_resp_vars(model)$resp_error))
 }
 
 # models with non-targets ----------------------------------------------------
@@ -876,7 +874,7 @@ location_parameter <- function(model, call = rlang::caller_env()) {
 #'   trial (`dist` `NULL` when the model names no distances).
 #' @noRd
 nontarget_trials <- function(trial_design, n_trials, model) {
-  vars <- model$other_vars
+  vars <- model_other_vars(model)
   features <- vars$nt_features
   set_size <- if (is.character(vars$set_size)) {
     # a value that is no number becomes NA, refused just below by name
@@ -966,7 +964,7 @@ generate_mixture3p <- function(pars, n_trials, model, trial_design = NULL) {
       p_mem = weights$p_mem[[t]], p_nt = weights$p_nt[[t]]
     )
   }, double(1))
-  name_columns(data.frame(y), list(model$resp_vars$resp_error))
+  name_columns(data.frame(y), list(model_resp_vars(model)$resp_error))
 }
 
 #' One trial's `rimm()` arguments, for each version of `imm`
@@ -1004,7 +1002,7 @@ generate_imm <- function(pars, n_trials, model, trial_design = NULL) {
     args <- imm_args(pars, model, trials$lures[[t]], trials$dist[[t]])
     do.call(bmm::rimm, c(list(n = 1L), args))
   }, double(1))
-  name_columns(data.frame(y), list(model$resp_vars$resp_error))
+  name_columns(data.frame(y), list(model_resp_vars(model)$resp_error))
 }
 
 # m3 -------------------------------------------------------------------------
@@ -1026,7 +1024,7 @@ generate_imm <- function(pars, n_trials, model, trial_design = NULL) {
 #'   use as the attribute `"used"`.
 #' @noRd
 m3_activations <- function(formula, model, call = rlang::caller_env()) {
-  cats <- model$resp_vars$resp_cats
+  cats <- model_resp_vars(model)$resp_cats
   if (is.null(formula)) {
     cli::cli_abort(
       c(
@@ -1093,8 +1091,8 @@ m3_activations <- function(formula, model, call = rlang::caller_env()) {
 #'
 #' @noRd
 m3_options <- function(model, row = NULL, trial = NULL) {
-  cats <- model$resp_vars$resp_cats
-  options <- model$other_vars$num_options
+  cats <- model_resp_vars(model)$resp_cats
+  options <- model_other_vars(model)$num_options
   if (is.character(options)) {
     values <- suppressWarnings(as.double(vapply(
       row[unname(options)], function(v) as.character(v[[1L]]), character(1)
@@ -1124,9 +1122,10 @@ m3_options <- function(model, row = NULL, trial = NULL) {
 #' One `rm3()` call: `n` rows of counts in the columns `resp_cats` names
 #' @noRd
 m3_counts <- function(size, pars, model, options, activations, n = 1L) {
+  cats <- model_resp_vars(model)$resp_cats
+  # rm3() takes the numbers of options from the model: set on this copy
   model$other_vars$num_options <- options
   counts <- bmm::rm3(n, size, pars, model, act_funs = activations)
-  cats <- model$resp_vars$resp_cats
   if (setequal(colnames(counts), cats)) counts[, cats, drop = FALSE] else counts
 }
 
@@ -1158,7 +1157,7 @@ generate_m3 <- function(pars, n_trials, model, trial_design = NULL,
     counts <- m3_counts(
       n_trials, values, model, m3_options(model), activations
     )
-  } else if (!is.character(model$other_vars$num_options)) {
+  } else if (!is.character(model_other_vars(model)$num_options)) {
     # numbers of options: a count design, each row its own total (#26).
     # rm3() reads only the first `size` of a vector (two rows of 100 and
     # 50 both summed to 100, measured 2026-10-05 on 1.3.2.9000 and CRAN
@@ -1200,6 +1199,6 @@ generate_m3 <- function(pars, n_trials, model, trial_design = NULL,
   }
   name_columns(
     as.data.frame(counts, row.names = NULL),
-    as.list(model$resp_vars$resp_cats)
+    as.list(model_resp_vars(model)$resp_cats)
   )
 }

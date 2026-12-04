@@ -2442,7 +2442,7 @@ recovery_grid <- function(model,
   if (length(reading) > 0L) {
     first <- reading[[1L]]
     record$formula <- formula_key(
-      formula_for(first)[model_for(first)$resp_vars$resp_cats]
+      formula_for(first)[model_resp_vars(model_for(first))$resp_cats]
     )
   }
   # what decides a cell's fit beyond the record's fields (prior, model,
