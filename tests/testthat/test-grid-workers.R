@@ -381,6 +381,37 @@ test_that("a worker that keys a cell otherwise than the session refuses it", {
 
 # the caller's plan and random stream ------------------------------------------
 
+test_that("cells stored from other values stop on workers, or are redone", {
+  skip_if_no_bmm_model("mixture2p")
+  local_test_plan(2L)
+  run <- function(dir, kappa, ...) {
+    suppressMessages(recovery_grid(
+      bmm::mixture2p(resp_error = "y"),
+      grid = workers_grid(),
+      pars = c(kappa = log(kappa), thetat = stats::qlogis(0.75)),
+      dir = dir, reps = 2L, sds = c(kappa = 0.3, thetat = 0.4),
+      seed = 100, chains = 2, iter = 400, ...,
+      .fitter = workers_mock()$fitter
+    ))
+  }
+  reference <- withr::local_tempdir()
+  parallel <- withr::local_tempdir()
+  run(reference, kappa = 5)
+  run(parallel, kappa = 8)
+
+  expect_error(
+    run(parallel, kappa = 5, workers = "plan"),
+    class = "bmmtools_stale_cells"
+  )
+  out <- run(parallel, kappa = 5, workers = "plan", refit = "on_change")
+
+  expect_same_cells(parallel, reference)
+  truth <- out$true_value[out$level == "population" & out$term == "kappa"]
+  expect_equal(unique(truth), 5)
+  # all six cells went to the workers: none of the first run's was read
+  expect_identical(utils::tail(workers_records(parallel)$workers, 1L), 2L)
+})
+
 test_that("the caller's plan is back after workers, and after an error", {
   skip_if_no_bmm_model("mixture2p")
   skip_on_cran()
