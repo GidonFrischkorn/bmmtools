@@ -1,5 +1,13 @@
 # bmmtools (development version)
 
+* `inverse_link()` returns what `bmm::link_transform()` computes where
+  the installed bmm exports it (bmm 1.5.0), and keeps its own twelve
+  closed forms for an earlier bmm and for a session without bmm (#47).
+  Its arguments, checks and messages are unchanged. The `"softplus"`
+  link no longer overflows: `inverse_link(710, "softplus")` is `710`,
+  as in bmm, where it was `Inf`, and a `NaN` comes back as `NA`. No
+  bmm model has a `softplus` link, so no result of a bmm model changes.
+
 * The `mixture2p` entry of `validation_defaults()` writes its SBC prior in
   the form of the installed bmm: with bmm 1.5.0 the parameters are `dpar`
   and the intercept row is `class = "Intercept"`, so a fit no longer
