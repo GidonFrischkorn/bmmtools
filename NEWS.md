@@ -36,6 +36,23 @@
   gating and states a non-zero SBC tolerance. Neither field enters a
   stage's key: changing them reruns nothing and changes the plan's hash.
   A plan that sets neither keeps its hash.
+* `prior_check()`'s default summary judges a model fitted to one row per
+  trial per simulated subject (#62). bmm marks these models in
+  `other_vars$trial_level` (from bmm 1.5.0: `sdt_yn`, `sdt_mafc`,
+  `sdt_rating`, `sdt_ranking`, `sdt_cdp` and `mpt` without count
+  columns). On one row per trial every cell sits at a bound of its own
+  range, so per-cell rates described the row format: trial-row `sdt_yn`
+  reported a missing `n_trials` column, and trial-row `sdt_ranking`
+  reported one floor rate per rank, summing to K - 1. The default now
+  counts (draw, subject) pairs under `response = "per subject"`:
+  `floor_rate`, `ceiling_rate`, `bound_rate_any` and three quantiles of
+  a per-subject accuracy index. The subject is the formula's single
+  grouping factor. `mpt` gets a floor and no ceiling, because a generic
+  tree does not say which category is correct. The result's
+  `rate_unit` and `range_reason` attributes name the unit and the
+  definitions, and a validation card prints both. A given `range` or
+  `summary` works as before, and aggregated models give the same rows
+  as before.
 
 # bmmtools 0.3.1
 
