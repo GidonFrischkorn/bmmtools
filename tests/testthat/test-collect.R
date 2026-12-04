@@ -4,7 +4,7 @@
 # The point of the function is that it needs neither the fits nor the
 # versions that made them, so every test deletes the fits first.
 
-collect_run <- function(dir, ...) {
+collect_run <- function(dir, ..., .fitter = grid_mock_fitter()$fitter) {
   suppressMessages(recovery_grid(
     bmm::mixture2p(resp_error = "y"),
     grid = small_grid(),
@@ -15,7 +15,7 @@ collect_run <- function(dir, ...) {
     seed = 100,
     chains = 2, iter = 400,
     ...,
-    .fitter = grid_mock_fitter()$fitter
+    .fitter = .fitter
   ))
 }
 
@@ -81,6 +81,47 @@ test_that("a directory with no record says so and names the file", {
   err <- expect_error(collect_grid(dir))
   expect_match(conditionMessage(err), "grid.rds")
   expect_match(conditionMessage(err), "before bmmtools 0.2.0")
+})
+
+test_that("a record that cannot be read is refused by name", {
+  record <- list(grid = data.frame(n_trials = 50L), reps = 1L, seed = 1)
+  intact <- withr::local_tempfile()
+  saveRDS(record, intact)
+  bytes <- readBin(intact, "raw", file.size(intact))
+  damage <- list(
+    "cut off half way" = function(path) {
+      writeBin(bytes[seq_len(length(bytes) %/% 2L)], path)
+    },
+    "empty" = function(path) writeBin(raw(0), path),
+    "not an rds file" = function(path) writeLines("grid", path),
+    "another object" = function(path) saveRDS(1:3, path),
+    "a list without a grid" = function(path) saveRDS(record["reps"], path)
+  )
+  for (case in names(damage)) {
+    dir <- withr::local_tempdir()
+    damage[[case]](file.path(dir, "grid.rds"))
+    err <- expect_error(collect_grid(dir), class = "rlang_error", info = case)
+    expect_match(conditionMessage(err), "grid.rds", fixed = TRUE, info = case)
+    expect_match(
+      conditionMessage(err), "cannot be read as a grid record",
+      info = case
+    )
+  }
+})
+
+test_that("the grid call writes a damaged record again without refitting", {
+  skip_if_no_bmm_model("mixture2p")
+  dir <- withr::local_tempdir()
+  mock <- grid_mock_fitter()
+  original <- collect_run(dir, .fitter = mock$fitter)
+  fitted <- mock$calls$n
+  writeLines("grid", file.path(dir, "grid.rds"))
+  expect_error(collect_grid(dir), "cannot be read as a grid record")
+
+  collect_run(dir, .fitter = mock$fitter)
+
+  expect_identical(mock$calls$n, fitted)
+  expect_identical(strip_attrs(collect_grid(dir)), strip_attrs(original))
 })
 
 test_that("collecting re-scores on another scale without any fit", {

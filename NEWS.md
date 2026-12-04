@@ -1,5 +1,11 @@
 # bmmtools (development version)
 
+* `collect_grid()` names the file when a directory's `grid.rds` is
+  damaged, for example cut off by an interrupted copy, and says what to
+  do: run the `recovery_grid()` call that wrote it again. That writes the
+  record anew and refits no cell whose results are stored. Before, the
+  call stopped with R's "error reading from connection" (#72).
+
 * The `mixture2p` entry of `validation_defaults()` writes its SBC prior in
   the form of the installed bmm: with bmm 1.5.0 the parameters are `dpar`
   and the intercept row is `class = "Intercept"`, so a fit no longer
