@@ -108,7 +108,7 @@ start_workers <- function(workers, n, dots = list()) {
     cli::cli_warn(
       c(
         paste0(
-          count, " workers × ", per_cell, " cores per cell is ",
+          count, " workers \u00d7 ", per_cell, " cores per cell is ",
           count * per_cell, " cores; this machine has ", available, "."
         ),
         i = "Lower {.arg workers} or {.arg cores}."
