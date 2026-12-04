@@ -55,11 +55,10 @@ jobs:
       # until someone updates it by hand.
       #
       # This leg installs released bmm (CRAN 1.4.2 or later: DESCRIPTION
-      # requires it, and from it every model the tests guard for is
-      # present, so nothing skips); R-CMD-check-develop installs
-      # bmm's own `develop` branch instead, so an unreleased model's
-      # adapter is tested before its release rather than only after
-      # (issue #7). The two legs also read a model in two ways: a bmm
+      # requires it). The tests of what only bmm's `develop` branch has
+      # skip here; R-CMD-check-develop installs that branch instead, so
+      # an unreleased model's adapter is tested before its release rather
+      # than only after (issue #7). The two legs also read a model in two ways: a bmm
       # that exports model_spec() (`develop`) is read through it, a
       # released bmm without it by the fields of the model object, so
       # each way is checked on the leg that has it (issue #47).

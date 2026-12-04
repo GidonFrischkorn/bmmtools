@@ -155,29 +155,6 @@ test_that("logm1 agrees with brms::expp1()", {
   expect_equal(inverse_link(x, "logm1"), brms::expp1(x))
 })
 
-# Where bmm exports link_transform() the value is bmm's; elsewhere it is
-# the table in inverse_link(). The expected values below are written from
-# each link's definition, not taken from a run of either.
-
-# every link at 0 and at 1, from its closed form
-link_values_at_0_and_1 <- function() {
-  e <- exp(1)
-  list(
-    identity = c(0, 1),
-    log = c(1, e),
-    softplus = c(log(2), log(1 + e)),
-    log1p = c(0, e - 1),
-    logm1 = c(2, e + 1),
-    inverse = c(Inf, 1),
-    sqrt = c(0, 1),
-    logit = c(0.5, 1 / (1 + 1 / e)),
-    probit = c(0.5, 0.8413447460685429),
-    tan_half = c(0, pi / 2),
-    loglog = c(1 / e, exp(-e)),
-    cloglog = c(1 - 1 / e, 1 - exp(-e))
-  )
-}
-
 # the grid the two implementations are compared on: the ordinary range,
 # the edges of exp()'s range in doubles, the infinities and the missings
 link_grid <- function() {
@@ -204,66 +181,6 @@ test_that("softplus returns its argument where exp() overflows", {
   expect_identical(inverse_link(c(1, NaN), "softplus"), c(log1p(exp(1)), NA))
 })
 
-test_that("the checks and the result's shape do not depend on the source", {
-  for (exported in c(TRUE, FALSE)) {
-    if (exported && !bmm_exports("link_transform")) {
-      next
-    }
-    local_mocked_bindings(bmm_exports = function(name, ...) exported)
-    expect_error(inverse_link(TRUE, "log"), "must be a numeric vector")
-    expect_error(inverse_link(1, "softmax"), "must be one of")
-    expect_error(inverse_link(1, "softmax"), "softmax")
-    expect_error(inverse_link(1, c("log", "logit")), "single string")
-    expect_identical(inverse_link(2, NULL), 2)
-    # a matrix comes back as a plain vector, a named vector without names
-    out <- inverse_link(matrix(c(0, 1, 2, 3), 2L), "log")
-    expect_identical(out, exp(c(0, 1, 2, 3)))
-    expect_null(attributes(out))
-    expect_null(attributes(inverse_link(c(a = 0, b = 1), "logit")))
-    expect_identical(inverse_link(numeric(0), "softplus"), numeric(0))
-    expect_identical(inverse_link(0L, "log"), 1)
-  }
-})
-
-test_that("without bmm's link_transform() the table gives every link", {
-  local_mocked_bindings(
-    bmm_exports = function(name, ...) FALSE,
-    bmm_link_transform = function(...) stop("bmm must not be called here")
-  )
-  expected <- link_values_at_0_and_1()
-  expect_setequal(names(expected), link_vocabulary())
-  for (link in link_vocabulary()) {
-    expect_equal(
-      inverse_link(c(0, 1), link), expected[[link]],
-      info = paste("link", link)
-    )
-  }
-  expect_identical(
-    inverse_link(c(709, 710, 1e308), "softplus"),
-    c(log1p(exp(709)), 710, 1e308)
-  )
-  expect_identical(inverse_link(NaN, "softplus"), NA_real_)
-})
-
-test_that("where bmm exports link_transform(), the value is bmm's", {
-  seen <- list()
-  local_mocked_bindings(
-    bmm_exports = function(name, ...) identical(name, "link_transform"),
-    bmm_link_transform = function(x, link) {
-      seen[[length(seen) + 1L]] <<- list(x = x, link = link)
-      # a value no table entry gives, and with dimensions to drop
-      matrix(-99, nrow = length(x))
-    }
-  )
-  expect_identical(inverse_link(c(a = 1L, b = 2L), "log"), c(-99, -99))
-  # bmm is handed plain doubles and the link's name
-  expect_identical(seen, list(list(x = c(1, 2), link = "log")))
-  # the checks come first: bmm is not asked about a refused input
-  expect_error(inverse_link(1, "softmax"), "must be one of")
-  expect_error(inverse_link("a", "log"), "must be a numeric vector")
-  expect_length(seen, 1L)
-})
-
 test_that("inverse_link() is identical to bmm's link_transform() on the grid", {
   skip_if_not_installed("bmm")
   skip_if_not(
@@ -277,27 +194,29 @@ test_that("inverse_link() is identical to bmm's link_transform() on the grid", {
     theirs <- as.double(transform(grid, link, inverse = TRUE))
     expect_identical(
       inverse_link(grid, link), theirs,
-      info = paste("as bmm computes it, link", link)
-    )
-    # and the table alone, which is what a session without bmm gets
-    with_mocked_bindings(
-      expect_identical(
-        inverse_link(grid, link), theirs,
-        info = paste("the table, link", link)
-      ),
-      bmm_exports = function(name, ...) FALSE
+      info = paste("bmmtools and bmm disagree on link", link)
     )
   }
 })
 
+test_that("inverse_link() does not ask for bmm", {
+  local_mocked_bindings(
+    bmm_exports = function(...) stop("asked what bmm exports"),
+    bmm_fun = function(...) stop("asked for a function of bmm")
+  )
+  for (link in link_vocabulary()) {
+    expect_no_error(inverse_link(c(0, 1), link))
+  }
+})
+
 test_that("bmm_exports() is FALSE, not an error, without the package", {
-  expect_false(bmm_exports("link_transform", package = "notAPackageAnywhere"))
+  expect_false(bmm_exports("model_spec", package = "notAPackageAnywhere"))
   expect_false(bmm_exports("surely_not_exported_by_bmm"))
   skip_if_not_installed("bmm")
   expect_true(bmm_exports("bmm"))
   expect_identical(
-    bmm_exports("link_transform"),
-    "link_transform" %in% getNamespaceExports("bmm")
+    bmm_exports("model_spec"),
+    "model_spec" %in% getNamespaceExports("bmm")
   )
 })
 

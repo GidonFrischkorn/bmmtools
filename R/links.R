@@ -23,7 +23,8 @@ link_vocabulary <- function() {
 #' comparison are on the same scale.
 #'
 #' The vocabulary and the values are those of bmm's `link_transform()`
-#' with `inverse = TRUE`. `inverse_link()` works without bmm installed.
+#' with `inverse = TRUE`. `inverse_link()` computes them itself and
+#' needs no bmm.
 #'
 #' @param x A numeric vector of values on the link scale. `NA` is passed
 #'   through at its own position.
@@ -81,12 +82,6 @@ inverse_link <- function(x, link) {
 
   x <- as.double(x)
 
-  if (bmm_exports("link_transform")) {
-    # as.double(): bmm keeps a matrix's dimensions and returns a logical
-    # NA for an input that is all NaN
-    return(as.double(bmm_link_transform(x, link)))
-  }
-
   out <- switch(link,
     identity = x,
     log = exp(x),
@@ -104,13 +99,6 @@ inverse_link <- function(x, link) {
     cloglog = -expm1(-exp(x))
   )
   as.double(out)
-}
-
-# bmm before 1.5.0 exports no link_transform(), so a literal
-# bmm::link_transform would name a missing export there: looked up at call
-# time, and a test puts its own function here. Assumes bmm exports it.
-bmm_link_transform <- function(x, link) {
-  getExportedValue("bmm", "link_transform")(x, link, inverse = TRUE)
 }
 
 #' The link of a term, looked up by name and then by prefix

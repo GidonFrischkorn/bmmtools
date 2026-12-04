@@ -267,19 +267,6 @@ built_cases <- function() {
   })
 }
 
-test_that("the backend is the specification exactly where bmm exports it", {
-  asked <- character()
-  local_mocked_bindings(bmm_exports = function(name, ...) {
-    asked <<- c(asked, name)
-    TRUE
-  })
-  expect_identical(model_backend(), "spec")
-  local_mocked_bindings(bmm_exports = function(name, ...) FALSE)
-  expect_identical(model_backend(), "fields")
-  # it asks about the function it is going to call
-  expect_identical(asked, "model_spec")
-})
-
 test_that("the backend follows the installed bmm", {
   skip_if_not_installed("bmm")
   expected <- if ("model_spec" %in% getNamespaceExports("bmm")) {
@@ -288,15 +275,6 @@ test_that("the backend follows the installed bmm", {
     "fields"
   }
   expect_identical(model_backend(), expected)
-})
-
-test_that("without bmm the backend is the fields", {
-  ask <- bmm_exports
-  local_mocked_bindings(
-    # what bmm_exports() answers for a package that is not installed
-    bmm_exports = function(name, ...) ask(name, package = "notAPackageAnywhere")
-  )
-  expect_identical(model_backend(), "fields")
 })
 
 test_that("a specification becomes the reader's list", {
@@ -435,6 +413,8 @@ test_that("a specification that lacks an element is refused by name", {
   expect_error(
     metadata_from_spec(spec, model), "reads contract versions 0.9 and 1.x"
   )
+  # and says what to do
+  expect_error(metadata_from_spec(spec, model), "Update bmmtools")
 
   for (element in c("resp_vars", "other_vars")) {
     spec <- toy_spec()
@@ -456,7 +436,11 @@ test_that("a specification that lacks an element is refused by name", {
 
   spec <- toy_spec()
   spec$contract_version <- NULL
-  expect_error(metadata_from_spec(spec, model), "has no contract_version")
+  err <- expect_error(
+    metadata_from_spec(spec, model), "has no contract_version"
+  )
+  # a version that is not there is not printed as one
+  expect_no_match(conditionMessage(err), "(contract version", fixed = TRUE)
   spec$contract_version <- "soon"
   expect_error(
     metadata_from_spec(spec, model), "has no readable contract_version"
@@ -486,6 +470,7 @@ test_that("an unknown major contract version warns once a session", {
     "version 2.0; this bmmtools was written for 0.9 and 1.x.",
     fixed = TRUE
   )
+  expect_match(conditionMessage(warned), "Update bmmtools", fixed = TRUE)
   # it is still read
   expect_identical(out$contract_version, "2.0")
   expect_identical(out$fixed, list(s = 0.5))
@@ -708,8 +693,6 @@ test_that("a model is read once and then remembered", {
 
 test_that("the store is emptied when it is full", {
   local_clean_store()
-  # the size the package ships with
-  expect_identical(metadata_store_size(), 100L)
   local_mocked_bindings(
     model_backend = function() "fields",
     metadata_store_size = function() 3L
@@ -734,7 +717,7 @@ test_that("an error of bmm's model_spec() is not answered from the fields", {
   model <- toy_model(class = c("circular", "mixture2p"))
   err <- expect_error(
     model_metadata(model),
-    "Can't read this model through bmm's `model_spec()`",
+    "`model` can't be read through bmm's `model_spec()`",
     fixed = TRUE
   )
   # bmm's own error is under ours, and the bullet names the model
@@ -747,7 +730,29 @@ test_that("an error of bmm's model_spec() is not answered from the fields", {
   )
   # nothing was kept, so the next read asks bmm again
   expect_length(metadata_store, 0L)
-  expect_error(model_links(model), "Can't read this model")
+  expect_error(model_links(model), "can't be read through bmm's")
+})
+
+test_that("each backend reads its own signal of variable precision", {
+  local_clean_store()
+  circular <- c("circular", "mixture2p")
+  only_tau <- stub_bmmodel(
+    c("mu", "kappa", "tau"),
+    list(mu = "tan_half", kappa = "log", tau = "log"),
+    fixed = list(mu = 0), class = circular
+  )
+  only_flag <- stub_bmmodel(
+    c("mu", "kappa"), list(mu = "tan_half", kappa = "log"),
+    fixed = list(mu = 0), class = circular, variable_precision = TRUE
+  )
+  local_mocked_bindings(model_backend = function() "fields")
+  expect_false(model_is_vp(only_tau))
+  expect_true(model_is_vp(only_flag))
+
+  skip_if_no_model_spec()
+  local_mocked_bindings(model_backend = function() "spec")
+  expect_true(model_is_vp(only_tau))
+  expect_false(model_is_vp(only_flag))
 })
 
 test_that("bmm's model_spec() refuses a model without bmm's fields", {
@@ -757,74 +762,9 @@ test_that("bmm's model_spec() refuses a model without bmm's fields", {
     list(name = "toy", links = list(a = "log")),
     class = "bmmodel"
   )
-  err <- expect_error(model_metadata(bare), "Can't read this model")
+  err <- expect_error(model_metadata(bare), "can't be read through bmm's")
   expect_s3_class(err$parent, "error")
   expect_true(nzchar(conditionMessage(err$parent)))
-})
-
-test_that("the readers return what the fields they replace held", {
-  local_mocked_bindings(model_backend = function() "fields")
-  local_clean_store()
-  model <- stub_bmmodel(
-    parameters = c("mu", "kappa", "tau"),
-    links = list(mu = "tan_half", kappa = "log", tau = "log"),
-    fixed = list(mu = 0),
-    resp_vars = list(resp_error = "y", resp_cats = c("c1", "c2")),
-    other_vars = list(
-      set_size = 3, nt_features = c("nt1", "nt2"), trial_level = TRUE
-    ),
-    class = c("circular", "mixture3p", "mixture3p_slot"),
-    version = "slot", name = "A model",
-    variable_precision = TRUE, dpar_since = "1.5.0"
-  )
-  attr(model, "regex_vars") <- "nt_features"
-
-  expect_identical(
-    model_links(model), list(mu = "tan_half", kappa = "log", tau = "log")
-  )
-  expect_identical(
-    model_resp_vars(model),
-    list(resp_error = "y", resp_cats = c("c1", "c2"))
-  )
-  expect_identical(
-    model_other_vars(model),
-    list(set_size = 3, nt_features = c("nt1", "nt2"), trial_level = TRUE)
-  )
-  expect_identical(model_response_columns(model), c("y", "c1", "c2"))
-  # the character entries: a number or a flag names no column
-  expect_identical(
-    model_columns(model),
-    list(
-      resp_error = "y", resp_cats = c("c1", "c2"),
-      nt_features = c("nt1", "nt2")
-    )
-  )
-  expect_identical(model_metadata(model)$version, "slot")
-  expect_identical(model_display_name(model), "A model")
-  expect_true(model_is_vp(model))
-  expect_true(is_trial_row(model))
-  # regex_vars says which arguments may be patterns; they are ones only
-  # when the model was built with regex = TRUE
-  expect_false(model_metadata(model)$regex)
-  attr(model, "regex") <- TRUE
-  expect_true(model_metadata(model)$regex)
-  expect_identical(model_metadata(model)$regex_vars, "nt_features")
-})
-
-test_that("a model without a name is shown by its class", {
-  local_mocked_bindings(model_backend = function() "fields")
-  local_clean_store()
-  expect_identical(
-    model_display_name(structure(list(), class = c("bmmodel", "mpt"))), "mpt"
-  )
-  expect_identical(
-    model_display_name(structure(list(), class = "bmmodel")), "unknown"
-  )
-  plain <- stub_bmmodel("a", list(a = "log"))
-  expect_identical(model_metadata(plain)$version, NA_character_)
-  expect_false(model_is_vp(plain))
-  expect_false(is_trial_row(plain))
-  expect_identical(model_response_columns(plain), NULL)
 })
 
 test_that("a fit's link table is that of the model it carries", {

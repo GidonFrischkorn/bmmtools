@@ -29,7 +29,8 @@ comparison are on the same scale.
 }
 \details{
 The vocabulary and the values are those of bmm's \code{link_transform()}
-with \code{inverse = TRUE}. \code{inverse_link()} works without bmm installed.
+with \code{inverse = TRUE}. \code{inverse_link()} computes them itself and
+needs no bmm.
 
 Values outside a link's natural domain are transformed as R computes
 them rather than being replaced by \code{NA}: \code{inverse_link(0, "inverse")}

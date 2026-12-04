@@ -60,7 +60,7 @@ read_model_spec <- function(model) {
     error = function(cnd) {
       cli::cli_abort(
         c(
-          "Can't read this model through bmm's {.fn model_spec}.",
+          "{.arg model} can't be read through bmm's {.fn model_spec}.",
           i = "It has the class{?es} {.cls {class(model)}}. \\
                Build the model with its bmm constructor."
         ),
@@ -161,7 +161,7 @@ spec_contract_version <- function(spec) {
   is_string <- is.character(contract) && length(contract) == 1L &&
     !is.na(contract)
   if (!is_string) {
-    abort_spec_element("contract_version", "NA")
+    abort_spec_element("contract_version")
   }
   parsed <- tryCatch(package_version(contract), error = function(cnd) NULL)
   if (is.null(parsed)) {
@@ -169,8 +169,11 @@ spec_contract_version <- function(spec) {
   }
   if (parsed >= "2.0") {
     cli::cli_warn(
-      "bmm's model contract is version {contract}; this bmmtools was \\
-       written for 0.9 and 1.x.",
+      c(
+        "bmm's model contract is version {contract}; this bmmtools was \\
+         written for 0.9 and 1.x.",
+        i = "Update bmmtools."
+      ),
       .frequency = "once",
       .frequency_id = "bmmtools_model_contract_version"
     )
@@ -197,13 +200,17 @@ check_spec_elements <- function(spec, contract) {
   invisible(spec)
 }
 
-# One wording for every element a specification can lack.
-abort_spec_element <- function(name, contract) {
+# One wording for every element a specification can lack. `contract` is
+# `NULL` when the specification states no version to print.
+abort_spec_element <- function(name, contract = NULL) {
+  stated <- if (!is.null(contract)) " (contract version {contract})"
   cli::cli_abort(
     c(
-      "bmm's model specification has no {name} \\
-       (contract version {contract}).",
-      i = "This bmmtools reads contract versions 0.9 and 1.x."
+      paste0(
+        "bmm's specification of {.arg model} has no {name}", stated, "."
+      ),
+      i = "This bmmtools reads contract versions 0.9 and 1.x.",
+      i = "Update bmmtools to a version that reads the installed bmm."
     ),
     call = NULL
   )

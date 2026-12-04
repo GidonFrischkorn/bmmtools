@@ -37,7 +37,7 @@ bmm_fun <- function(name) {
     cli::cli_abort(c(
       "The installed {.pkg bmm} ({packageVersion('bmm')}) does not export \\
        {.fun {name}}.",
-      i = "bmmtools needs {.pkg bmm} 1.4.1 or later, which exports it."
+      i = "bmmtools needs {.pkg bmm} 1.4.2 or later, which exports it."
     ))
   }
   getExportedValue("bmm", name)
@@ -244,7 +244,7 @@ abort_no_generator <- function(model, call = rlang::caller_env()) {
 
 #' Whether the installed bmm exports `name`
 #'
-#' `simulate_data()`, `model_spec()` and `link_transform()` are exported
+#' `simulate_data()` and `model_spec()` are exported
 #' from bmm 1.5.0 on. Asked at call time and about the export, not the
 #' version: a development build of bmm carries the same version number
 #' with and without them. `FALSE` when `package` is not installed, so
