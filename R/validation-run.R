@@ -56,10 +56,11 @@
 #'   [run_info()] rows written when the run started and ended, with
 #'   `when`, the elapsed `seconds`, `backend`, `workers` and
 #'   `process_mark` (see `workers` and [grid_processes()]); `stages`, a
-#'   tibble with one row per stage (`stage`, `order`, `title`, `required`, `status`, `issue`,
-#'   `reason`, `started`, `finished`, `seconds`, `resumed`, `message`,
-#'   `warnings`); one element per stage holding its result object as the
-#'   stage function returned it, or `NULL`; `numbers`, the
+#'   tibble with one row per stage (`stage`, `order`, `title`,
+#'   `required`, `status`, `issue`, `reason`, `started`, `finished`,
+#'   `seconds`, `resumed`, `message`, `warnings`); one element per stage
+#'   holding its result object as the stage function returned it, or
+#'   `NULL`; `numbers`, the
 #'   [card_numbers()] tibble; `verdicts`, the [verdict_table()];
 #'   `headline`, a list with `state` (`"validated"`, `"not validated"`,
 #'   `"not judged"` or `"incomplete"`), `stages` (the stages the state
@@ -112,11 +113,15 @@
 #'
 #' @section Resuming:
 #' A stage's inputs are the plan fields it reads, its seed, the `...` of
-#' the call, the fitter, the versions of bmm, brms, bmmtools, the Stan
+#' the call but `cores`, `refresh` and `silent` (which change how a fit
+#' runs and what it prints, not its draws; `threads` is an input), the
+#' fitter, the versions of bmm, brms, bmmtools, the Stan
 #' toolchain (and SBC for the calibration) and, for a stage read off the
 #' grid, the grid's inputs. They are hashed into the stage's status file,
 #' and a stage is read rather than rerun while its hash is unchanged and
-#' its status is `"ok"`, so a new bmm release reruns every stage. A grid
+#' its status is `"ok"`, so a new bmm release reruns every stage.
+#' `workers` is not an input either: a run resumed with other workers, or
+#' with fewer `cores` to make room for them, reads every stage. A grid
 #' with failed cells is rerun, which retries those cells and reads the
 #' others from their cache, and a stage read off the grid is computed
 #' again whenever the grid was not read. The whole
@@ -622,7 +627,7 @@ stage_input_hash <- function(plan, stage, dots, fitter = NULL) {
     stage = stage,
     fields = plan_key(inputs),
     seed = if (!is.null(seed_name)) plan$seeds[[seed_name]],
-    dots = plan_key(dots),
+    dots = plan_key(stage_hash_dots(dots)),
     # the prior check reads the calibration's prior, nothing else of it
     sbc_prior = if (identical(stage, "prior_predictive")) {
       plan_key(plan$sbc[["prior"]])
@@ -635,6 +640,24 @@ stage_input_hash <- function(plan, stage, dots, fitter = NULL) {
     upstream = if (!is.na(reads)) stage_input_hash(plan, reads, dots, fitter)
   )
   rlang::hash(parts)
+}
+
+#' The call's `...` as a stage's hash reads them
+#'
+#' `cores`, `refresh` and `silent` change how a fit runs and what it
+#' prints, never its draws, so a run that changes only them reads every
+#' stage. `threads` stays: within-chain threading can change the draws.
+#' Without any other argument the dots hash as an empty list, as a call
+#' without `...` does.
+#'
+#' @noRd
+stage_hash_dots <- function(dots) {
+  drop <- names(dots) %in% c("cores", "refresh", "silent")
+  if (!any(drop)) {
+    return(dots)
+  }
+  kept <- dots[!drop]
+  if (length(kept) == 0L) list() else kept
 }
 
 #' The software versions a stage's result depends on

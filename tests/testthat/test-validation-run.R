@@ -205,6 +205,51 @@ test_that("the call's arguments are inputs: a new iter reruns the fits", {
   expect_gt(mock$calls$n, 0L)
 })
 
+test_that("cores, refresh and silent are not inputs of a stage", {
+  skip_validation_run()
+  plan <- small_validation_plan()
+  stages <- validation_stage_table()$stage
+  hashes <- function(dots) {
+    vapply(stages, function(stage) {
+      stage_input_hash(plan, stage, dots)
+    }, character(1))
+  }
+  none <- hashes(list())
+  for (dots in list(
+    list(cores = 1), list(cores = 4), list(refresh = 0), list(silent = 2),
+    list(cores = 4, refresh = 0, silent = 2)
+  )) {
+    expect_identical(hashes(dots), none)
+  }
+  # what can change a fit's draws stays an input
+  expect_identical(
+    hashes(list(iter = 500, cores = 4)), hashes(list(iter = 500))
+  )
+  for (dots in list(list(threads = 2), list(iter = 500))) {
+    expect_true(all(hashes(dots) != none))
+  }
+})
+
+test_that("a second run that changes only cores reads every stage", {
+  skip_validation_run()
+  dir <- withr::local_tempdir()
+  plan <- small_validation_plan()
+  mock_validation(plan, dir, validation_mock_fitter(), cores = 1)
+  stages <- validation_stage_table()$stage
+  stored <- function() {
+    lapply(stages, function(stage) {
+      read_stage_status(validation_stage_paths(dir, stage))$input_hash
+    })
+  }
+  before <- stored()
+  mock <- validation_mock_fitter()
+  again <- mock_validation(plan, dir, mock, cores = 4)
+  expect_identical(mock$calls$n, 0L)
+  read <- again$stages$status == "ok" & again$stages$stage != "run_record"
+  expect_true(all(again$stages$resumed[read]))
+  expect_identical(stored(), before)
+})
+
 test_that("a new bmm version reruns every stage", {
   skip_validation_run()
   dir <- withr::local_tempdir()

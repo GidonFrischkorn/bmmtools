@@ -60,10 +60,11 @@ A \code{bmmtools_validation}: a list with \code{plan}; \code{run_info}, the
 \code{\link[=run_info]{run_info()}} rows written when the run started and ended, with
 \code{when}, the elapsed \code{seconds}, \code{backend}, \code{workers} and
 \code{process_mark} (see \code{workers} and \code{\link[=grid_processes]{grid_processes()}}); \code{stages}, a
-tibble with one row per stage (\code{stage}, \code{order}, \code{title}, \code{required}, \code{status}, \code{issue},
-\code{reason}, \code{started}, \code{finished}, \code{seconds}, \code{resumed}, \code{message},
-\code{warnings}); one element per stage holding its result object as the
-stage function returned it, or \code{NULL}; \code{numbers}, the
+tibble with one row per stage (\code{stage}, \code{order}, \code{title},
+\code{required}, \code{status}, \code{issue}, \code{reason}, \code{started}, \code{finished},
+\code{seconds}, \code{resumed}, \code{message}, \code{warnings}); one element per stage
+holding its result object as the stage function returned it, or
+\code{NULL}; \code{numbers}, the
 \code{\link[=card_numbers]{card_numbers()}} tibble; \code{verdicts}, the \code{\link[=verdict_table]{verdict_table()}};
 \code{headline}, a list with \code{state} (\code{"validated"}, \code{"not validated"},
 \code{"not judged"} or \code{"incomplete"}), \code{stages} (the stages the state
@@ -129,11 +130,15 @@ replication against the plan's reference.
 \section{Resuming}{
 
 A stage's inputs are the plan fields it reads, its seed, the \code{...} of
-the call, the fitter, the versions of bmm, brms, bmmtools, the Stan
+the call but \code{cores}, \code{refresh} and \code{silent} (which change how a fit
+runs and what it prints, not its draws; \code{threads} is an input), the
+fitter, the versions of bmm, brms, bmmtools, the Stan
 toolchain (and SBC for the calibration) and, for a stage read off the
 grid, the grid's inputs. They are hashed into the stage's status file,
 and a stage is read rather than rerun while its hash is unchanged and
-its status is \code{"ok"}, so a new bmm release reruns every stage. A grid
+its status is \code{"ok"}, so a new bmm release reruns every stage.
+\code{workers} is not an input either: a run resumed with other workers, or
+with fewer \code{cores} to make room for them, reads every stage. A grid
 with failed cells is rerun, which retries those cells and reads the
 others from their cache, and a stage read off the grid is computed
 again whenever the grid was not read. The whole
