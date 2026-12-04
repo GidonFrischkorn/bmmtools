@@ -9,8 +9,7 @@
 #'
 #' Derived from the model's link table and its fixed parameters, as
 #' [model_metadata()] reads them: the free set is the linked parameters
-#' that are not fixed, which is what `bmm::parameter_info()` gives too
-#' (measured 2026-09-08 on six models).
+#' that are not fixed, which is what `bmm::parameter_info()` gives too.
 #'
 #' **Alternative parameterizations (D91).** bmm 1.4.1 lists groups of
 #' parameters of which a fit estimates exactly one in
@@ -35,7 +34,10 @@ model_parameters <- function(model, named = NULL) {
   links <- info$links
   fixed <- info$fixed
   candidates <- setdiff(names(links), names(fixed))
-  groups <- estimated_groups(info$alternatives, candidates)
+  # only members bmm lists as estimated, and only groups with two of them:
+  # a malformed entry cannot remove a parameter from the free set
+  groups <- lapply(info$alternatives, intersect, candidates)
+  groups <- Filter(function(g) length(g) >= 2L, groups)
   unchosen <- character()
   for (group in groups) {
     hits <- group[names_alternative(group, named)]
@@ -62,25 +64,7 @@ model_parameters <- function(model, named = NULL) {
 #' @return A list of character vectors, `list()` when there are none.
 #' @noRd
 alternative_groups <- function(model) {
-  info <- model_metadata(model)
-  estimated_groups(
-    info$alternatives, setdiff(names(info$links), names(info$fixed))
-  )
-}
-
-#' The groups among `alternatives`, restricted to the estimated parameters
-#'
-#' Apart from [alternative_groups()] so that [model_parameters()], which
-#' every density evaluation reaches, reads the model once.
-#'
-#' @param alternatives A model's groups, as [model_metadata()] gives them.
-#' @param candidates The linked parameters that are not fixed.
-#' @noRd
-estimated_groups <- function(alternatives, candidates) {
-  groups <- lapply(alternatives, function(g) {
-    intersect(as.character(g), candidates)
-  })
-  Filter(function(g) length(g) >= 2L, groups)
+  model_parameters(model)$alternatives
 }
 
 #' Which members of a group `named` names, by name or by a task term

@@ -22,14 +22,8 @@ link_vocabulary <- function() {
 #' and generating values alike so that both sides of a recovery
 #' comparison are on the same scale.
 #'
-#' The vocabulary and the closed forms are those of bmm's
-#' `link_transform()`. Where the installed bmm exports that function (bmm
-#' 1.5.0 and later), `inverse_link()` checks its arguments and returns
-#' what `bmm::link_transform(x, link, inverse = TRUE)` computes. bmmtools
-#' also carries the same twelve closed forms itself and uses them with an
-#' earlier bmm and without bmm, so that scoring does not need bmm
-#' installed. A test holds the two to identical values, the edges of the
-#' double range included.
+#' The vocabulary and the values are those of bmm's `link_transform()`
+#' with `inverse = TRUE`. `inverse_link()` works without bmm installed.
 #'
 #' @param x A numeric vector of values on the link scale. `NA` is passed
 #'   through at its own position.
@@ -51,8 +45,7 @@ link_vocabulary <- function() {
 #' `"softplus"` is the one link whose closed form, `log(1 + exp(x))`,
 #' overflows before its value does: from `x = 710` on `exp(x)` is `Inf`
 #' in double precision while the value is `x` itself. There
-#' `inverse_link()` returns `x`, as bmm does, and a `NaN` comes back as
-#' `NA`.
+#' `inverse_link()` returns `x`, and a `NaN` comes back as `NA`.
 #'
 #' @examples
 #' inverse_link(c(-1, 0, 1), "log")
@@ -97,7 +90,9 @@ inverse_link <- function(x, link) {
   out <- switch(link,
     identity = x,
     log = exp(x),
-    softplus = softplus_inverse(x),
+    # where exp(x) overflows the value is x to double precision; ifelse()
+    # turns a NaN into NA, as bmm's link_transform() does
+    softplus = ifelse(log1p(exp(x)) < Inf, log1p(exp(x)), x),
     log1p = expm1(x),
     logm1 = exp(x) + 1,
     inverse = 1 / x,
@@ -111,24 +106,9 @@ inverse_link <- function(x, link) {
   as.double(out)
 }
 
-#' `log(1 + exp(x))` without the overflow
-#'
-#' bmm's form: where `exp(x)` is `Inf` the value is `x` to double
-#' precision. `ifelse()` turns a `NaN` into `NA`, as it does in bmm, so
-#' the two agree there as well.
-#' @noRd
-softplus_inverse <- function(x) {
-  out <- log1p(exp(x))
-  ifelse(out < Inf, out, x)
-}
-
-#' bmm's own inverse link, where bmm exports it
-#'
-#' Looked up at call time, as [bmm_fun()] looks its four functions up:
-#' the bmm on CRAN before 1.5.0 has no exported `link_transform()`, and a
-#' literal `bmm::link_transform` would be a reference to a missing export
-#' there. Called only after [bmm_exports()] said the function exists.
-#' @noRd
+# bmm before 1.5.0 exports no link_transform(), so a literal
+# bmm::link_transform would name a missing export there: looked up at call
+# time, and a test puts its own function here. Assumes bmm exports it.
 bmm_link_transform <- function(x, link) {
   getExportedValue("bmm", "link_transform")(x, link, inverse = TRUE)
 }

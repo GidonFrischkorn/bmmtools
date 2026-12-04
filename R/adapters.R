@@ -102,7 +102,7 @@ model_classes <- function(model) {
       next
     }
     if (states_version(model)) {
-      cls <- c(cls, paste0(base, "_", model_version(model)))
+      cls <- c(cls, paste0(base, "_", model_metadata(model)$version))
     } else if (base %in% c("mixture2p", "mixture3p")) {
       cls <- c(cls, paste0(base, "_simple"))
     }
@@ -112,12 +112,11 @@ model_classes <- function(model) {
 
 #' Whether a model names a version
 #'
-#' Read through [model_version()], which is `NA` for a model without
-#' versions: bmm's specification says `NA` there, and in the object's
-#' field `NULL`, `NA`, `""` and bmm 1.4's string `"NA"` name none.
+#' The version [model_metadata()] gives is `NA` for a model without
+#' versions.
 #' @noRd
 states_version <- function(model) {
-  !is.na(model_version(model))
+  !is.na(model_metadata(model)$version)
 }
 
 #' The version of a circular model, `NA` when it names none
@@ -246,13 +245,10 @@ abort_no_generator <- function(model, call = rlang::caller_env()) {
 #' Whether the installed bmm exports `name`
 #'
 #' `simulate_data()`, `model_spec()` and `link_transform()` are exported
-#' from bmm 1.5.0 on, not by CRAN 1.4. Asked at call time and about the
-#' export, not the version: a development build of bmm carries the same
-#' version number with and without them. `FALSE` when bmm is not
-#' installed, so that the code that asks needs no guard of its own.
-#'
-#' @param package The package asked, which is bmm everywhere but in a
-#'   test of the answer for a package that is not installed.
+#' from bmm 1.5.0 on. Asked at call time and about the export, not the
+#' version: a development build of bmm carries the same version number
+#' with and without them. `FALSE` when `package` is not installed, so
+#' that the code that asks needs no guard of its own.
 #' @noRd
 bmm_exports <- function(name, package = "bmm") {
   requireNamespace(package, quietly = TRUE) &&
@@ -330,8 +326,10 @@ trial_design_columns <- function(model) {
   if (!key %in% c("mixture3p", "imm")) {
     return(character())
   }
+  info <- model_metadata(model)
   regex <- intersect(
-    model_regex_vars(model), c("set_size", "nt_features", "nt_distances")
+    if (info$regex) info$regex_vars else character(),
+    c("set_size", "nt_features", "nt_distances")
   )
   if (length(regex) > 0L) {
     cli::cli_abort(c(
@@ -840,7 +838,7 @@ generate_sdm <- function(pars, n_trials, model) {
 #' `develop` (1.5.0) rename it `mu` (#52). Both builds keep it among the
 #' fixed parameters and in `links` (measured 2026-11-09), so it is read
 #' from [model_parameters()], which reads the model through
-#' [model_metadata()] (#47). No other function names a circular model's
+#' [model_metadata()]. No other function names a circular model's
 #' location. A model that names neither has no location to give, and that
 #' is an error rather than a guess.
 #'

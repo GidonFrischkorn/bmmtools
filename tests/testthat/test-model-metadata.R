@@ -8,8 +8,6 @@
 # that need `bmm::model_spec()` skip on a bmm without it; the tests that
 # force the field reader run on every bmm.
 
-# helpers ------------------------------------------------------------------
-
 skip_if_no_model_spec <- function() {
   testthat::skip_if_not_installed("bmm")
   testthat::skip_if_not(
@@ -21,8 +19,11 @@ skip_if_no_model_spec <- function() {
 # empty the store before a test and after it, so that no test reads what
 # another one, or a mock of bmm's specification, left there
 local_clean_store <- function(env = parent.frame()) {
-  reset_model_metadata()
-  withr::defer(reset_model_metadata(), envir = env)
+  empty <- function() {
+    rm(list = ls(metadata_store, all.names = TRUE), envir = metadata_store)
+  }
+  empty()
+  withr::defer(empty(), envir = env)
 }
 
 metadata_names <- function() {
@@ -266,8 +267,6 @@ built_cases <- function() {
   })
 }
 
-# which way a model is read ---------------------------------------------------
-
 test_that("the backend is the specification exactly where bmm exports it", {
   asked <- character()
   local_mocked_bindings(bmm_exports = function(name, ...) {
@@ -299,8 +298,6 @@ test_that("without bmm the backend is the fields", {
   )
   expect_identical(model_backend(), "fields")
 })
-
-# metadata_from_spec() on a specification written out by hand -----------------
 
 test_that("a specification becomes the reader's list", {
   out <- metadata_from_spec(toy_spec(), toy_model())
@@ -496,8 +493,6 @@ test_that("an unknown major contract version warns once a session", {
   expect_no_warning(metadata_from_spec(spec, model))
 })
 
-# metadata_from_fields() -----------------------------------------------------
-
 test_that("a bmm 1.4 circular model is read from its fields", {
   model <- stub_bmmodel(
     parameters = c("mu1", "kappa", "thetat", "mu2", "kappa2"),
@@ -570,15 +565,12 @@ test_that("the fields that are there only sometimes are read when there", {
   expect_identical(bare$resp_vars, list())
 })
 
-# model_parameters() on the fields -------------------------------------------
-#
-# What model_parameters() returned before it read through this file, for
-# three shapes of model. The lists are written out from its rule: the
+# Three shapes of model. The lists are written out from the rule: the
 # candidates are the linked parameters that are not fixed, one member of
 # each alternative group is free, and the links and fixed values are
 # handed on as the model has them.
 
-test_that("model_parameters() on the fields is what it always was", {
+test_that("free and fixed parameters follow from links and fixed values", {
   local_mocked_bindings(model_backend = function() "fields")
   local_clean_store()
 
@@ -650,10 +642,8 @@ test_that("model_parameters() on the fields is what it always was", {
   )
 })
 
-# model_metadata(): the model is not touched, the result is kept -------------
-
 test_that("reading a model leaves the object as it was", {
-  skip_if_not_installed("bmm")
+  skip_if_no_bmm_model("mixture2p")
   local_clean_store()
   model <- bmm::mixture2p(resp_error = "y")
   before <- rlang::hash(model)
@@ -710,8 +700,7 @@ test_that("a model is read once and then remembered", {
   expect_identical(n_read, 2L)
   expect_length(metadata_store, 3L)
 
-  reset_model_metadata()
-  expect_length(metadata_store, 0L)
+  rm(list = ls(metadata_store, all.names = TRUE), envir = metadata_store)
   local_mocked_bindings(model_backend = function() "spec")
   model_metadata(model)
   expect_identical(n_read, 3L)
@@ -735,8 +724,6 @@ test_that("the store is emptied when it is full", {
   expect_identical(model_metadata(list(name = "model 1"))$name, "model 1")
   expect_length(metadata_store, 2L)
 })
-
-# a model bmm cannot describe ------------------------------------------------
 
 test_that("an error of bmm's model_spec() is not answered from the fields", {
   local_clean_store()
@@ -775,8 +762,6 @@ test_that("bmm's model_spec() refuses a model without bmm's fields", {
   expect_true(nzchar(conditionMessage(err$parent)))
 })
 
-# the readers ----------------------------------------------------------------
-
 test_that("the readers return what the fields they replace held", {
   local_mocked_bindings(model_backend = function() "fields")
   local_clean_store()
@@ -814,15 +799,16 @@ test_that("the readers return what the fields they replace held", {
       nt_features = c("nt1", "nt2")
     )
   )
-  expect_identical(model_version(model), "slot")
+  expect_identical(model_metadata(model)$version, "slot")
   expect_identical(model_display_name(model), "A model")
   expect_true(model_is_vp(model))
-  expect_true(model_is_trial_level(model))
+  expect_true(is_trial_row(model))
   # regex_vars says which arguments may be patterns; they are ones only
   # when the model was built with regex = TRUE
-  expect_identical(model_regex_vars(model), character())
+  expect_false(model_metadata(model)$regex)
   attr(model, "regex") <- TRUE
-  expect_identical(model_regex_vars(model), "nt_features")
+  expect_true(model_metadata(model)$regex)
+  expect_identical(model_metadata(model)$regex_vars, "nt_features")
 })
 
 test_that("a model without a name is shown by its class", {
@@ -835,9 +821,9 @@ test_that("a model without a name is shown by its class", {
     model_display_name(structure(list(), class = "bmmodel")), "unknown"
   )
   plain <- stub_bmmodel("a", list(a = "log"))
-  expect_identical(model_version(plain), NA_character_)
+  expect_identical(model_metadata(plain)$version, NA_character_)
   expect_false(model_is_vp(plain))
-  expect_false(model_is_trial_level(plain))
+  expect_false(is_trial_row(plain))
   expect_identical(model_response_columns(plain), NULL)
 })
 
@@ -862,8 +848,6 @@ test_that("a fit's link table is that of the model it carries", {
   expect_null(model_links_of(bare))
 })
 
-# the stub -------------------------------------------------------------------
-
 test_that("the stub carries the fields of a real model and no other", {
   stub <- stub_bmmodel(
     parameters = c("kappa", "thetat"),
@@ -886,7 +870,7 @@ test_that("the stub carries the fields of a real model and no other", {
   expect_identical(class(more), c("bmmodel", "circular", "mixture2p"))
 
   # a real model has every one of them
-  skip_if_not_installed("bmm")
+  for (name in c("mixture2p", "sdt_yn", "ezdm")) skip_if_no_bmm_model(name)
   for (real in list(
     bmm::mixture2p(resp_error = "y"),
     bmm::sdt_yn(response = "y", stimulus = "stim", n_trials = "n"),
@@ -928,8 +912,6 @@ test_that("bmm's model_spec() reads the stub as it reads a real model", {
   plain <- stub_bmmodel("a", list(a = "log"), alternatives = list(c("a", "b")))
   expect_identical(model_metadata(plain)$links, list(a = "log"))
 })
-
-# the two backends on bmm's own models ---------------------------------------
 
 # Where the two ways of reading the same object differ, and nowhere else:
 # the specification lists m3's fixed `b` with a link, the object does
@@ -1084,18 +1066,20 @@ test_that("the reads from the object hold on bmm's own models", {
   models <- built_cases()
 
   # a pattern is told from a column name
-  expect_identical(model_regex_vars(models$mixture3p_regex), "nt_features")
+  with_regex <- model_metadata(models$mixture3p_regex)
+  expect_true(with_regex$regex)
+  expect_identical(with_regex$regex_vars, "nt_features")
   expect_identical(
-    model_regex_vars(models$imm_full_regex),
+    model_metadata(models$imm_full_regex)$regex_vars,
     c("nt_features", "nt_distances")
   )
-  expect_identical(model_regex_vars(models$mixture3p_col), character())
+  expect_false(model_metadata(models$mixture3p_col)$regex)
   # two models that differ in `regex` alone have one specification
   plain <- bmm::mixture3p(resp_error = "y", nt_features = "nt", set_size = "ss")
   expect_identical(
     bmm::model_spec(plain), bmm::model_spec(models$mixture3p_regex)
   )
-  expect_identical(model_regex_vars(plain), character())
+  expect_false(model_metadata(plain)$regex)
 
   # a custom m3 has the parameters its `links =` declares
   custom <- model_metadata(models$m3_custom)
@@ -1108,8 +1092,8 @@ test_that("the reads from the object hold on bmm's own models", {
     bmm::model_spec(models$m3_custom)$parameters$parameter, "b"
   )
 
-  expect_true(model_is_trial_level(models$sdt_yn_trial))
-  expect_false(model_is_trial_level(models$sdt_yn))
+  expect_true(is_trial_row(models$sdt_yn_trial))
+  expect_false(is_trial_row(models$sdt_yn))
 
   expect_identical(model_metadata(models$mixture2p)$prior_column, "dpar")
   expect_identical(model_metadata(models$imm_abc)$prior_column, "dpar")
@@ -1127,8 +1111,6 @@ test_that("the reads from the object hold on bmm's own models", {
   expect_true(model_is_vp(models$mixture2p_simple_vp))
   expect_false(model_is_vp(models$mixture2p_simple))
 })
-
-# keys and hashes ------------------------------------------------------------
 
 test_that("a plan's hash and the fit key do not depend on the backend", {
   skip_if_no_model_spec()
@@ -1171,8 +1153,6 @@ test_that("a plan's hash and the fit key do not depend on the backend", {
   }
 })
 
-# no read outside this file --------------------------------------------------
-#
 # Every function of the package is walked for a read of a model's field:
 # `model$<field>` or `model[["<field>"]]` on an expression that ends in
 # `model` (`x$model`, `fit$bmm$model`) or is a call of `model_for()`, and

@@ -155,8 +155,6 @@ test_that("logm1 agrees with brms::expp1()", {
   expect_equal(inverse_link(x, "logm1"), brms::expp1(x))
 })
 
-# The two sources of the value ----------------------------------------------
-#
 # Where bmm exports link_transform() the value is bmm's; elsewhere it is
 # the table in inverse_link(). The expected values below are written from
 # each link's definition, not taken from a run of either.

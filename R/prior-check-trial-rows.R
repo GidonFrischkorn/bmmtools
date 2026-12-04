@@ -16,7 +16,7 @@
 #'
 #' @noRd
 is_trial_row <- function(model) {
-  model_is_trial_level(model)
+  model_metadata(model)$trial_level
 }
 
 #' The per-subject definitions for trial-row models, keyed on the class

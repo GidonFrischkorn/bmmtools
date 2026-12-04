@@ -10,9 +10,9 @@
 # test_title: test titles that name a milestone or a decision id.
 milestone.R        35
 decision.R         137
-date.R             63
+date.R             62
 pointer.R          14
-issue.R            34
+issue.R            33
 milestone.tests    97
 decision.tests     98
 date.tests         41
