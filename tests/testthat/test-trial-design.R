@@ -516,8 +516,15 @@ test_that("dropping a design on a rerun is named in the grid record", {
   suppressMessages(
     td_grid(dir, mock, trial_design = design, generator = td_grid_generator)
   )
+  # the cells were drawn with the design, so they are stale; redone, the
+  # record names the change
+  err <- expect_error(
+    suppressMessages(td_grid(dir, mock, generator = td_grid_generator)),
+    class = "bmmtools_stale_cells"
+  )
+  expect_identical(err$stale$fields, list("trial_design", "trial_design"))
   expect_message(
-    td_grid(dir, mock, generator = td_grid_generator),
+    td_grid(dir, mock, generator = td_grid_generator, refit = "on_change"),
     "Rewriting.*trial_design"
   )
   expect_false("trial_design" %in% names(readRDS(file.path(dir, "grid.rds"))))

@@ -28,8 +28,11 @@
 #'   `"never"` reads what is stored and marks every stage without a stored
 #'   result `"skipped"`; `"always"` reruns every stage, with
 #'   `refit = "always"` for the prior fits of [prior_check()] and [sbc()].
-#'   The recovery grid keeps its cells by their cache keys in every case
-#'   (see [recovery_grid()]); delete `<dir>/recovery/cells` to refit them.
+#'   A rerun recovery stage passes `refit = "on_change"` to
+#'   [recovery_grid()]: a cell whose stored simulation differs from the
+#'   plan's values is simulated and fitted again, and the other cells are
+#'   read from their cache keys; delete `<dir>/recovery/cells` to refit
+#'   them all.
 #' @param workers Reserved for parallel recovery cells (#19). Only `NULL`,
 #'   which runs the cells one after another, is accepted.
 #' @param ... Passed to the fitter of every stage, after the plan's
@@ -628,7 +631,7 @@ run_stage_body <- function(stage, plan, paths, dots, fitter, refit, results) {
   switch(stage,
     prior_predictive = stage_prior_predictive(plan, paths, dots, fitter, refit),
     sbc = stage_sbc(plan, paths, dots, fitter, refit),
-    recovery = stage_recovery(plan, paths, dots, fitter),
+    recovery = stage_recovery(plan, paths, dots, fitter, refit),
     computation = stage_computation(plan, results$recovery),
     identifiability = stage_identifiability(plan, results$recovery),
     individual_differences = stage_individual_differences(
@@ -741,7 +744,7 @@ stage_sbc <- function(plan, paths, dots, fitter, refit) {
 }
 
 #' @noRd
-stage_recovery <- function(plan, paths, dots, fitter) {
+stage_recovery <- function(plan, paths, dots, fitter, refit) {
   args <- c(
     list(
       model = plan$model, grid = plan$grid, pars = plan$pars,
@@ -751,7 +754,10 @@ stage_recovery <- function(plan, paths, dots, fitter) {
       seed = plan$seeds[["recovery"]], re_cor = plan$re_cor,
       levels = c("population", "sd", "subject"),
       correlations = plan$correlations, convergence = plan$convergence,
-      prior_sd = "fit"
+      prior_sd = "fit",
+      # a rerun stage redoes the cells the plan changed; under "never" a
+      # stage is read, never run, so this is the stop of a direct call
+      refit = if (identical(refit, "never")) "stop" else "on_change"
     ),
     merge_sampler(plan$sampler, dots),
     list(.fitter = fitter)

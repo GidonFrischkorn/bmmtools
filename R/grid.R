@@ -1879,6 +1879,15 @@ grid_formula <- function(formula, row, i, model, re_cor, task_col,
 #'   setup call: it runs no cell. Cell numbers (one element of
 #'   [grid_tasks()]) run those cells of the full grid. See "Running a grid
 #'   in several processes".
+#' @param refit What to do with a cell whose stored simulation in `dir`
+#'   was made from other values than this call's (other true values, SDs,
+#'   correlations, design, seed or generator; see "Stored cells").
+#'   `"stop"`, the default, stops before anything in `dir` is written and
+#'   names each such cell and what differs. `"on_change"` removes those
+#'   cells' simulation, fit and sidecar and simulates and fits them again,
+#'   with a message per cell; the cells that match are read as before. A
+#'   slice (`cells` with cell numbers) always stops: the setup call is the
+#'   one to redo the cells.
 #' @param ... Passed to [fit_cached()] and so to the fitter: `chains`,
 #'   `iter`, `warmup`, `backend`, `cores`, ...
 #' @param .fitter As in [fit_cached()].
@@ -1943,6 +1952,21 @@ grid_formula <- function(formula, row, i, model, re_cor, task_col,
 #' `cell-<row>-rep-<rep>.rds` with its `.key` (the fit, through
 #' [fit_cached()]); a resume reads an existing simulation file rather
 #' than regenerating, so a cached fit and its truth always match.
+#'
+#' **Stored cells.** Before anything is written, every stored simulation
+#' the call would read is compared with what the call would simulate for
+#' that cell: the population values, SDs and correlations (after the row's
+#' columns, the tasks and the coding are applied, and a function-valued
+#' truth is evaluated under the cell seed), the number of subjects and
+#' trials, the seed, the covariates, the tasks and their coding and
+#' contrasts, the trial design, the generator, the model, and the formula
+#' a generator reads. Numbers count as equal up to a relative difference
+#' of 1e-12. Under `subjects = "fixed"` a later replication must also hold
+#' its first replication's subjects, and is stale whenever that one is. A
+#' field a simulation written by an earlier bmmtools lacks is not
+#' compared. What a cell differs in is handled by `refit`. A user
+#' `generator` is recorded only as `"user"`, so a changed generator
+#' function is not seen: use a new `dir` for it.
 #'
 #' **The sidecar.** While a fit is in memory, everything scored from it is
 #' written to `cell-<row>-rep-<rep>-est.rds`: the estimates at `levels`,
@@ -2153,8 +2177,10 @@ recovery_grid <- function(model,
                           smoke = FALSE,
                           preflight = TRUE,
                           cells = NULL,
+                          refit = c("stop", "on_change"),
                           ...,
                           .fitter = NULL) {
+  refit <- rlang::arg_match(refit)
   first_model <- grid_first_model(model, grid)
   prior_sd <- check_grid_prior_sd(prior_sd)
   if (identical(prior_sd, "analytic") && !is.null(prior)) {
@@ -2172,6 +2198,11 @@ recovery_grid <- function(model,
     if (!is.null(cells)) {
       cli::cli_abort(
         "{.arg cells} is not supported for a grid of components."
+      )
+    }
+    if (!identical(refit, "stop")) {
+      cli::cli_abort(
+        "{.arg refit} is not supported for a grid of components yet."
       )
     }
     if (!is.null(prior_sd)) {
@@ -2465,13 +2496,40 @@ recovery_grid <- function(model,
       record$fit <- stored_fit
     }
   }
+  # every stored simulation this call would read, against what it would
+  # simulate, before anything in `dir` is written
+  reading_cells <- if (identical(run_mode, "slice")) {
+    union(selected, which(cells$rep == 1L & cells$row %in% cells$row[selected]))
+  } else {
+    seq_len(nrow(cells))
+  }
+  check_stale_cells <- function(call = rlang::caller_env()) {
+    stale <- stale_grid_cells(
+      cells, reading_cells, dir, subjects,
+      expected = function(i, first_rep) {
+        r <- cells$row[[i]]
+        row <- grid[r, , drop = FALSE]
+        expected_simulation(
+          model_for(r),
+          row_values(row, pars, sds, cors, design$tasks, design$task_col),
+          row, cells$seed[[i]], first_rep, generator, covariates, tasks,
+          task_col, coding, contrasts, trial_design,
+          formula = if (reads_formula(r)) formula_for(r)
+        )
+      }
+    )
+    handle_stale_cells(stale, cells, dir, refit, run_mode, call = call)
+  }
+
   # D116: the setup call (or a full run) writes the record; a slice only
   # checks its call against it, and never runs the preflight
   if (identical(run_mode, "slice")) {
     check_grid_record(dir, record)
     # before anything else that could refuse the slice
     prior_sd <- slice_prior_sd(prior_sd, dir, extraction$levels)
+    check_stale_cells()
   } else {
+    check_stale_cells()
     write_grid_record(dir, record)
   }
 
