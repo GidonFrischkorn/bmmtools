@@ -181,7 +181,9 @@ attribute, \code{bmmtools_sbc}, holding \code{model}, \code{n_sims}, \code{level
 \code{variables} (the draw names that were ranked), \code{seed} (\code{NA} when
 none was given), \code{prior} (\code{brms::prior_summary()} of the prior fit,
 which is what the draws came from), \code{layout}, \code{diagnostics},
-\code{generator} (\code{"simulate_recovery"} or \code{"user"}) and \code{accept}:
+\code{generator} (\code{"simulate_recovery"} or \code{"user"}),
+\code{generator_source} (the default generator's source, \code{"adapter:<name>"}
+or \code{"bmm::simulate_data"}; absent for your own generator) and \code{accept}:
 \code{NULL} without a rule, otherwise a list of \code{rule} (the function's
 text), \code{n_generated}, \code{n_rejected} and \code{rejected} (the positions,
 in generation order, of the refused data sets).

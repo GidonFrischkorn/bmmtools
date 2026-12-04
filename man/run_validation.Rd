@@ -51,8 +51,9 @@ default. Tests inject a stand-in so that nothing is compiled.}
 \value{
 A \code{bmmtools_validation}: a list with \code{plan}; \code{run_info}, the
 \code{\link[=run_info]{run_info()}} rows written when the run started and ended, with
-\code{when} and the elapsed \code{seconds}; \code{stages}, a tibble with one row per
-stage (\code{stage}, \code{order}, \code{title}, \code{required}, \code{status}, \code{issue},
+\code{when} and the elapsed \code{seconds}; \code{generator}, where the data came
+from (\code{"adapter:<name>"}, \code{"bmm::simulate_data"} or \code{"user"});
+\code{stages}, a tibble with one row per stage (\code{stage}, \code{order}, \code{title}, \code{required}, \code{status}, \code{issue},
 \code{reason}, \code{started}, \code{finished}, \code{seconds}, \code{resumed}, \code{message},
 \code{warnings}); one element per stage holding its result object as the
 stage function returned it, or \code{NULL}; \code{numbers}, the

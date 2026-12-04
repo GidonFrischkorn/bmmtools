@@ -95,18 +95,30 @@ it is not a claim about any other plan.
 #| results: asis
 md_table(data.frame(
   field = c(
-    "Model", "Plan version", "Plan hash", "Defaults", "Owner", "bmm",
-    "bmmtools", "brms", "cmdstanr", "CmdStan", "R", "Platform", "CPU",
-    "Started", "Seconds"
+    "Model", "Plan version", "Plan hash", "Defaults", "Data generator",
+    "Owner", "bmm", "bmmtools", "brms", "cmdstanr", "CmdStan", "R",
+    "Platform", "CPU", "Started", "Seconds"
   ),
   value = text(c(
-    plan$model_name, plan$version, plan$hash, plan$defaults, plan$owner,
-    start$bmm_version, start$bmmtools_version, start$brms_version,
+    plan$model_name, plan$version, plan$hash, plan$defaults,
+    if (is.null(result$generator)) NA_character_ else result$generator,
+    plan$owner, start$bmm_version, start$bmmtools_version, start$brms_version,
     start$cmdstanr_version, start$cmdstan_version, start$r_version,
     start$platform, start$cpu_model, format(start$timestamp),
     fmt(end$seconds)
   ))
 ))
+```
+
+```{r generator}
+#| results: asis
+if (identical(result$generator, "bmm::simulate_data")) {
+  cat(
+    "The data were simulated with bmm's own `simulate_data()`, which draws",
+    "from the model's `r*()` function. They are not independent of bmm's",
+    "density code: an error the two share would not show here.\n"
+  )
+}
 ```
 
 The plan's designs, each run `r fmt(plan$reps)` times under the seed

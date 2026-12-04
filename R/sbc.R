@@ -970,6 +970,38 @@ simulate_from_draw <- function(row, row_number, model, layout, population,
 #' @noRd
 sbc_trial_design <- function(data, model, layout,
                              call = rlang::caller_env()) {
+  if (is.na(adapter_name(model))) {
+    # bmm's `simulate_data()` reads the columns it needs and redraws any
+    # response column it finds, so the design is `data` without its
+    # grouping column and the model's response columns
+    if ("id" %in% names(data) && !identical(layout$group, "id")) {
+      cli::cli_abort(
+        c(
+          "{.arg data} has a column {.val id} besides its grouping column \\
+           {.val {layout$group}}.",
+          i = "Rename it: the default generator numbers the subjects in a \\
+               column of that name."
+        ),
+        call = call
+      )
+    }
+    columns <- setdiff(
+      names(data), c(layout$group, model_response_columns(model))
+    )
+    if (length(columns) == 0L) {
+      return(NULL)
+    }
+    out <- data.frame(
+      id = match(
+        as.character(data[[layout$group]]),
+        layout$ids %||% as.character(seq_len(layout$n_subjects))
+      ),
+      as.data.frame(data)[columns],
+      check.names = FALSE
+    )
+    rownames(out) <- NULL
+    return(out)
+  }
   columns <- design_columns_read(model)
   if (length(columns) == 0L) {
     return(NULL)
@@ -1823,7 +1855,9 @@ check_sbc_args <- function(prior, seed, fitter, cache_mode, cache_location,
 #'   `variables` (the draw names that were ranked), `seed` (`NA` when
 #'   none was given), `prior` (`brms::prior_summary()` of the prior fit,
 #'   which is what the draws came from), `layout`, `diagnostics`,
-#'   `generator` (`"simulate_recovery"` or `"user"`) and `accept`:
+#'   `generator` (`"simulate_recovery"` or `"user"`),
+#'   `generator_source` (the default generator's source, `"adapter:<name>"`
+#'   or `"bmm::simulate_data"`; absent for your own generator) and `accept`:
 #'   `NULL` without a rule, otherwise a list of `rule` (the function's
 #'   text), `n_generated`, `n_rejected` and `rejected` (the positions,
 #'   in generation order, of the refused data sets).
@@ -1972,7 +2006,7 @@ sbc <- function(model,
   # before the prior fit, which is a Stan run: found later, inside
   # simulate_from_draw(), a model with no generator would be reported as
   # a prior too wide to simulate from
-  if (is.null(generator) && is.null(generator_for(model))) {
+  if (is.null(generator) && is.null(default_generator(model))) {
     abort_no_generator(model, call = rlang::current_env())
   }
   dots <- rlang::list2(...)
@@ -2086,5 +2120,9 @@ sbc <- function(model,
       )
     }
   )
+  # what the default generator drew from; a user's function has no label
+  if (!user) {
+    attr(results, "bmmtools_sbc")$generator_source <- generator_label(model)
+  }
   results
 }
