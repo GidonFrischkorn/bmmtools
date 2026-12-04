@@ -1500,21 +1500,12 @@ simulate_recovery <- function(model,
   # functions first, under the seed and in a fixed order, so that random
   # hyperparameters continue the stream the subject draws then take
   out <- with_seed_if(seed, {
-    pars <- resolve_truth_arg(pars, "pars")
-    pars <- expand_task_values(pars, model, tasks, task_col, "pars")
-    pars <- check_pars(pars, model, tasks, task_col)
-    sds <- resolve_truth_arg(sds, "sds")
-    sds <- expand_task_values(sds, model, tasks, task_col, "sds")
-    sds <- check_sds(sds, pars, model)
-    cors <- resolve_truth_arg(cors, "cors", want = "matrix")
-    check_task_cors(cors, model, tasks, task_col)
-    if (is.matrix(cors)) {
-      check_unchosen(
-        unique(c(rownames(cors), colnames(cors))), names(pars), model,
-        "{.arg cors}"
-      )
-    }
-    cors <- check_cors(cors, pars, sds, covariates)
+    truth <- resolve_simulation_truth(
+      pars, sds, cors, model, tasks, task_col, covariates
+    )
+    pars <- truth$pars
+    sds <- truth$sds
+    cors <- truth$cors
     parts <- NULL
     values <- if (is.null(subject_pars)) {
       parts <- draw_parameter_values(pars, sds, cors, n_subjects)
@@ -1607,6 +1598,30 @@ simulate_recovery <- function(model,
     ),
     class = "bmmtools_simulation"
   )
+}
+
+# A function-valued truth is evaluated here, so under a seed this runs first
+# inside it. The grid calls it the same way to know what a stored cell should
+# hold.
+resolve_simulation_truth <- function(pars, sds, cors, model, tasks, task_col,
+                                     covariates, call = rlang::caller_env()) {
+  pars <- resolve_truth_arg(pars, "pars", call = call)
+  pars <- expand_task_values(pars, model, tasks, task_col, "pars", call = call)
+  pars <- check_pars(pars, model, tasks, task_col, call = call)
+  sds <- resolve_truth_arg(sds, "sds", call = call)
+  sds <- expand_task_values(sds, model, tasks, task_col, "sds", call = call)
+  sds <- check_sds(sds, pars, model, call = call)
+  cors <- resolve_truth_arg(cors, "cors", want = "matrix", call = call)
+  check_task_cors(cors, model, tasks, task_col, call = call)
+  if (is.matrix(cors)) {
+    check_unchosen(
+      unique(c(rownames(cors), colnames(cors))), names(pars), model,
+      "{.arg cors}",
+      call = call
+    )
+  }
+  cors <- check_cors(cors, pars, sds, covariates, call = call)
+  list(pars = pars, sds = sds, cors = cors)
 }
 
 #' @export
