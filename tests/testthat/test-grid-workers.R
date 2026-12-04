@@ -241,6 +241,33 @@ test_that("a grid of components refuses `workers`", {
   expect_false(dir.exists(dir))
 })
 
+test_that("every cell is fitted once, by one task", {
+  skip_if_not_installed("bmm")
+  local_test_plan(2L)
+  dir <- withr::local_tempdir()
+  # the hook every fit calls, here only to log the cell's seed to a file
+  # both workers append to; the preflight passes no seed
+  log <- file.path(withr::local_tempdir(), "fits.log")
+  fail_on <- function(n, data, dots) {
+    if (!is.null(dots$seed)) {
+      cat(dots$seed, "\n", sep = "", file = log, append = TRUE)
+    }
+    FALSE
+  }
+  environment(fail_on) <- rlang::env(baseenv(), log = log)
+  workers_run(
+    dir, rng_mock_fitter(grid_mock_fitter(fail_on = fail_on)),
+    workers = "plan"
+  )
+  fitted <- as.numeric(readLines(log))
+  seeds <- c(
+    vapply(1:3, function(i) cell_seed(100, i, 1L), numeric(1)),
+    vapply(1:3, function(i) cell_seed(100, i, 2L), numeric(1))
+  )
+  expect_length(fitted, 6L)
+  expect_setequal(fitted, seeds)
+})
+
 # failures ---------------------------------------------------------------------
 
 test_that("a cell that fails on a worker fails alone, and a rerun fits it", {

@@ -4,9 +4,9 @@
 # a killed run left behind.
 #
 # The interrupt tests run a grid in a separate R process whose one cell
-# starts two stand-in "chains" the way cmdstanr starts CmdStan (processx,
-# each in a process group of its own), on a cluster worker of a plan the
-# child set itself (`workers = "plan"`), and then signal that R process.
+# starts two stand-in "chains" (processx processes that outlive the R
+# process that started them), on a cluster worker of a plan the child set
+# itself (`workers = "plan"`), and then signal that R process.
 # Every process they start is stopped when the test ends.
 
 # the mark ---------------------------------------------------------------------
@@ -177,8 +177,10 @@ cleanup_script <- function() {
   future::plan(future::cluster, workers = cl)
   fitter <- function(formula, data, model, prior = NULL, ...) {
     rscript <- file.path(R.home("bin"), "Rscript")
+    # without processx cleanup, so that nothing but the mark stops them
+    # when their R process ends
     chains <- lapply(1:2, function(i) {
-      processx::process$new(rscript, c("-e", "Sys.sleep(60)"))
+      processx::process$new(rscript, c("-e", "Sys.sleep(60)"), cleanup = FALSE)
     })
     pids <- c(Sys.getpid(), vapply(chains, function(p) p$get_pid(), 1))
     writeLines(as.character(pids), paste0(pidfile, ".tmp"))
@@ -222,7 +224,10 @@ start_signalled_grid <- function(envir = parent.frame()) {
       normalizePath(testthat::test_path("..", "..")), dir, pidfile
     ),
     stdout = file.path(scratch, "out.log"), stderr = "2>&1",
-    env = c("current", R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep))
+    env = c(
+      "current",
+      R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep)
+    )
   )
   withr::defer(
     {
