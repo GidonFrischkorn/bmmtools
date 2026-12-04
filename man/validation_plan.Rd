@@ -17,6 +17,7 @@ validation_plan(
   reference = NULL,
   convergence = NULL,
   criteria = NULL,
+  gating = NULL,
   stages = NULL,
   formula = NULL,
   trial_design = NULL,
@@ -88,6 +89,21 @@ named list of its arguments, as in \code{\link[=recovery_grid]{recovery_grid()}}
 \item{criteria}{A named list replacing some of the default criteria
 (see "Criteria").}
 
+\item{gating}{\code{NULL}, or a named logical vector (or a named list of
+single logicals) saying by stage whether its verdicts gate the
+headline: \code{TRUE} gates, \code{FALSE} reports the verdict without gating
+on it. Stages left out keep the default, under which a stage gates
+when it is required (see "Stages"). For example
+\code{c(prior_predictive = FALSE, data_requirements = FALSE)} reports the
+prior check and the read-off without letting them withhold
+"validated". A required stage that does not gate must still run for
+the card to be complete. A stage set to \code{TRUE} that is not required,
+such as agreement, gates only when it runs; agreement's verdict is
+never judged, so gating on it withholds "validated" ("not judged").
+The plan stores only the entries that differ from the default (none:
+\code{NULL}), so a plan that never set it keeps its hash. No stage's key
+reads it: changing it reruns nothing, and changes the plan's hash.}
+
 \item{stages}{\code{NULL} for every stage that exists, or the names of the
 stages to run (see "Stages"). The run record always runs; a stage
 that reads the recovery grid needs \code{"recovery"} too.}
@@ -146,6 +162,16 @@ prior predictive draws under the calibration's prior; under bmm's
 defaults the rates are reported, not judged, unless the calibration
 uses them. \code{sbc_ecdf_prob} (0.95): the simultaneous band of SBC's
 ECDF-difference check no ranked variable may leave.
+\code{sbc_flagged_fits_max} (0): the share of SBC fits, between 0 and 1,
+that may fail a convergence check (an Rhat above 1.05, a rank ESS
+ratio below 0.5, or a missing diagnostic); a fit that fails two checks
+counts once, and the stage passes when at most
+\code{floor(sbc_flagged_fits_max * n_fits)} fits fail. The default 0 is
+the stage as it was before the criterion existed: no failed check in
+any fit. 0.05 allows 5 of 100 fits. It is a criterion, not a setting
+of the calibration, so changing it reruns nothing; the plan stores it
+only above 0, and the data requirements stage, which reads the other
+criteria, does not read it.
 \code{convergence_rate_min} (0.95): the share of recovery cells that pass
 \code{\link[=check_convergence]{check_convergence()}}. \code{coverage_level} (0.95) and \code{coverage_alpha}
 (0.05): the coverage of every population parameter, its intervals

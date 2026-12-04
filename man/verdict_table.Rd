@@ -10,7 +10,9 @@ verdict_table(result)
 \item{result}{A \code{bmmtools_validation}.}
 }
 \value{
-A tibble with \code{stage}, \code{title}, \code{required}, \code{status} (the
+A tibble with \code{stage}, \code{title}, \code{required}, \code{gates} (whether
+the stage's verdicts enter the headline; see \code{gating} in
+\code{\link[=validation_plan]{validation_plan()}}), \code{status} (the
 stage's), \code{criterion} (the bar in words), \code{value} (the number judged),
 \code{pass} (\code{TRUE}, \code{FALSE}, or \code{NA} when the stage did not run or the
 criterion cannot be evaluated) and \code{note}.
@@ -31,7 +33,12 @@ without a known range.
 \item SBC: no ranked variable outside the \code{sbc_ecdf_prob} simultaneous
 ECDF band, and no failed check (a high Rhat, a low rank ESS or
 missing diagnostics) in any fit. The value is the number of failed
-checks, so a fit that fails two counts twice.
+checks, so a fit that fails two counts twice. With
+\code{sbc_flagged_fits_max} above 0 the second row judges fits instead:
+the share of fits that fail any check, a fit failing two counted
+once, at most \code{sbc_flagged_fits_max}; the value is that share and
+the note gives the count ("3 of 100 fits flagged; the plan allows up
+to 0.05 (5 of 100)").
 \item computation: the share of converged cells at least
 \code{convergence_rate_min}.
 \item recovery: the coverage of every population parameter, pooled over the

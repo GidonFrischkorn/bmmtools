@@ -67,11 +67,25 @@ wide <- function(rows) {
 verdict_word <- function(pass) {
   ifelse(is.na(pass), "not judged", ifelse(pass, "met", "not met"))
 }
+# which stages gate the headline: the verdicts say so since #63; a result
+# stored before then gates on the required stages
+gates <- stats::setNames(stages$required, stages$stage)
+if (!is.null(verdicts$gates)) gates[verdicts$stage] <- verdicts$gates
+# a stage that does not run here is not said to gate or not
+runs <- !stages$status %in% c("not built", "not applicable", "excluded")
+ungated <- names(gates)[runs & stages$required & !gates]
+extra_gated <- names(gates)[runs & !stages$required & gates]
+regated <- length(ungated) + length(extra_gated) > 0L
+scope <- if (regated) {
+  "every stage below that gates the headline"
+} else {
+  "every required stage below"
+}
 ```
 
 **`r plan$model_name`**: `r result$headline$text`.
 
-The word *validated* means every required stage below met the criterion
+The word *validated* means `r scope` met the criterion
 printed beside it, under the plan whose version and hash are named here;
 it is not a claim about any other plan.
 
@@ -125,6 +139,25 @@ md_table(data.frame(
   verdict = ifelse(verdicts$status == "ok", verdict_word(verdicts$pass), "–"),
   note = text(verdicts$note)
 ))
+titled <- function(s) {
+  paste(stages$title[match(s, stages$stage)], collapse = ", ")
+}
+if (length(ungated) > 0L) {
+  cat(
+    "\nReported without gating the headline, as the plan says: ",
+    titled(ungated), ". Their verdicts are listed; a stage that is not met",
+    " here does not withhold *validated*, but it still has to run for the",
+    " card to be complete.\n",
+    sep = ""
+  )
+}
+if (length(extra_gated) > 0L) {
+  cat(
+    "\nGating the headline although not required, as the plan says: ",
+    titled(extra_gated), ".\n",
+    sep = ""
+  )
+}
 ```
 
 ## Stages
@@ -235,6 +268,24 @@ sbc_rule_lines <- function(stale = FALSE) {
     )
   }
 }
+# #63: the share of fits the plan lets fail a convergence check, when it
+# sets one, and the count the verdict found
+sbc_tolerated <- plan$criteria$sbc_flagged_fits_max
+sbc_tolerance_lines <- function() {
+  if (is.null(sbc_tolerated) || !isTRUE(sbc_tolerated > 0)) {
+    return(invisible(NULL))
+  }
+  at <- verdicts$stage == "sbc" & grepl(" fits flagged; ", verdicts$note)
+  cat(
+    "\nThe plan lets a share of up to ", fmt(sbc_tolerated), " of the",
+    " calibration's fits fail a convergence check (an Rhat or rank ESS",
+    " past its bar, or a missing diagnostic); a fit that fails two checks",
+    " counts once.",
+    if (any(at)) paste0(" Here: ", verdicts$note[at][[1L]], "."),
+    "\n",
+    sep = ""
+  )
+}
 # the set the prior check's verdict is judged under, as
 # verdict_prior_predictive() picks it: the calibration's prior when the
 # check drew under it, bmm's defaults otherwise; said only when the
@@ -276,6 +327,9 @@ reasons <- list(
 for (i in seq_len(nrow(stages))) {
   stage <- stages$stage[[i]]
   cat("\n### ", stages$title[[i]], "\n\n", sep = "")
+  if (stage %in% ungated) {
+    cat("Reported without gating the headline, as the plan says.\n\n")
+  }
   status <- stages$status[[i]]
   if (!identical(status, "ok")) {
     why <- text(stages$reason[[i]])
@@ -299,7 +353,10 @@ for (i in seq_len(nrow(stages))) {
   if (identical(stage, "prior_predictive") && pp_drew_sbc && !sbc_listed) {
     prior_rows_lines("The calibration's prior")
   }
-  if (identical(stage, "sbc")) sbc_prior_lines()
+  if (identical(stage, "sbc")) {
+    sbc_tolerance_lines()
+    sbc_prior_lines()
+  }
   table <- wide(numbers[numbers$stage == stage, , drop = FALSE])
   if (!is.null(table)) md_table(table)
 }

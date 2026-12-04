@@ -8,6 +8,19 @@
   rule is `sbc$accept`, with `sbc$accept_reason`, and the card prints
   both with the counts. A rule that refuses nothing gives the same
   calibration as no rule.
+* A validation plan can allow a share of the SBC fits to fail a
+  convergence check: `criteria$sbc_flagged_fits_max` counts fits, not
+  checks (Rhat above 1.05, rank ESS ratio below 0.5, or a missing
+  diagnostic), and the stage passes when at most that share of fits is
+  flagged; 0.05 allows 5 of 100 (#63). The default 0 judges as before.
+* `validation_plan(gating =)` says by stage whether its verdicts gate
+  the headline; `c(prior_predictive = FALSE, data_requirements = FALSE)`
+  reports both without letting them withhold "validated" (#63). By
+  default the required stages gate, as before. `verdict_table()` gains a
+  `gates` column, and the card names the stages it reports without
+  gating and states a non-zero SBC tolerance. Neither field enters a
+  stage's key: changing them reruns nothing and changes the plan's hash.
+  A plan that sets neither keeps its hash.
 * `prior_check()`'s default summary judges a model fitted to one row per
   trial per simulated subject (#62). bmm marks these models in
   `other_vars$trial_level` (from bmm 1.5.0: `sdt_yn`, `sdt_mafc`,
