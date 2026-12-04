@@ -431,7 +431,7 @@ component_key <- function(set, nm, formulas, prior, fit_dots) {
 #' The extraction request of one component: the grid's, with its own links
 #' @noRd
 component_request <- function(request, set, nm) {
-  request$links <- unlist(set$components[[nm]]$model$links)
+  request$links <- unlist(model_links(set$components[[nm]]$model))
   request
 }
 

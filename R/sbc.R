@@ -2068,7 +2068,7 @@ sbc <- function(model,
   results <- with_seed_if(seed, rlang::exec(SBC::compute_SBC, !!!options))
 
   attr(results, "bmmtools_sbc") <- list(
-    model = class(model)[[length(class(model))]],
+    model = model_label(model),
     n_sims = n_sims,
     level = sets$level,
     variables = ranked,

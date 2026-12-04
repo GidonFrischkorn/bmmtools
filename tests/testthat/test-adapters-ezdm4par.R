@@ -55,7 +55,10 @@ test_that("each ezdm version resolves to its own adapter", {
 
 test_that("an ezdm version bmmtools does not know gets no adapter", {
   # a later bmm version must not inherit a sibling's generator (D100)
-  later <- structure(list(), class = c("bmmodel", "ezdm", "ezdm_5par"))
+  later <- stub_bmmodel(
+    "drift", list(drift = "identity"),
+    class = c("ezdm", "ezdm_5par")
+  )
   expect_true(is.na(adapter_name(later)))
   expect_null(generator_for(later))
   expect_null(density_for(later))

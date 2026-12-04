@@ -364,8 +364,7 @@ validation_model_name <- function(model, call = rlang::caller_env()) {
   if (is.na(name)) {
     # a circular version no adapter simulates is named for its version,
     # so the entry of the model's simple version does not fill its plan
-    name <- refused_model_name(model) %||%
-      class(model)[[length(class(model))]]
+    name <- refused_model_name(model) %||% model_label(model)
   }
   name
 }

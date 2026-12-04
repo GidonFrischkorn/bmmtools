@@ -73,7 +73,7 @@ fake_simulation <- function(subjects, cor, covariates = NULL,
         subjects = subjects, cor = cor,
         covariates = covariates %||% empty
       ),
-      model = list(links = links)
+      model = stub_bmmodel(names(links), links = links)
     ),
     class = "bmmtools_simulation"
   )

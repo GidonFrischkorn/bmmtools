@@ -841,6 +841,27 @@ test_that("a model without a name is shown by its class", {
   expect_identical(model_response_columns(plain), NULL)
 })
 
+test_that("a fit's link table is that of the model it carries", {
+  local_clean_store()
+  # the saved fit is of bmm 1.4's mixture2p, whose location is `mu1`
+  fit <- mixture2p_fit()
+  expect_identical(
+    model_links_of(fit),
+    c(mu1 = "tan_half", kappa = "log", thetat = "logit")
+  )
+  # the table is read from the model in the fit, not from a record of it
+  changed <- fit
+  changed$bmm$model$links$kappa <- "identity"
+  expect_identical(
+    model_links_of(changed),
+    c(mu1 = "tan_half", kappa = "identity", thetat = "logit")
+  )
+  # a fit that carries no model has no table
+  bare <- fit
+  bare$bmm <- NULL
+  expect_null(model_links_of(bare))
+})
+
 # the stub -------------------------------------------------------------------
 
 test_that("the stub carries the fields of a real model and no other", {
@@ -989,6 +1010,24 @@ test_that("the two backends agree on every bmm model", {
     expect_identical(spec$name, fields$name, info = case)
     expect_identical(
       spec$variable_precision, fields$variable_precision,
+      info = case
+    )
+
+    # what the package makes of them is the same either way: the free
+    # set, the groups, the members not chosen and what a value may name
+    made_spec <- model_parameters(model)
+    made_fields <- with_mocked_bindings(
+      model_parameters(model),
+      model_backend = function() "fields"
+    )
+    for (piece in c("free", "alternatives", "unchosen", "candidates")) {
+      expect_identical(
+        made_spec[[piece]], made_fields[[piece]],
+        info = paste(case, piece)
+      )
+    }
+    expect_identical(
+      made_spec$links[made_spec$free], made_fields$links[made_fields$free],
       info = case
     )
 
@@ -1206,12 +1245,8 @@ allowed_model_readers <- function() {
   c(
     # the two backends, which is where the reads belong
     "metadata_from_fields", "metadata_from_spec",
-    # parameters, links, version, variable precision, prior column
-    "model_parameters", "alternative_groups", "model_classes",
-    "states_version", "adapter_name", "circular_refusal",
-    "refused_model_name", "prior_par_column", "component_links",
-    "component_request", "recovery_grid", "model_links_of", "subject_table",
-    "cor_truth_input",
+    # a grid's record of its models' link tables, and its response columns
+    "recovery_grid",
     # the columns a model names, in the adapters
     "trial_design_columns", "count_design_columns", "count_total_columns",
     "check_ranking_design", "generate_sdt_yn", "generate_sdt_mafc",

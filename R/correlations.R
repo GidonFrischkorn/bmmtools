@@ -1584,7 +1584,11 @@ cor_truth_input <- function(truth, fits, kind, call = rlang::caller_env()) {
   # a simulation set carries prefixed truth tables and a prefixed link
   # table; otherwise it is read as a simulation is
   links_of <- function(sim) {
-    if (inherits(sim, "bmmtools_simulation_set")) sim$links else sim$model$links
+    if (inherits(sim, "bmmtools_simulation_set")) {
+      sim$links
+    } else if (!is.null(sim$model)) {
+      model_links(sim$model)
+    }
   }
   fit_sets <- switch(kind,
     set = list(fits),

@@ -23,14 +23,10 @@ next to the card it produced keeps a record of what was planned that
 can be compared with a later version by its \code{hash}.
 }
 \examples{
-plan <- validation_plan(
-  structure(
-    list(links = list(kappa = "log", thetat = "logit")),
-    class = c("bmmodel", "circular", "mixture2p")
-  ),
-  seed = 1
-)
+\dontshow{if (requireNamespace("bmm", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+plan <- validation_plan(bmm::mixture2p(resp_error = "y"), seed = 1)
 file <- tempfile(fileext = ".rds")
 write_plan(plan, file)
 identical(read_plan(file)$hash, plan$hash)
+\dontshow{\}) # examplesIf}
 }

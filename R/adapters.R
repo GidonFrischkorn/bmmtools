@@ -102,7 +102,7 @@ model_classes <- function(model) {
       next
     }
     if (states_version(model)) {
-      cls <- c(cls, paste0(base, "_", as.character(model$version)[[1L]]))
+      cls <- c(cls, paste0(base, "_", model_version(model)))
     } else if (base %in% c("mixture2p", "mixture3p")) {
       cls <- c(cls, paste0(base, "_simple"))
     }
@@ -110,14 +110,14 @@ model_classes <- function(model) {
   cls
 }
 
-#' Whether a model's `$version` names a version
+#' Whether a model names a version
 #'
-#' `NULL`, `NA` and bmm 1.4.1's string `"NA"` name none.
+#' Read through [model_version()], which is `NA` for a model without
+#' versions: bmm's specification says `NA` there, and in the object's
+#' field `NULL`, `NA`, `""` and bmm 1.4's string `"NA"` name none.
 #' @noRd
 states_version <- function(model) {
-  version <- model$version
-  !(is.null(version) || identical(as.character(version), "NA") ||
-      (length(version) == 1L && is.na(version)))
+  !is.na(model_version(model))
 }
 
 #' The version of a circular model, `NA` when it names none
@@ -143,7 +143,7 @@ circular_version <- function(model, base) {
 #' `develop` c13dd2c5), and no adapter draws the precision.
 #' @noRd
 adapter_name <- function(model) {
-  if (isTRUE(model$variable_precision)) {
+  if (model_is_vp(model)) {
     return(NA_character_)
   }
   cls <- model_classes(model)
@@ -168,7 +168,7 @@ circular_refusal <- function(model) {
     return(NULL)
   }
   base <- base[[1L]]
-  if (isTRUE(model$variable_precision)) {
+  if (model_is_vp(model)) {
     # one string per line: format_inline() keeps a backslash-newline
     return(cli::format_inline(
       "The built-in {.cls {base}} adapter draws a fixed precision, ",
@@ -208,7 +208,7 @@ refused_model_name <- function(model) {
   version <- circular_version(model, base)
   if (is.na(version)) version <- "unversioned"
   name <- paste0(base, "_", version)
-  if (isTRUE(model$variable_precision)) {
+  if (model_is_vp(model)) {
     name <- paste0(name, "_variable_precision")
   }
   name
@@ -331,9 +331,9 @@ trial_design_columns <- function(model) {
   }
   vars <- model$other_vars
   regex <- intersect(
-    attr(model, "regex_vars"), c("set_size", "nt_features", "nt_distances")
+    model_regex_vars(model), c("set_size", "nt_features", "nt_distances")
   )
-  if (isTRUE(attr(model, "regex")) && length(regex) > 0L) {
+  if (length(regex) > 0L) {
     cli::cli_abort(c(
       "The built-in generator for {.cls {key}} cannot read a model whose \
        {.arg {regex}} {?is a regex/are regexes}.",
@@ -841,9 +841,10 @@ generate_sdm <- function(pars, n_trials, model) {
 #' `mu1` on CRAN bmm 1.4.1; the rebuilt circular mixture models of bmm's
 #' `develop` (1.5.0) rename it `mu` (#52). Both builds keep it among the
 #' fixed parameters and in `links` (measured 2026-11-09), so it is read
-#' from [model_parameters()], which is where `model_spec()` will be read
-#' once bmmtools reads it (#47). A model that names neither has no
-#' location to give, and that is an error rather than a guess.
+#' from [model_parameters()], which reads the model through
+#' [model_metadata()] (#47). No other function names a circular model's
+#' location. A model that names neither has no location to give, and that
+#' is an error rather than a guess.
 #'
 #' @noRd
 location_parameter <- function(model, call = rlang::caller_env()) {

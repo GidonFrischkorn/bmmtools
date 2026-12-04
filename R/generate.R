@@ -7,11 +7,10 @@
 
 #' The parameters a model estimates and the ones it fixes
 #'
-#' Derived from the model object's slots, which is what
-#' `bmm::parameter_info()` reads too (measured 2026-09-08 on six models: the
-#' free set is the names of `model$links` minus the names of
-#' `model$fixed_parameters`). Reading the slots directly keeps this
-#' layer usable on a model object built without bmm loaded.
+#' Derived from the model's link table and its fixed parameters, as
+#' [model_metadata()] reads them: the free set is the linked parameters
+#' that are not fixed, which is what `bmm::parameter_info()` gives too
+#' (measured 2026-09-08 on six models).
 #'
 #' **Alternative parameterizations (D91).** bmm 1.4.1 lists groups of
 #' parameters of which a fit estimates exactly one in
@@ -32,8 +31,9 @@
 #'   to: the free ones and the unchosen members).
 #' @noRd
 model_parameters <- function(model, named = NULL) {
-  links <- model$links
-  fixed <- model$fixed_parameters
+  info <- model_metadata(model)
+  links <- info$links
+  fixed <- info$fixed
   candidates <- setdiff(names(links), names(fixed))
   groups <- alternative_groups(model)
   unchosen <- character()
@@ -62,8 +62,9 @@ model_parameters <- function(model, named = NULL) {
 #' @return A list of character vectors, `list()` when there are none.
 #' @noRd
 alternative_groups <- function(model) {
-  candidates <- setdiff(names(model$links), names(model$fixed_parameters))
-  groups <- lapply(model$alternative_parameters, function(g) {
+  info <- model_metadata(model)
+  candidates <- setdiff(names(info$links), names(info$fixed))
+  groups <- lapply(info$alternatives, function(g) {
     intersect(as.character(g), candidates)
   })
   Filter(function(g) length(g) >= 2L, groups)
