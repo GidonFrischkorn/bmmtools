@@ -207,8 +207,9 @@ names each such cell and what differs. \code{"on_change"} removes those
 cells' simulation, fit and sidecar and simulates and fits them again,
 with a message per cell; the cells that match are read as before. A
 slice (\code{cells} with cell numbers) always stops: the setup call is the
-one to redo the cells. A grid of components is not checked yet and
-takes only \code{"stop"}.}
+one to redo the cells. A grid of components checks each stored set
+against its current values and design; \code{"on_change"} reruns only the
+cells that differ.}
 
 \item{workers}{Where the cells are fitted. \code{NULL}, the default, or \code{1}
 fits them one after another in this R process. A whole number \code{n} of

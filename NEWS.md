@@ -1,5 +1,9 @@
 # bmmtools (development version)
 
+* `recovery_grid()` checks cached component simulations against their current
+  values and design. It stops when they differ; use `refit = "on_change"` to
+  rerun the changed cells (#70).
+
 * `recovery_grid()` and `run_validation()` take `workers`, to fit on
   several R workers in one session (#19). `workers = 4` starts local
   workers for the call and stops them at its end; `recovery_grid()` starts

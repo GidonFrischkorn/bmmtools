@@ -137,6 +137,44 @@ test_that("a component grid scores prefixed terms per cell and component", {
   ))
 })
 
+test_that("changed component cells stop or refit before reusing old fits", {
+  skip_if_no_bmm_model("mixture2p")
+  skip_if_no_bmm_model("sdm")
+  dir <- withr::local_tempdir()
+  original <- list(cg_a(), cg_b())
+  changed <- original
+  changed[[1]]$pars <- c(kappa = 3, thetat = 0)
+  grid <- cg_grid()[1, , drop = FALSE]
+  suppressMessages(cg_run(dir, grid_mock_fitter(), grid = grid,
+                          reps = 1L, model = original))
+  snapshot <- function() {
+    files <- sort(list.files(dir, recursive = TRUE, all.files = TRUE))
+    stats::setNames(lapply(file.path(dir, files), function(path) {
+      readBin(path, "raw", file.size(path))
+    }), files)
+  }
+  before <- snapshot()
+
+  err <- expect_error(
+    suppressMessages(cg_run(dir, grid_mock_fitter(), grid = grid,
+                            reps = 1L, model = changed)),
+    class = "bmmtools_stale_cells"
+  )
+  expect_match(conditionMessage(err), "other values or a different design")
+  expect_identical(snapshot(), before)
+
+  mock <- grid_mock_fitter()
+  out <- suppressMessages(cg_run(dir, mock, grid = grid, reps = 1L,
+                                 model = changed, refit = "on_change"))
+  expect_identical(mock$calls$n, 4L)
+  expect_equal(
+    unique(out$true_value[out$level == "population" & out$term == "a_kappa"]),
+    exp(3)
+  )
+  expect_true(file.exists(file.path(dir, "cell-1-rep-1-a.key")))
+  expect_true(file.exists(file.path(dir, "cell-1-rep-1-b.key")))
+})
+
 # resume
 
 # counts the calls of fit_cached(), which reads (or fits) a cell's fit
