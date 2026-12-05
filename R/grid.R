@@ -1893,8 +1893,9 @@ grid_formula <- function(formula, row, i, model, re_cor, task_col,
 #'   cells' simulation, fit and sidecar and simulates and fits them again,
 #'   with a message per cell; the cells that match are read as before. A
 #'   slice (`cells` with cell numbers) always stops: the setup call is the
-#'   one to redo the cells. A grid of components is not checked yet and
-#'   takes only `"stop"`.
+#'   one to redo the cells. A grid of components checks each stored set
+#'   against its current values and design; `"on_change"` reruns only the
+#'   cells that differ.
 #' @param workers Where the cells are fitted. `NULL`, the default, or `1`
 #'   fits them one after another in this R process. A whole number `n` of
 #'   2 or more starts up to `n` local workers (a [future::multisession]
@@ -2287,11 +2288,6 @@ recovery_grid <- function(model,
         "{.arg cells} is not supported for a grid of components."
       )
     }
-    if (!identical(refit, "stop")) {
-      cli::cli_abort(
-        "{.arg refit} is not supported for a grid of components yet."
-      )
-    }
     if (!is.null(workers)) {
       cli::cli_abort(
         "{.arg workers} is not supported for a grid of components."
@@ -2317,7 +2313,7 @@ recovery_grid <- function(model,
       levels = levels, correlations = correlations, cor_scale = cor_scale,
       ml = ml, smoke = smoke, preflight = preflight,
       dots = rlang::list2(...), fitter = .fitter,
-      given = names(given)[given]
+      given = names(given)[given], refit = refit
     ))
   }
   subjects <- rlang::arg_match(subjects)

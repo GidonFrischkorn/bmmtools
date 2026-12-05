@@ -371,6 +371,94 @@ component_cell_simulation <- function(path, values, n_subjects, covariates,
   set
 }
 
+# Compare the values and design that produced a cached component set. With no
+# seed, function-valued truths and generated observations cannot be recreated.
+component_simulation_changes <- function(stored, expected, seeded,
+                                         fixed_truth) {
+  fields <- c("n_subjects", "seed", "covariates", "links")
+  if (seeded || fixed_truth) fields <- c(fields, "pars", "sds", "cors")
+  if (seeded) fields <- c(fields, "components")
+  changed <- fields[!vapply(fields, function(field) {
+    isTRUE(all.equal(stored[[field]], expected[[field]], tolerance = 1e-12))
+  }, logical(1))]
+  signature <- function(specs) lapply(specs, function(spec) {
+    list(
+      name = spec$name, model = rlang::hash(spec$model),
+      pars = function_key(spec$pars), sds = function_key(spec$sds),
+      n_trials = spec$n_trials, tasks = spec$tasks, task_col = spec$task_col,
+      formula = formula_key(spec$formula),
+      generator = function_key(spec$generator),
+      trial_design = function_key(spec$trial_design)
+    )
+  })
+  specs <- signature(expected$specs)
+  old_specs <- signature(stored$specs)
+  if (!isTRUE(all.equal(old_specs, specs, tolerance = 1e-12))) {
+    changed <- c(changed, "design")
+  }
+  unique(changed)
+}
+
+component_stale_cells <- function(cells, dir, rows, grid, cors, covariates) {
+  stale <- vector("list", nrow(cells))
+  for (i in seq_len(nrow(cells))) {
+    row <- grid[cells$row[[i]], , drop = FALSE]
+    values <- component_row_values(rows[[cells$row[[i]]]], row, cors)
+    path <- component_cell_paths(dir, cells$row[[i]], cells$rep[[i]],
+                                 names(rows[[1L]]))$sim
+    if (!file.exists(path)) next
+    stored <- readRDS(path)
+    expected <- simulate_components(
+      values$specs, n_subjects = row$n_subjects, cors = values$cors,
+      covariates = covariates,
+      seed = if (is.na(cells$seed[[i]])) NULL else cells$seed[[i]]
+    )
+    fixed_truth <- !any(vapply(values$specs, function(spec) {
+      is.function(spec$pars) || is.function(spec$sds)
+    }, logical(1))) && !is.function(values$cors)
+    fields <- component_simulation_changes(
+      stored, expected, !is.na(cells$seed[[i]]), fixed_truth
+    )
+    if (length(fields) > 0L) {
+      stale[[i]] <- list(cell = i, fields = fields)
+    }
+  }
+  stale
+}
+
+handle_stale_component_cells <- function(stale, cells, dir, comps, refit) {
+  which <- which(!vapply(stale, is.null, logical(1)))
+  if (length(which) == 0L) return(invisible(NULL))
+  fields <- vapply(stale[which], function(x) paste(x$fields, collapse = ", "),
+                   character(1))
+  labels <- sprintf("row-%d rep %d (%s)", cells$row[which],
+                    cells$rep[which], fields)
+  if (identical(refit, "stop")) {
+    cli::cli_abort(
+      c(
+        "In {.file {dir}}, {length(which)} stored component cell{?s} \
+         {?was/were} simulated from other values or a different design: \
+         {.val {labels}}.",
+        i = "Use {.code refit = \"on_change\"} to replace these cells, or \
+            another {.arg dir}."
+      ),
+      class = "bmmtools_stale_cells"
+    )
+  }
+  for (i in which) {
+    cli::cli_inform(
+      "Cell {labels[[match(i, which)]]} differs from its stored simulation; \
+       simulating and fitting it again."
+    )
+    paths <- component_cell_paths(dir, cells$row[[i]], cells$rep[[i]],
+                                  comps)
+    fit <- paste0(paths$fit, ".rds")
+    unlink(c(paths$sim, paths$est, fit, paste0(paths$fit, ".key"),
+             paste0(paths$fit, ".meta.rds"), paths$cor))
+  }
+  invisible(which)
+}
+
 #' What a component sidecar keeps from one fit: its estimates and, with the
 #' model estimator requested, its within-fit model correlations
 #' @noRd
@@ -610,6 +698,7 @@ recovery_grid_components <- function(model, first, grid, dir, reps, cors,
                                      covariates, prior, seed, subjects, scale,
                                      levels, correlations, cor_scale, ml,
                                      smoke, preflight, dots, fitter, given,
+                                     refit,
                                      call = rlang::caller_env()) {
   check_component_grid_args(given, subjects, ml, call = call)
   scale <- rlang::arg_match(scale, c("natural", "link"), error_call = call)
@@ -620,7 +709,6 @@ recovery_grid_components <- function(model, first, grid, dir, reps, cors,
   setup <- grid_run_setup(grid, reps, dir, smoke, preflight, call = call)
   grid <- setup$grid
   dir <- setup$dir
-
   rows <- grid_component_rows(model, first, grid, call = call)
   comps <- names(rows[[1L]])
   check_component_model_cors(extraction$correlations, rows, call = call)
@@ -656,6 +744,8 @@ recovery_grid_components <- function(model, first, grid, dir, reps, cors,
     })
   }
   cells <- grid_cell_table(nrow(grid), setup$reps, seed)
+  stale <- component_stale_cells(cells, dir, rows, grid, cors, covariates)
+  handle_stale_component_cells(stale, cells, dir, comps, refit)
   sims <- vector("list", nrow(cells))
   simulate_cell <- function(i) {
     r <- cells$row[[i]]
