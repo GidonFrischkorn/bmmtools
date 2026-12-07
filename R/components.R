@@ -208,10 +208,11 @@ print.bmmtools_component <- function(x, ...) {
   if (length(x$tasks) > 0L) {
     extra <- paste0("; tasks: ", paste(x$tasks, collapse = ", "))
   }
+  generator <- if (is.null(x$generator)) generator_label(x$model) else "user"
   cat(
     "<bmmtools_component> ", x$name, ": ", model_label(x$model), ", ",
     x$n_trials, " trials", extra,
-    "; generator: ", if (is.null(x$generator)) "adapter" else "user",
+    "; generator: ", if (is.na(generator)) "none" else generator,
     "; formula: ", if (is.null(x$formula)) "default" else "given",
     "\n",
     sep = ""

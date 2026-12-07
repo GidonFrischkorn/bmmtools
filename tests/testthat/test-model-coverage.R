@@ -349,6 +349,18 @@ test_that("where bmm exports simulate_data(), every offered key has a path", {
     )
   )
 
+  # a method found through the class vector may belong to the base model: a
+  # key counts as served only when a route case simulates it
+  untested <- setdiff(offered$key[!adapted], names(route_cases()))
+  expect(
+    length(untested) == 0L,
+    paste0(
+      "bmm ", packageVersion("bmm"), " offers model versions without an ",
+      "adapter that no route case simulates: ",
+      paste(untested, collapse = ", "), ". Add a case to route_cases()."
+    )
+  )
+
   # a model with an adapter keeps it: the adapter is tried before the route
   for (i in rows[adapted]) {
     stub <- walk_stub(offered, i)

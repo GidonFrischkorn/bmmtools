@@ -7,15 +7,19 @@
 # are compared one row, or one trial, per call. A column's storage type is
 # checked apart, because a type that differs changes a fit's cache key.
 
+# The count models draw 1e5 trials: at 50, an offset of 0.01 in a mapped value
+# changes the counts under a given seed only about one time in seven.
+count_trials <- 1e5
+
 agreement_whole <- function() {
-  ids <- data.frame(stimulus = 0:1, n = 50)
+  ids <- data.frame(stimulus = 0:1, n = count_trials)
   mixture2p <- c(kappa = log(8), thetat = stats::qlogis(0.75))
   ranking <- function(dist) {
     list(
       model = function() {
         bmm::sdt_ranking(paste0("k", 1:4), m = 4, dist = dist)
       },
-      pars = c(d = 1), design = data.frame(n_trials = 50),
+      pars = c(d = 1), design = data.frame(n_trials = count_trials),
       adapter_type = "double", bmm_type = "integer"
     )
   }
@@ -57,18 +61,19 @@ agreement_whole <- function() {
     sdt_yn_no_design = list(
       model = function() bmm::sdt_yn("k", "stimulus", "n"),
       # without a design the adapter draws the signal class first
-      pars = c(d = 1.2, criterion = 0.4), n = 50,
-      bmm_design = data.frame(stimulus = 1:0, n = 50),
+      pars = c(d = 1.2, criterion = 0.4), n = count_trials,
+      bmm_design = data.frame(stimulus = 1:0, n = count_trials),
       adapter_type = "integer", bmm_type = "integer"
     ),
     sdt_mafc = list(
       model = function() bmm::sdt_mafc("k", "n", m = 4),
-      pars = c(d = 1), design = data.frame(n = 50),
+      pars = c(d = 1), design = data.frame(n = count_trials),
       adapter_type = "integer", bmm_type = "integer"
     ),
     sdt_mafc_no_design = list(
       model = function() bmm::sdt_mafc("k", "n", m = 4),
-      pars = c(d = 1), n = 50, bmm_design = data.frame(n = 50),
+      pars = c(d = 1), n = count_trials,
+      bmm_design = data.frame(n = count_trials),
       adapter_type = "integer", bmm_type = "integer"
     ),
     sdt_ranking_gumbel = ranking("gumbel_min"),
@@ -83,7 +88,7 @@ agreement_whole <- function() {
           choice_rule = "softmax", version = "ss"
         )
       },
-      pars = m3_pars, design = data.frame(n_trials = 100),
+      pars = m3_pars, design = data.frame(n_trials = count_trials),
       adapter_type = "double", bmm_type = "integer"
     ),
     m3_cs = list(
@@ -94,7 +99,8 @@ agreement_whole <- function() {
           version = "cs"
         )
       },
-      pars = c(c = 2, a = 1, f = 0.3), design = data.frame(n_trials = 100),
+      pars = c(c = 2, a = 1, f = 0.3),
+      design = data.frame(n_trials = count_trials),
       adapter_type = "double", bmm_type = "integer"
     ),
     m3_custom = list(
@@ -105,7 +111,7 @@ agreement_whole <- function() {
           links = list(a = "identity", c = "identity")
         )
       },
-      pars = c(a = 1, c = 2), design = data.frame(n_trials = 100),
+      pars = c(a = 1, c = 2), design = data.frame(n_trials = count_trials),
       formula = function() {
         bmm::bmf(
           corr ~ b + a + c, other ~ b + a, npl ~ b,

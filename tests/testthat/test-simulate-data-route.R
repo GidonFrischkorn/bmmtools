@@ -251,7 +251,7 @@ test_that("a seed makes the route's data repeatable and leaves the stream", {
   expect_identical(draw(3), draw(3))
   expect_false(identical(draw(3), draw(4)))
 
-  set.seed(10)
+  withr::local_seed(10)
   before <- .Random.seed
   draw(3)
   expect_identical(.Random.seed, before)

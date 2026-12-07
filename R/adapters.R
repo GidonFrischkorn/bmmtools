@@ -135,13 +135,10 @@ circular_version <- function(model, base) {
   substring(versioned[[1L]], nchar(prefix) + 1L)
 }
 
-#' The adapter a model gets, `NA` when none
-#'
-#' A circular model with `variable_precision = TRUE` gets none: bmm adds
-#' `tau` and keeps the version class (`mixture2p_simple`, measured on
-#' `develop` c13dd2c5), and no adapter draws the precision. Nor does a
-#' model fitted to one row per trial: the count adapters write counts.
-#' @noRd
+# A circular model with `variable_precision = TRUE` gets no adapter: bmm adds
+# `tau` but keeps the version class (`mixture2p_simple`), and no adapter draws
+# the precision. Nor does a trial-row model, since the count adapters write
+# counts.
 adapter_name <- function(model) {
   if (model_is_vp(model) || is_trial_row(model)) {
     return(NA_character_)
