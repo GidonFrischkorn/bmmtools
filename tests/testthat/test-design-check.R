@@ -473,11 +473,22 @@ test_that("the projection names its unit by the size of the time", {
     design_projection(c(NA_real_, NA_real_), later = 1L),
     "No fit time was recorded, so no estimate can be given."
   )
-  # a design whose first fit failed counts at the mean of the others:
+  # a design whose first fit failed: the time reported is the one measured,
+  # and the estimate counts the failed design at the mean of the others,
   # 40 + 40 seconds for one more replication
+  partial <- design_projection(c(40, NA_real_), later = 1L)
   expect_match(
-    design_projection(c(40, NA_real_), later = 1L),
-    "The other 2 fits need about 80 seconds",
+    partial,
+    paste(
+      "The first replication took 40 seconds of fitting on the 1 fit",
+      "that recorded a time."
+    ),
+    fixed = TRUE
+  )
+  expect_match(partial, "The other 2 fits need about 80 seconds", fixed = TRUE)
+  expect_match(
+    design_projection(c(40, 20), later = 1L),
+    "The first replication took 60 seconds of fitting. The other",
     fixed = TRUE
   )
   expect_no_match(

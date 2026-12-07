@@ -78,20 +78,18 @@ format.bmmtools_design_check <- function(x, ...) {
   }
   converged <- x[x$converged %in% TRUE, ]
   summ <- if (nrow(converged) > 0L) summary(converged)
-  # the summary row of a term in design i, or NA when no fit of that design
-  # converged
-  summary_row <- function(level, term, i) {
-    if (is.null(summ)) {
-      return(NA_integer_)
-    }
-    at <- summ$condition == sprintf("row-%d", i)
-    hit <- which(summ$level == level & summ$term == term & at)
-    if (length(hit) == 0L) NA_integer_ else hit[[1L]]
-  }
   terms_at <- function(level) unique(x$term[x$level == level])
+  # a design with no converged fit of the term has no summary row
   per_design <- function(level, term, text) {
     vapply(seq_len(nrow(designs)), function(i) {
-      r <- summary_row(level, term, i)
+      r <- if (!is.null(summ)) {
+        which(
+          summ$level == level & summ$term == term &
+            summ$condition == sprintf("row-%d", i)
+        )[1L]
+      } else {
+        NA_integer_
+      }
       paste0(
         "    ", design_label(i), ": ",
         if (is.na(r) || summ$n[[r]] == 0L) "no converged fit" else text(r)
@@ -290,17 +288,23 @@ format.bmmtools_design_check <- function(x, ...) {
       }
     ))
   }
-  # a detection target read off a term without a true effect would ask for
-  # false positives, so the suggestion names the true effects only
+  # the verdict reads the fits the rates above use, the converged ones; a
+  # detection target read off a term without a true effect would ask for
+  # false positives, and the effect's sd row is another quantity, so the
+  # suggestion names the effect rows of the true effects only
   verdict <- if (length(true_effects) > 0L) {
     paste0(
-      "For a verdict per design on the effects use ",
-      "`smallest_design(x[x$term %in% c(",
+      "For a verdict per design on the true effects, from the converged ",
+      "fits: `effects <- x[x$level == \"effect\" & x$converged %in% TRUE & ",
+      "x$term %in% c(",
       paste0("\"", true_effects, "\"", collapse = ", "),
-      "), ], target = )`;"
+      "), ]`, then `smallest_design(effects, target = )`;"
     )
   } else {
-    "For a verdict per design use `smallest_design(x, target = )`;"
+    paste0(
+      "For a verdict per design, from the converged fits: ",
+      "`smallest_design(x[x$converged %in% TRUE, ], target = )`;"
+    )
   }
   c(
     lines, "",

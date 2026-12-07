@@ -95,36 +95,55 @@ test_that("the report gives each rate with its Wilson interval", {
   verdict <- grep("smallest_design(", lines, fixed = TRUE, value = TRUE)
   expect_length(verdict, 1L)
   expect_match(
-    verdict, 'smallest_design(x[x$term %in% c("kappa_condition1"), ]',
+    verdict, 'x$term %in% c("kappa_condition1"), ]',
     fixed = TRUE
   )
 })
 
-test_that("the suggested verdict leaves out effects whose truth is 0", {
+# the R code in backticks of the report's verdict line
+verdict_code <- function(lines) {
+  verdict <- grep("smallest_design(", lines, fixed = TRUE, value = TRUE)
+  expect_length(verdict, 1L)
+  code <- regmatches(verdict, gregexpr("`[^`]+`", verdict))[[1L]]
+  gsub("`", "", code[!grepl("^`(summary|plot)\\(", code)])
+}
+
+test_that("the suggested verdict reads the converged effect rows only", {
   skip_if_no_bmm_model("mixture2p")
   x <- dcp_run(2, n_subjects = c(6, 8))
-  verdict <- grep("smallest_design(", format(x), fixed = TRUE, value = TRUE)
-  expect_no_match(verdict, "thetat_condition1", fixed = TRUE)
-  # the subset the line names holds true effects only, and is accepted
-  call <- regmatches(verdict, regexpr("smallest_design\\(.*\\)", verdict))
-  subset <- eval(parse(text = sub(
-    "^smallest_design\\((.*), target = \\)$", "\\1", call
-  )))
+  # one fit did not converge
+  x$converged[x$condition == "row-2" & x$replication == 1L] <- FALSE
+  code <- verdict_code(format(x))
+  expect_no_match(code, "thetat_condition1", fixed = TRUE)
+  # the subset the line names: effect rows of true effects, from converged
+  # fits; the effect term's sd and subject rows are not in it
+  env <- new.env()
+  env$x <- x
+  eval(parse(text = code[[1L]]), envir = env)
+  subset <- env$effects
+  expect_gt(nrow(subset), 0L)
   expect_setequal(unique(subset$term), "kappa_condition1")
+  expect_setequal(unique(subset$level), "effect")
+  expect_true(any(x$term == "kappa_condition1" & x$level != "effect"))
+  expect_true(all(subset$converged))
   expect_true(all(subset$true_value != 0))
-  expect_s3_class(
-    smallest_design(
-      subset,
-      target = c(detected = 0.5), along = "n_subjects", by = NULL
-    ),
-    "data.frame"
-  )
+  expect_false(any(
+    subset$condition == "row-2" & subset$replication == 1L
+  ))
+  # and the call it suggests runs on it
+  target <- "target = c(detected = 0.5), along = \"n_subjects\", by = NULL)"
+  call <- sub("target = )", target, code[[2L]], fixed = TRUE)
+  expect_s3_class(eval(parse(text = call), envir = env), "data.frame")
 
   none <- dcp_run(2, pars = c(kappa = 8, thetat = 0.75), effect_sds = NULL)
-  expect_true(any(grepl(
-    "smallest_design(x, target = )", format(none),
-    fixed = TRUE
-  )))
+  none$converged[none$replication == 1L] <- FALSE
+  code <- verdict_code(format(none))
+  env$x <- none
+  subset <- eval(parse(text = sub(
+    "^smallest_design\\((.*), target = \\)$", "\\1", code
+  )), envir = env)
+  expect_gt(nrow(subset), 0L)
+  expect_true(all(subset$converged))
 })
 
 test_that("rates use converged fits only and keep designs without one", {

@@ -68,7 +68,9 @@
 #'   `link`, `natural` and `link_value`), the `conditions` and
 #'   `condition_col` (`NULL` without conditions), the `model`'s classes and
 #'   bmm version, the source of the priors (`"bmm default"` or `"user"`),
-#'   the kind of fit (`"sampling"`), and `grid_args`, the arguments of the
+#'   `effect_priors` (under bmm's defaults, the prior on each parameter's
+#'   condition effect, named by parameter; `NULL` otherwise), the kind of
+#'   fit (`"sampling"`), and `grid_args`, the arguments of the
 #'   [recovery_grid()] call apart from `model` and `dir`.
 #'   [summary()][summary.bmmtools_recovery()],
 #'   [smallest_design()] and [plot_design()] work on the result as on any
@@ -95,9 +97,10 @@
 #'
 #' @section Run time:
 #' Every replication of every design is a full Bayesian fit. Before
-#' fitting, a message gives the number of fits and how many are already in
-#' `dir`; after the first replication, another gives the time it took and
-#' an estimate for the rest. Both have the class
+#' fitting, a message gives the number of fits; after the first
+#' replication, another gives the time it took and an estimate for the
+#' rest. Fits already stored in `dir` for the same call are read, not
+#' refitted. Both have the class
 #' `bmmtools_design_check_message` and can be silenced with
 #' `suppressMessages(classes = "bmmtools_design_check_message")`.
 #'
@@ -115,9 +118,12 @@
 #'   effect_sds = c(kappa = 0.15, thetat = 0.2),
 #'   dir = "design-check", seed = 1
 #' )
-#' # the detection target applies to the true effect only: for
-#' # thetat_condition1, whose true value is 0, detection is a false positive
-#' smallest_design(x[x$term == "kappa_condition1", ],
+#' # the detection target applies to the effect row of the true effect
+#' # only: for thetat_condition1, whose true value is 0, detection is a
+#' # false positive, and the effect's sd row is a different quantity. Only
+#' # converged fits count, as in the printed rates.
+#' kappa_effect <- x$level == "effect" & x$term == "kappa_condition1"
+#' smallest_design(x[kappa_effect & x$converged %in% TRUE, ],
 #'   target = c(detected = 0.8), along = "n_subjects", by = NULL
 #' )
 #' }
@@ -265,25 +271,15 @@ design_check <- function(model,
         grid_args,
         list(.fitter = .fitter)
       )),
+      # the grid's own condition, with its advice replaced: `refit` is not
+      # an argument of design_check()
       bmmtools_stale_cells = function(cnd) {
-        stale <- cnd$stale
-        cli::cli_abort(
-          c(
-            "{.arg dir} holds {nrow(stale)} stored cell{?s} simulated from \\
-             other values than this call's.",
-            stats::setNames(
-              sprintf(
-                "%s rep %d: %s", stale$condition, stale$replication,
-                vapply(stale$fields, paste, character(1), collapse = ", ")
-              ),
-              rep("*", nrow(stale))
-            ),
-            i = "Use a new {.arg dir}, or delete this one, to run other \\
-                 values."
-          ),
-          class = "bmmtools_stale_cells",
-          call = call
+        cnd$body <- c(
+          cnd$body[names(cnd$body) != "i"],
+          i = "Use a new `dir`, or delete this one, to run other values."
         )
+        cnd$call <- call
+        rlang::cnd_signal(cnd)
       }
     )
   }
@@ -300,8 +296,35 @@ design_check <- function(model,
     )
     out <- run_grid(reps)
   }
-  effect_priors <- if (is.null(prior) && !is.null(conditions)) {
-    design_effect_priors(model, formula, dir, condition_col)
+  # the prior bmm puts on each parameter's condition effect by default,
+  # which acts on the detection rate, read with bmm's default_prior() for
+  # the formula and the data of the first cell; NULL when that cannot be
+  # said (a formula given as a function, a failing call), and the report
+  # then leaves the line out
+  reads_priors <- is.null(prior) && !is.null(conditions)
+  effect_priors <- if (reads_priors && !is.function(formula)) {
+    rlang::try_fetch(
+      {
+        sim <- readRDS(cell_paths(dir, 1L, 1L)$sim)
+        fit_formula <- formula %||% recovery_formula(
+          model,
+          task_col = condition_col, coding = "contrast", pars = sim$pars
+        )
+        priors <- as.data.frame(
+          bmm::default_prior(fit_formula, sim$data, model)
+        )
+        free <- model_parameters(model, names(sim$pars))$free
+        found <- vapply(free, function(p) {
+          owner <- priors$nlpar %in% p | priors$dpar %in% p
+          rows <- priors[owner & priors$class == "b" & nzchar(priors$prior), ]
+          own <- rows$prior[startsWith(rows$coef, condition_col)]
+          general <- rows$prior[rows$coef == ""]
+          c(own, general, NA_character_)[[1L]]
+        }, character(1))
+        found[!is.na(found)]
+      },
+      error = function(cnd) NULL
+    )
   }
 
   attr(out, "design_check") <- list(
@@ -640,19 +663,29 @@ check_design_dots <- function(dot_names, call = rlang::caller_env()) {
 # The sentence after the first replication: what it took and what the other
 # replications will take. `first` holds each design's fit time in its first
 # replication (the time it took when it was fitted, also when it is read
-# back), `later` the number of replications after the first. A design whose
-# time is missing (a failed fit) is counted at the mean of the others.
+# back), `later` the number of replications after the first. The time
+# reported is the one measured; for the estimate, a design whose time is
+# missing (a failed fit) is counted at the mean of the others.
 design_projection <- function(first, later, parallel = FALSE) {
   if (all(is.na(first))) {
     return("No fit time was recorded, so no estimate can be given.")
   }
-  first[is.na(first)] <- mean(first, na.rm = TRUE)
+  measured <- sum(first, na.rm = TRUE)
+  per_replication <- measured / mean(!is.na(first))
   todo <- later * length(first)
   paste0(
-    "The first replication took ", format_duration(sum(first)),
-    " of fitting. The other ", todo, " fit", if (todo != 1L) "s",
+    "The first replication took ", format_duration(measured),
+    " of fitting",
+    if (anyNA(first)) {
+      recorded <- sum(!is.na(first))
+      paste0(
+        " on the ", recorded, " fit", if (recorded != 1L) "s",
+        " that recorded a time"
+      )
+    },
+    ". The other ", todo, " fit", if (todo != 1L) "s",
     " ", if (todo == 1L) "needs" else "need",
-    " about ", format_duration(sum(first) * later),
+    " about ", format_duration(per_replication * later),
     if (parallel) {
       " of fit time, shared by the workers."
     } else {
@@ -664,7 +697,8 @@ design_projection <- function(first, later, parallel = FALSE) {
 
 # A duration to two significant digits in the unit that keeps the number
 # readable: seconds below 90 s, minutes below 90 minutes, hours otherwise.
-# Its two call sites are the measured time and the projection.
+# The measured time and the estimate share one sentence, so they are
+# written by one rule and read alike.
 format_duration <- function(seconds) {
   units <- c(second = 1, minute = 60, hour = 3600)
   unit <- if (seconds < 90) {
@@ -676,35 +710,4 @@ format_duration <- function(seconds) {
   }
   value <- signif(seconds / units[[unit]], 2)
   paste0(format(value, big.mark = ","), " ", unit, if (value != 1) "s")
-}
-
-# The prior bmm puts on each parameter's condition effect by default, which
-# acts on the detection rate: read with bmm's default_prior() for the
-# formula and the data of the first cell. NULL when that cannot be said (a
-# formula given as a function, a failing call), and the report then leaves
-# the line out.
-design_effect_priors <- function(model, formula, dir, condition_col) {
-  if (is.function(formula)) {
-    return(NULL)
-  }
-  rlang::try_fetch(
-    {
-      sim <- readRDS(cell_paths(dir, 1L, 1L)$sim)
-      formula <- formula %||% recovery_formula(
-        model,
-        task_col = condition_col, coding = "contrast", pars = sim$pars
-      )
-      priors <- as.data.frame(bmm::default_prior(formula, sim$data, model))
-      free <- model_parameters(model, names(sim$pars))$free
-      out <- vapply(free, function(p) {
-        owner <- priors$nlpar %in% p | priors$dpar %in% p
-        rows <- priors[owner & priors$class == "b" & nzchar(priors$prior), ]
-        own <- rows$prior[startsWith(rows$coef, condition_col)]
-        general <- rows$prior[rows$coef == ""]
-        c(own, general, NA_character_)[[1L]]
-      }, character(1))
-      out[!is.na(out)]
-    },
-    error = function(cnd) NULL
-  )
 }

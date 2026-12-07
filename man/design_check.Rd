@@ -98,7 +98,9 @@ conversion (\code{link_pars}, a data frame with \code{parameter}, \code{conditio
 \code{link}, \code{natural} and \code{link_value}), the \code{conditions} and
 \code{condition_col} (\code{NULL} without conditions), the \code{model}'s classes and
 bmm version, the source of the priors (\code{"bmm default"} or \code{"user"}),
-the kind of fit (\code{"sampling"}), and \code{grid_args}, the arguments of the
+\code{effect_priors} (under bmm's defaults, the prior on each parameter's
+condition effect, named by parameter; \code{NULL} otherwise), the kind of
+fit (\code{"sampling"}), and \code{grid_args}, the arguments of the
 \code{\link[=recovery_grid]{recovery_grid()}} call apart from \code{model} and \code{dir}.
 \link[=summary.bmmtools_recovery]{summary()},
 \code{\link[=smallest_design]{smallest_design()}} and \code{\link[=plot_design]{plot_design()}} work on the result as on any
@@ -137,9 +139,10 @@ changes the link value of every weight in the group.
 \section{Run time}{
 
 Every replication of every design is a full Bayesian fit. Before
-fitting, a message gives the number of fits and how many are already in
-\code{dir}; after the first replication, another gives the time it took and
-an estimate for the rest. Both have the class
+fitting, a message gives the number of fits; after the first
+replication, another gives the time it took and an estimate for the
+rest. Fits already stored in \code{dir} for the same call are read, not
+refitted. Both have the class
 \code{bmmtools_design_check_message} and can be silenced with
 \code{suppressMessages(classes = "bmmtools_design_check_message")}.
 }
@@ -154,9 +157,12 @@ x <- design_check(
   effect_sds = c(kappa = 0.15, thetat = 0.2),
   dir = "design-check", seed = 1
 )
-# the detection target applies to the true effect only: for
-# thetat_condition1, whose true value is 0, detection is a false positive
-smallest_design(x[x$term == "kappa_condition1", ],
+# the detection target applies to the effect row of the true effect
+# only: for thetat_condition1, whose true value is 0, detection is a
+# false positive, and the effect's sd row is a different quantity. Only
+# converged fits count, as in the printed rates.
+kappa_effect <- x$level == "effect" & x$term == "kappa_condition1"
+smallest_design(x[kappa_effect & x$converged \%in\% TRUE, ],
   target = c(detected = 0.8), along = "n_subjects", by = NULL
 )
 }
