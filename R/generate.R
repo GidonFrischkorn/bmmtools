@@ -421,7 +421,7 @@ natural_pars <- function(link_values, model) {
 #'
 #' @noRd
 check_generated <- function(data, model, covariate_names = NULL,
-                            task_col = NULL, design = NULL,
+                            task_col = NULL, design = NULL, responses = TRUE,
                             call = rlang::caller_env()) {
   if (!is.data.frame(data)) {
     cli::cli_abort(
@@ -466,7 +466,9 @@ check_generated <- function(data, model, covariate_names = NULL,
       call = call
     )
   }
-  needed <- model_response_columns(model)
+  # bmm's frame is not checked for the model's `resp_vars`: they are not
+  # always the columns bmm writes (the trial-row `mpt`, a count `sdt_cdp`)
+  needed <- if (responses) model_response_columns(model)
   missing <- setdiff(needed, names(data))
   if (length(missing) > 0L) {
     cli::cli_abort(
@@ -789,6 +791,11 @@ check_trial_design_rows <- function(n_rows, n_trials, where = "",
 check_trial_design_generator <- function(trial_design, generator, model,
                                          adapter = FALSE,
                                          call = rlang::caller_env()) {
+  # the route: bmm reads whatever columns the model needs and names a
+  # missing one itself
+  if (adapter && is.na(adapter_name(model))) {
+    return(invisible(NULL))
+  }
   needed <- if (adapter) trial_design_columns(model) else character()
   optional <- if (adapter) count_design_columns(model) else character()
   if (length(optional) > 0L) {
@@ -912,6 +919,15 @@ check_generator_formula <- function(formula, model, adapter,
       call = call
     )
   }
+  if (is.na(adapter_name(model))) {
+    cli::cli_abort(
+      c(
+        "Generating through {.fn bmm::simulate_data} reads no formula.",
+        i = "Leave {.arg formula} out."
+      ),
+      call = call
+    )
+  }
   if (!reads) {
     cli::cli_abort(
       c(
@@ -993,6 +1009,9 @@ generate_data <- function(values, pars, model, generator, n_subjects,
                           trial_design = NULL, needed = character(),
                           formula = NULL, call = rlang::caller_env()) {
   layout <- task_layout(pars, model, tasks, task_col)
+  # bmm's `simulate_data()` takes the link scale and returns the design with
+  # the responses added, so it gets neither a conversion nor a second bind
+  route <- identical(generator, generate_simulate_data)
   design_columns <- NULL
   pieces <- lapply(seq_len(n_subjects), function(i) {
     lapply(seq_along(layout), function(k) {
@@ -1002,7 +1021,11 @@ generate_data <- function(values, pars, model, generator, n_subjects,
         trial_design, i, n_trials, model, cov_names, task_col, needed,
         call = call
       )
-      pars_k <- natural_pars(link_values, model)
+      pars_k <- if (route) {
+        as.list(link_values)
+      } else {
+        natural_pars(link_values, model)
+      }
       # the 0.2.0 call without a design or a formula; a formula reaches
       # only an adapter that reads one (D58)
       rows <- if (!is.null(formula)) {
@@ -1015,7 +1038,10 @@ generate_data <- function(values, pars, model, generator, n_subjects,
       } else {
         generator(pars_k, n_trials, model, trial_design = design)
       }
-      check_generated(rows, model, cov_names, task_col, design)
+      check_generated(
+        rows, model, cov_names, task_col, if (!route) design,
+        responses = !route
+      )
       rows <- tibble::as_tibble(rows)
       if (!is.null(design)) {
         if (is.null(design_columns)) {
@@ -1028,7 +1054,9 @@ generate_data <- function(values, pars, model, generator, n_subjects,
             call = call
           )
         }
-        rows <- dplyr::bind_cols(tibble::as_tibble(design), rows)
+        if (!route) {
+          rows <- dplyr::bind_cols(tibble::as_tibble(design), rows)
+        }
       }
       if (!is.null(tasks)) {
         rows <- tibble::add_column(
@@ -1195,7 +1223,9 @@ truth_tables <- function(pars, sds, values, cors = NULL, covariates = NULL) {
 #'   on the link scale (see the details). With a `trial_design` it is
 #'   called as `(pars, n_trials,
 #'   model, trial_design)` and must have that fourth argument or `...`.
-#'   `NULL` uses the adapter bmmtools ships for the model.
+#'   `NULL` uses the adapter bmmtools ships for the model and, for a
+#'   model without one, `bmm::simulate_data()` where the installed bmm
+#'   exports it (see the details).
 #' @param seed A seed applied with `withr::with_seed()` around the draws
 #'   and the generator; `NULL` leaves the random number generator alone.
 #'
@@ -1209,7 +1239,8 @@ truth_tables <- function(pars, sds, values, cors = NULL, covariates = NULL) {
 #'   `pars`, `sds`, `cors` (the full matrix over varying parameters then
 #'   covariates, `NULL` with fewer than two) and `covariates`,
 #'   `n_subjects`, `n_trials`, `seed` (`NA` when none), `model`,
-#'   `generator`, `tasks` and `task_col` (both `NULL` without tasks),
+#'   `generator` (`"user"`, `"adapter:<name>"` or `"bmm::simulate_data"`),
+#'   `tasks` and `task_col` (both `NULL` without tasks),
 #'   `trial_design` (`NULL`, the data frame, or a function's text),
 #'   `trial_design_columns` (the columns it contributed to `data`) and
 #'   `formula` (`NULL`, or the formula that reached the generator, each
@@ -1219,9 +1250,14 @@ truth_tables <- function(pars, sds, values, cors = NULL, covariates = NULL) {
 #' Adapters exist for `sdt_yn`, `sdt_mafc`, `sdt_ranking`, `ezdm` (both
 #' versions), `ddm`, `cswald` (both versions), `mixture2p`, `sdm`,
 #' `mixture3p`, `imm` (`full`, `bsc` and `abc`) and `m3` (`ss`, `cs` and
-#' `custom`). Every other model takes a `generator`, among them bmm's
-#' `sdt_rating` and `sdt_cdp`, whose thresholds bmm builds internally
-#' from `criterion` and the spacing parameters. The `mixture3p` and `imm`
+#' `custom`). Every other model is simulated by `bmm::simulate_data()`
+#' where the installed bmm exports it, among them `mpt`, `sdt_rating`,
+#' `sdt_cdp`, `psychometric_function`, the other versions of the circular
+#' models and the models fitted to one row per trial. The
+#' function gets the subject's values on the link scale and `trial_design`
+#' as its design, which holds whatever columns the model reads, and its
+#' data are the rows returned with the responses added. Without it, such a
+#' model takes a `generator`. The `mixture3p` and `imm`
 #' adapters need a `trial_design`, and so does `sdt_ranking` when its `m`
 #' names a column; see the section "Trial design". The custom `m3` needs
 #' `formula`; see the section "The m3 model".
@@ -1461,11 +1497,11 @@ simulate_recovery <- function(model,
   generator_name <- "user"
   adapter <- is.null(generator)
   if (adapter) {
-    generator <- generator_for(model)
+    generator <- default_generator(model)
     if (is.null(generator)) {
       abort_no_generator(model, call = rlang::current_env())
     }
-    generator_name <- paste0("adapter:", adapter_name(model))
+    generator_name <- generator_label(model)
   }
   if (!is.function(generator)) {
     cli::cli_abort(

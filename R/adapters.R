@@ -135,14 +135,12 @@ circular_version <- function(model, base) {
   substring(versioned[[1L]], nchar(prefix) + 1L)
 }
 
-#' The adapter a model gets, `NA` when none
-#'
-#' A circular model with `variable_precision = TRUE` gets none: bmm adds
-#' `tau` and keeps the version class (`mixture2p_simple`, measured on
-#' `develop` c13dd2c5), and no adapter draws the precision.
-#' @noRd
+# A circular model with `variable_precision = TRUE` gets no adapter: bmm adds
+# `tau` but keeps the version class (`mixture2p_simple`), and no adapter draws
+# the precision. Nor does a trial-row model, since the count adapters write
+# counts.
 adapter_name <- function(model) {
-  if (model_is_vp(model)) {
+  if (model_is_vp(model) || is_trial_row(model)) {
     return(NA_character_)
   }
   cls <- model_classes(model)
@@ -213,30 +211,36 @@ refused_model_name <- function(model) {
   name
 }
 
-#' Refuse a model that has no built-in generator
-#'
-#' A circular version the adapters do not simulate is named, with bmm's
-#' own `simulate_data()` as the way out once bmmtools generates through it
-#' (#22), where the installed bmm exports it.
-#' @noRd
+# Refuses a model with no generator, no adapter and no route. The last line
+# says why bmm's `simulate_data()` is no way out: the installed bmm does not
+# export it, or has no method for the model.
 abort_no_generator <- function(model, call = rlang::caller_env()) {
   refusal <- circular_refusal(model)
-  # nolint start: object_usage_linter. Used by cli's glue interpolation.
-  issue <- "https://github.com/GidonFrischkorn/bmmtools/issues/22"
-  # nolint end
   # nolint next: object_usage_linter. Used by cli's glue interpolation.
   first <- refusal %||% cli::format_inline(
     "No generator is known for a model of class {.cls {class(model)}}."
   )
+  # nolint next: object_usage_linter. Used by cli's glue interpolation.
+  why <- if (bmm_exports("simulate_data")) {
+    cli::format_inline("{.fn bmm::simulate_data} has no method for this model.")
+  } else if (requireNamespace("bmm", quietly = TRUE)) {
+    cli::format_inline(
+      "The installed {.pkg bmm} ({utils::packageVersion('bmm')}) does not ",
+      "export {.fn simulate_data}. Where bmm exports it, bmmtools ",
+      "generates through it."
+    )
+  } else {
+    cli::format_inline(
+      "{.pkg bmm} is not installed; where it exports {.fn simulate_data}, ",
+      "bmmtools generates through it."
+    )
+  }
   cli::cli_abort(
     c(
       "{first}",
       i = "Supply {.arg generator}, a function \\
            {.code (pars, n_trials, model)} returning one subject's rows.",
-      if (!is.null(refusal) && bmm_exports("simulate_data")) {
-        c(i = "bmm's own {.fn bmm::simulate_data} simulates every version; \\
-               a later bmmtools will generate through it ({.url {issue}}).")
-      }
+      i = "{why}"
     ),
     call = call
   )

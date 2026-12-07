@@ -49,6 +49,33 @@ test_that("a component stores what it was given and prints one line", {
   expect_match(capture.output(print(tasked)), "tasks: 1, 2", fixed = TRUE)
 })
 
+test_that("a component prints the generator its data come from", {
+  skip_if_not_installed("bmm")
+  cases <- list(
+    adapter = list(component = m2p_component(), label = "adapter:mixture2p"),
+    user = list(
+      component = m2p_component(generator = zero_generator), label = "user"
+    )
+  )
+  if (bmm_exports("simulate_data")) {
+    case <- route_cases()[["psychometric_function"]]
+    cases$route <- list(
+      component = recovery_component(
+        route_case_model(case), case$pars,
+        n_trials = case$n, trial_design = case$design, name = "p"
+      ),
+      label = "bmm::simulate_data"
+    )
+  }
+  for (name in names(cases)) {
+    expect_match(
+      capture.output(print(cases[[name]]$component)),
+      paste0("; generator: ", cases[[name]]$label, ";"),
+      fixed = TRUE, info = name
+    )
+  }
+})
+
 test_that("component names must be syntactic without _ or .", {
   skip_if_not_installed("bmm")
   for (bad in list("a_b", "a.b", "", "1a", c("a", "b"), 1, NA_character_)) {
@@ -79,7 +106,7 @@ test_that("a component validates what needs no draw", {
   )
   expect_error(
     recovery_component(
-      stub_bmmodel("a", list(a = "logit"), class = "mpt"), c(a = 1),
+      stub_bmmodel("a", list(a = "logit"), class = "toy"), c(a = 1),
       n_trials = 2, name = "a"
     ),
     "No generator"

@@ -127,7 +127,9 @@ subject's rows as a data frame with the model's column names;
 included, except a parameter whose link is \code{softmax}, which arrives
 on the link scale (see the details). With a \code{trial_design} it is
 called as \verb{(pars, n_trials, model, trial_design)} and must have that fourth argument or \code{...}.
-\code{NULL} uses the adapter bmmtools ships for the model.}
+\code{NULL} uses the adapter bmmtools ships for the model and, for a
+model without one, \code{bmm::simulate_data()} where the installed bmm
+exports it (see the details).}
 
 \item{seed}{A seed applied with \code{withr::with_seed()} around the draws
 and the generator; \code{NULL} leaves the random number generator alone.}
@@ -143,7 +145,8 @@ list of tibbles on the link scale: \code{population} with \code{term} and
 \code{pars}, \code{sds}, \code{cors} (the full matrix over varying parameters then
 covariates, \code{NULL} with fewer than two) and \code{covariates},
 \code{n_subjects}, \code{n_trials}, \code{seed} (\code{NA} when none), \code{model},
-\code{generator}, \code{tasks} and \code{task_col} (both \code{NULL} without tasks),
+\code{generator} (\code{"user"}, \code{"adapter:<name>"} or \code{"bmm::simulate_data"}),
+\code{tasks} and \code{task_col} (both \code{NULL} without tasks),
 \code{trial_design} (\code{NULL}, the data frame, or a function's text),
 \code{trial_design_columns} (the columns it contributed to \code{data}) and
 \code{formula} (\code{NULL}, or the formula that reached the generator, each
@@ -164,9 +167,14 @@ precedence over the built-in one.
 Adapters exist for \code{sdt_yn}, \code{sdt_mafc}, \code{sdt_ranking}, \code{ezdm} (both
 versions), \code{ddm}, \code{cswald} (both versions), \code{mixture2p}, \code{sdm},
 \code{mixture3p}, \code{imm} (\code{full}, \code{bsc} and \code{abc}) and \code{m3} (\code{ss}, \code{cs} and
-\code{custom}). Every other model takes a \code{generator}, among them bmm's
-\code{sdt_rating} and \code{sdt_cdp}, whose thresholds bmm builds internally
-from \code{criterion} and the spacing parameters. The \code{mixture3p} and \code{imm}
+\code{custom}). Every other model is simulated by \code{bmm::simulate_data()}
+where the installed bmm exports it, among them \code{mpt}, \code{sdt_rating},
+\code{sdt_cdp}, \code{psychometric_function}, the other versions of the circular
+models and the models fitted to one row per trial. The
+function gets the subject's values on the link scale and \code{trial_design}
+as its design, which holds whatever columns the model reads, and its
+data are the rows returned with the responses added. Without it, such a
+model takes a \code{generator}. The \code{mixture3p} and \code{imm}
 adapters need a \code{trial_design}, and so does \code{sdt_ranking} when its \code{m}
 names a column; see the section "Trial design". The custom \code{m3} needs
 \code{formula}; see the section "The m3 model".
