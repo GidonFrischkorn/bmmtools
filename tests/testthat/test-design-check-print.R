@@ -92,9 +92,106 @@ test_that("the report gives each rate with its Wilson interval", {
   population <- lines[seq(grep("^Parameters", lines), length(lines))]
   expect_false(any(grepl("detected|false-positive", population)))
   expect_false(any(grepl("-0.00", lines, fixed = TRUE)))
-  expect_match(lines[[length(lines)]], "smallest_design(x, target = )",
+  verdict <- grep("smallest_design(", lines, fixed = TRUE, value = TRUE)
+  expect_length(verdict, 1L)
+  expect_match(
+    verdict, 'smallest_design(x[x$term %in% c("kappa_condition1"), ]',
     fixed = TRUE
   )
+})
+
+test_that("the suggested verdict leaves out effects whose truth is 0", {
+  skip_if_no_bmm_model("mixture2p")
+  x <- dcp_run(2, n_subjects = c(6, 8))
+  verdict <- grep("smallest_design(", format(x), fixed = TRUE, value = TRUE)
+  expect_no_match(verdict, "thetat_condition1", fixed = TRUE)
+  # the subset the line names holds true effects only, and is accepted
+  call <- regmatches(verdict, regexpr("smallest_design\\(.*\\)", verdict))
+  subset <- eval(parse(text = sub(
+    "^smallest_design\\((.*), target = \\)$", "\\1", call
+  )))
+  expect_setequal(unique(subset$term), "kappa_condition1")
+  expect_true(all(subset$true_value != 0))
+  expect_s3_class(
+    smallest_design(
+      subset,
+      target = c(detected = 0.5), along = "n_subjects", by = NULL
+    ),
+    "data.frame"
+  )
+
+  none <- dcp_run(2, pars = c(kappa = 8, thetat = 0.75), effect_sds = NULL)
+  expect_true(any(grepl(
+    "smallest_design(x, target = )", format(none),
+    fixed = TRUE
+  )))
+})
+
+test_that("rates use converged fits only and keep designs without one", {
+  skip_if_no_bmm_model("mixture2p")
+  # one design's fits did not converge
+  x <- set_detected(dcp_run(2, n_subjects = c(6, 8)), "kappa_condition1", 2)
+  x$converged[x$condition == "row-2"] <- FALSE
+  cells <- attr(x, "cells")
+  cells$converged[cells$condition == "row-2"] <- FALSE
+  attr(x, "cells") <- cells
+  lines <- format(x)
+  eight <- grep("8 subjects x 20 trials", lines, value = TRUE)
+  six <- grep("6 subjects x 20 trials", lines, value = TRUE)
+  expect_gt(length(eight), 0L)
+  expect_true(all(grepl("no converged fit", eight, fixed = TRUE)))
+  expect_false(any(grepl("no converged fit", six, fixed = TRUE)))
+  expect_true(any(grepl(
+    paste("detected", wilson_text(2, 2)), six,
+    fixed = TRUE
+  )))
+  expect_true(any(grepl("fits converged: 2 of 4", lines, fixed = TRUE)))
+
+  # every fit of one design failed: the design is still reported
+  failing <- grid_mock_fitter(fail_on = function(n, data, dots) {
+    n > 1 && nlevels(data$id) == 8
+  })
+  y <- suppressWarnings(
+    dcp_run(2, n_subjects = c(6, 8), .fitter = failing$fitter)
+  )
+  lines <- format(y)
+  eight <- grep("8 subjects x 20 trials", lines, value = TRUE)
+  expect_gt(length(eight), 0L)
+  expect_true(all(grepl("no converged fit", eight, fixed = TRUE)))
+})
+
+test_that("a design check from a newer bmmtools prints as a recovery object", {
+  skip_if_no_bmm_model("mixture2p")
+  x <- dcp_run(1)
+  echo <- attr(x, "design_check")
+  echo$version <- 2L
+  attr(x, "design_check") <- echo
+  lines <- format(x)
+  expect_match(lines[[1L]], "newer bmmtools", fixed = TRUE)
+  plain <- utils::capture.output(print(structure(
+    x,
+    class = setdiff(class(x), "bmmtools_design_check")
+  )))
+  expect_identical(lines[-1L], plain)
+})
+
+test_that("under bmm's defaults the report names the prior of each effect", {
+  skip_if_no_bmm_model("mixture2p")
+  x <- dcp_run(1)
+  echo <- attr(x, "design_check")
+  echo$effect_priors <- c(kappa = "normal(0, 1)", thetat = "normal(0, 2.5)")
+  attr(x, "design_check") <- echo
+  expect_true(any(grepl(
+    paste(
+      "Priors: bmm's defaults; on the condition effects kappa normal(0, 1),",
+      "thetat normal(0, 2.5)"
+    ),
+    format(x),
+    fixed = TRUE
+  )))
+  echo$effect_priors <- NULL
+  attr(x, "design_check") <- echo
+  expect_true("Priors: bmm's defaults" %in% format(x))
 })
 
 test_that("rates of 0 and 1 keep their interval inside [0, 1]", {

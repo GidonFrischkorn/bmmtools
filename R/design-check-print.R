@@ -3,10 +3,15 @@
 #' `format()` returns the report of [design_check()] as lines of text and
 #' `print()` prints them: the design, the values given and the link values
 #' used, then per design the rates that answer the question, each with its
-#' Wilson 95 % interval over the replications. Rows of fits that did not
-#' converge are left out, as [summary()][summary.bmmtools_recovery()]
-#' leaves them out, and counted in the first lines. No verdict is printed:
-#' [smallest_design()] gives one for a target you choose.
+#' Wilson 95 % interval over the replications. The rates use converged fits
+#' only; the first lines count the fits that converged, and a design
+#' without one reads "no converged fit".
+#' [summary()][summary.bmmtools_recovery()] and [plot_design()] use every
+#' fit. Under bmm's default priors, the
+#' report names the prior on each condition effect, which acts on the
+#' detection rate. No verdict is printed: [smallest_design()] gives one for
+#' a target you choose, and the last line shows the call for the true
+#' effects.
 #'
 #' `plot()` draws [plot_design()] with defaults read from the object: with
 #' conditions, the detection rate of the effects; without, the correlation
@@ -62,13 +67,36 @@ format.bmmtools_design_check <- function(x, ...) {
   }
   conditions <- echo$conditions
   link_pars <- echo$link_pars
-  summ <- summary(x)
   cells <- attr(x, "cells")
-  design_label <- function(row) {
+  # every design of the call, also one whose fits all failed and left no row
+  designs <- echo$grid_args$grid
+  design_label <- function(i) {
     paste0(
-      summ$n_subjects[[row]], " subjects x ", summ$n_trials[[row]],
+      designs$n_subjects[[i]], " subjects x ", designs$n_trials[[i]],
       " trials"
     )
+  }
+  converged <- x[x$converged %in% TRUE, ]
+  summ <- if (nrow(converged) > 0L) summary(converged)
+  # the summary row of a term in design i, or NA when no fit of that design
+  # converged
+  summary_row <- function(level, term, i) {
+    if (is.null(summ)) {
+      return(NA_integer_)
+    }
+    at <- summ$condition == sprintf("row-%d", i)
+    hit <- which(summ$level == level & summ$term == term & at)
+    if (length(hit) == 0L) NA_integer_ else hit[[1L]]
+  }
+  terms_at <- function(level) unique(x$term[x$level == level])
+  per_design <- function(level, term, text) {
+    vapply(seq_len(nrow(designs)), function(i) {
+      r <- summary_row(level, term, i)
+      paste0(
+        "    ", design_label(i), ": ",
+        if (is.na(r) || summ$n[[r]] == 0L) "no converged fit" else text(r)
+      )
+    }, character(1))
   }
 
   n_conditions <- max(1L, length(conditions))
@@ -104,6 +132,14 @@ format.bmmtools_design_check <- function(x, ...) {
         "given in the call"
       } else {
         "bmm's defaults"
+      },
+      if (length(echo$effect_priors) > 0L) {
+        paste0(
+          "; on the condition effects ",
+          paste(names(echo$effect_priors), echo$effect_priors,
+            collapse = ", "
+          )
+        )
       }
     ),
     "",
@@ -158,26 +194,30 @@ format.bmmtools_design_check <- function(x, ...) {
     }
   }
 
+  true_effects <- character()
   if (!is.null(conditions)) {
-    effect_rows <- which(summ$level == "effect")
-    truth <- vapply(effect_rows, function(r) {
+    effect_terms <- terms_at("effect")
+    truth <- vapply(effect_terms, function(term) {
       design_effect_truth(
-        summ$term[[r]], link_pars, conditions,
-        echo$condition_col
+        term, link_pars, conditions, echo$condition_col
       )$link
     }, double(1))
+    true_effects <- effect_terms[truth != 0]
     for (block in c("effects", "null")) {
-      rows <- effect_rows[if (block == "effects") truth != 0 else truth == 0]
-      if (length(rows) == 0L) next
+      block_terms <- if (block == "effects") {
+        true_effects
+      } else {
+        effect_terms[truth == 0]
+      }
+      if (length(block_terms) == 0L) next
       lines <- c(lines, "", if (block == "effects") {
         "Effects (detected: the interval excludes 0):"
       } else {
         "No true effect (detected is the false-positive rate):"
       })
-      for (term in unique(summ$term[rows])) {
+      for (term in block_terms) {
         effect <- design_effect_truth(
-          term, link_pars, conditions,
-          echo$condition_col
+          term, link_pars, conditions, echo$condition_col
         )
         lines <- c(lines, paste0(
           "  ", effect$parameter, ": ", effect$condition, " - ",
@@ -193,82 +233,80 @@ format.bmmtools_design_check <- function(x, ...) {
             if (length(effect$changed) == 1L) " does." else " do."
           ))
         }
-        for (r in rows[summ$term[rows] == term]) {
-          lines <- c(lines, paste0(
-            "    ", design_label(r), ": ",
-            if (summ$n[[r]] == 0L || is.na(summ$detected[[r]])) {
-              "no converged fit"
-            } else if (block == "effects") {
-              paste0(
-                "detected ", format_rate(summ$detected[[r]], summ$n[[r]]),
-                ", sign recovered ",
-                format_rate(summ$sign_recovery[[r]], summ$n[[r]]),
-                ", interval width ", format_number(summ$ci_width[[r]], 2)
-              )
-            } else {
-              paste0(
-                "false-positive rate ",
-                format_rate(summ$detected[[r]], summ$n[[r]])
-              )
-            }
-          ))
-        }
+        lines <- c(lines, per_design("effect", term, function(r) {
+          if (block == "effects") {
+            paste0(
+              "detected ", format_rate(summ$detected[[r]], summ$n[[r]]),
+              ", sign recovered ",
+              format_rate(summ$sign_recovery[[r]], summ$n[[r]]),
+              ", interval width ", format_number(summ$ci_width[[r]], 2)
+            )
+          } else {
+            paste0(
+              "false-positive rate ",
+              format_rate(summ$detected[[r]], summ$n[[r]])
+            )
+          }
+        }))
       }
     }
   }
 
-  subject_rows <- which(summ$level == "subject")
-  if (length(subject_rows) > 0L) {
+  subject_terms <- terms_at("subject")
+  if (length(subject_terms) > 0L) {
     lines <- c(lines, "", paste(
       "Individual differences (r between true and estimated subject",
       "values, reliability):"
     ))
-    for (term in unique(summ$term[subject_rows])) {
-      lines <- c(lines, paste0("  ", term, ":"))
-      for (r in subject_rows[summ$term[subject_rows] == term]) {
-        lines <- c(lines, paste0(
-          "    ", design_label(r), ": ",
+    for (term in subject_terms) {
+      lines <- c(lines, paste0("  ", term, ":"), per_design(
+        "subject", term, function(r) {
           if (is.na(summ$r[[r]])) {
-            "no correlation (no converged fit or no variation)"
-          } else {
-            paste0(
-              "r ", format_number(summ$r[[r]], 2), " [",
-              format_number(summ$r_low[[r]], 2), ", ",
-              format_number(summ$r_high[[r]], 2), "], reliability ",
-              format_number(summ$reliability_true[[r]], 2)
-            )
+            return(paste(
+              "no correlation (the true or estimated subject values do",
+              "not vary)"
+            ))
           }
-        ))
-      }
-    }
-  }
-
-  population_rows <- which(summ$level == "population")
-  lines <- c(lines, "", "Parameters (population values):")
-  for (term in unique(summ$term[population_rows])) {
-    lines <- c(lines, paste0("  ", term, ":"))
-    for (r in population_rows[summ$term[population_rows] == term]) {
-      lines <- c(lines, paste0(
-        "    ", design_label(r), ": ",
-        if (summ$n[[r]] == 0L || is.na(summ$bias[[r]])) {
-          "no converged fit"
-        } else {
           paste0(
-            "bias ", format_number(summ$bias[[r]], 3), ", coverage ",
-            format_rate(summ$coverage[[r]], summ$n[[r]]),
-            ", interval width ", format_number(summ$ci_width[[r]], 2)
+            "r ", format_number(summ$r[[r]], 2), " [",
+            format_number(summ$r_low[[r]], 2), ", ",
+            format_number(summ$r_high[[r]], 2), "], reliability ",
+            format_number(summ$reliability_true[[r]], 2)
           )
         }
       ))
     }
   }
+
+  lines <- c(lines, "", "Parameters (population values):")
+  for (term in terms_at("population")) {
+    lines <- c(lines, paste0("  ", term, ":"), per_design(
+      "population", term, function(r) {
+        paste0(
+          "bias ", format_number(summ$bias[[r]], 3), ", coverage ",
+          format_rate(summ$coverage[[r]], summ$n[[r]]),
+          ", interval width ", format_number(summ$ci_width[[r]], 2)
+        )
+      }
+    ))
+  }
+  # a detection target read off a term without a true effect would ask for
+  # false positives, so the suggestion names the true effects only
+  verdict <- if (length(true_effects) > 0L) {
+    paste0(
+      "For a verdict per design on the effects use ",
+      "`smallest_design(x[x$term %in% c(",
+      paste0("\"", true_effects, "\"", collapse = ", "),
+      "), ], target = )`;"
+    )
+  } else {
+    "For a verdict per design use `smallest_design(x, target = )`;"
+  }
   c(
     lines, "",
     "Rates are shown with their Wilson 95 % interval over the replications.",
-    paste(
-      "For a verdict per design use `smallest_design(x, target = )`;",
-      "`summary(x)` has the full table and `plot(x)` draws it."
-    )
+    verdict,
+    "`summary(x)` has the full table and `plot(x)` draws it."
   )
 }
 

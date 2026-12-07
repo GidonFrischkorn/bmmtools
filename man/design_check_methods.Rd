@@ -27,10 +27,15 @@ defaults. Unused by \code{format()} and \code{print()}.}
 \code{format()} returns the report of \code{\link[=design_check]{design_check()}} as lines of text and
 \code{print()} prints them: the design, the values given and the link values
 used, then per design the rates that answer the question, each with its
-Wilson 95 \% interval over the replications. Rows of fits that did not
-converge are left out, as \link[=summary.bmmtools_recovery]{summary()}
-leaves them out, and counted in the first lines. No verdict is printed:
-\code{\link[=smallest_design]{smallest_design()}} gives one for a target you choose.
+Wilson 95 \% interval over the replications. The rates use converged fits
+only; the first lines count the fits that converged, and a design
+without one reads "no converged fit".
+\link[=summary.bmmtools_recovery]{summary()} and \code{\link[=plot_design]{plot_design()}} use every
+fit. Under bmm's default priors, the
+report names the prior on each condition effect, which acts on the
+detection rate. No verdict is printed: \code{\link[=smallest_design]{smallest_design()}} gives one for
+a target you choose, and the last line shows the call for the true
+effects.
 }
 \details{
 \code{plot()} draws \code{\link[=plot_design]{plot_design()}} with defaults read from the object: with
