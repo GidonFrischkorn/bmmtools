@@ -1,10 +1,4 @@
-#' The link vocabulary
-#'
-#' The link names `inverse_link()` understands, in the order bmm's
-#' `link_transform()` lists them.
-#'
-#' @return A character vector of the twelve supported link names.
-#' @noRd
+# the names inverse_link() understands, in the order of bmm's link_transform()
 link_vocabulary <- function() {
   c(
     "identity", "log", "softplus", "log1p", "logm1", "inverse",
@@ -101,20 +95,9 @@ inverse_link <- function(x, link) {
   as.double(out)
 }
 
-#' The link of a term, looked up by name and then by prefix
-#'
-#' A task cell is named `<par>_<coef>` and a component parameter
-#' `<comp>_<par>`, so a link table keyed by parameter does not list those
-#' terms. The exact name wins; otherwise the longest name in `links` that
-#' is followed by `_` in the term, so that `kappa2_task1` takes the link
-#' of `kappa2` and not of `kappa`. A term with neither, such as a
-#' covariate, is `"identity"`.
-#'
-#' @param term A character vector of terms.
-#' @param links A named character vector or list mapping a parameter to a
-#'   link name, or `NULL`.
-#' @return A character vector of link names, one per term.
-#' @noRd
+# a task term is <par>_<coef> and a component term <comp>_<par>: exact name
+# first, else the longest name followed by "_" (kappa2_task1 takes kappa2, not
+# kappa); a term with neither, such as a covariate, is "identity"
 link_of <- function(term, links) {
   nms <- names(links)
   vapply(term, function(t) {
@@ -129,25 +112,15 @@ link_of <- function(term, links) {
   }, character(1), USE.NAMES = FALSE)
 }
 
-#' Links with no elementwise inverse
-#'
-#' `softmax` (D56): `mixture3p`'s `thetat` and `thetant` are log weights
-#' against a guessing weight fixed at 0, and a trial's probabilities are
-#' the softmax of the whole group, which at set size 1 drops the lure
-#' weight. No inverse of one term gives a natural value, so such a term
-#' reaches a generator, and is scored, on the link scale.
-#'
-#' @noRd
+# softmax: mixture3p's thetat and thetant are log weights against a guessing
+# weight fixed at 0, and a trial's probabilities are the softmax of the group,
+# which drops the lure weight at set size 1: no term has an inverse of its own
 joint_links <- function() {
   "softmax"
 }
 
-#' A term's values on the natural scale, or left alone under a joint link
-#'
-#' The internal counterpart of [inverse_link()], which stays elementwise
-#' and keeps refusing a joint link by name.
-#'
-#' @noRd
+# inverse_link() for one term, except that a term under a joint link is left
+# on the link scale, where inverse_link() refuses the link by name
 natural_value <- function(x, link) {
   if (link %in% joint_links()) {
     return(as.double(x))
@@ -155,11 +128,6 @@ natural_value <- function(x, link) {
   inverse_link(x, link)
 }
 
-#' The terms whose link is joint, so that stay on the link scale
-#'
-#' @param terms A character vector of terms, task or component terms
-#'   included (see [link_of()]).
-#' @noRd
 joint_link_terms <- function(terms, links) {
   terms <- unique(as.character(terms))
   if (length(terms) == 0L || is.null(links)) {
@@ -168,8 +136,6 @@ joint_link_terms <- function(terms, links) {
   terms[link_of(terms, links) %in% joint_links()]
 }
 
-#' Say which terms a natural-scale request leaves on the link scale
-#' @noRd
 inform_joint_link_terms <- function(terms) {
   if (length(terms) == 0L) {
     return(invisible(NULL))
