@@ -9,6 +9,13 @@
   conditions, `effect_sds` (how much the effect differs between subjects)
   is required.
 
+* Printing a `design_check()` result reports, per design, how often each
+  effect was detected, the false-positive rate of parameters without an
+  effect, the correlation between true and estimated subject values, and
+  the recovery of the population values, every rate with its Wilson 95 %
+  interval over the replications. `plot()` draws `plot_design()` with
+  defaults chosen for the design (#5).
+
 * `recovery_grid()` and `run_validation()` take `workers`, to fit on
   several R workers in one session (#19). `workers = 4` starts local
   workers for the call and stops them at its end; `recovery_grid()` starts
