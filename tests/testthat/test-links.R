@@ -335,3 +335,136 @@ test_that("the subject table keeps a softmax term on the link scale", {
   expect_equal(out$true_thetat, 0.7)
   expect_equal(out$est_kappa, exp(1))
 })
+
+# The natural-to-link direction ----------------------------------------------
+
+test_that("the link scale is log, qlogis and qnorm of the natural value", {
+  expect_equal(to_link(8, "log"), log(8), tolerance = 1e-12)
+  expect_equal(to_link(.75, "logit"), qlogis(.75), tolerance = 1e-12)
+  expect_equal(to_link(.3, "probit"), qnorm(.3), tolerance = 1e-12)
+})
+
+link_natural_values <- function() {
+  list(
+    identity = c(-2, 0, 3),
+    log = c(0.5, 1, 8),
+    softplus = c(0.2, 1, 5),
+    log1p = c(-0.5, 0, 4),
+    logm1 = c(1.5, 2, 9),
+    inverse = c(-4, 0.25, 10),
+    sqrt = c(0, 1, 16),
+    logit = c(0.1, 0.5, 0.9),
+    probit = c(0.1, 0.5, 0.9),
+    tan_half = c(-2, 0, 2),
+    loglog = c(0.1, 0.5, 0.9),
+    cloglog = c(0.1, 0.5, 0.9)
+  )
+}
+
+test_that("inverse_link() returns what to_link() produced, for every link", {
+  natural <- link_natural_values()
+  expect_setequal(names(natural), link_vocabulary())
+  for (link in names(natural)) {
+    expect_equal(
+      inverse_link(to_link(natural[[link]], link), link),
+      natural[[link]],
+      tolerance = 1e-12,
+      info = paste("round trip failed for link", link)
+    )
+  }
+})
+
+test_that("to_link() equals bmm's link_transform() for every link", {
+  skip_if_not_installed("bmm")
+  skip_if_not(
+    "link_transform" %in% getNamespaceExports("bmm"),
+    "bmm does not export link_transform()"
+  )
+  transform <- getExportedValue("bmm", "link_transform")
+  natural <- link_natural_values()
+  for (link in link_vocabulary()) {
+    expect_equal(
+      to_link(natural[[link]], link),
+      as.double(transform(natural[[link]], link, inverse = FALSE)),
+      tolerance = 1e-12,
+      info = paste("bmmtools and bmm disagree on link", link)
+    )
+  }
+})
+
+test_that("to_link() does not ask for bmm", {
+  local_mocked_bindings(
+    bmm_exports = function(...) stop("asked what bmm exports"),
+    bmm_fun = function(...) stop("asked for a function of bmm")
+  )
+  expect_no_error(to_link(0.5, "logit"))
+})
+
+test_that("to_link() stops on a value outside the link's range", {
+  outside <- list(
+    log = 0, softplus = 0, log1p = -1, logm1 = 1, inverse = 0, sqrt = -1,
+    logit = 1, probit = 0, tan_half = pi, loglog = 1, cloglog = 0
+  )
+  expect_setequal(names(outside), setdiff(link_vocabulary(), "identity"))
+  for (link in names(outside)) {
+    expect_error(
+      to_link(c(0.5, outside[[link]]), link),
+      link,
+      info = paste("no domain error for link", link)
+    )
+  }
+  expect_error(to_link(0, "log"), "above 0")
+  expect_error(to_link(1, "logit"), "strictly between 0 and 1")
+})
+
+test_that("to_link() passes NA through and rejects a bad link or input", {
+  expect_identical(to_link(c(NA, 8), "log"), c(NA, log(8)))
+  expect_error(to_link(1, "softmax"), "one of")
+  expect_error(to_link(1, c("log", "logit")), "single string")
+  expect_error(to_link("a", "log"), "numeric")
+  expect_error(to_link(TRUE, "log"), "numeric")
+})
+
+test_that("a softmax group is converted jointly against the remainder", {
+  links <- c(thetat = "softmax", thetant = "softmax")
+  out <- to_link_values(c(thetat = .6, thetant = .2), links)
+  expect_equal(out, c(thetat = log(3), thetant = 0), tolerance = 1e-12)
+
+  reversed <- to_link_values(c(thetant = .2, thetat = .6), links)
+  expect_equal(reversed[names(out)], out, tolerance = 1e-12)
+})
+
+test_that("elementwise and softmax terms are converted side by side", {
+  links <- c(
+    kappa = "log", thetat = "softmax", thetant = "softmax", bias = "logit"
+  )
+  out <- to_link_values(
+    c(kappa = 8, thetat = .6, thetant = .2, bias = .75), links
+  )
+  expect_equal(
+    out,
+    c(kappa = log(8), thetat = log(3), thetant = 0, bias = qlogis(.75)),
+    tolerance = 1e-12
+  )
+})
+
+test_that("a softmax group without a remainder stops with its sum", {
+  links <- c(thetat = "softmax", thetant = "softmax")
+  expect_error(
+    to_link_values(c(thetat = .6, thetant = .4), links),
+    "thetat.*thetant.*sum to .*1"
+  )
+  expect_error(
+    to_link_values(c(thetat = .7, thetant = .5), links),
+    "1.2"
+  )
+  expect_error(
+    to_link_values(c(thetat = .6, thetant = 0), links),
+    "above 0"
+  )
+})
+
+test_that("to_link_values() stops on an unnamed or non-numeric input", {
+  expect_error(to_link_values(c(.6, .2), c(a = "log")), "named numeric")
+  expect_error(to_link_values(c(a = "x"), c(a = "log")), "named numeric")
+})
