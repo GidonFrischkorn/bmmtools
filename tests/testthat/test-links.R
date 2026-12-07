@@ -395,16 +395,30 @@ test_that("the natural-to-link transform reaches no code of bmm", {
   # functions they call, followed to the end; base R and other packages are
   # not followed
   ns <- asNamespace("bmmtools")
+  # every string literal in an expression: a namespace can be named as a
+  # string, as in getFromNamespace("f", "bmm")
+  strings_in <- function(e) {
+    if (is.character(e)) {
+      return(e)
+    }
+    if (is.call(e) || is.pairlist(e) || is.expression(e)) {
+      return(unlist(lapply(as.list(e), strings_in)))
+    }
+    character()
+  }
   seen <- character()
   names_used <- character()
+  strings_used <- character()
   queue <- c("to_link", "to_link_values")
   while (length(queue) > 0L) {
     name <- queue[[1L]]
     queue <- queue[-1L]
     if (name %in% seen) next
     seen <- c(seen, name)
-    used <- all.names(body(get(name, envir = ns)))
+    code <- body(get(name, envir = ns))
+    used <- all.names(code)
     names_used <- c(names_used, used)
+    strings_used <- c(strings_used, strings_in(code))
     own <- used[vapply(used, function(u) {
       exists(u, envir = ns, inherits = FALSE) &&
         is.function(get(u, envir = ns, inherits = FALSE))
@@ -414,9 +428,11 @@ test_that("the natural-to-link transform reaches no code of bmm", {
   expect_true("link_of" %in% seen)
   bmm_access <- c(
     "bmm", "bmm_exports", "bmm_fun", "getExportedValue", "requireNamespace",
-    "loadNamespace", "asNamespace"
+    "loadNamespace", "asNamespace", "getNamespace", "getFromNamespace",
+    ":::"
   )
   expect_identical(intersect(names_used, bmm_access), character())
+  expect_false("bmm" %in% strings_used)
 })
 
 test_that("a value outside a link's range stops with the link named", {
