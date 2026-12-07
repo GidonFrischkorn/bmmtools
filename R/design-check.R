@@ -49,8 +49,9 @@
 #'   data and in the effect terms (`kappa_condition1`): letters and digits,
 #'   starting with a letter.
 #' @param trial_design,generator Passed to [recovery_grid()].
-#' @param seed `NULL` or a single number, passed to [recovery_grid()]. The
-#'   session's random number state is not changed.
+#' @param seed `NULL` or a single number, passed to [recovery_grid()]. A
+#'   number leaves the session's random number state as it was; `NULL`
+#'   draws from it.
 #' @param workers `NULL`, a whole number of local R workers, or `"plan"`,
 #'   passed to [recovery_grid()]; with workers, `seed` must be a single
 #'   number.
@@ -114,9 +115,10 @@
 #'   effect_sds = c(kappa = 0.15, thetat = 0.2),
 #'   dir = "design-check", seed = 1
 #' )
-#' smallest_design(x,
-#'   target = c(detected = 0.8), along = "n_subjects",
-#'   by = NULL
+#' # the detection target applies to the true effect only: for
+#' # thetat_condition1, whose true value is 0, detection is a false positive
+#' smallest_design(x[x$term == "kappa_condition1", ],
+#'   target = c(detected = 0.8), along = "n_subjects", by = NULL
 #' )
 #' }
 #'
@@ -157,22 +159,22 @@ design_check <- function(model,
       "{.arg dir} must be a single path, not {.obj_type_friendly {dir}}."
     )
   }
-  if (!is.null(conditions)) {
-    rlang::try_fetch(
-      check_tasks(conditions, condition_col, model),
-      error = function(cnd) {
-        cli::cli_abort(
-          c(
-            "{.arg condition_col} or the condition names of {.arg pars} \\
-             can't be used.",
-            i = "They become the {.arg tasks} and {.arg task_col} of \\
-                 {.fn recovery_grid}."
-          ),
-          parent = cnd
-        )
-      }
-    )
-  }
+  # without conditions `condition_col` is checked too, against two
+  # placeholder levels, so that a call is valid before conditions are added
+  rlang::try_fetch(
+    check_tasks(conditions %||% c("A", "B"), condition_col, model),
+    error = function(cnd) {
+      cli::cli_abort(
+        c(
+          "{.arg condition_col} or the condition names of {.arg pars} \\
+           can't be used.",
+          i = "They become the {.arg tasks} and {.arg task_col} of \\
+               {.fn recovery_grid}."
+        ),
+        parent = cnd
+      )
+    }
+  )
   dots <- rlang::list2(...)
   check_design_dots(names(dots))
   workers <- check_workers_arg(workers)
@@ -239,21 +241,53 @@ design_check <- function(model,
   )
 
   n_designs <- nrow(grid_args$grid)
-  stored <- vapply(seq_len(reps), function(r) {
-    vapply(seq_len(n_designs), function(i) {
-      file.exists(cell_paths(dir, i, r)$est)
-    }, logical(1))
-  }, logical(n_designs))
-  stored <- matrix(stored, nrow = n_designs)
-  inform_design_cost(n_designs, reps, sum(stored), dots, workers)
+  total <- n_designs * reps
+  # whether a stored cell is reused depends on its cache key (data, formula,
+  # prior, sampler arguments), which only the grid computes, so nothing is
+  # said here about how many fits are already in `dir`
+  cli::cli_inform(
+    paste0(
+      "{.fn design_check} runs ", total, " fit", if (total != 1L) "s",
+      " (", n_designs, " design", if (n_designs != 1L) "s", " x ",
+      reps, " replication", if (reps != 1L) "s", ") with full sampling, ",
+      dots$chains %||% 4, " chain", if (!isTRUE(dots$chains == 1)) "s", " of ",
+      dots$iter %||% getOption("brms.iter", 2000), " iterations; fits ",
+      "already stored in {.arg dir} for the same call are read, not ",
+      "refitted."
+    ),
+    class = "bmmtools_design_check_message"
+  )
 
   run_grid <- function(reps) {
-    do.call(recovery_grid, c(
-      list(model = model, dir = dir, reps = reps),
-      grid_args,
-      list(.fitter = .fitter)
-    ))
+    rlang::try_fetch(
+      do.call(recovery_grid, c(
+        list(model = model, dir = dir, reps = reps),
+        grid_args,
+        list(.fitter = .fitter)
+      )),
+      bmmtools_stale_cells = function(cnd) {
+        stale <- cnd$stale
+        cli::cli_abort(
+          c(
+            "{.arg dir} holds {nrow(stale)} stored cell{?s} simulated from \\
+             other values than this call's.",
+            stats::setNames(
+              sprintf(
+                "%s rep %d: %s", stale$condition, stale$replication,
+                vapply(stale$fields, paste, character(1), collapse = ", ")
+              ),
+              rep("*", nrow(stale))
+            ),
+            i = "Use a new {.arg dir}, or delete this one, to run other \\
+                 values."
+          ),
+          class = "bmmtools_stale_cells",
+          call = call
+        )
+      }
+    )
   }
+  call <- rlang::current_call()
   out <- run_grid(1L)
   if (reps > 1L) {
     cells <- attr(out, "cells")
@@ -261,13 +295,13 @@ design_check <- function(model,
       sprintf("row-%d", seq_len(n_designs)), cells$condition
     )]
     cli::cli_inform(
-      design_projection(
-        first, rowSums(!stored[, -1L, drop = FALSE]),
-        workers_parallel(workers)
-      ),
+      design_projection(first, reps - 1L, workers_parallel(workers)),
       class = "bmmtools_design_check_message"
     )
     out <- run_grid(reps)
+  }
+  effect_priors <- if (is.null(prior) && !is.null(conditions)) {
+    design_effect_priors(model, formula, dir, condition_col)
   }
 
   attr(out, "design_check") <- list(
@@ -284,6 +318,7 @@ design_check <- function(model,
     reps = reps,
     seed = seed,
     prior = if (is.null(prior)) "bmm default" else "user",
+    effect_priors = effect_priors,
     fit = "sampling",
     grid_args = c(grid_args, list(reps = reps))
   )
@@ -315,8 +350,7 @@ check_design_pars <- function(pars, model, call = rlang::caller_env()) {
         "bad"
       } else if (length(v) == 1L && is.null(names(v))) {
         "single"
-      } else if (length(v) >= 2L && !is.null(names(v)) &&
-                   !anyNA(names(v)) && all(nzchar(names(v)))) {
+      } else if (length(v) >= 2L && rlang::is_named(v)) {
         "conditions"
       } else {
         "bad"
@@ -372,6 +406,21 @@ check_design_pars <- function(pars, model, call = rlang::caller_env()) {
     }
   )
   check_pars(natural[[1L]], model, call = call)
+  for (k in seq_along(natural)) {
+    condition <- names(natural)[[k]]
+    bad <- natural[[k]][!is.finite(natural[[k]])]
+    if (length(bad) > 0L) {
+      # nolint next: object_usage_linter. Used by cli's glue interpolation.
+      where <- if (is.na(condition)) "" else paste0(" in condition ", condition)
+      cli::cli_abort(
+        c(
+          "{.arg pars} must hold finite numbers.",
+          x = "{.val {names(bad)}}{where} {?is/are} {.val {unname(bad)}}."
+        ),
+        call = call
+      )
+    }
+  }
   list(natural = natural, conditions = conditions)
 }
 
@@ -510,8 +559,7 @@ check_design_effect_sds <- function(effect_sds, sds, conditions,
       call = call
     )
   }
-  if (!is.numeric(effect_sds) || is.null(names(effect_sds)) ||
-        anyNA(names(effect_sds))) {
+  if (!is.numeric(effect_sds) || !rlang::is_named(effect_sds)) {
     cli::cli_abort(
       "{.arg effect_sds} must be a named numeric vector of SDs on the link \\
        scale.",
@@ -569,7 +617,11 @@ check_design_effect_sds <- function(effect_sds, sds, conditions,
 check_design_dots <- function(dot_names, call = rlang::caller_env()) {
   own <- setdiff(names(formals(design_check)), "...")
   reserved <- setdiff(names(formals(recovery_grid)), c(own, "..."))
-  clash <- intersect(dot_names, reserved)
+  # R matches a name in `...` partially to a formal of recovery_grid(), so
+  # a prefix of a reserved name would reach it too
+  clash <- dot_names[vapply(dot_names, function(name) {
+    nzchar(name) && any(startsWith(reserved, name))
+  }, logical(1))]
   if (length(clash) > 0L) {
     cli::cli_abort(
       c(
@@ -585,64 +637,34 @@ check_design_dots <- function(dot_names, call = rlang::caller_env()) {
   invisible(dot_names)
 }
 
-inform_design_cost <- function(n_designs, reps, n_stored, dots, workers) {
-  chains <- dots$chains %||% 4
-  iter <- dots$iter %||% getOption("brms.iter", 2000)
-  total <- n_designs * reps
-  # nolint start: object_usage_linter. Used by cli's glue interpolation.
-  stored_text <- if (n_stored == 0L) {
-    "none is stored in {.arg dir} yet"
-  } else {
-    paste0(
-      n_stored, " of them ", if (n_stored == 1L) "is" else "are",
-      " already stored in {.arg dir}"
-    )
-  }
-  # nolint end
-  cli::cli_inform(
-    c(
-      paste0(
-        "{.fn design_check} runs ", total, " fit", if (total != 1L) "s",
-        " (", n_designs, " design", if (n_designs != 1L) "s", " × ",
-        reps, " replication", if (reps != 1L) "s", ") with full sampling, ",
-        chains, " chain", if (chains != 1) "s", " of ", iter,
-        " iterations; ", stored_text, "."
-      )
-    ),
-    class = "bmmtools_design_check_message"
-  )
-}
-
-# The sentence after the first replication: what it took and what the fits
-# still to run will take. `first` holds each design's fit time in its first
-# replication, `todo` how many of its replications are still to fit.
-design_projection <- function(first, todo, parallel = FALSE) {
-  measured <- sum(first)
-  if (is.na(measured)) {
+# The sentence after the first replication: what it took and what the other
+# replications will take. `first` holds each design's fit time in its first
+# replication (the time it took when it was fitted, also when it is read
+# back), `later` the number of replications after the first. A design whose
+# time is missing (a failed fit) is counted at the mean of the others.
+design_projection <- function(first, later, parallel = FALSE) {
+  if (all(is.na(first))) {
     return("No fit time was recorded, so no estimate can be given.")
   }
-  remaining <- sum(first * todo)
-  head <- paste0(
-    "The first replication took ", format_duration(measured),
-    " of fitting."
-  )
-  if (sum(todo) == 0L) {
-    return(paste(head, "The other replications are already stored."))
-  }
+  first[is.na(first)] <- mean(first, na.rm = TRUE)
+  todo <- later * length(first)
   paste0(
-    head, " The ", sum(todo), " fit", if (sum(todo) != 1L) "s",
-    " still to run ", if (sum(todo) == 1L) "needs" else "need",
-    " about ", format_duration(remaining),
+    "The first replication took ", format_duration(sum(first)),
+    " of fitting. The other ", todo, " fit", if (todo != 1L) "s",
+    " ", if (todo == 1L) "needs" else "need",
+    " about ", format_duration(sum(first) * later),
     if (parallel) {
       " of fit time, shared by the workers."
     } else {
       ", one fit at a time."
-    }
+    },
+    " Fits already stored in `dir` for the same call are read instead."
   )
 }
 
 # A duration to two significant digits in the unit that keeps the number
 # readable: seconds below 90 s, minutes below 90 minutes, hours otherwise.
+# Its two call sites are the measured time and the projection.
 format_duration <- function(seconds) {
   units <- c(second = 1, minute = 60, hour = 3600)
   unit <- if (seconds < 90) {
@@ -654,4 +676,35 @@ format_duration <- function(seconds) {
   }
   value <- signif(seconds / units[[unit]], 2)
   paste0(format(value, big.mark = ","), " ", unit, if (value != 1) "s")
+}
+
+# The prior bmm puts on each parameter's condition effect by default, which
+# acts on the detection rate: read with bmm's default_prior() for the
+# formula and the data of the first cell. NULL when that cannot be said (a
+# formula given as a function, a failing call), and the report then leaves
+# the line out.
+design_effect_priors <- function(model, formula, dir, condition_col) {
+  if (is.function(formula)) {
+    return(NULL)
+  }
+  rlang::try_fetch(
+    {
+      sim <- readRDS(cell_paths(dir, 1L, 1L)$sim)
+      formula <- formula %||% recovery_formula(
+        model,
+        task_col = condition_col, coding = "contrast", pars = sim$pars
+      )
+      priors <- as.data.frame(bmm::default_prior(formula, sim$data, model))
+      free <- model_parameters(model, names(sim$pars))$free
+      out <- vapply(free, function(p) {
+        owner <- priors$nlpar %in% p | priors$dpar %in% p
+        rows <- priors[owner & priors$class == "b" & nzchar(priors$prior), ]
+        own <- rows$prior[startsWith(rows$coef, condition_col)]
+        general <- rows$prior[rows$coef == ""]
+        c(own, general, NA_character_)[[1L]]
+      }, character(1))
+      out[!is.na(out)]
+    },
+    error = function(cnd) NULL
+  )
 }

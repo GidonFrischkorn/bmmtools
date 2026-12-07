@@ -75,8 +75,9 @@ starting with a letter.}
 
 \item{trial_design, generator}{Passed to \code{\link[=recovery_grid]{recovery_grid()}}.}
 
-\item{seed}{\code{NULL} or a single number, passed to \code{\link[=recovery_grid]{recovery_grid()}}. The
-session's random number state is not changed.}
+\item{seed}{\code{NULL} or a single number, passed to \code{\link[=recovery_grid]{recovery_grid()}}. A
+number leaves the session's random number state as it was; \code{NULL}
+draws from it.}
 
 \item{workers}{\code{NULL}, a whole number of local R workers, or \code{"plan"},
 passed to \code{\link[=recovery_grid]{recovery_grid()}}; with workers, \code{seed} must be a single
@@ -153,9 +154,10 @@ x <- design_check(
   effect_sds = c(kappa = 0.15, thetat = 0.2),
   dir = "design-check", seed = 1
 )
-smallest_design(x,
-  target = c(detected = 0.8), along = "n_subjects",
-  by = NULL
+# the detection target applies to the true effect only: for
+# thetat_condition1, whose true value is 0, detection is a false positive
+smallest_design(x[x$term == "kappa_condition1", ],
+  target = c(detected = 0.8), along = "n_subjects", by = NULL
 )
 }
 

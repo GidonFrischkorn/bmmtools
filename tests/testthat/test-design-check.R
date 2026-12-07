@@ -220,6 +220,24 @@ test_that("each invalid argument stops with its name before dir exists", {
       list(pars = list(kappa = c(A = 8, B = -1), thetat = 0.75)),
       "kappa\" in condition B"
     ),
+    not_finite = list(
+      list(pars = c(kappa = NA, thetat = 0.75), effect_sds = NULL), "kappa"
+    ),
+    infinite = list(
+      list(pars = c(kappa = Inf, thetat = 0.75), effect_sds = NULL), "Inf"
+    ),
+    not_finite_condition = list(
+      list(pars = list(kappa = c(A = 8, B = NA), thetat = 0.75)),
+      "\"kappa\" in condition B"
+    ),
+    condition_col_no_conditions = list(
+      list(
+        pars = c(kappa = 8, thetat = 0.75), effect_sds = NULL,
+        condition_col = 1
+      ),
+      "condition_col"
+    ),
+    dots_partial = list(list(sm = TRUE), "\"sm\""),
     logit_domain = list(
       list(pars = c(kappa = 8, thetat = 1.2), effect_sds = NULL), "logit"
     ),
@@ -385,14 +403,17 @@ test_that("the result is a recovery object the grid's tools accept", {
   expect_identical(attr(kept, "design_check"), attr(x, "design_check"))
 })
 
-test_that("the cost message counts the fits and those already stored", {
+test_that("the cost message counts the fits and claims none as stored", {
   skip_if_no_bmm_model("mixture2p")
   withr::local_options(cli.width = 1000)
   dir <- withr::local_tempdir()
-  run <- function(reps = 3) {
+  run <- function(reps = 3, ...) {
     msgs <- character()
     withCallingHandlers(
-      dc_run_loud(dir, n_subjects = c(6, 8), n_trials = c(20, 40), reps = reps),
+      dc_run_loud(
+        dir,
+        n_subjects = c(6, 8), n_trials = c(20, 40), reps = reps, ...
+      ),
       bmmtools_design_check_message = function(m) {
         msgs <<- c(msgs, conditionMessage(m))
       }
@@ -412,12 +433,15 @@ test_that("the cost message counts the fits and those already stored", {
   first <- suppressMessages(run())
   expect_length(first, 2L)
   expect_match(first[[1L]], "12 fits", fixed = TRUE)
-  expect_match(first[[1L]], "none is stored", fixed = TRUE)
   expect_match(first[[2L]], "first replication took", fixed = TRUE)
 
-  second <- suppressMessages(run())
-  expect_match(second[[1L]], "12 of them are already stored", fixed = TRUE)
-  expect_match(second[[2L]], "already stored", fixed = TRUE)
+  # other sampler settings refit every cell, so the files in `dir` say
+  # nothing about what will be reused, and no message may count them
+  changed <- suppressMessages(run(iter = 500))
+  expect_match(changed[[2L]], "The other 8 fits need about", fixed = TRUE)
+  expect_no_match(
+    changed, "of them (is|are) already stored|replications are already stored"
+  )
 
   single <- suppressMessages(run(reps = 1))
   expect_length(single, 1L)
@@ -438,7 +462,7 @@ test_that("the projection names its unit by the size of the time", {
     list(first = 5 * 3600, unit = "5 hours")
   )
   for (case in cases) {
-    text <- design_projection(case$first, todo = 1L)
+    text <- design_projection(case$first, later = 1L)
     expect_match(text, paste("about", case$unit),
       fixed = TRUE,
       label = case$unit
@@ -446,11 +470,18 @@ test_that("the projection names its unit by the size of the time", {
     expect_match(text, "one fit at a time", fixed = TRUE, label = case$unit)
   }
   expect_identical(
-    design_projection(c(NA_real_, NA_real_), todo = c(1L, 1L)),
+    design_projection(c(NA_real_, NA_real_), later = 1L),
     "No fit time was recorded, so no estimate can be given."
   )
+  # a design whose first fit failed counts at the mean of the others:
+  # 40 + 40 seconds for one more replication
+  expect_match(
+    design_projection(c(40, NA_real_), later = 1L),
+    "The other 2 fits need about 80 seconds",
+    fixed = TRUE
+  )
   expect_no_match(
-    design_projection(45, todo = 1L, parallel = TRUE),
+    design_projection(45, later = 1L, parallel = TRUE),
     "one fit at a time"
   )
 })
@@ -501,4 +532,46 @@ test_that("a softmax weight unchanged on the natural scale has a link effect", {
     log(0.5 / 0.3) - log(0.6 / 0.2),
     tolerance = 1e-12
   )
+})
+
+test_that("other values in the same dir stop and point to a new dir", {
+  skip_if_no_bmm_model("mixture2p")
+  dir <- withr::local_tempdir()
+  dc_run(dir)
+  err <- expect_error(
+    dc_run(dir, pars = list(kappa = c(A = 9, B = 5), thetat = 0.75)),
+    class = "bmmtools_stale_cells"
+  )
+  expect_match(conditionMessage(err), "new `dir`", fixed = TRUE)
+  expect_no_match(conditionMessage(err), "refit")
+})
+
+test_that("under bmm's defaults the prior of each effect is recorded", {
+  skip_if_no_bmm_model("mixture2p")
+  skip_if_not(
+    "default_prior" %in% getNamespaceExports("bmm"),
+    "bmm does not export default_prior()"
+  )
+  dir <- withr::local_tempdir()
+  x <- dc_run(dir)
+  # bmm's own answer for the formula the fits used, on the data of a cell
+  sim <- readRDS(file.path(dir, "cell-1-rep-1-sim.rds"))
+  formula <- bmm::bmf(
+    kappa ~ 1 + condition + (1 + condition || id),
+    thetat ~ 1 + condition + (1 + condition || id)
+  )
+  priors <- as.data.frame(bmm::default_prior(formula, sim$data, dc_model()))
+  expected <- vapply(c("kappa", "thetat"), function(p) {
+    owner <- priors$nlpar %in% p | priors$dpar %in% p
+    general <- priors$class == "b" & priors$coef == ""
+    rows <- priors[owner & general & nzchar(priors$prior), ]
+    rows$prior[[1L]]
+  }, character(1))
+  expect_identical(attr(x, "design_check")$effect_priors, expected)
+
+  given <- dc_run(
+    withr::local_tempdir(),
+    prior = bmm::default_prior(formula, sim$data, dc_model())
+  )
+  expect_null(attr(given, "design_check")$effect_priors)
 })
