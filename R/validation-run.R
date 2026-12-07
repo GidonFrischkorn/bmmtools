@@ -61,7 +61,9 @@
 #' @return A `bmmtools_validation`: a list with `plan`; `run_info`, the
 #'   [run_info()] rows written when the run started and ended, with
 #'   `when`, the elapsed `seconds`, `backend`, `workers` and
-#'   `process_mark` (see `workers` and [grid_processes()]); `stages`, a
+#'   `process_mark` (see `workers` and [grid_processes()]); `generator`,
+#'   where the data came from (`"adapter:<name>"`,
+#'   `"bmm::simulate_data"` or `"user"`); `stages`, a
 #'   tibble with one row per stage (`stage`, `order`, `title`,
 #'   `required`, `status`, `issue`, `reason`, `started`, `finished`,
 #'   `seconds`, `resumed`, `message`, `warnings`); one element per stage
@@ -241,7 +243,12 @@ run_validation <- function(plan,
     list(
       plan = plan,
       run_info = run_info_rows,
-      stages = validation_stage_rows(plan, records)
+      stages = validation_stage_rows(plan, records),
+      generator = if (is.null(plan$generator)) {
+        generator_label(plan$model)
+      } else {
+        "user"
+      }
     ),
     results
   )

@@ -2461,7 +2461,7 @@ recovery_grid <- function(model,
   # and whether the generator takes it, before grid.rds records it; a
   # resume reads cell 1 from its file and would never ask
   # (a missing or non-function generator is simulate_recovery()'s to name)
-  first_generator <- generator %||% generator_for(model_for(1L))
+  first_generator <- generator %||% default_generator(model_for(1L))
   # a model with no generator at all is refused here too, before grid.rds
   # is written, as simulate_recovery() would refuse it at cell 1
   if (is.null(generator)) {

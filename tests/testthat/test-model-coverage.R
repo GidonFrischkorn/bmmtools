@@ -20,14 +20,18 @@
 # a fixed one). PR #58 registers them on the version classes they simulate,
 # and adapter_name() refuses `variable_precision = TRUE`.
 #
-# A simulate_data() method in bmm is *not* a path yet: bmmtools does not route
-# generation through it until #22. Counting it would let this test pass over
-# models bmmtools cannot simulate.
+# A simulate_data() method in bmm is a second kind of path: where the bmm
+# that is loaded exports simulate_data() and has a method for the model,
+# bmmtools generates through it (default_generator()). The first test does
+# not count it, because it asks about adapters, that is, about what bmmtools
+# was written and checked for. The route is walked in its own test, over the
+# same keys.
 #
 # A new model or version without a path turns this test red, on the develop
 # leg first. That is the early warning #48 asks for. Answer it with an
 # exception entry and its reason, or with a checked path; never by deleting or
-# skipping the test. #22 removes the exceptions it gives a path to. The tests
+# skipping the test. An exception names a model without an adapter; where bmm
+# simulates it, the route serves it, which the route test checks. The tests
 # skip on CRAN: they are meant to fail when bmm adds a model, which must not
 # fail a CRAN check of bmmtools.
 #
@@ -76,16 +80,16 @@ covered_release_only <- c("mixture2p", "mixture3p")
 # on popov-lab/bmm@c13dd2c5, 2026-11-10: its simulate_data() returns data for
 # every exception below.
 no_path_reason <- paste(
-  "No built-in adapter, and none is planned. bmm's development version",
-  "simulates it with simulate_data(), which bmmtools is to route generation",
-  "through with #22. Until then, pass `generator =`."
+  "No built-in adapter, and none is planned. Where bmm exports",
+  "simulate_data() with a method for it, bmmtools generates through that;",
+  "with an older bmm, pass `generator =`."
 )
 circular_reason <- paste(
   "The built-in circular adapters simulate a fixed precision and, for",
   "mixture2p and mixture3p, the `simple` version only: no slot capacity or",
-  "set-size dependence, and no `tau`. No adapter is planned (#48). bmm's",
-  "development version simulates it with simulate_data(), which bmmtools is",
-  "to route generation through with #22. Until then, pass `generator =`."
+  "set-size dependence, and no `tau`. No adapter is planned. Where bmm",
+  "exports simulate_data() with a method for it, bmmtools generates through",
+  "that; with an older bmm, pass `generator =`."
 )
 # on bmm develop only
 variable_precision_keys <- paste0(
@@ -157,16 +161,25 @@ installed_model_versions <- function() {
 # exception: it carries `circular` and lists `tau`, which is how bmm's
 # specification shows such a model, next to the flag bmm 1.4 sets.
 adapter_takes <- function(offered, i) {
+  !is.na(adapter_name(walk_stub(offered, i)))
+}
+
+# Whether bmm's simulate_data() has a method for row `i`, found by the class
+# vector as the route finds it.
+route_takes <- function(offered, i) {
+  simulate_data_available(walk_stub(offered, i))
+}
+
+walk_stub <- function(offered, i) {
   vp <- offered$variable_precision[i]
   pars <- c("kappa", if (vp) "tau")
-  object <- stub_bmmodel(
+  stub_bmmodel(
     pars,
     links = stats::setNames(as.list(rep("log", length(pars))), pars),
     class = c(if (vp) "circular", offered$model[i], offered$class[i]),
     version = offered$version[i],
     variable_precision = vp
   )
-  !is.na(adapter_name(object))
 }
 
 bmm_has_simulate_data <- function() {
@@ -303,6 +316,57 @@ test_that("where bmm exports simulate_data(), every exception has a method", {
         "the exception `", key, "`, whose reason says it has. Correct the ",
         "reason."
       )
+    )
+  }
+})
+
+test_that("where bmm exports simulate_data(), every offered key has a path", {
+  skip_on_cran()
+  skip_if_not_installed("bmm")
+  skip_if_not(bmm_has_simulate_data(), "bmm does not export simulate_data()")
+  offered <- installed_model_versions()
+  rows <- seq_len(nrow(offered))
+  adapted <- vapply(rows, adapter_takes, logical(1), offered = offered)
+  routed <- vapply(rows, route_takes, logical(1), offered = offered)
+
+  bare <- offered$key[!adapted & !routed]
+  expect(
+    length(bare) == 0L,
+    paste0(
+      "bmm ", packageVersion("bmm"), " offers model versions that neither an ",
+      "adapter nor simulate_data() simulates: ", paste(bare, collapse = ", "),
+      ". Ask bmm for a method, or write and check an adapter."
+    )
+  )
+
+  # an exception names a model without an adapter, so the route must serve it
+  unserved <- intersect(names(coverage_exceptions), offered$key[!routed])
+  expect(
+    length(unserved) == 0L,
+    paste0(
+      "These exceptions have no simulate_data() method in bmm ",
+      packageVersion("bmm"), ": ", paste(unserved, collapse = ", "), "."
+    )
+  )
+
+  # a method found through the class vector may belong to the base model: a
+  # key counts as served only when a route case simulates it
+  untested <- setdiff(offered$key[!adapted], names(route_cases()))
+  expect(
+    length(untested) == 0L,
+    paste0(
+      "bmm ", packageVersion("bmm"), " offers model versions without an ",
+      "adapter that no route case simulates: ",
+      paste(untested, collapse = ", "), ". Add a case to route_cases()."
+    )
+  )
+
+  # a model with an adapter keeps it: the adapter is tried before the route
+  for (i in rows[adapted]) {
+    stub <- walk_stub(offered, i)
+    expect_identical(
+      generator_label(stub), paste0("adapter:", adapter_name(stub)),
+      info = offered$key[i]
     )
   }
 })

@@ -639,6 +639,15 @@ test_that("the hint for a name without defaults names a bmm call that exists", {
   expect_match(conditionMessage(err), "bmm::sdt_rating(...)", fixed = TRUE)
 })
 
+test_that("the hint keeps an underscore inside the version", {
+  skip_if_not_installed("bmm")
+  versioned <- "version" %in% names(formals(bmm::mixture2p))
+  expect_identical(
+    plan_constructor_call("mixture2p_slot_averaging"),
+    if (versioned) 'bmm::mixture2p(..., version = "slot_averaging")'
+  )
+})
+
 test_that("the hint names no bmm call for a name bmm cannot build", {
   err <- expect_error(validation_plan("toy", seed = 1))
   expect_match(conditionMessage(err), "has no validation defaults")
@@ -655,6 +664,7 @@ test_that("seed is required and must be one number", {
 })
 
 test_that("a circular version no adapter simulates is refused at plan time", {
+  local_simulate_data_export(FALSE)
   slot <- plan_model(c("mixture2p", "mixture2p_slot"))
   slot$version <- "slot"
   vp <- plan_model_vp()

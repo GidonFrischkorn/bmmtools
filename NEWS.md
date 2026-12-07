@@ -7,7 +7,18 @@
   trials to compare. It runs the matching `recovery_grid()` and prints,
   per design, how often each effect is detected, the false-positive rate
   where there is no effect, and how well subject values are recovered,
-  every rate with its Wilson 95 % interval. `plot()` draws it.
+  every rate with its Wilson 95 % interval. `plot()` draws it. It takes
+  the models `recovery_grid()` simulates, through an adapter or bmm's
+  `simulate_data()`.
+
+* With a bmm that exports `simulate_data()`, `simulate_recovery()`,
+  `recovery_grid()`, `sbc()` and `run_validation()` simulate `mpt`,
+  `sdt_cdp`, `sdt_rating`, `psychometric_function`, the `slot` versions
+  of `mixture2p` and `mixture3p`, models with `variable_precision`, and
+  trial-row layouts of the SDT models through it, with no `generator`
+  argument (#22). Results record the source: `sim$generator`, the
+  `generator_source` attribute of `sbc()` and `generator` in a
+  validation. Other models keep their adapters.
 
 * `recovery_grid()` and `run_validation()` take `workers`, to fit on
   several R workers in one session (#19). `workers = 4` starts local
