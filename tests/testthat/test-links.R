@@ -336,8 +336,6 @@ test_that("the subject table keeps a softmax term on the link scale", {
   expect_equal(out$est_kappa, exp(1))
 })
 
-# The natural-to-link direction ----------------------------------------------
-
 test_that("the link scale is log, qlogis and qnorm of the natural value", {
   expect_equal(to_link(8, "log"), log(8), tolerance = 1e-12)
   expect_equal(to_link(.75, "logit"), qlogis(.75), tolerance = 1e-12)
@@ -361,7 +359,7 @@ link_natural_values <- function() {
   )
 }
 
-test_that("inverse_link() returns what to_link() produced, for every link", {
+test_that("inverse_link() undoes the natural-to-link transform of every link", {
   natural <- link_natural_values()
   expect_setequal(names(natural), link_vocabulary())
   for (link in names(natural)) {
@@ -374,7 +372,7 @@ test_that("inverse_link() returns what to_link() produced, for every link", {
   }
 })
 
-test_that("to_link() equals bmm's link_transform() for every link", {
+test_that("the natural-to-link transform equals bmm's for every link", {
   skip_if_not_installed("bmm")
   skip_if_not(
     "link_transform" %in% getNamespaceExports("bmm"),
@@ -392,15 +390,36 @@ test_that("to_link() equals bmm's link_transform() for every link", {
   }
 })
 
-test_that("to_link() does not ask for bmm", {
-  local_mocked_bindings(
-    bmm_exports = function(...) stop("asked what bmm exports"),
-    bmm_fun = function(...) stop("asked for a function of bmm")
+test_that("the natural-to-link transform reaches no code of bmm", {
+  # every name the two functions use, and those of the package's own
+  # functions they call, followed to the end; base R and other packages are
+  # not followed
+  ns <- asNamespace("bmmtools")
+  seen <- character()
+  names_used <- character()
+  queue <- c("to_link", "to_link_values")
+  while (length(queue) > 0L) {
+    name <- queue[[1L]]
+    queue <- queue[-1L]
+    if (name %in% seen) next
+    seen <- c(seen, name)
+    used <- all.names(body(get(name, envir = ns)))
+    names_used <- c(names_used, used)
+    own <- used[vapply(used, function(u) {
+      exists(u, envir = ns, inherits = FALSE) &&
+        is.function(get(u, envir = ns, inherits = FALSE))
+    }, logical(1))]
+    queue <- c(queue, setdiff(own, seen))
+  }
+  expect_true("link_of" %in% seen)
+  bmm_access <- c(
+    "bmm", "bmm_exports", "bmm_fun", "getExportedValue", "requireNamespace",
+    "loadNamespace", "asNamespace"
   )
-  expect_no_error(to_link(0.5, "logit"))
+  expect_identical(intersect(names_used, bmm_access), character())
 })
 
-test_that("to_link() stops on a value outside the link's range", {
+test_that("a value outside a link's range stops with the link named", {
   outside <- list(
     log = 0, softplus = 0, log1p = -1, logm1 = 1, inverse = 0, sqrt = -1,
     logit = 1, probit = 0, tan_half = pi, loglog = 1, cloglog = 0
@@ -417,7 +436,7 @@ test_that("to_link() stops on a value outside the link's range", {
   expect_error(to_link(1, "logit"), "strictly between 0 and 1")
 })
 
-test_that("to_link() passes NA through and rejects a bad link or input", {
+test_that("NA passes through the transform and a bad link or input stops", {
   expect_identical(to_link(c(NA, 8), "log"), c(NA, log(8)))
   expect_error(to_link(1, "softmax"), "one of")
   expect_error(to_link(1, c("log", "logit")), "single string")
@@ -464,7 +483,7 @@ test_that("a softmax group without a remainder stops with its sum", {
   )
 })
 
-test_that("to_link_values() stops on an unnamed or non-numeric input", {
+test_that("unnamed or non-numeric values for a condition stop", {
   expect_error(to_link_values(c(.6, .2), c(a = "log")), "named numeric")
   expect_error(to_link_values(c(a = "x"), c(a = "log")), "named numeric")
 })
