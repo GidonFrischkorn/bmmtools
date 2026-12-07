@@ -25,7 +25,11 @@ design_check(
 )
 }
 \arguments{
-\item{model}{A bmm model object, such as \code{bmm::mixture2p(resp_error = "y")}.}
+\item{model}{A bmm model object, such as \code{bmm::mixture2p(resp_error = "y")}. Its data are simulated as in \code{\link[=recovery_grid]{recovery_grid()}}: by the model's
+adapter in bmmtools, else by bmm's \code{simulate_data()} where the
+installed bmm exports it with a method for the model, else by
+\code{generator}. A model none of these serves stops before \code{dir} is
+created.}
 
 \item{pars}{The population values on the natural scale, under the
 model's parameter names. Without conditions, a named numeric vector

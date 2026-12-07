@@ -168,26 +168,42 @@ test_that("more replications fit only the new ones", {
 
 test_that("a model without a way to simulate stops before dir exists", {
   skip_if_not_installed("bmm")
+  # a class neither an adapter nor bmm's simulate_data() knows, on every bmm
   toy <- stub_bmmodel(
     "a",
     links = list(a = "identity"), class = c("bmmodel", "toymodel")
   )
-  models <- list(toy = toy)
-  if (exists("sdt_rating", envir = asNamespace("bmm"), inherits = FALSE)) {
-    models$sdt_rating <- bmm::sdt_rating(paste0("r", 1:4), "stim")
-  }
-  for (name in names(models)) {
-    dir <- file.path(withr::local_tempdir(), "dc")
-    mock <- grid_mock_fitter()
-    err <- expect_error(
-      dc_run(dir, mock, model = models[[name]], pars = c(a = 1)),
-      class(models[[name]])[[1L]],
-      fixed = TRUE, label = name
-    )
-    expect_match(conditionMessage(err), "generator", label = name)
-    expect_false(dir.exists(dir), label = name)
-    expect_identical(mock$calls$n, 0L, label = name)
-  }
+  expect_false(can_generate(toy))
+  dir <- file.path(withr::local_tempdir(), "dc")
+  mock <- grid_mock_fitter()
+  err <- expect_error(
+    dc_run(dir, mock, model = toy, pars = c(a = 1), effect_sds = NULL),
+    "toymodel",
+    fixed = TRUE
+  )
+  expect_match(conditionMessage(err), "generator")
+  expect_false(dir.exists(dir))
+  expect_identical(mock$calls$n, 0L)
+})
+
+test_that("a model served by bmm's simulate_data() is run like any other", {
+  skip_if_no_simulate_data()
+  model <- bmm::sdt_mafc("correct", m = 4)
+  # no adapter: the route is what serves it
+  expect_null(generator_for(model))
+  expect_true(can_generate(model))
+  dir <- withr::local_tempdir()
+  mock <- grid_mock_fitter()
+  x <- dc_run(
+    dir, mock,
+    model = model, pars = list(d = c(A = 1, B = 1.5)),
+    sds = c(d = 0.3), effect_sds = c(d = 0.2)
+  )
+  expect_s3_class(x, "bmmtools_design_check")
+  expect_gt(mock$calls$n, 0L)
+  sim <- readRDS(file.path(dir, "cell-1-rep-1-sim.rds"))
+  expect_identical(sim$generator, "bmm::simulate_data")
+  expect_equal(truth_of(x, "effect", "d_condition1"), 0.5, tolerance = 1e-12)
 })
 
 test_that("each invalid argument stops with its name before dir exists", {

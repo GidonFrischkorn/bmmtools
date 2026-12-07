@@ -9,7 +9,11 @@
 #' asked.
 #'
 #' @param model A bmm model object, such as `bmm::mixture2p(resp_error =
-#'   "y")`.
+#'   "y")`. Its data are simulated as in [recovery_grid()]: by the model's
+#'   adapter in bmmtools, else by bmm's `simulate_data()` where the
+#'   installed bmm exports it with a method for the model, else by
+#'   `generator`. A model none of these serves stops before `dir` is
+#'   created.
 #' @param pars The population values on the natural scale, under the
 #'   model's parameter names. Without conditions, a named numeric vector
 #'   with one value per estimated parameter: `c(kappa = 8, thetat = 0.75)`.
