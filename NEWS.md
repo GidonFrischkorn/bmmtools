@@ -2,19 +2,12 @@
 
 * New `design_check()` asks whether a planned study is good enough (#5).
   Give a bmm model, plausible values on the natural scale (per condition
-  where an effect is expected), between-subject SDs on the link scale, and
-  the numbers of subjects and trials to compare; it converts the values to
-  the link scale, runs the matching `recovery_grid()` into a directory and
-  returns its result with a record of the values and the grid call. With
-  conditions, `effect_sds` (how much the effect differs between subjects)
-  is required.
-
-* Printing a `design_check()` result reports, per design, how often each
-  effect was detected, the false-positive rate of parameters without an
-  effect, the correlation between true and estimated subject values, and
-  the recovery of the population values, every rate with its Wilson 95 %
-  interval over the replications. `plot()` draws `plot_design()` with
-  defaults chosen for the design (#5).
+  where an effect is expected), between-subject SDs on the link scale
+  (with conditions also `effect_sds`), and the numbers of subjects and
+  trials to compare. It runs the matching `recovery_grid()` and prints,
+  per design, how often each effect is detected, the false-positive rate
+  where there is no effect, and how well subject values are recovered,
+  every rate with its Wilson 95 % interval. `plot()` draws it.
 
 * `recovery_grid()` and `run_validation()` take `workers`, to fit on
   several R workers in one session (#19). `workers = 4` starts local
