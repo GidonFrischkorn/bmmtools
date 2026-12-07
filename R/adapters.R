@@ -255,6 +255,14 @@ bmm_exports <- function(name, package = "bmm") {
     name %in% getNamespaceExports(package)
 }
 
+# Whether the engine can generate data for `model` without a `generator`
+# from the user. Every caller that refuses a model for want of a way to
+# simulate asks here, so a new route (bmm's own simulation) is added in one
+# place.
+can_generate <- function(model) {
+  !is.null(generator_for(model))
+}
+
 #' Look an adapter up by the model's class
 #'
 #' `NULL` when the model has none.

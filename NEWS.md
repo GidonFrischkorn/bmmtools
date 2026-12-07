@@ -1,5 +1,14 @@
 # bmmtools (development version)
 
+* New `design_check()` asks whether a planned study is good enough (#5).
+  Give a bmm model, plausible values on the natural scale (per condition
+  where an effect is expected), between-subject SDs on the link scale, and
+  the numbers of subjects and trials to compare; it converts the values to
+  the link scale, runs the matching `recovery_grid()` into a directory and
+  returns its result with a record of the values and the grid call. With
+  conditions, `effect_sds` (how much the effect differs between subjects)
+  is required.
+
 * `recovery_grid()` and `run_validation()` take `workers`, to fit on
   several R workers in one session (#19). `workers = 4` starts local
   workers for the call and stops them at its end; `recovery_grid()` starts

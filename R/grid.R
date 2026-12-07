@@ -2466,7 +2466,7 @@ recovery_grid <- function(model,
   # is written, as simulate_recovery() would refuse it at cell 1
   if (is.null(generator)) {
     for (i in seq_len(nrow(grid))) {
-      if (is.null(generator_for(model_for(i)))) {
+      if (!can_generate(model_for(i))) {
         abort_no_generator(model_for(i), call = rlang::current_env())
       }
     }
