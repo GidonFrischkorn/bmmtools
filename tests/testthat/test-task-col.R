@@ -5,7 +5,7 @@ invalid_task_cols <- list(
 )
 valid_task_cols <- c("task", "cond2", "G")
 
-test_that("simulate_recovery() refuses an invalid task_col first and names it", {
+test_that("simulate_recovery() refuses an invalid task_col first", {
   skip_if_no_bmm_model("mixture2p")
   model <- bmm::mixture2p(resp_error = "y")
   generator <- function(pars, n_trials, model) {
@@ -47,7 +47,7 @@ test_that("recovery_formula() refuses the same task_col values", {
   }
 })
 
-test_that("recovery_grid() refuses an invalid task_col before writing anything", {
+test_that("recovery_grid() stops on an invalid task_col, writes nothing", {
   skip_if_no_bmm_model("mixture2p")
   model <- bmm::mixture2p(resp_error = "y")
   generator <- function(pars, n_trials, model) {

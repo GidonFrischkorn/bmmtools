@@ -498,8 +498,10 @@ check_task_col <- function(task_col, call = rlang::caller_env()) {
     }
     cli::cli_abort(
       c(
-        paste0("{.arg task_col} must be a single syntactic name without ",
-               "{.code _} or {.code .}, not ", found, "."),
+        paste0(
+          "{.arg task_col} must be a single syntactic name without ",
+          "{.code _} or {.code .}, not ", found, "."
+        ),
         i = 'A reserved word such as {.val {c("if", "NA")}} is not \
              accepted; {.val {c("task", "cond2")}} are.'
       ),
