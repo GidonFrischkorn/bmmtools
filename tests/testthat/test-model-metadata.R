@@ -1021,7 +1021,7 @@ test_that("the reads from the object hold on bmm's own models", {
   spec_regex <- bmm::model_spec(models$mixture3p_regex)$data_columns
   if (any(spec_regex$regex)) {
     regex_cases <- c("mixture3p_regex", "imm_full_regex")
-    for (case in intersect(regex_cases, names(models))) {
+    for (case in regex_cases) {
       columns <- bmm::model_spec(models[[case]])$data_columns
       expect_setequal(
         columns$argument[columns$regex],
@@ -1042,15 +1042,20 @@ test_that("the reads from the object hold on bmm's own models", {
     setdiff(names(custom$links), names(custom$fixed)), c("c", "a")
   )
   expect_identical(custom$links[c("c", "a")], list(c = "log", a = "log"))
-  # where bmm's specification lists the declared parameters, its free ones
-  # are those read from the object; older builds of bmm list only `b`
+  # where bmm's specification lists the declared parameters, it agrees with
+  # what is read from the object's own fields; older builds of bmm list
+  # only `b`
   spec_parameters <- bmm::model_spec(models$m3_custom)$parameters
   if (length(spec_parameters$parameter) > 1) {
+    from_object <- metadata_from_fields(models$m3_custom)
     expect_setequal(
       spec_parameters$parameter[!spec_parameters$fixed],
-      setdiff(names(custom$links), names(custom$fixed))
+      setdiff(names(from_object$links), names(from_object$fixed))
     )
-    expect_setequal(spec_parameters$parameter, names(custom$links))
+    expect_setequal(
+      spec_parameters$parameter,
+      union(names(from_object$links), names(from_object$fixed))
+    )
   } else {
     expect_identical(spec_parameters$parameter, "b")
   }
