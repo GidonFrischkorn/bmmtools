@@ -6,6 +6,17 @@
   first check, and name the value. Before, `recovery_grid()` wrote
   `grid.rds` and stopped only when it built the first fit's formula. Use a
   name of ASCII letters and digits, such as `"task"` (#72).
+* `fit_ml(method = "optim")` on a model fitted to one row per trial, such as
+  `bmm::sdt_yn()` without `n_trials`, now says that `"optim"` takes the
+  count layout (one row per design cell with counts) and points to
+  `method = "stan"` or `nll`. It used to say it had no density for the
+  model while listing the model among those it has one for (#82).
+
+* Data generated through bmm's `simulate_data()` are now checked for the
+  columns of your `trial_design`: if bmm's result lacks one, generation
+  stops and names the missing column. Before, the data came back without
+  the column while `trial_design_columns` and the printed summary still
+  listed it as a design column (#82).
 
 * With a bmm that exports `simulate_data()`, `simulate_recovery()`,
   `recovery_grid()`, `sbc()` and `run_validation()` simulate `mpt`,
