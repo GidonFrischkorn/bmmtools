@@ -484,6 +484,31 @@ check_generated <- function(data, model, covariate_names = NULL,
 
 # tasks ---------------------------------------------------------------------
 
+# The one rule for a task column: it prefixes every task term (`kappa_task1`),
+# so a reserved word, `_` or `.` would break the formula or the term split.
+check_task_col <- function(task_col, call = rlang::caller_env()) {
+  valid <- is.character(task_col) && length(task_col) == 1L &&
+    !is.na(task_col) && make.names(task_col) == task_col &&
+    !grepl("[_.]", task_col)
+  if (!valid) {
+    found <- if (is.character(task_col) && length(task_col) == 1L) {
+      "{.val {task_col}}"
+    } else {
+      "{.obj_type_friendly {task_col}}"
+    }
+    cli::cli_abort(
+      c(
+        paste0("{.arg task_col} must be a single syntactic name without ",
+               "{.code _} or {.code .}, not ", found, "."),
+        i = 'A reserved word such as {.val {c("if", "NA")}} is not \
+             accepted; {.val {c("task", "cond2")}} are.'
+      ),
+      call = call
+    )
+  }
+  invisible(task_col)
+}
+
 #' Validate `tasks` and, when there are tasks, `task_col`
 #'
 #' A task level becomes part of a brms coefficient name (`task1`) and so of
@@ -521,15 +546,7 @@ check_tasks <- function(tasks, task_col, model, covariates = NULL,
       call = call
     )
   }
-  bad_col <- !is.character(task_col) || length(task_col) != 1L ||
-    is.na(task_col) || !grepl("^[A-Za-z][A-Za-z0-9]*$", task_col)
-  if (bad_col) {
-    cli::cli_abort(
-      "{.arg task_col} must be a single name of letters and digits that \\
-       starts with a letter.",
-      call = call
-    )
-  }
+  check_task_col(task_col, call = call)
   info <- model_parameters(model)
   # other_vars also holds constants (sdt_yn's dist = "normal"), so a name
   # equal to one is refused too; that is deliberate, as in
@@ -1782,14 +1799,8 @@ recovery_formula <- function(model,
   check_alternatives(model, names(pars), "pars")
   re_cor <- rlang::arg_match(re_cor)
   coding <- rlang::arg_match(coding)
-  valid_col <- is.character(task_col) && length(task_col) == 1L &&
-    !is.na(task_col) && make.names(task_col) == task_col &&
-    !grepl("[_.]", task_col)
-  if (!is.null(task_col) && !valid_col) {
-    cli::cli_abort(
-      "{.arg task_col} must be {.code NULL} or a single syntactic name \\
-       without {.code _} or {.code .}."
-    )
+  if (!is.null(task_col)) {
+    check_task_col(task_col)
   }
   if (identical(coding, "contrast") && is.null(task_col)) {
     cli::cli_abort(c(
