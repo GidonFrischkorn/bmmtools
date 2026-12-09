@@ -437,6 +437,24 @@ test_that("nll must be a function and is required without a density", {
   expect_error(fit_ml(model, dat, method = "optim"), "stan")
 })
 
+test_that("optim names the count layout for a trial-row model", {
+  trial <- stub_bmmodel(
+    c("kappa", "thetat"),
+    links = list(kappa = "log", thetat = "log"),
+    other_vars = list(trial_level = TRUE),
+    class = "sdt_yn"
+  )
+  err <- expect_error(
+    fit_ml(trial, fake_ml_data(n = 2L), method = "optim"),
+    "count layout"
+  )
+  msg <- conditionMessage(err)
+  expect_match(msg, "one row per design cell", fixed = TRUE)
+  expect_match(msg, "method = \"stan\"", fixed = TRUE)
+  expect_match(msg, "nll", fixed = TRUE)
+  expect_false(grepl("has no density", msg, fixed = TRUE))
+})
+
 test_that("ml_cells counts subjects on the optim route too", {
   skip_if_not_installed("bmm")
   out <- fit_ml(
