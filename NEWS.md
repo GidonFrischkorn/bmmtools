@@ -1,10 +1,11 @@
 # bmmtools (development version)
 
-* `simulate_recovery()` and `recovery_grid()` refuse a `task_col` that
-  `recovery_formula()` cannot use, such as `"if"`, `"NA"`, `"my_task"` or
-  `"a.b"`, at the first check, and name the value. Before, `recovery_grid()`
-  wrote `grid.rds` and stopped only at its preflight. Use a syntactic name
-  without `_` or `.`, such as `"task"` (#72).
+* `simulate_recovery()`, `recovery_grid()` and `recovery_component()`
+  refuse a `task_col` that `recovery_formula()` cannot use, such as a
+  reserved word (`"if"`, `"NA"`) or a name with non-ASCII letters, at the
+  first check, and name the value. Before, `recovery_grid()` wrote
+  `grid.rds` and stopped only when it built the first fit's formula. Use a
+  name of ASCII letters and digits, such as `"task"` (#72).
 
 * With a bmm that exports `simulate_data()`, `simulate_recovery()`,
   `recovery_grid()`, `sbc()` and `run_validation()` simulate `mpt`,
