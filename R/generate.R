@@ -495,8 +495,9 @@ check_task_col <- function(task_col, allow_null = FALSE,
   }
   single <- is.character(task_col) && length(task_col) == 1L &&
     !is.na(task_col)
-  if (single && grepl("^[A-Za-z][A-Za-z0-9]*$", task_col) &&
-    make.names(task_col) == task_col) {
+  valid <- single && grepl("^[A-Za-z][A-Za-z0-9]*$", task_col) &&
+    make.names(task_col) == task_col
+  if (valid) {
     return(invisible(task_col))
   }
   found <- if (single) {
