@@ -62,7 +62,8 @@ task. Each free parameter then has one value per task, under the term
 name for \code{0 + task}. See the details.}
 
 \item{task_col}{The name of the task column in \code{data}, \code{"task"} by
-default. Used only with \code{tasks}.}
+default. Used only with \code{tasks}. It must be a syntactic name of ASCII
+letters and digits, not a reserved word such as \code{"if"}.}
 
 \item{coding}{What the task column means to a fit. \code{"cell"}, the
 default, leaves it as it was: a fit of \code{0 + task} estimates one value
