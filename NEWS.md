@@ -8,8 +8,7 @@
   per design, how often each effect is detected, the false-positive rate
   where there is no effect, and how well subject values are recovered,
   every rate with its Wilson 95 % interval. `plot()` draws it. It takes
-  the models `recovery_grid()` simulates, through an adapter or bmm's
-  `simulate_data()`.
+  the models `recovery_grid()` simulates.
 
 * With a bmm that exports `simulate_data()`, `simulate_recovery()`,
   `recovery_grid()`, `sbc()` and `run_validation()` simulate `mpt`,
