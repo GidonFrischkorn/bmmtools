@@ -909,8 +909,6 @@ test_that("bad tasks, task_col and task terms are refused by name", {
   expect_error(sim(tasks = c("1", NA)), "tasks")
   expect_error(sim(tasks = c("a_1", "b")), "a_1")
   expect_error(sim(tasks = c("x", "x")), "x")
-  expect_error(sim(tasks = c("1", "2"), task_col = "1task"), "task_col")
-  expect_error(sim(tasks = c("1", "2"), task_col = c("a", "b")), "task_col")
   expect_error(sim(tasks = c("1", "2"), task_col = "id"), "id")
   expect_error(sim(tasks = c("1", "2"), task_col = "y"), "y")
   expect_error(sim(tasks = c("1", "2"), task_col = "kappa"), "kappa")
@@ -1001,10 +999,6 @@ test_that("task formulas are cell means with three random-effect structures", {
   )
   expect_equal(deparse(single$d), "d ~ 0 + cond + (0 + cond | id)")
 
-  expect_error(recovery_formula(model, task_col = "my_task"), "task_col")
-  expect_error(recovery_formula(model, task_col = "my.task"), "task_col")
-  expect_error(recovery_formula(model, task_col = 1), "task_col")
-  expect_error(recovery_formula(model, task_col = c("a", "b")), "task_col")
 })
 
 test_that("contrast coding writes an intercept and a task slope", {

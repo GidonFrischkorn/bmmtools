@@ -484,6 +484,44 @@ check_generated <- function(data, model, covariate_names = NULL,
 
 # tasks ---------------------------------------------------------------------
 
+# The one rule for a task column: it prefixes every task term (`kappa_task1`),
+# so a reserved word, `_` or `.` would break the formula or the term split.
+# ASCII only: make.names() alone accepts letters of the current locale, and a
+# grid started under one locale must resume under another.
+check_task_col <- function(task_col, allow_null = FALSE,
+                           call = rlang::caller_env()) {
+  if (allow_null && is.null(task_col)) {
+    return(invisible(task_col))
+  }
+  single <- is.character(task_col) && length(task_col) == 1L &&
+    !is.na(task_col)
+  valid <- single && grepl("^[A-Za-z][A-Za-z0-9]*$", task_col) &&
+    make.names(task_col) == task_col
+  if (valid) {
+    return(invisible(task_col))
+  }
+  found <- if (single) {
+    "{.val {task_col}}"
+  } else {
+    "{.obj_type_friendly {task_col}}"
+  }
+  cli::cli_abort(
+    c(
+      paste0(
+        "{.arg task_col} must be ",
+        if (allow_null) "{.code NULL} or ",
+        "a single syntactic name of ASCII letters and digits, without ",
+        "{.code _} or {.code .}, not ", found, "."
+      ),
+      i = if (single) {
+        'A reserved word such as {.val {c("if", "NA")}} is not accepted; \
+         {.val {c("task", "cond2")}} are.'
+      }
+    ),
+    call = call
+  )
+}
+
 #' Validate `tasks` and, when there are tasks, `task_col`
 #'
 #' A task level becomes part of a brms coefficient name (`task1`) and so of
@@ -521,15 +559,7 @@ check_tasks <- function(tasks, task_col, model, covariates = NULL,
       call = call
     )
   }
-  bad_col <- !is.character(task_col) || length(task_col) != 1L ||
-    is.na(task_col) || !grepl("^[A-Za-z][A-Za-z0-9]*$", task_col)
-  if (bad_col) {
-    cli::cli_abort(
-      "{.arg task_col} must be a single name of letters and digits that \\
-       starts with a letter.",
-      call = call
-    )
-  }
+  check_task_col(task_col, call = call)
   info <- model_parameters(model)
   # other_vars also holds constants (sdt_yn's dist = "normal"), so a name
   # equal to one is refused too; that is deliberate, as in
@@ -1165,7 +1195,8 @@ truth_tables <- function(pars, sds, values, cors = NULL, covariates = NULL) {
 #'   `<parameter>_<task_col><level>` (`kappa_task1`), brms's coefficient
 #'   name for `0 + task`. See the details.
 #' @param task_col The name of the task column in `data`, `"task"` by
-#'   default. Used only with `tasks`.
+#'   default. Used only with `tasks`. It must be a syntactic name of ASCII
+#'   letters and digits, not a reserved word such as `"if"`.
 #' @param coding What the task column means to a fit. `"cell"`, the
 #'   default, leaves it as it was: a fit of `0 + task` estimates one value
 #'   per task and the truth is those values. `"contrast"` attaches
@@ -1782,15 +1813,7 @@ recovery_formula <- function(model,
   check_alternatives(model, names(pars), "pars")
   re_cor <- rlang::arg_match(re_cor)
   coding <- rlang::arg_match(coding)
-  valid_col <- is.character(task_col) && length(task_col) == 1L &&
-    !is.na(task_col) && make.names(task_col) == task_col &&
-    !grepl("[_.]", task_col)
-  if (!is.null(task_col) && !valid_col) {
-    cli::cli_abort(
-      "{.arg task_col} must be {.code NULL} or a single syntactic name \\
-       without {.code _} or {.code .}."
-    )
-  }
+  check_task_col(task_col, allow_null = TRUE)
   if (identical(coding, "contrast") && is.null(task_col)) {
     cli::cli_abort(c(
       "{.code coding = \"contrast\"} needs {.arg task_col}.",
