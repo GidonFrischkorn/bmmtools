@@ -1,5 +1,9 @@
 # bmmtools (development version)
 
+* The `ezdm` validation entry's prior reason now says its measurement was
+  made under bmm 1.4's default priors, and that from bmm 1.5.0 bmm's
+  default drift prior equals the calibration's (#86).
+
 * New `design_check()` asks whether a planned study is good enough (#5).
   Give a bmm model, plausible values on the natural scale (per condition
   where an effect is expected), between-subject SDs on the link scale

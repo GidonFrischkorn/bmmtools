@@ -245,14 +245,17 @@ validation_entries <- function() {
     dpar = c("drift", "drift", "bound", "ndt")
   )
   ezdm$sbc$prior_reason <- paste(
-    "Under bmm's default priors, a cauchy(0, 1) drift intercept and",
+    "Under bmm 1.4's default priors, a cauchy(0, 1) drift intercept and",
     "exponential SD priors, 2 of 8 calibration fits failed the card's",
     "convergence criterion (Rhat up to 2.13) and 4 had divergences (up to",
     "109), at parameter draws such as a drift of -31 and an SD of 2.03 on",
-    "log bound (measured 2026-10-27). The calibration runs under a normal",
+    "log bound. The calibration runs under a normal",
     "drift intercept and half-normal SDs, scaled so that the entry's SDs",
     "sit near the prior medians and those values get negligible prior",
-    "mass; the bound and non-decision time intercepts keep bmm's priors."
+    "mass; the bound and non-decision time intercepts keep bmm's priors.",
+    "From bmm 1.5.0, bmm's default drift intercept prior is normal(0, 2),",
+    "the calibration's own, so from then on the calibration differs from",
+    "bmm's defaults in the SD priors only."
   )
   # bmm 1.4.1's posterior_predict() gives mean RT only, and prior_check()
   # knows no range for ezdm (ARCHITECTURE § 26.0, amendment 4)
@@ -315,10 +318,11 @@ validation_entries <- function() {
 #' * `ezdm` (three parameters): `drift = 1.5`, `bound = 0`,
 #'   `ndt = log(0.3)`, SDs 0.3, 0.2 and 0.2, a correlation of 0.4 between
 #'   drift and bound. Its calibration also runs under a narrower prior
-#'   than bmm's, because bmm's `cauchy(0, 1)` drift intercept and
+#'   than bmm's, because bmm 1.4's `cauchy(0, 1)` drift intercept and
 #'   exponential SD priors draw parameter values (a drift of -31, an SD
 #'   of 2 on log bound) at which some fits fail the card's convergence
-#'   criterion.
+#'   criterion. From bmm 1.5.0 the default drift intercept prior is the
+#'   calibration's `normal(0, 2)`; the SD priors still differ.
 #'
 #' Each entry names its `owner`, who changes its values by pull request;
 #' the card prints the owner and the plan version.

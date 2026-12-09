@@ -139,9 +139,9 @@ test_that("the ezdm entry carries Milestone 31's generating values", {
 
 test_that("the ezdm entry calibrates under a narrower prior and says why", {
   skip_if_not_installed("bmm")
-  # bmm's cauchy(0, 1) drift intercept and exponential SD priors draw
+  # bmm 1.4's cauchy(0, 1) drift intercept and exponential SD priors draw
   # parameter values at which some fits fail the card's convergence
-  # criterion (26.3, measured on 8 simulations)
+  # criterion (measured on 8 simulations)
   entry <- validation_defaults("ezdm")
   expect_identical(
     entry$sbc$prior$prior,
@@ -393,8 +393,9 @@ test_that("a reason without a prior is an error", {
 })
 
 test_that("the ezdm reason quotes the priors bmm gives the plan's model", {
-  # the reason says what the entry's prior replaced; when bmm changes
-  # these defaults the reason is stale, and this fails
+  # the reason quotes bmm's drift intercept default, which is cauchy(0, 1)
+  # before bmm 1.5.0 and normal(0, 2) from it; any other value means the
+  # default changed again and the reason is stale
   skip_if_not_installed("bmm")
   skip_if_not_installed("brms")
   plan <- validation_plan("ezdm", seed = 1)
@@ -405,8 +406,17 @@ test_that("the ezdm reason quotes the priors bmm gives the plan's model", {
   known <- known[nzchar(known$prior), , drop = FALSE]
   squeeze <- function(x) gsub("[[:space:]]", "", x)
   drift <- known$prior[known$class == "Intercept" & known$dpar == "drift"]
-  expect_identical(squeeze(drift), "cauchy(0,1)")
-  expect_match(squeeze(plan$sbc$prior_reason), "cauchy(0,1)", fixed = TRUE)
+  expect_true(
+    squeeze(drift) %in% c("cauchy(0,1)", "normal(0,2)"),
+    label = paste0(
+      "bmm's drift intercept default changed again (", drift, "); ",
+      "the ezdm prior_reason needs updating"
+    )
+  )
+  expect_match(squeeze(plan$sbc$prior_reason), squeeze(drift), fixed = TRUE)
+  if (squeeze(drift) == "normal(0,2)") {
+    expect_match(plan$sbc$prior_reason, "bmm 1.5.0", fixed = TRUE)
+  }
   sds <- known$prior[known$class == "sd" & known$dpar %in% names(plan$sds)]
   expect_length(sds, length(plan$sds))
   expect_true(all(startsWith(sds, "exponential(")), label = toString(sds))
