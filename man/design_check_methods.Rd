@@ -34,7 +34,7 @@ without one reads "no converged fit".
 fit. Under bmm's default priors, the
 report names the prior on each condition effect, which acts on the
 detection rate. No verdict is printed: \code{\link[=smallest_design]{smallest_design()}} gives one for
-a target you choose, and the last line shows the call for the true
+a target you choose, and the closing lines show the call for the true
 effects.
 }
 \details{

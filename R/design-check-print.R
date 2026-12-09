@@ -10,7 +10,7 @@
 #' fit. Under bmm's default priors, the
 #' report names the prior on each condition effect, which acts on the
 #' detection rate. No verdict is printed: [smallest_design()] gives one for
-#' a target you choose, and the last line shows the call for the true
+#' a target you choose, and the closing lines show the call for the true
 #' effects.
 #'
 #' `plot()` draws [plot_design()] with defaults read from the object: with
@@ -301,12 +301,13 @@ format.bmmtools_design_check <- function(x, ...) {
       "), ]`, then `smallest_design(effects, target = )`;"
     )
   } else {
-    # with conditions the converged fits also hold the sd rows and the
-    # terms without an effect, so the subset keeps the effect rows
+    # with conditions and no true effect, the effect rows are the terms
+    # without an effect; a detection target read off them would ask for
+    # false positives, so they are left out
     rows <- if (is.null(conditions)) {
       "x$converged %in% TRUE"
     } else {
-      "x$level == \"effect\" & x$converged %in% TRUE"
+      "x$level != \"effect\" & x$converged %in% TRUE"
     }
     paste0(
       "For a verdict per design, from the converged fits: ",

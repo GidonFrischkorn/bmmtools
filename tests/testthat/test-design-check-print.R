@@ -146,12 +146,14 @@ test_that("the suggested verdict reads the converged effect rows only", {
   expect_true(all(subset$converged))
 })
 
-test_that("with no true effect the suggested subset keeps effect rows only", {
+test_that("with no true effect the suggested subset has no effect rows", {
   skip_if_no_bmm_model("mixture2p")
   x <- dcp_run(
     2,
     pars = list(kappa = c(A = 8, B = 8), thetat = c(A = 0.75, B = 0.75))
   )
+  # one fit did not converge
+  x$converged[x$condition == "row-1" & x$replication == 1L] <- FALSE
   lines <- format(x)
   code <- verdict_code(lines)
   expect_length(code, 1L)
@@ -161,9 +163,12 @@ test_that("with no true effect the suggested subset keeps effect rows only", {
     "^smallest_design\\((.*), target = \\)$", "\\1", code
   )), envir = env)
   expect_gt(nrow(subset), 0L)
-  expect_setequal(unique(subset$level), "effect")
-  # the table the subset is cut from holds other rows
-  expect_true(any(x$level != "effect"))
+  # the terms without an effect leave; sd and subject rows stay
+  expect_false(any(subset$level == "effect"))
+  expect_true(any(x$level == "effect"))
+  expect_true(all(subset$converged))
+  expect_false(any(subset$condition == "row-1" & subset$replication == 1L))
+  expect_true(any(x$condition == "row-1" & x$replication == 1L))
   # summary() and plot() read every fit, and the line says so
   note <- grep("summary(x)", lines, fixed = TRUE, value = TRUE)
   expect_length(note, 1L)
