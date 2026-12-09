@@ -301,16 +301,26 @@ format.bmmtools_design_check <- function(x, ...) {
       "), ]`, then `smallest_design(effects, target = )`;"
     )
   } else {
+    # with conditions the converged fits also hold the sd rows and the
+    # terms without an effect, so the subset keeps the effect rows
+    rows <- if (is.null(conditions)) {
+      "x$converged %in% TRUE"
+    } else {
+      "x$level == \"effect\" & x$converged %in% TRUE"
+    }
     paste0(
       "For a verdict per design, from the converged fits: ",
-      "`smallest_design(x[x$converged %in% TRUE, ], target = )`;"
+      "`smallest_design(x[", rows, ", ], target = )`;"
     )
   }
   c(
     lines, "",
     "Rates are shown with their Wilson 95 % interval over the replications.",
     verdict,
-    "`summary(x)` has the full table and `plot(x)` draws it."
+    paste(
+      "`summary(x)` has the table for all fits, converged or not, and",
+      "`plot(x)` draws it."
+    )
   )
 }
 

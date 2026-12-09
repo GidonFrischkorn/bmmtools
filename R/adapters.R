@@ -260,9 +260,9 @@ bmm_exports <- function(name, package = "bmm") {
 }
 
 # Whether the engine can generate data for `model` without a `generator`
-# from the user: an adapter, or bmm's `simulate_data()`. Every caller that
-# refuses a model for want of a way to simulate asks here, so the two agree
-# on what is served.
+# from the user: an adapter, or bmm's `simulate_data()`. It is
+# `!is.null(default_generator(model))` under a name, used by `design_check()`
+# and `recovery_grid()` to refuse a model before any work starts.
 can_generate <- function(model) {
   !is.null(default_generator(model))
 }

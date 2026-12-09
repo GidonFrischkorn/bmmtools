@@ -177,7 +177,10 @@ test_that("a model without a way to simulate stops before dir exists", {
   dir <- file.path(withr::local_tempdir(), "dc")
   mock <- grid_mock_fitter()
   err <- expect_error(
-    dc_run(dir, mock, model = toy, pars = c(a = 1), effect_sds = NULL),
+    dc_run(
+      dir, mock,
+      model = toy, pars = c(a = 1), sds = c(a = 0.3), effect_sds = NULL
+    ),
     "toymodel",
     fixed = TRUE
   )
@@ -188,22 +191,37 @@ test_that("a model without a way to simulate stops before dir exists", {
 
 test_that("a model served by bmm's simulate_data() is run like any other", {
   skip_if_no_simulate_data()
-  model <- bmm::sdt_mafc("correct", m = 4)
+  skip_if_not(
+    "psychometric_function" %in% getNamespaceExports("bmm"),
+    "the installed bmm has no psychometric_function()"
+  )
+  model <- bmm::psychometric_function(response = "y", intensity = "intensity")
   # no adapter: the route is what serves it
   expect_null(generator_for(model))
   expect_true(can_generate(model))
   dir <- withr::local_tempdir()
   mock <- grid_mock_fitter()
+  # `width` has a log link: the effect is given on the natural scale and
+  # must come back on the link scale
   x <- dc_run(
     dir, mock,
-    model = model, pars = list(d = c(A = 1, B = 1.5)),
-    sds = c(d = 0.3), effect_sds = c(d = 0.2)
+    model = model,
+    pars = list(
+      midpoint = 0.3, width = c(A = 0.25, B = 0.4),
+      guess = 0.15, lapse = 0.1
+    ),
+    sds = c(midpoint = 0, width = 0.3, guess = 0, lapse = 0),
+    effect_sds = c(width = 0.2),
+    trial_design = data.frame(intensity = rep(c(0, 0.2, 0.3, 0.4, 1), 4))
   )
   expect_s3_class(x, "bmmtools_design_check")
   expect_gt(mock$calls$n, 0L)
   sim <- readRDS(file.path(dir, "cell-1-rep-1-sim.rds"))
   expect_identical(sim$generator, "bmm::simulate_data")
-  expect_equal(truth_of(x, "effect", "d_condition1"), 0.5, tolerance = 1e-12)
+  expect_equal(
+    truth_of(x, "effect", "width_condition1"), log(0.4) - log(0.25),
+    tolerance = 1e-12
+  )
 })
 
 test_that("each invalid argument stops with its name before dir exists", {

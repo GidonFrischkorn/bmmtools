@@ -146,6 +146,30 @@ test_that("the suggested verdict reads the converged effect rows only", {
   expect_true(all(subset$converged))
 })
 
+test_that("with no true effect the suggested subset keeps effect rows only", {
+  skip_if_no_bmm_model("mixture2p")
+  x <- dcp_run(
+    2,
+    pars = list(kappa = c(A = 8, B = 8), thetat = c(A = 0.75, B = 0.75))
+  )
+  lines <- format(x)
+  code <- verdict_code(lines)
+  expect_length(code, 1L)
+  env <- new.env()
+  env$x <- x
+  subset <- eval(parse(text = sub(
+    "^smallest_design\\((.*), target = \\)$", "\\1", code
+  )), envir = env)
+  expect_gt(nrow(subset), 0L)
+  expect_setequal(unique(subset$level), "effect")
+  # the table the subset is cut from holds other rows
+  expect_true(any(x$level != "effect"))
+  # summary() and plot() read every fit, and the line says so
+  note <- grep("summary(x)", lines, fixed = TRUE, value = TRUE)
+  expect_length(note, 1L)
+  expect_match(note, "converged or not", fixed = TRUE)
+})
+
 test_that("rates use converged fits only and keep designs without one", {
   skip_if_no_bmm_model("mixture2p")
   # one design's fits did not converge
