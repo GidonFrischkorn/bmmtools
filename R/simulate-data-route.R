@@ -79,6 +79,18 @@ generate_simulate_data <- function(pars, n_trials, model, trial_design = NULL) {
       call = NULL
     )
   }
+  missing_cols <- setdiff(names(trial_design), names(rows))
+  if (is.data.frame(rows) && length(missing_cols) > 0L) {
+    cli::cli_abort(
+      c(
+        "{.fn bmm::simulate_data} returned no column {.field {missing_cols}} \\
+         for a model of class {.cls {class(model)}}.",
+        i = "Every column of {.arg trial_design} has to come back with \\
+             the generated responses."
+      ),
+      call = NULL
+    )
+  }
   for (name in c("simulate_pars", "simulate_call", "dropped_rows")) {
     attr(rows, name) <- NULL
   }

@@ -120,6 +120,36 @@ test_that("a design row bmm drops is reported with the rows it dropped", {
   )
 })
 
+test_that("a design column bmm leaves out is refused by name", {
+  design <- data.frame(
+    id = rep(1:2, each = 3), x = c(10, 11, 12, 20, 21, 22),
+    z = rep(c("a", "b", "c"), 2)
+  )
+  inner <- fake_simulate_data()$fn
+  dropping <- list(fn = function(model, pars, design = NULL, ...) {
+    out <- inner(model, pars, design = design, ...)
+    out[setdiff(names(out), "z")]
+  })
+  local_fake_route(dropping)
+  err <- expect_error(
+    simulate_recovery(
+      route_stub(), c(a = 1, b = 0),
+      n_subjects = 2, n_trials = 3, trial_design = design, seed = 1
+    ),
+    "returned no column"
+  )
+  expect_match(conditionMessage(err), "z", fixed = TRUE)
+  expect_false(grepl("\\bx\\b", conditionMessage(err)))
+
+  # a result that keeps every design column passes
+  local_fake_route(fake_simulate_data())
+  sim <- simulate_recovery(
+    route_stub(), c(a = 1, b = 0),
+    n_subjects = 2, n_trials = 3, trial_design = design, seed = 1
+  )
+  expect_true(all(c("x", "z", "y") %in% names(sim$data)))
+})
+
 test_that("a column bmm adds under the task column's name is refused", {
   fake <- fake_simulate_data(adds = c("y", "task"))
   local_fake_route(fake)
