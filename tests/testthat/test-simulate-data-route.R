@@ -138,8 +138,23 @@ test_that("a design column bmm leaves out is refused by name", {
     ),
     "returned no column"
   )
-  expect_match(conditionMessage(err), "z", fixed = TRUE)
+  expect_match(conditionMessage(err), "returned no column \"z\"", fixed = TRUE)
   expect_false(grepl("\\bx\\b", conditionMessage(err)))
+
+  # two missing columns are both named, in the plural
+  dropping_two <- list(fn = function(model, pars, design = NULL, ...) {
+    out <- inner(model, pars, design = design, ...)
+    out[setdiff(names(out), c("x", "z"))]
+  })
+  local_fake_route(dropping_two)
+  err_two <- expect_error(
+    simulate_recovery(
+      route_stub(), c(a = 1, b = 0),
+      n_subjects = 2, n_trials = 3, trial_design = design, seed = 1
+    ),
+    "returned no columns"
+  )
+  expect_match(conditionMessage(err_two), "\"x\" and \"z\"", fixed = TRUE)
 
   # a result that keeps every design column passes
   local_fake_route(fake_simulate_data())

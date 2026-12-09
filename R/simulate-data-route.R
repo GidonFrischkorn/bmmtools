@@ -83,7 +83,8 @@ generate_simulate_data <- function(pars, n_trials, model, trial_design = NULL) {
   if (is.data.frame(rows) && length(missing_cols) > 0L) {
     cli::cli_abort(
       c(
-        "{.fn bmm::simulate_data} returned no column {.field {missing_cols}} \\
+        "{.fn bmm::simulate_data} returned no \\
+         {cli::qty(length(missing_cols))}column{?s} {.val {missing_cols}} \\
          for a model of class {.cls {class(model)}}.",
         i = "Every column of {.arg trial_design} has to come back with \\
              the generated responses."
