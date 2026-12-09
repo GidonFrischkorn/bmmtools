@@ -95,6 +95,113 @@ inverse_link <- function(x, link) {
   as.double(out)
 }
 
+# The natural-to-link direction: the closed-form inverse of inverse_link() for
+# the same vocabulary. A value outside the range inverse_link() can produce
+# stops here, where the message can name it, instead of coming back as NaN.
+# Written without bmm so the file loads without it.
+to_link <- function(x, link) {
+  if (is.null(link)) link <- "identity"
+  if (!is.character(link) || length(link) != 1L || is.na(link)) {
+    cli::cli_abort(
+      "{.arg link} must be a single string, not {.obj_type_friendly {link}}."
+    )
+  }
+  if (!link %in% link_vocabulary()) {
+    cli::cli_abort(c(
+      "{.arg link} must be one of {.val {link_vocabulary()}}, \\
+       not {.val {link}}.",
+      i = "The vocabulary follows bmm's own link table."
+    ))
+  }
+  if (!is.numeric(x)) {
+    cli::cli_abort(
+      "{.arg x} must be a numeric vector, not {.obj_type_friendly {x}}."
+    )
+  }
+  x <- as.double(x)
+
+  # the range of inverse_link(., link), as a predicate and its wording
+  domain <- switch(link,
+    identity = list(ok = function(v) TRUE, text = "any number"),
+    log = list(ok = function(v) v > 0, text = "above 0"),
+    softplus = list(ok = function(v) v > 0, text = "above 0"),
+    log1p = list(ok = function(v) v > -1, text = "above -1"),
+    logm1 = list(ok = function(v) v > 1, text = "above 1"),
+    inverse = list(ok = function(v) v != 0, text = "different from 0"),
+    sqrt = list(ok = function(v) v >= 0, text = "at least 0"),
+    logit = list(
+      ok = function(v) v > 0 & v < 1, text = "strictly between 0 and 1"
+    ),
+    probit = list(
+      ok = function(v) v > 0 & v < 1, text = "strictly between 0 and 1"
+    ),
+    tan_half = list(
+      ok = function(v) abs(v) < pi, text = "strictly between -pi and pi"
+    ),
+    loglog = list(
+      ok = function(v) v > 0 & v < 1, text = "strictly between 0 and 1"
+    ),
+    cloglog = list(
+      ok = function(v) v > 0 & v < 1, text = "strictly between 0 and 1"
+    )
+  )
+  bad <- !is.na(x) & !domain$ok(x)
+  if (any(bad)) {
+    cli::cli_abort(c(
+      "{.arg x} must be {domain$text} for the {.val {link}} link.",
+      x = "Found {.val {unique(x[bad])}}."
+    ))
+  }
+
+  out <- switch(link,
+    identity = x,
+    log = log(x),
+    softplus = log(expm1(x)),
+    log1p = log1p(x),
+    logm1 = log(x - 1),
+    inverse = 1 / x,
+    sqrt = sqrt(x),
+    logit = stats::qlogis(x),
+    probit = stats::qnorm(x),
+    tan_half = tan(x / 2),
+    loglog = log(-log(x)),
+    cloglog = log(-log1p(-x))
+  )
+  as.double(out)
+}
+
+# One condition's natural values on the link scale. `natural` is a named
+# numeric vector and `links` the named vector of link strings that
+# model_links_of() returns. The parameters under a softmax link form one
+# group: they are probabilities, the remainder to 1 is the reference, and
+# each link value is log(p) - log(1 - sum(p)), the rule bmm's simulation uses
+# for weights on its native scale.
+to_link_values <- function(natural, links) {
+  if (!is.numeric(natural) || is.null(names(natural))) {
+    cli::cli_abort("{.arg natural} must be a named numeric vector.")
+  }
+  link <- link_of(names(natural), links)
+  out <- stats::setNames(double(length(natural)), names(natural))
+
+  joint <- link %in% joint_links()
+  for (i in which(!joint)) {
+    out[[i]] <- to_link(natural[[i]], link[[i]])
+  }
+  if (any(joint)) {
+    p <- natural[joint]
+    total <- sum(p)
+    if (anyNA(p) || any(p <= 0) || total >= 1) {
+      cli::cli_abort(c(
+        "The {.val softmax} group {.val {names(p)}} needs values above 0 \\
+         that sum to less than 1.",
+        x = "Found {.val {unname(p)}}, which sum to {.val {total}}."
+      ))
+    }
+    out[joint] <- log(p) - log(1 - total)
+  }
+  out
+}
+
 # a task term is <par>_<coef> and a component term <comp>_<par>: exact name
 # first, else the longest name followed by "_" (kappa2_task1 takes kappa2, not
 # kappa); a term with neither, such as a covariate, is "identity"

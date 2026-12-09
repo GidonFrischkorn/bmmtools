@@ -41,6 +41,7 @@ reference:
   - fit_ml
   - check_convergence
   - recovery_grid
+  - design_check
   - grid_tasks
   - grid_processes
   - collect_grid

@@ -259,6 +259,14 @@ bmm_exports <- function(name, package = "bmm") {
     name %in% getNamespaceExports(package)
 }
 
+# Whether the engine can generate data for `model` without a `generator`
+# from the user: an adapter, or bmm's `simulate_data()`. It is
+# `!is.null(default_generator(model))` under a name, used by `design_check()`
+# and `recovery_grid()` to refuse a model before any work starts.
+can_generate <- function(model) {
+  !is.null(default_generator(model))
+}
+
 #' Look an adapter up by the model's class
 #'
 #' `NULL` when the model has none.

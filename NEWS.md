@@ -1,11 +1,22 @@
 # bmmtools (development version)
 
+* New `design_check()` asks whether a planned study is good enough (#5).
+  Give a bmm model, plausible values on the natural scale (per condition
+  where an effect is expected), between-subject SDs on the link scale
+  (with conditions also `effect_sds`), and the numbers of subjects and
+  trials to compare. It runs the matching `recovery_grid()` and prints,
+  per design, how often each effect is detected, the false-positive rate
+  where there is no effect, and how well subject values are recovered,
+  every rate with its Wilson 95 % interval. `plot()` draws it. It takes
+  the models `recovery_grid()` simulates.
+
 * `simulate_recovery()`, `recovery_grid()` and `recovery_component()`
   refuse a `task_col` that `recovery_formula()` cannot use, such as a
   reserved word (`"if"`, `"NA"`) or a name with non-ASCII letters, at the
   first check, and name the value. Before, `recovery_grid()` wrote
   `grid.rds` and stopped only when it built the first fit's formula. Use a
   name of ASCII letters and digits, such as `"task"` (#72).
+
 * `fit_ml(method = "optim")` on a model fitted to one row per trial, such as
   `bmm::sdt_yn()` without `n_trials`, now says that `"optim"` takes the
   count layout (one row per design cell with counts) and points to
