@@ -1,5 +1,11 @@
 # bmmtools (development version)
 
+* `simulate_recovery()` and `recovery_grid()` refuse a `task_col` that
+  `recovery_formula()` cannot use, such as `"if"`, `"NA"`, `"my_task"` or
+  `"a.b"`, at the first check, and name the value. Before, `recovery_grid()`
+  wrote `grid.rds` and stopped only at its preflight. Use a syntactic name
+  without `_` or `.`, such as `"task"` (#72).
+
 * With a bmm that exports `simulate_data()`, `simulate_recovery()`,
   `recovery_grid()`, `sbc()` and `run_validation()` simulate `mpt`,
   `sdt_cdp`, `sdt_rating`, `psychometric_function`, the `slot` versions
