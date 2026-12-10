@@ -2256,12 +2256,13 @@ test_that("data set fits on workers run under the session's backend option", {
   local_test_plan(2L)
   # a backend no worker resolves on its own, set where no worker sees it
   withr::local_options(brms.backend = "session_backend")
-  seen <- file.path(withr::local_tempdir(), "backends.log")
+  # every fit writes its own file: appends from two processes interleave
+  seen <- withr::local_tempdir()
   inner <- sbc_mock_fitter()
   fitter <- function(formula, data, model, prior = NULL, ...) {
-    cat(getOption("brms.backend", "none"), "\n",
-      sep = "", file = seen,
-      append = TRUE
+    writeLines(
+      getOption("brms.backend", "none"),
+      tempfile(paste0(Sys.getpid(), "-"), tmpdir = seen)
     )
     inner$fitter(formula, data, model, prior, ...)
   }
@@ -2270,7 +2271,7 @@ test_that("data set fits on workers run under the session's backend option", {
     seen = seen, inner = inner
   )
   sbc_run(list(fitter = fitter), n_sims = 4L)
-  backends <- readLines(seen)
+  backends <- unlist(lapply(list.files(seen, full.names = TRUE), readLines))
   # the prior fit in this session, and every data set's on a worker
   expect_length(backends, 5L)
   expect_identical(unique(backends), "session_backend")
