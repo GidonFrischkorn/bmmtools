@@ -32,8 +32,8 @@ generator reads the activation formulas from it (see
 \code{\link[=simulate_recovery]{simulate_recovery()}}).}
 
 \item{name}{The component's name, which prefixes its terms: \code{name = "m3"}
-turns \code{c_task1} into \code{m3_c_task1}. A single syntactic name without \verb{_}
-or \code{.}, unique within a set.}
+turns \code{c_task1} into \code{m3_c_task1}. A single syntactic name of ASCII
+letters and digits, without \verb{_} or \code{.}, unique within a set.}
 }
 \value{
 A list of class \code{bmmtools_component} with the arguments as

@@ -10,13 +10,14 @@
 
 #' Is this a valid component name?
 #'
-#' The rule is bmm's sanitising of response names in its multivariate
-#' branches, so a component name survives a later joint fit unchanged.
+#' ASCII letters and digits, starting with a letter. bmm's sanitising of
+#' response names leaves such a name unchanged in a later joint fit, and the
+#' rule, unlike `make.names()`, does not read letters per locale.
 #'
 #' @noRd
 valid_component_name <- function(name) {
-  is.character(name) && length(name) == 1L && !is.na(name) && nzchar(name) &&
-    identical(gsub("\\.|_", "", make.names(name)), name)
+  is.character(name) && length(name) == 1L && !is.na(name) &&
+    grepl("^[A-Za-z][A-Za-z0-9]*$", name)
 }
 
 #' @noRd
@@ -25,14 +26,16 @@ check_component_name <- function(name, call = rlang::caller_env()) {
     return(name)
   }
   suggestion <- NULL
-  if (is.character(name) && length(name) == 1L && !is.na(name) &&
-        nzchar(name)) {
-    suggestion <- gsub("\\.|_", "", make.names(name))
+  if (is.character(name) && length(name) == 1L && !is.na(name)) {
+    kept <- gsub("[^A-Za-z0-9]", "", name)
+    if (nzchar(kept)) {
+      suggestion <- if (grepl("^[A-Za-z]", kept)) kept else paste0("X", kept)
+    }
   }
   cli::cli_abort(
     c(
-      "{.arg name} must be a single syntactic name without {.code _} or \\
-       {.code .}.",
+      "{.arg name} must be a single syntactic name of ASCII letters and \\
+       digits, without {.code _} or {.code .}.",
       i = "It prefixes the component's terms, as in {.val m3_kappa}.",
       i = if (!is.null(suggestion)) "Use {.val {suggestion}}, for example."
     ),
@@ -96,8 +99,8 @@ check_component_values <- function(pars, sds, model, tasks, task_col,
 #'   generator reads the activation formulas from it (see
 #'   [simulate_recovery()]).
 #' @param name The component's name, which prefixes its terms: `name = "m3"`
-#'   turns `c_task1` into `m3_c_task1`. A single syntactic name without `_`
-#'   or `.`, unique within a set.
+#'   turns `c_task1` into `m3_c_task1`. A single syntactic name of ASCII
+#'   letters and digits, without `_` or `.`, unique within a set.
 #'
 #' @return A list of class `bmmtools_component` with the arguments as
 #'   validated; `tasks` and `task_col` are `NULL` without tasks.

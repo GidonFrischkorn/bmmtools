@@ -89,6 +89,46 @@ test_that("component names must be syntactic without _ or .", {
   expect_s3_class(m2p_component(name = "m3"), "bmmtools_component")
 })
 
+test_that("component name validity is ASCII-only and locale-independent", {
+  valid <- c("m3", "imm", "if", "TRUE", "A1b2")
+  invalid <- c("1a", "m3_x", "a.b", "", " a", "a b", "m\u00e9mo", "\u00e91")
+  check_rule <- function() {
+    expect_true(all(vapply(valid, valid_component_name, logical(1))))
+    expect_false(any(vapply(invalid, valid_component_name, logical(1))))
+  }
+  withr::with_locale(c(LC_CTYPE = "C"), check_rule())
+  utf8 <- tryCatch(
+    withr::with_locale(
+      c(LC_CTYPE = "en_US.UTF-8"),
+      Sys.getlocale("LC_CTYPE")
+    ),
+    error = function(e) NA_character_
+  )
+  if (is.na(utf8) || !grepl("UTF-8", utf8, fixed = TRUE)) {
+    skip("no UTF-8 LC_CTYPE available")
+  }
+  withr::with_locale(c(LC_CTYPE = "en_US.UTF-8"), check_rule())
+})
+
+test_that("the suggestion for a refused component name is itself valid", {
+  suggestion_for <- function(name) {
+    msg <- tryCatch(
+      check_component_name(name),
+      error = function(e) conditionMessage(e)
+    )
+    m <- regmatches(msg, regexec("Use \"([^\"]+)\"", msg))[[1]]
+    if (length(m) == 2L) m[[2]] else NA_character_
+  }
+  # parallel vectors, not names: a name is parsed in the native encoding
+  refused <- c("m3_x", "1a", "a.b", "\u00e91", "m\u00e9mo")
+  expected <- c("m3x", "X1a", "ab", "X1", "mmo")
+  got <- vapply(refused, suggestion_for, character(1), USE.NAMES = FALSE)
+  expect_equal(got, expected)
+  expect_true(all(vapply(got, valid_component_name, logical(1))))
+  expect_true(is.na(suggestion_for("\u00e9")))
+  expect_true(is.na(suggestion_for("_")))
+})
+
 test_that("a component validates what needs no draw", {
   skip_if_not_installed("bmm")
   pars <- c(kappa = 1, thetat = 0)

@@ -4,6 +4,10 @@
   made under bmm 1.4's default priors, and that from bmm 1.5.0 bmm's
   default drift prior equals the calibration's (#86).
 
+* A `recovery_component()` name must be ASCII letters and digits, starting
+  with a letter, so the same name is accepted or refused in every locale. The
+  name the error suggests is always valid (#89).
+
 * New `design_check()` asks whether a planned study is good enough (#5).
   Give a bmm model, plausible values on the natural scale (per condition
   where an effect is expected), between-subject SDs on the link scale
