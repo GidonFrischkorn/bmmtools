@@ -338,6 +338,7 @@ reasons <- list(
     } else {
       attr(result$prior_predictive, "range_reason")
     },
+    attr(result$prior_predictive, "observable_reason"),
     judged_under
   ),
   # D83: the bar is a convention, and the card says so

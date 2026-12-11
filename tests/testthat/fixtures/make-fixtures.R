@@ -268,3 +268,54 @@ if (effect_size_mb > 1) {
 }
 cat("variables:\n")
 print(posterior::variables(posterior::as_draws_array(effect_fit)))
+
+# ezdm3-prior-fit.rds
+#
+# A prior-only fit of the three-parameter EZ diffusion model with twenty
+# draws, for the one test that meets real brms and bmm in the joint
+# prior-predictive draw (prior_predict_draws() through bmm::pp_simulate()).
+# One chain, no group-level terms and six rows keep the file small; the draws
+# are the prior's, so no data value enters them. A separate block with its
+# own seed, so the fixtures above need no rebuild.
+
+library(bmm)
+
+set.seed(20261211)
+
+ezdm_fixture_dir <- "tests/testthat/fixtures"
+stopifnot(dir.exists(ezdm_fixture_dir))
+
+ezdm_data <- as.data.frame(bmm::rezdm(
+  6L, 50L,
+  drift = 1.5, bound = 1.2, ndt = 0.3
+)[c("mean_rt", "var_rt", "n_upper", "n_trials")])
+
+ezdm_backend <- if (
+  requireNamespace("cmdstanr", quietly = TRUE) &&
+    !inherits(try(cmdstanr::cmdstan_version(), silent = TRUE), "try-error")
+) {
+  "cmdstanr"
+} else {
+  "rstan"
+}
+
+ezdm_fit <- bmm::bmm(
+  formula = bmm::bmf(drift ~ 1, bound ~ 1, ndt ~ 1),
+  data = ezdm_data,
+  model = bmm::ezdm(
+    mean_rt = "mean_rt", var_rt = "var_rt", n_upper = "n_upper",
+    n_trials = "n_trials"
+  ),
+  sample_prior = "only",
+  chains = 1,
+  iter = 40,
+  warmup = 20,
+  refresh = 0,
+  backend = ezdm_backend,
+  seed = 20261211
+)
+
+ezdm_fit_path <- file.path(ezdm_fixture_dir, "ezdm3-prior-fit.rds")
+saveRDS(ezdm_fit, ezdm_fit_path, compress = "xz")
+cat(sprintf("backend: %s\n", ezdm_backend))
+cat(sprintf("ezdm3-prior-fit.rds: %d bytes\n", file.size(ezdm_fit_path)))
