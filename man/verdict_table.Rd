@@ -38,7 +38,12 @@ checks, so a fit that fails two counts twice. With
 the share of fits that fail any check, a fit failing two counted
 once, at most \code{sbc_flagged_fits_max}; the value is that share and
 the note gives the count ("3 of 100 fits flagged; the plan allows up
-to 0.05 (5 of 100)").
+to 0.05 (5 of 100)"). The checks read the Rhat and ESS that
+\code{sbc_diagnostics_source} names, and both rows say which: SBC's
+statistics of each fit's draws taken as one chain (\code{"sbc"}, the
+default) or the statistics over each fit's chains (\code{"chains"}). Under
+\code{"chains"}, a calibration stored without the per-chain values is not
+judged until its stage reruns.
 \item computation: the share of converged cells at least
 \code{convergence_rate_min}.
 \item recovery: the coverage of every population parameter, pooled over the

@@ -181,12 +181,28 @@ attribute, \code{bmmtools_sbc}, holding \code{model}, \code{n_sims}, \code{level
 \code{variables} (the draw names that were ranked), \code{seed} (\code{NA} when
 none was given), \code{prior} (\code{brms::prior_summary()} of the prior fit,
 which is what the draws came from), \code{layout}, \code{diagnostics},
+\code{chains},
 \code{generator} (\code{"simulate_recovery"} or \code{"user"}),
 \code{generator_source} (the default generator's source, \code{"adapter:<name>"}
 or \code{"bmm::simulate_data"}; absent for your own generator) and \code{accept}:
 \code{NULL} without a rule, otherwise a list of \code{rule} (the function's
 text), \code{n_generated}, \code{n_rejected} and \code{rejected} (the positions,
 in generation order, of the refused data sets).
+
+\code{chains} is a tibble with one row per fit SBC holds statistics for
+(the rows of \code{results$default_diagnostics}): \code{sim_id}, \code{max_rhat},
+\code{min_ess_bulk}, \code{min_ess_tail} and \code{min_ess_to_rank}. These are the
+largest Rhat and the smallest bulk and tail ESS over the ranked
+variables, each computed over the fit's chains by
+\code{posterior::summarise_draws()}, and the tail ESS divided by the
+maximum rank, as SBC divides it. SBC's own \code{default_diagnostics}
+compute the same quantities on a fit's draws joined into one sequence,
+so chains that settle in different places can pass them; the
+per-chain Rhat shows them. A variable without a value (a constant,
+say) leaves its fit's values \code{NA}, and so does a fit whose draws
+\code{posterior::as_draws_array()} cannot read. \code{\link[=validation_plan]{validation_plan()}}'s
+criterion \code{sbc_diagnostics_source} chooses which of the two tables
+the SBC verdict counts.
 }
 \description{
 Simulation-based calibration (Talts et al. 2018; Modrák et al. 2023)

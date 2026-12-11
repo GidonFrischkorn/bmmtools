@@ -298,6 +298,20 @@ sbc_tolerance_lines <- function() {
     sep = ""
   )
 }
+# whose Rhat and ESS the per-fit checks read, under either source
+sbc_source <- plan$criteria$sbc_diagnostics_source
+sbc_source_line <- if (identical(sbc_source, "chains")) {
+  paste(
+    "The per-fit checks read each fit's chains: the largest Rhat and the",
+    "smallest tail ESS over the ranked variables."
+  )
+} else {
+  paste(
+    "The per-fit checks read SBC's statistics, which join a fit's chains",
+    "into one sequence; chains that settle in different places can pass",
+    "them."
+  )
+}
 # the set the prior check's verdict is judged under, as
 # verdict_prior_predictive() picks it: the calibration's prior when the
 # check drew under it, bmm's defaults otherwise; said only when the
@@ -367,6 +381,7 @@ for (i in seq_len(nrow(stages))) {
   }
   if (identical(stage, "sbc")) {
     sbc_tolerance_lines()
+    cat("\n", sbc_source_line, "\n", sep = "")
     sbc_prior_lines()
   }
   table <- wide(numbers[numbers$stage == stage, , drop = FALSE])

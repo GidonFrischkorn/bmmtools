@@ -634,8 +634,8 @@ stage_input_hash <- function(plan, stage, dots, fitter = NULL) {
     NULL
   )
   inputs <- without_plan_reasons(unclass(plan)[fields])
-  # the read-off does not read the SBC tolerance (#63)
-  if (is.list(inputs$criteria)) inputs$criteria["sbc_flagged_fits_max"] <- NULL
+  # the read-off does not read the SBC verdict's criteria
+  if (is.list(inputs$criteria)) inputs$criteria[sbc_verdict_criteria()] <- NULL
   parts <- list(
     stage = stage,
     fields = plan_key(inputs),
@@ -1173,6 +1173,24 @@ numbers_sbc <- function(x, plan) {
     }, double(1), USE.NAMES = FALSE),
     mcse = NA_real_
   )
+  # only under "chains", so a card that reads SBC's statistics keeps its rows
+  if (identical(plan$criteria$sbc_diagnostics_source, "chains")) {
+    counts <- sbc_check_counts(
+      meta$chains, diagnostics$rhat_max %||% NA_real_,
+      diagnostics$ess_to_rank_min %||% NA_real_
+    )
+    out <- dplyr::bind_rows(out, tibble::tibble(
+      stage = "sbc", condition = NA_character_, level = NA_character_,
+      term = NA_character_,
+      metric = c(
+        "n_high_rhat_chains", "n_low_ess_to_rank_chains", "n_missing_chains"
+      ),
+      value = as.double(c(
+        counts$n_high_rhat, counts$n_low_ess_to_rank, counts$n_missing
+      )),
+      mcse = NA_real_
+    ))
+  }
   # only with a rule, so a calibration without one keeps its old rows
   if (!is.null(meta$accept)) {
     out <- dplyr::bind_rows(out, tibble::tibble(
@@ -1377,7 +1395,12 @@ numbers_agreement <- function(x) {
 #'   the share of fits that fail any check, a fit failing two counted
 #'   once, at most `sbc_flagged_fits_max`; the value is that share and
 #'   the note gives the count ("3 of 100 fits flagged; the plan allows up
-#'   to 0.05 (5 of 100)").
+#'   to 0.05 (5 of 100)"). The checks read the Rhat and ESS that
+#'   `sbc_diagnostics_source` names, and both rows say which: SBC's
+#'   statistics of each fit's draws taken as one chain (`"sbc"`, the
+#'   default) or the statistics over each fit's chains (`"chains"`). Under
+#'   `"chains"`, a calibration stored without the per-chain values is not
+#'   judged until its stage reruns.
 #' * computation: the share of converged cells at least
 #'   `convergence_rate_min`.
 #' * recovery: the coverage of every population parameter, pooled over the
@@ -1607,10 +1630,41 @@ verdict_sbc <- function(result, criteria) {
       if (length(outside) > 0L) paste(outside, collapse = ", ") else NA
     )
   }
+  # the plan chooses whose Rhat and ESS the per-fit checks read; under
+  # "sbc" the counts are the record's, so a stored verdict reads as before
+  chains <- identical(criteria$sbc_diagnostics_source, "chains")
+  source_text <- if (chains) {
+    "Rhat and ESS over each fit's chains"
+  } else {
+    "SBC's Rhat and ESS of each fit's draws taken as one chain"
+  }
+  fits <- if (chains) {
+    meta$chains
+  } else if (is.list(result$sbc)) {
+    result$sbc$default_diagnostics
+  }
+  unread <- NULL
+  if (chains) {
+    # a calibration stored before the per-chain values were recorded has
+    # none, and counting none would pass it
+    recorded <- !is.na(bad) && !is.na(d$rhat_max) && !is.na(d$ess_to_rank_min)
+    if (recorded && is.null(meta$chains)) {
+      unread <- paste(
+        "not judged: the stored calibration has no per-chain diagnostics;",
+        "rerun its stage"
+      )
+    }
+    counts <- sbc_check_counts(fits, d$rhat_max, d$ess_to_rank_min)
+    bad <- counts$n_high_rhat + counts$n_low_ess_to_rank + counts$n_missing
+  }
   tolerated <- criteria$sbc_flagged_fits_max %||% 0
   if (tolerated > 0) {
     return(dplyr::bind_rows(
-      band_row, verdict_sbc_flagged(result$sbc, d, tolerated)
+      band_row,
+      verdict_sbc_flagged(
+        fits, d, tolerated, source_text,
+        unread %||% "not judged: no per-fit SBC diagnostics"
+      )
     ))
   }
   dplyr::bind_rows(
@@ -1619,13 +1673,13 @@ verdict_sbc <- function(result, criteria) {
       sprintf(
         paste(
           "no failed check in any fit (Rhat above %s, rank ESS ratio below",
-          "%s, or missing diagnostics); the value counts failed checks, not",
-          "fits"
+          "%s, or missing diagnostics, from %s); the value counts failed",
+          "checks, not fits"
         ),
-        fmt(d$rhat_max), fmt(d$ess_to_rank_min)
+        fmt(d$rhat_max), fmt(d$ess_to_rank_min), source_text
       ),
       bad, if (is.na(bad)) NA else bad == 0L,
-      if (is.na(bad)) "not judged: no SBC diagnostics" else NA
+      if (is.na(bad)) unread %||% "not judged: no SBC diagnostics" else NA
     )
   )
 }
@@ -1635,28 +1689,25 @@ verdict_sbc <- function(result, criteria) {
 #' #63: a fit is flagged when it fails any of the checks
 #' `sbc_diagnostics()` counts (Rhat above its bar, rank ESS ratio below
 #' its bar, a missing diagnostic), so a fit that fails two counts once.
-#' The fits are read from SBC's per-fit diagnostics, which survive
-#' `keep_fits = FALSE`; the bars are the ones bmmtools' record states.
+#' The fits are the per-fit table the plan's source names, SBC's or the
+#' chains'; the bars are the ones bmmtools' record states.
 #' The stage passes when at most `floor(tolerated * n)` fits are flagged,
 #' a count, so the comparison does not depend on how the share rounds.
 #' @noRd
-verdict_sbc_flagged <- function(sbc, d, tolerated) {
+verdict_sbc_flagged <- function(fits, d, tolerated, source_text, unread) {
   text <- sprintf(
     paste(
       "at most a share of %s of the fits with a failed check (Rhat above",
-      "%s, rank ESS ratio below %s, or missing diagnostics); the value is",
-      "the share of fits flagged, and a fit that fails two checks counts",
-      "once"
+      "%s, rank ESS ratio below %s, or missing diagnostics, from %s); the",
+      "value is the share of fits flagged, and a fit that fails two checks",
+      "counts once"
     ),
-    fmt(tolerated), fmt(d$rhat_max), fmt(d$ess_to_rank_min)
+    fmt(tolerated), fmt(d$rhat_max), fmt(d$ess_to_rank_min), source_text
   )
-  fits <- if (is.list(sbc)) sbc$default_diagnostics
   needed <- c("max_rhat", "min_ess_to_rank")
   if (!is.data.frame(fits) || !all(needed %in% names(fits)) ||
     nrow(fits) == 0L || is.na(d$rhat_max) || is.na(d$ess_to_rank_min)) {
-    return(verdict_row(
-      text, NA_real_, NA, "not judged: no per-fit SBC diagnostics"
-    ))
+    return(verdict_row(text, NA_real_, NA, unread))
   }
   flagged <- is.na(fits$max_rhat) | is.na(fits$min_ess_to_rank) |
     fits$max_rhat > d$rhat_max | fits$min_ess_to_rank < d$ess_to_rank_min

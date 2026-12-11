@@ -133,6 +133,17 @@
 #' of the calibration, so changing it reruns nothing; the plan stores it
 #' only above 0, and the data requirements stage, which reads the other
 #' criteria, does not read it.
+#' `sbc_diagnostics_source` (`"sbc"`): where the Rhat and the tail ESS of
+#' those checks come from. `"sbc"` reads SBC's statistics of each fit,
+#' which join the fit's chains into one sequence, so chains that settle in
+#' different places can pass them. `"chains"` reads the same statistics
+#' computed over each fit's chains (the `chains` element of [sbc()]'s
+#' record), which catches such fits and is also stricter on fits that mix
+#' slowly: give the calibration's fits enough draws for a reliable Rhat
+#' before choosing it. The bars are the same. Like the tolerance it reruns
+#' nothing and the plan stores it only when it is `"chains"`; a calibration
+#' stored by a version of bmmtools that did not record the per-chain values
+#' is not judged under `"chains"` until its stage reruns.
 #' `convergence_rate_min` (0.95): the share of recovery cells that pass
 #' [check_convergence()]. `coverage_level` (0.95) and `coverage_alpha`
 #' (0.05): the coverage of every population parameter, its intervals
@@ -642,8 +653,9 @@ merge_plan_criteria <- function(criteria, call = rlang::caller_env()) {
       call = call
     )
   }
-  # #63: absent means 0, so it is not among the defaults a plan stores
-  known <- c(names(out), "sbc_flagged_fits_max")
+  # the SBC verdict criteria are known but not stored by default: an absent
+  # tolerance means 0 and an absent source means "sbc"
+  known <- c(names(out), sbc_verdict_criteria())
   unknown <- setdiff(names(criteria), known)
   if (length(unknown) > 0L) {
     cli::cli_abort(
@@ -664,6 +676,30 @@ merge_plan_criteria <- function(criteria, call = rlang::caller_env()) {
     }
     out$tolerance[names(tolerance)] <- tolerance
     criteria$tolerance <- NULL
+  }
+  if ("sbc_diagnostics_source" %in% names(criteria)) {
+    source <- criteria$sbc_diagnostics_source
+    if (!rlang::is_string(source) || !source %in% c("sbc", "chains")) {
+      # nolint next: object_usage_linter. Used by cli's glue interpolation.
+      found <- if (rlang::is_string(source)) {
+        cli::format_inline("{.val {source}}")
+      } else {
+        cli::format_inline("{.obj_type_friendly {source}}")
+      }
+      cli::cli_abort(
+        c(
+          "{.code criteria$sbc_diagnostics_source} must be {.val sbc} or \\
+           {.val chains}, not {found}.",
+          i = "{.val sbc} reads SBC's statistics of each fit, {.val chains} \\
+               reads the fit's chains."
+        ),
+        call = call
+      )
+    }
+    # stored only when it differs from the default, so that a plan that
+    # never set it keeps its hash
+    if (identical(source, "chains")) out$sbc_diagnostics_source <- source
+    criteria$sbc_diagnostics_source <- NULL
   }
   for (name in names(criteria)) {
     value <- criteria[[name]]
