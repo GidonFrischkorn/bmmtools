@@ -483,6 +483,45 @@ test_that("prior_predict_draws reaches brms::posterior_predict", {
   expect_type(yrep, "double")
 })
 
+test_that("prior_predict_draws caps ndraws at the draws the fit holds", {
+  skip_if_not_installed("brms")
+  fit <- readRDS(test_path("fixtures", "mixture2p-fit.rds"))
+  held <- posterior::ndraws(brms::as_draws_array(fit))
+
+  expect_equal(brms::ndraws(fit), held)
+  above <- prior_predict_draws(fit, ndraws = held + 1L, seed = 1)
+  at <- prior_predict_draws(fit, ndraws = held, seed = 1)
+
+  expect_equal(nrow(above), held)
+  expect_equal(nrow(at), held)
+  expect_equal(above, at)
+})
+
+test_that("prior_check reports the cap on a real fit", {
+  skip_if_not_installed("brms")
+  skip_if_no_bmm_model("mixture2p")
+  fit <- readRDS(test_path("fixtures", "mixture2p-fit.rds"))
+  held <- posterior::ndraws(brms::as_draws_array(fit))
+
+  # fit_cached() may speak first, so the messages are collected
+  messages <- testthat::capture_messages(
+    out <- prior_check(
+      bmm::mixture2p(resp_error = "y"),
+      fit$formula,
+      fit$data,
+      n_draws = held + 1L,
+      seed = 1,
+      .fitter = function(...) fit
+    )
+  )
+
+  expect_s3_class(out, "bmmtools_prior_check")
+  expect_true(any(grepl(
+    paste0("has ", held, " draws, fewer than the ", held + 1L),
+    messages
+  )))
+})
+
 test_that("the same seed gives the same subsample", {
   skip_if_not_installed("brms")
   fit <- readRDS(test_path("fixtures", "mixture2p-fit.rds"))
