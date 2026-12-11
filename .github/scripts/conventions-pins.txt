@@ -8,11 +8,11 @@
 # issue number outside a link.
 # noRd: roxygen blocks on internal functions. superassign: `<<-` in R/.
 # test_title: test titles that name a milestone or a decision id.
-milestone.R        17
-decision.R         97
-date.R             49
+milestone.R        16
+decision.R         94
+date.R             46
 pointer.R          12
-issue.R            27
+issue.R            26
 milestone.tests    36
 decision.tests     29
 date.tests         25
@@ -28,6 +28,6 @@ decision.docs      3
 date.docs          4
 pointer.docs       0
 issue.docs         7
-noRd               513
+noRd               485
 superassign        9
 test_title         4
