@@ -94,15 +94,17 @@ known_yrep <- function() {
 
 # A fit class that reaches prior_predict_draws.default(): brms's two
 # generics it calls on a fit are given a method for the class.
-registerS3method(
-  "ndraws", "mockjointfit", function(x, ...) nrow(x$yrep),
-  envir = asNamespace("brms")
-)
-registerS3method(
-  "posterior_predict", "mockjointfit",
-  function(object, ndraws = NULL, ...) object$yrep,
-  envir = asNamespace("brms")
-)
+if (requireNamespace("brms", quietly = TRUE)) {
+  registerS3method(
+    "ndraws", "mockjointfit", function(x, ...) nrow(x$yrep),
+    envir = asNamespace("brms")
+  )
+  registerS3method(
+    "posterior_predict", "mockjointfit",
+    function(object, ndraws = NULL, ...) object$yrep,
+    envir = asNamespace("brms")
+  )
+}
 
 #' A fitter whose fits take the joint-observables path of the default method
 #' @noRd

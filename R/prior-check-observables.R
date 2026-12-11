@@ -32,16 +32,18 @@ observable_rules <- function() {
 }
 
 observable_reasons <- function(statistics) {
+  rules <- observable_rules()
   reasons <- c(
-    rt_sd_small_rate = paste(
-      "rt_sd_small_rate: share of (draw, row) cells whose response time SD",
-      "is below 5 % of the mean (more with many trials), where hierarchical",
-      "fits can stop converging."
+    rt_sd_small_rate = paste0(
+      "rt_sd_small_rate: share of (draw, row) cells whose response time SD ",
+      "is below ", 100 * rules$rt_sd_small_rate$floor, " % of the mean ",
+      "(more with many trials), where hierarchical fits can stop converging."
     ),
-    angle_uniform_rate = paste(
-      "angle_uniform_rate: share of (draw, row) cells whose circular",
-      "variance reaches the 5 % quantile of uniform responses, so that the",
-      "angles cannot be told from guessing."
+    angle_uniform_rate = paste0(
+      "angle_uniform_rate: share of (draw, row) cells whose circular ",
+      "variance reaches the ", 100 * rules$angle_uniform_rate$alpha,
+      " % quantile of uniform responses, so that the angles cannot be told ",
+      "from guessing."
     )
   )
   out <- unname(reasons[intersect(names(reasons), statistics)])

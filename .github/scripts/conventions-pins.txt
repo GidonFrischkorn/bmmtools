@@ -11,7 +11,7 @@
 milestone.R        17
 decision.R         97
 date.R             49
-pointer.R          12
+pointer.R          11
 issue.R            30
 milestone.tests    36
 decision.tests     29

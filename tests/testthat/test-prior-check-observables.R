@@ -68,7 +68,10 @@ test_that("a model without joint observables keeps its rows and its draws", {
 test_that("the joint draw reports every observable and keeps the response", {
   skip_if_not_installed("brms")
   sims <- ezcdm_sims()
-  result <- joint_prior_check(sims, ezcdm_declaration())
+  expect_no_message(
+    result <- joint_prior_check(sims, ezcdm_declaration()),
+    class = "bmmtools_message_pp_simulate_failed"
+  )
 
   expect_identical(attr(result, "draws")$default, sims$mean_angle)
   expect_null(attr(attr(result, "draws")$default, "observables"))
@@ -228,8 +231,7 @@ test_that("a four-parameter shape gets one RT rate per boundary", {
   sims <- list(
     mean_rt_upper = cells(1), mean_rt_lower = cells(1),
     var_rt_upper = cells(0.04^2), var_rt_lower = cells(0.06^2),
-    n_upper = cells(30L), n_trials = cells(60L),
-    rt_used_upper = cells(1L), rt_used_lower = cells(1L)
+    n_upper = cells(30L), n_trials = cells(60L)
   )
   result <- joint_prior_check(sims, declaration)
 
@@ -300,6 +302,21 @@ test_that("a model without joint observables keeps its stage key", {
     pinned_plan_key(),
     "0ef53dea920e381a42eb161ff66fa571"
   )
+})
+
+test_that("a model bmm does not draw jointly keeps its key under the real check", {
+  skip_if_not_installed("bmm")
+  plan <- small_validation_plan()
+  key <- function(...) {
+    local_mocked_bindings(
+      package_version_string = function(pkg) "1.0.0",
+      backend_version_string = function(backend) "backend",
+      ...
+    )
+    stage_input_hash(plan, "prior_predictive", list())
+  }
+  expect_false(draws_observables(plan$model))
+  expect_identical(key(), key(draws_observables = function(model) FALSE))
 })
 
 test_that("the observables component enters the key only where it applies", {

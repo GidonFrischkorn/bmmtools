@@ -39,7 +39,7 @@ them, a \code{NULL} element meaning bmm's defaults, so
 at least \code{statistic} and \code{value}, and optionally \code{response}. \code{NULL}
 uses the default: the share of draws at the floor and at the ceiling
 of the response, and the 50th, 90th and 95th percentiles of the
-prior-predicted observable. A function with a third argument named
+prior-predicted observable. A function with an argument named
 \code{observables} also receives the observables bmm simulates jointly
 (see Details), as a named list of draws by rows matrices, or \code{NULL}.}
 

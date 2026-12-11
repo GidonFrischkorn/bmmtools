@@ -516,7 +516,7 @@ prior_fit <- function(set, prior, formula, data, model, base, refit, seed,
 #'   at least `statistic` and `value`, and optionally `response`. `NULL`
 #'   uses the default: the share of draws at the floor and at the ceiling
 #'   of the response, and the 50th, 90th and 95th percentiles of the
-#'   prior-predicted observable. A function with a third argument named
+#'   prior-predicted observable. A function with an argument named
 #'   `observables` also receives the observables bmm simulates jointly
 #'   (see Details), as a named list of draws by rows matrices, or `NULL`.
 #' @param n_draws Prior-predictive draws kept per prior set. More than
