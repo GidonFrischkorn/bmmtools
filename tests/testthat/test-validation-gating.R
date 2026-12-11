@@ -165,12 +165,16 @@ test_that("a stored card without the new fields judges as it did", {
     result <- readRDS(file)
     expect_null(result$plan$gating)
     expect_null(result$plan$criteria$sbc_flagged_fits_max)
+    expect_null(result$plan$criteria$sbc_diagnostics_source)
     verdicts <- verdict_table(result)
     stored <- as.data.frame(result$verdicts)
-    expect_identical(
-      as.data.frame(verdicts)[names(stored)], stored,
-      info = basename(file)
-    )
+    now <- as.data.frame(verdicts)[names(stored)]
+    # the SBC checks row now names whose Rhat and ESS it read, and nothing
+    # else in the table changes
+    named <- ", from SBC's Rhat and ESS of each fit's draws taken as one chain)"
+    expect_identical(sum(grepl(named, now$criterion, fixed = TRUE)), 1L)
+    now$criterion <- sub(named, ")", now$criterion, fixed = TRUE)
+    expect_identical(now, stored, info = basename(file))
     expect_identical(verdicts$gates, verdicts$required)
     expect_identical(validation_headline(result), result$headline)
   }

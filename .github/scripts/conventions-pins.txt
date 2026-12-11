@@ -12,7 +12,7 @@ milestone.R        17
 decision.R         97
 date.R             49
 pointer.R          12
-issue.R            30
+issue.R            28
 milestone.tests    36
 decision.tests     29
 date.tests         25

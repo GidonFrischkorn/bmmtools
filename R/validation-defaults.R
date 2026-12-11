@@ -75,9 +75,9 @@ standard_validation_grid <- function() {
 #' [compare_validations()] uses for a number without a Monte Carlo
 #' standard error: by metric, with `default` for the rest. A tolerance of
 #' 0 flags every change, so a comparison over-reports rather than hides;
-#' timings never count as moved. `sbc_flagged_fits_max` (#63) is not
-#' here: a plan stores it only above 0, and absent means 0, so a plan that
-#' never set it keeps its hash.
+#' timings never count as moved. The criteria of
+#' `sbc_verdict_criteria()` are not here: a plan stores each only when it
+#' differs from its default, so a plan that never set it keeps its hash.
 #'
 #' @noRd
 default_validation_criteria <- function() {
@@ -93,6 +93,12 @@ default_validation_criteria <- function() {
     read_off_n_subjects = 50,
     tolerance = c(default = 0, seconds = Inf, median_fit_seconds = Inf)
   )
+}
+
+# The criteria only the SBC verdict reads: changing one reruns no stage, so
+# no stage's key, the data requirements' included, may read them
+sbc_verdict_criteria <- function() {
+  c("sbc_flagged_fits_max", "sbc_diagnostics_source")
 }
 
 #' The entry a model without one of its own is planned with

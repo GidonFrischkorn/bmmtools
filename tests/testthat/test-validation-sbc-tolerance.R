@@ -130,3 +130,177 @@ test_that("without per-fit diagnostics a tolerance is not judged", {
   expect_true(is.na(row$pass))
   expect_identical(row$note, "not judged: no per-fit SBC diagnostics")
 })
+
+# the source of the per-fit checks: validation and keys -------------------
+
+test_that("sbc_diagnostics_source is \"sbc\" or \"chains\"", {
+  for (bad in list("x", NA_character_, 1, c("sbc", "chains"), NULL)) {
+    expect_error(
+      validation_plan(gating_model(),
+        criteria = list(sbc_diagnostics_source = bad), seed = 1
+      ),
+      "\"sbc\" or \"chains\"",
+      fixed = TRUE, info = deparse(bad)
+    )
+  }
+  # a string other than the two is named
+  expect_error(
+    validation_plan(gating_model(),
+      criteria = list(sbc_diagnostics_source = "pooled"), seed = 1
+    ),
+    "\"pooled\"",
+    fixed = TRUE
+  )
+  expect_error(
+    validation_plan(gating_model(),
+      criteria = list(sbc_diagnostic_source = "chains"), seed = 1
+    ),
+    "has no criterion"
+  )
+  expect_null(default_validation_criteria()$sbc_diagnostics_source)
+})
+
+test_that("the source moves the plan's hash under chains and no stage's key", {
+  plan <- validation_plan(gating_model(), seed = 1)
+  expect_null(plan$criteria$sbc_diagnostics_source)
+  # the default given is the plan that gives nothing
+  sbc <- validation_plan(gating_model(),
+    criteria = list(sbc_diagnostics_source = "sbc"), seed = 1
+  )
+  expect_null(sbc$criteria$sbc_diagnostics_source)
+  expect_identical(sbc$hash, plan$hash)
+  expect_identical(all_stage_keys(sbc), all_stage_keys(plan))
+  chains <- validation_plan(gating_model(),
+    criteria = list(sbc_diagnostics_source = "chains"), seed = 1
+  )
+  expect_identical(chains$criteria$sbc_diagnostics_source, "chains")
+  expect_false(identical(chains$hash, plan$hash))
+  # no stage reruns, SBC's included: the per-chain values are recorded
+  # whatever the source, and the data requirements read the other criteria
+  expect_identical(all_stage_keys(chains), all_stage_keys(plan))
+  both <- validation_plan(gating_model(),
+    criteria = list(
+      sbc_diagnostics_source = "chains", sbc_flagged_fits_max = 0.05
+    ),
+    seed = 1
+  )
+  expect_identical(all_stage_keys(both), all_stage_keys(plan))
+})
+
+# the source of the per-fit checks: the verdict ---------------------------
+
+# A stored SBC result of 20 fits whose SBC table flags none and whose
+# per-chain table flags three: fit 1 past both bars, fit 2 past the Rhat
+# bar, fit 3 past the rank ESS bar. Four failed checks, three fits.
+sbc_two_sources <- function() {
+  result <- sbc_with_fits(rep(1.01, 20L), rep(0.9, 20L))
+  attr(result$sbc, "bmmtools_sbc")$chains <- tibble::tibble(
+    sim_id = 1:20,
+    max_rhat = c(1.2, 1.1, rep(1.01, 18L)),
+    min_ess_bulk = 400,
+    min_ess_tail = c(60, 180, 40, rep(180, 17L)),
+    min_ess_to_rank = c(60, 180, 40, rep(180, 17L)) / 200
+  )
+  result
+}
+
+# The SBC checks row under a source and a tolerance
+checks_row <- function(result, source, tolerated) {
+  criteria <- default_validation_criteria()
+  criteria$sbc_flagged_fits_max <- tolerated
+  criteria$sbc_diagnostics_source <- source
+  verdict_sbc(result, criteria)[2L, ]
+}
+
+test_that("the source is the only thing that changes the checks row", {
+  result <- sbc_two_sources()
+  cases <- tibble::tribble(
+    ~source, ~tolerated, ~value, ~pass, ~note,
+    "sbc", 0, 0, TRUE, NA,
+    "chains", 0, 4, FALSE, NA,
+    "sbc", 0.1, 0, TRUE,
+    "0 of 20 fits flagged; the plan allows up to 0.1 (2 of 20)",
+    "chains", 0.1, 3 / 20, FALSE,
+    "3 of 20 fits flagged; the plan allows up to 0.1 (2 of 20)"
+  )
+  for (i in seq_len(nrow(cases))) {
+    case <- cases[i, ]
+    label <- paste(case$source, case$tolerated)
+    row <- checks_row(result, case$source, case$tolerated)
+    expect_identical(row$value, case$value, info = label)
+    expect_identical(row$pass, case$pass, info = label)
+    expect_identical(row$note, case$note, info = label)
+  }
+})
+
+test_that("chains on a calibration stored without them is not judged", {
+  result <- sbc_with_fits(c(1.2, rep(1.01, 9L)), rep(0.9, 10L))
+  for (tolerated in c(0, 0.1)) {
+    row <- checks_row(result, "chains", tolerated)
+    expect_true(is.na(row$pass), info = tolerated)
+    expect_true(is.na(row$value), info = tolerated)
+    expect_identical(
+      row$note,
+      paste(
+        "not judged: the stored calibration has no per-chain diagnostics;",
+        "rerun its stage"
+      ),
+      info = tolerated
+    )
+  }
+})
+
+test_that("both rows of the checks say whose Rhat and ESS they read", {
+  result <- sbc_two_sources()
+  phrases <- c(
+    sbc = "SBC's Rhat and ESS of each fit's draws taken as one chain",
+    chains = "Rhat and ESS over each fit's chains"
+  )
+  for (source in names(phrases)) {
+    for (tolerated in c(0, 0.1)) {
+      row <- checks_row(result, source, tolerated)
+      expect_match(
+        row$criterion, phrases[[source]],
+        fixed = TRUE, info = paste(source, tolerated)
+      )
+    }
+  }
+  # a plan that never set the source reads SBC's, and says so
+  criteria <- default_validation_criteria()
+  expect_match(
+    verdict_sbc(result, criteria)$criterion[[2L]], phrases[["sbc"]],
+    fixed = TRUE
+  )
+})
+
+test_that("the card's numbers gain the per-chain counts under chains only", {
+  result_under <- function(source) {
+    structure(
+      list(
+        plan = list(criteria = list(sbc_diagnostics_source = source)),
+        sbc = sbc_two_sources()$sbc,
+        stages = tibble::tibble(stage = "sbc", seconds = NA_real_)
+      ),
+      class = "bmmtools_validation"
+    )
+  }
+  counts <- c("n_fits", "n_high_rhat", "n_low_ess_to_rank", "n_missing")
+  per_chain <- c(
+    "n_high_rhat_chains", "n_low_ess_to_rank_chains", "n_missing_chains"
+  )
+
+  sbc <- card_numbers(result_under(NULL))
+  expect_identical(sbc$metric, counts)
+  expect_identical(sbc$value, c(20, 0, 0, 0))
+
+  chains <- card_numbers(result_under("chains"))
+  expect_identical(chains$metric, c(counts, per_chain))
+  expect_identical(chains$value, c(20, 0, 0, 0, 2, 2, 0))
+
+  # a calibration stored without them has the rows, without values
+  stored <- result_under("chains")
+  attr(stored$sbc, "bmmtools_sbc")$chains <- NULL
+  missing <- card_numbers(stored)
+  expect_identical(missing$metric, c(counts, per_chain))
+  expect_true(all(is.na(missing$value[missing$metric %in% per_chain])))
+})
