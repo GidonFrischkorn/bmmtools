@@ -1,5 +1,9 @@
 # bmmtools (development version)
 
+* `prior_check()` with `n_draws` above the number of draws in the prior fit
+  stopped with a brms error. It now caps `n_draws` at what the fit holds and
+  reports the shortfall, as `n_draws` documents (#88).
+
 * The `ezdm` validation entry's prior reason now says its measurement was
   made under bmm 1.4's default priors, and that from bmm 1.5.0 bmm's
   default drift prior equals the calibration's (#86).
