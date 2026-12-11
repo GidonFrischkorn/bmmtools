@@ -257,13 +257,11 @@ validation_entries <- function() {
     "the calibration's own, so from then on the calibration differs from",
     "bmm's defaults in the SD priors only."
   )
-  # bmm 1.4.1's posterior_predict() gives mean RT only, and prior_check()
-  # knows no range for ezdm (ARCHITECTURE § 26.0, amendment 4)
+  # prior_check() knows no range for ezdm
   ezdm$prior_check$range <- c(0.15, 5)
   ezdm$prior_check$range_reason <- paste(
     "Mean RT is judged against a plausibility range of 0.15 to 5 s, the",
-    "owner's convention and not a bound of the response: bmm's predictions",
-    "for ezdm give mean RT only, not accuracy."
+    "owner's convention and not a bound of the response."
   )
   ezdm$owner <- "Gidon Frischkorn"
   # 0.2.0: the narrowed SBC prior (0.1.0 shipped with 0.3.0 without one)

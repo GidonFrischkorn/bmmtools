@@ -91,3 +91,59 @@ mock_prior_check <- function(mock, ...) {
 known_yrep <- function() {
   matrix(c(0:9, 10, 10), nrow = 4L, ncol = 3L)
 }
+
+# A fit class that reaches prior_predict_draws.default(): brms's two
+# generics it calls on a fit are given a method for the class.
+registerS3method(
+  "ndraws", "mockjointfit", function(x, ...) nrow(x$yrep),
+  envir = asNamespace("brms")
+)
+registerS3method(
+  "posterior_predict", "mockjointfit",
+  function(object, ndraws = NULL, ...) object$yrep,
+  envir = asNamespace("brms")
+)
+
+#' A fitter whose fits take the joint-observables path of the default method
+#' @noRd
+joint_mock_fitter <- function(yrep) {
+  function(formula, data, model, prior = NULL, ...) {
+    structure(list(yrep = yrep), class = c("mockjointfit", "mockfit"))
+  }
+}
+
+#' bmm's declaration for a class: what `bmm::pp_observables()` returns
+#'
+#' `observed` maps each observable to its standata slot and `checks` lists
+#' the observables bmm compares with data; only their names are read.
+#' @noRd
+observable_declaration <- function(observed, checks) {
+  list(
+    observed = observed,
+    checks = stats::setNames(rep(list(list()), length(checks)), checks)
+  )
+}
+
+#' Run prior_check() with bmm's joint simulator replaced by `sims`
+#'
+#' `sims` is what `bmm::pp_simulate()` returns, one matrix per observable;
+#' with `fail` it errors instead. `posterior` is what the plain draw gives.
+#' @noRd
+joint_prior_check <- function(sims, declaration, ..., fail = NULL,
+                              posterior = sims[[1L]], n_draws = nrow(posterior),
+                              env = parent.frame()) {
+  testthat::local_mocked_bindings(
+    draws_observables = function(model) TRUE,
+    observable_spec = function(model) declaration,
+    joint_observables = function(fit, model, ndraws) {
+      if (!is.null(fail)) stop(fail)
+      sims
+    },
+    .env = env
+  )
+  prior_check(
+    fake_model(), fake_bmmformula(a = a ~ 1), fake_data(),
+    n_draws = n_draws, range = c(0, 1),
+    .fitter = joint_mock_fitter(posterior), ...
+  )
+}

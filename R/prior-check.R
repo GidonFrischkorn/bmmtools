@@ -65,10 +65,34 @@ prior_predict_draws <- function(fit, ndraws, seed = NULL, ...) {
 
 #' @noRd
 #' @export
-prior_predict_draws.default <- function(fit, ndraws, seed = NULL, ...) {
+prior_predict_draws.default <- function(fit, ndraws, seed = NULL,
+                                        model = NULL, ...) {
   rlang::check_installed("brms", "to draw from the prior predictive.")
   ndraws <- min(ndraws, brms::ndraws(fit))
-  with_seed_if(seed, brms::posterior_predict(fit, ndraws = ndraws))
+  failure <- NULL
+  if (!is.null(model) && draws_observables(model)) {
+    joint <- tryCatch(
+      with_seed_if(seed, {
+        sims <- joint_observables(fit, model, ndraws)
+        spec <- observable_spec(model)
+        y <- names(spec$observed)[spec$observed == "Y"]
+        if (is.null(sims[[y]])) {
+          stop("bmm returned no draws of the response observable.")
+        }
+        yrep <- sims[[y]]
+        attributes(yrep) <- list(dim = dim(yrep), observables = sims)
+        yrep
+      }),
+      error = function(e) e
+    )
+    if (!inherits(joint, "error")) {
+      return(joint)
+    }
+    failure <- conditionMessage(joint)
+  }
+  yrep <- with_seed_if(seed, brms::posterior_predict(fit, ndraws = ndraws))
+  attr(yrep, "pp_simulate_error") <- failure
+  yrep
 }
 
 #' Shape what the prediction step returned into one matrix per response
@@ -273,7 +297,7 @@ default_prior_summary <- function(range, model, formula = NULL) {
   # prior_check() calls the summary once per prior set on the same data,
   # so a missing set-size column is reported once, not once per set
   told <- FALSE
-  function(yrep, data) {
+  function(yrep, data, observables = NULL) {
     shaped <- yrep_list(yrep, model)
     rows <- ranking_rows(model, data, ncol(shaped[[1L]]), quiet = told)
     told <<- TRUE
@@ -301,7 +325,11 @@ default_prior_summary <- function(range, model, formula = NULL) {
         value = c(rates, quantiles)
       )
     })
-    dplyr::bind_rows(pieces)
+    out <- dplyr::bind_rows(pieces)
+    if (is.null(observables)) {
+      return(out)
+    }
+    dplyr::bind_rows(out, observable_rows(observables, model))
   }
 }
 
@@ -488,7 +516,9 @@ prior_fit <- function(set, prior, formula, data, model, base, refit, seed,
 #'   at least `statistic` and `value`, and optionally `response`. `NULL`
 #'   uses the default: the share of draws at the floor and at the ceiling
 #'   of the response, and the 50th, 90th and 95th percentiles of the
-#'   prior-predicted observable.
+#'   prior-predicted observable. A function with a third argument named
+#'   `observables` also receives the observables bmm simulates jointly
+#'   (see Details), as a named list of draws by rows matrices, or `NULL`.
 #' @param n_draws Prior-predictive draws kept per prior set. More than
 #'   the fit holds is reported and capped, not refused.
 #' @param range The floor and the ceiling of the response, as two
@@ -557,6 +587,22 @@ prior_fit <- function(set, prior, formula, data, model, base, refit, seed,
 #' the per-cell rates, `NA` for a summary of your own). A trial-row model
 #' bmmtools has no definition for gets `NA` rates beside its per-cell
 #' quantiles.
+#'
+#' **Several observables.** For a model whose observables bmm simulates
+#' jointly (`ddm`, `cswald`, `ezdm`, and `ezcdm` where bmm provides it),
+#' the draws come from bmm's joint simulator, so the default summary also
+#' reports the 50th, 90th and 95th percentiles of every simulated
+#' observable bmm compares with data, each under the observable's name, and
+#' two rates where the observables exist. `rt_sd_small_rate` is the share of
+#' (draw, row) cells whose response-time SD is below 5 % of the mean
+#' (more with many trials, from 30 trials on): such a prior puts mass on
+#' response times the decision process hardly shapes, where hierarchical
+#' fits can stop converging. `angle_uniform_rate` is the share of cells whose
+#' circular variance reaches the 5 % quantile of uniformly random angles,
+#' so that the angles cannot be told from guessing. The extra draws are the
+#' result's `observables` attribute and the definitions its `observable_reason`
+#' attribute. If bmm's joint simulator fails, the draws are the response
+#' alone and a message says so.
 #'
 #' A circular response error is best read through a summary of your own on
 #' the absolute error, because the quantiles of a signed error are
@@ -652,14 +698,33 @@ prior_check <- function(model,
 
   base <- file %||% tempfile(pattern = "bmmtools-prior-check-")
   draws <- list()
+  observables <- list()
   priors <- list()
   pieces <- list()
+  told_failure <- FALSE
   for (set in names(sets)) {
     fit <- prior_fit(
       set, sets[[set]], formula, data, model, base, refit, seed, dots,
       .fitter
     )
-    yrep <- prior_predict_draws(fit, ndraws = n_draws, seed = seed)
+    yrep <- prior_predict_draws(
+      fit, ndraws = n_draws, seed = seed, model = model
+    )
+    failure <- attr(yrep, "pp_simulate_error")
+    if (!is.null(failure) && !told_failure) {
+      told_failure <- TRUE
+      cli::cli_inform(
+        c(
+          "bmm could not draw the observables of {.cls {class(model)[[1L]]}} \\
+           jointly; the prior-predictive draws are the response alone.",
+          i = "bmm said: {failure}"
+        ),
+        class = "bmmtools_message_pp_simulate_failed"
+      )
+    }
+    drawn <- attr(yrep, "observables")
+    attr(yrep, "pp_simulate_error") <- NULL
+    attr(yrep, "observables") <- NULL
     shaped <- yrep_list(yrep, model)
     kept <- nrow(shaped[[1L]])
     if (kept < n_draws) {
@@ -668,7 +733,12 @@ prior_check <- function(model,
          {n_draws} asked for."
       )
     }
-    rows <- check_summary_result(summarise(yrep, data), set)
+    summarised <- if ("observables" %in% names(formals(summarise))) {
+      summarise(yrep, data, observables = drawn)
+    } else {
+      summarise(yrep, data)
+    }
+    rows <- check_summary_result(summarised, set)
     if (!"response" %in% names(rows)) {
       rows$response <- if (length(shaped) == 1L) {
         names(shaped)[[1L]]
@@ -678,6 +748,7 @@ prior_check <- function(model,
     }
     rows$prior <- set
     draws[[set]] <- yrep
+    if (!is.null(drawn)) observables[[set]] <- drawn
     priors[[set]] <- tryCatch(
       brms::prior_summary(fit),
       error = function(e) NULL
@@ -698,6 +769,10 @@ prior_check <- function(model,
     range = range,
     rate_unit = rate_unit,
     range_reason = if (!is.null(entry)) trial_row_reason(entry),
+    observables = if (length(observables) > 0L) observables,
+    observable_reason = observable_reasons(
+      unlist(lapply(pieces, `[[`, "statistic"))
+    ),
     files = vapply(names(sets), function(s) set_path(base, s), character(1)),
     call = match.call()
   )
