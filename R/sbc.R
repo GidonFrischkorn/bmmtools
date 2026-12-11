@@ -1657,25 +1657,74 @@ diagnostic_types.bmmtools_sbc_carried <- function(diags) {
 #'
 #' @noRd
 sbc_diagnostics <- function(results, rhat_max = 1.05,
-                            ess_to_rank_min = 0.5) {
+                            ess_to_rank_min = 0.5, chains = NULL) {
   out <- sbc_check_counts(
     results$default_diagnostics, rhat_max, ess_to_rank_min
   )
-  failed <- out$n_high_rhat + out$n_low_ess_to_rank + out$n_missing
-  if (is.na(failed) || failed == 0L) {
+  # The per-chain table is a second reading. A fit without a value there
+  # (draws that could not be read) is left out of its statistic's count,
+  # and the line says over how many fits the count was made.
+  by_chain <- NULL
+  has_values <- is.data.frame(chains) &&
+    !all(is.na(chains$max_rhat) & is.na(chains$min_ess_to_rank))
+  if (isTRUE(has_values) && !is.na(out$n_fits)) {
+    by_chain <- sbc_check_counts(chains, rhat_max, ess_to_rank_min)
+  }
+  chain_failed <- if (!is.null(by_chain)) {
+    by_chain$n_high_rhat + by_chain$n_low_ess_to_rank
+  } else {
+    0L
+  }
+  sbc_failed <- out$n_high_rhat + out$n_low_ess_to_rank + out$n_missing
+  if (is.na(sbc_failed) || (sbc_failed == 0L && chain_failed == 0L)) {
     return(out)
+  }
+  # SBC's own bullets are left out when only the chains failed, so that
+  # the warning does not list zeros beside a failure
+  sbc_flags <- sbc_failed > 0L
+  chain_line <- NULL
+  differs <- !is.null(by_chain) && !identical(
+    c(by_chain$n_high_rhat, by_chain$n_low_ess_to_rank),
+    c(out$n_high_rhat, out$n_low_ess_to_rank)
+  )
+  if (differs) {
+    n_rhat <- sum(!is.na(chains$max_rhat))
+    n_ess <- sum(!is.na(chains$min_ess_to_rank))
+    parts <- c(
+      if (n_rhat > 0L) {
+        paste0(
+          "Rhat above ", rhat_max, " in ", by_chain$n_high_rhat, " of ",
+          n_rhat
+        )
+      },
+      if (n_ess > 0L) {
+        paste0(
+          "tail ESS below ", ess_to_rank_min, " of the maximum rank in ",
+          by_chain$n_low_ess_to_rank, " of ", n_ess
+        )
+      }
+    )
+    chain_line <- paste0(
+      "Read over each fit's own chains instead of the joined draws, among ",
+      "the fits with per-chain values: ", paste(parts, collapse = ", "), "."
+    )
   }
 
   cli::cli_warn(
     c(
       "{out$n_fits} fit{?s} of the calibration, and some did not converge.",
-      x = "{out$n_high_rhat} {?has/have} an Rhat above {rhat_max}.",
-      x = "{out$n_low_ess_to_rank} {?has/have} a tail ESS below \\
-           {ess_to_rank_min} of the maximum rank, which skews the ranks \\
-           themselves.",
+      x = if (sbc_flags) {
+        "{out$n_high_rhat} {?has/have} an Rhat above {rhat_max}."
+      },
+      x = if (sbc_flags) {
+        "{out$n_low_ess_to_rank} {?has/have} a tail ESS below \\
+         {ess_to_rank_min} of the maximum rank, which skews the ranks \\
+         themselves."
+      },
       x = if (out$n_missing > 0L) {
         "{out$n_missing} {?has/have} no Rhat or no ESS at all."
       },
+      x = chain_line,
       i = "{.pkg SBC}'s own {.fn summary} uses the stricter Rhat 1.01; \\
            these counts are against {.pkg bmmtools}' {rhat_max}.",
       i = "Fit with {.code keep_fits = TRUE} and run \\
@@ -2247,7 +2296,7 @@ sbc <- function(model,
     seed = if (is.null(seed)) NA_real_ else as.double(seed),
     prior = tryCatch(brms::prior_summary(fit), error = function(e) NULL),
     layout = layout,
-    diagnostics = sbc_diagnostics(results),
+    diagnostics = sbc_diagnostics(results, chains = per_chain),
     chains = per_chain,
     generator = if (user) "user" else "simulate_recovery",
     accept = if (!is.null(accepting)) {
