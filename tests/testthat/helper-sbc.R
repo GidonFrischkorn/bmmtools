@@ -198,3 +198,22 @@ if (requireNamespace("SBC", quietly = TRUE)) {
     envir = asNamespace("SBC")
   )
 }
+
+# A real fit's draws have chains, which sbc() reads for its per-chain
+# Rhat: the mock's draws, in their order, split into two chains of equal
+# length (an odd last draw is left out)
+sbc_mock_chains <- function(draws) {
+  values <- as.matrix(posterior::as_draws_matrix(draws))
+  n <- nrow(values) %/% 2L
+  posterior::as_draws_array(array(
+    values[seq_len(2L * n), , drop = FALSE],
+    dim = c(n, 2L, ncol(values)),
+    dimnames = list(NULL, NULL, colnames(values))
+  ))
+}
+
+registerS3method(
+  "as_draws_array", "sbcmockfit",
+  function(x, ...) sbc_mock_chains(x$prior_draws),
+  envir = asNamespace("posterior")
+)
