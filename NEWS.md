@@ -1,5 +1,15 @@
 # bmmtools (development version)
 
+* `validation_plan()` takes `criteria$sbc_diagnostics_source`. With
+  `"chains"`, the SBC verdict reads each fit's Rhat and tail ESS computed
+  over its chains instead of SBC's statistics, which join a fit's draws
+  into one chain and can pass chains that settle in different places. The
+  default `"sbc"` keeps every verdict as it was; the criterion and the card
+  now say which source was read. `sbc()` records the per-chain values in
+  `attr(results, "bmmtools_sbc")$chains`. Changing the criterion reruns
+  nothing; a calibration stored by an earlier version is not judged under
+  `"chains"` until its stage reruns (#63).
+
 * The `ezdm` validation entry's prior reason now says its measurement was
   made under bmm 1.4's default priors, and that from bmm 1.5.0 bmm's
   default drift prior equals the calibration's (#86).
