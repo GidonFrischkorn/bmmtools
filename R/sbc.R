@@ -1552,7 +1552,7 @@ sbc_accept_generator <- function(inner, accept, n_draws,
 #' `brmsfit` methods, so there is no backend class to write.
 #'
 #' @noRd
-sbc_backend <- function(formula, model, prior, dots, fitter) {
+sbc_backend <- function(formula, model, prior, dots, fitter, ranked) {
   # SBC fits on the user's future plan, whose workers inherit no option
   state <- session_fit_state(dots$backend)
   fit_one <- function(generated, cores) {
@@ -1565,16 +1565,81 @@ sbc_backend <- function(formula, model, prior, dots, fitter) {
         i = "Give the workers the session's bmm, brms and Stan toolchain."
       ))
     }
-    rlang::exec(
+    fit <- rlang::exec(
       fitter,
       formula = formula, data = generated, model = model, prior = prior,
       cores = cores, !!!dots
     )
+    if (!is.object(fit)) {
+      return(fit)
+    }
+    # SBC drops the fit after reading it, so the per-chain values are
+    # computed here; SBC's diagnostics generic carries them out through
+    # the method of the prepended class, and every other SBC generic
+    # reaches the fitter's own methods through inheritance
+    row <- tryCatch(
+      sbc_chain_row(posterior::as_draws_array(fit), ranked),
+      error = function(e) sbc_chain_row(NULL, ranked)
+    )
+    attr(fit, "bmmtools_chains") <- row
+    class(fit) <- c("bmmtools_sbc_fit", oldClass(fit))
+    fit
   }
   SBC::SBC_backend_function(
     fit_one,
     generated_arg = "generated", cores_arg = "cores"
   )
+}
+
+# Rhat and ESS of the ranked variables over each chain of one fit. SBC's own
+# statistic reads the chains joined end to end and misses chains that settle
+# in different places; a variable without a value leaves the fit's value NA.
+sbc_chain_row <- function(draws, variables) {
+  values <- c(rhat = NA_real_, ess_bulk = NA_real_, ess_tail = NA_real_)
+  if (!is.null(draws)) {
+    variables <- intersect(variables, posterior::variables(draws))
+  }
+  if (!is.null(draws) && length(variables) > 0L) {
+    measures <- posterior::summarise_draws(
+      posterior::subset_draws(draws, variable = variables),
+      posterior::default_convergence_measures()
+    )
+    values <- c(
+      rhat = max(measures$rhat), ess_bulk = min(measures$ess_bulk),
+      ess_tail = min(measures$ess_tail)
+    )
+  }
+  data.frame(
+    chains_max_rhat = values[["rhat"]],
+    chains_min_ess_bulk = values[["ess_bulk"]],
+    chains_min_ess_tail = values[["ess_tail"]]
+  )
+}
+
+# SBC keeps a fit's backend diagnostics when it drops the fit, so the
+# per-chain row rides along there; sbc() moves it out again
+#' @exportS3Method SBC::SBC_fit_to_diagnostics
+SBC_fit_to_diagnostics.bmmtools_sbc_fit <- function(fit, fit_output,
+                                                    fit_messages,
+                                                    fit_warnings) {
+  out <- NextMethod()
+  row <- attr(fit, "bmmtools_chains")
+  if (!is.null(out)) {
+    out[names(row)] <- row
+    row <- out
+  }
+  class(row) <- c("bmmtools_sbc_carried", oldClass(row))
+  row
+}
+
+# compute_SBC() reports every backend diagnostic it has no type for as an
+# unknown one when the run ends, before sbc() can move the carried columns out
+#' @exportS3Method SBC::diagnostic_types
+diagnostic_types.bmmtools_sbc_carried <- function(diags) {
+  types <- NextMethod()
+  carried <- names(sbc_chain_row(NULL, character()))
+  types[carried] <- rep(list(SBC::skip_diagnostic()), length(carried))
+  types
 }
 
 #' Count the fits past each convergence bar, and warn once
@@ -1593,30 +1658,11 @@ sbc_backend <- function(formula, model, prior, dots, fitter) {
 #' @noRd
 sbc_diagnostics <- function(results, rhat_max = 1.05,
                             ess_to_rank_min = 0.5) {
-  out <- list(
-    n_fits = NA_integer_,
-    rhat_max = rhat_max,
-    ess_to_rank_min = ess_to_rank_min,
-    n_high_rhat = NA_integer_,
-    n_low_ess_to_rank = NA_integer_,
-    n_missing = NA_integer_
+  out <- sbc_check_counts(
+    results$default_diagnostics, rhat_max, ess_to_rank_min
   )
-  diagnostics <- results$default_diagnostics
-  needed <- c("max_rhat", "min_ess_to_rank")
-  if (!is.data.frame(diagnostics) || !all(needed %in% names(diagnostics))) {
-    return(out)
-  }
-
-  out$n_fits <- nrow(diagnostics)
-  out$n_high_rhat <- sum(diagnostics$max_rhat > rhat_max, na.rm = TRUE)
-  out$n_low_ess_to_rank <- sum(
-    diagnostics$min_ess_to_rank < ess_to_rank_min,
-    na.rm = TRUE
-  )
-  out$n_missing <- sum(
-    is.na(diagnostics$max_rhat) | is.na(diagnostics$min_ess_to_rank)
-  )
-  if (out$n_high_rhat + out$n_low_ess_to_rank + out$n_missing == 0L) {
+  failed <- out$n_high_rhat + out$n_low_ess_to_rank + out$n_missing
+  if (is.na(failed) || failed == 0L) {
     return(out)
   }
 
@@ -1637,6 +1683,32 @@ sbc_diagnostics <- function(results, rhat_max = 1.05,
     ),
     class = "bmmtools_sbc_diagnostics"
   )
+  out
+}
+
+# The per-fit checks counted over a table with one row per fit and the
+# columns `max_rhat` and `min_ess_to_rank`, SBC's or the chains' alike; a fit
+# failing two checks counts in both, and a missing value is a failed check
+sbc_check_counts <- function(fits, rhat_max, ess_to_rank_min) {
+  out <- list(
+    n_fits = NA_integer_,
+    rhat_max = rhat_max,
+    ess_to_rank_min = ess_to_rank_min,
+    n_high_rhat = NA_integer_,
+    n_low_ess_to_rank = NA_integer_,
+    n_missing = NA_integer_
+  )
+  needed <- c("max_rhat", "min_ess_to_rank")
+  if (!is.data.frame(fits) || !all(needed %in% names(fits))) {
+    return(out)
+  }
+  out$n_fits <- nrow(fits)
+  out$n_high_rhat <- sum(fits$max_rhat > rhat_max, na.rm = TRUE)
+  out$n_low_ess_to_rank <- sum(
+    fits$min_ess_to_rank < ess_to_rank_min,
+    na.rm = TRUE
+  )
+  out$n_missing <- sum(is.na(fits$max_rhat) | is.na(fits$min_ess_to_rank))
   out
 }
 
@@ -1866,12 +1938,28 @@ check_sbc_args <- function(prior, seed, fitter, cache_mode, cache_location,
 #'   `variables` (the draw names that were ranked), `seed` (`NA` when
 #'   none was given), `prior` (`brms::prior_summary()` of the prior fit,
 #'   which is what the draws came from), `layout`, `diagnostics`,
+#'   `chains`,
 #'   `generator` (`"simulate_recovery"` or `"user"`),
 #'   `generator_source` (the default generator's source, `"adapter:<name>"`
 #'   or `"bmm::simulate_data"`; absent for your own generator) and `accept`:
 #'   `NULL` without a rule, otherwise a list of `rule` (the function's
 #'   text), `n_generated`, `n_rejected` and `rejected` (the positions,
 #'   in generation order, of the refused data sets).
+#'
+#'   `chains` is a tibble with one row per fit SBC holds statistics for
+#'   (the rows of `results$default_diagnostics`): `sim_id`, `max_rhat`,
+#'   `min_ess_bulk`, `min_ess_tail` and `min_ess_to_rank`. These are the
+#'   largest Rhat and the smallest bulk and tail ESS over the ranked
+#'   variables, each computed over the fit's chains by
+#'   `posterior::summarise_draws()`, and the tail ESS divided by the
+#'   maximum rank, as SBC divides it. SBC's own `default_diagnostics`
+#'   compute the same quantities on a fit's draws joined into one sequence,
+#'   so chains that settle in different places can pass them; the
+#'   per-chain Rhat shows them. A variable without a value (a constant,
+#'   say) leaves its fit's values `NA`, and so does a fit whose draws
+#'   `posterior::as_draws_array()` cannot read. [validation_plan()]'s
+#'   criterion `sbc_diagnostics_source` chooses which of the two tables
+#'   the SBC verdict counts.
 #'
 #' @details
 #' Two convergence bars apply to the same fits. bmmtools warns once on
@@ -2100,7 +2188,7 @@ sbc <- function(model,
 
   options <- list(
     datasets = datasets,
-    backend = sbc_backend(formula, model, prior, dots, fitter),
+    backend = sbc_backend(formula, model, prior, dots, fitter, ranked),
     keep_fits = keep_fits,
     cache_mode = cache_mode
   )
@@ -2112,6 +2200,45 @@ sbc <- function(model,
   # it is called in, so the seed makes the fits reproducible too (D112)
   results <- with_seed_if(seed, rlang::exec(SBC::compute_SBC, !!!options))
 
+  # the per-chain values leave SBC's backend diagnostics, whose summary()
+  # would list each column as an unknown diagnostic; a fit that SBC holds
+  # statistics for but whose values did not arrive gets NA
+  carried <- results$backend_diagnostics
+  columns <- names(sbc_chain_row(NULL, character()))
+  fit_ids <- as.integer(results$default_diagnostics$sim_id)
+  values <- matrix(
+    NA_real_, length(fit_ids), length(columns),
+    dimnames = list(NULL, columns)
+  )
+  if (is.data.frame(carried) && all(columns %in% names(carried))) {
+    values[] <- as.matrix(carried[match(fit_ids, carried$sim_id), columns])
+    kept <- carried[setdiff(names(carried), columns)]
+    oldClass(kept) <- setdiff(oldClass(kept), "bmmtools_sbc_carried")
+    # a fitter without diagnostics of its own leaves SBC none, as before;
+    # `[<-` keeps the element, as SBC's own result has it
+    results["backend_diagnostics"] <- list(
+      if (!identical(names(kept), "sim_id")) kept
+    )
+  }
+  # SBC divides by the maximum rank of the thinned draws, as here
+  ranks <- results$stats$max_rank[match(fit_ids, results$stats$sim_id)]
+  per_chain <- tibble::tibble(
+    sim_id = fit_ids,
+    max_rhat = values[, "chains_max_rhat"],
+    min_ess_bulk = values[, "chains_min_ess_bulk"],
+    min_ess_tail = values[, "chains_min_ess_tail"],
+    min_ess_to_rank = values[, "chains_min_ess_tail"] / as.double(ranks)
+  )
+  if (keep_fits) {
+    results$fits <- lapply(results$fits, function(fit) {
+      if (inherits(fit, "bmmtools_sbc_fit")) {
+        oldClass(fit) <- setdiff(oldClass(fit), "bmmtools_sbc_fit")
+        attr(fit, "bmmtools_chains") <- NULL
+      }
+      fit
+    })
+  }
+
   attr(results, "bmmtools_sbc") <- list(
     model = model_label(model),
     n_sims = n_sims,
@@ -2121,6 +2248,7 @@ sbc <- function(model,
     prior = tryCatch(brms::prior_summary(fit), error = function(e) NULL),
     layout = layout,
     diagnostics = sbc_diagnostics(results),
+    chains = per_chain,
     generator = if (user) "user" else "simulate_recovery",
     accept = if (!is.null(accepting)) {
       list(

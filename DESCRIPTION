@@ -39,7 +39,7 @@ Suggests:
     quarto,
     rmarkdown,
     rstan,
-    SBC,
+    SBC (>= 0.5.0.9000),
     SimDesign,
     testthat (>= 3.0.0)
 Remotes:

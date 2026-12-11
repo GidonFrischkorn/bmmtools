@@ -9,6 +9,16 @@
   these models change under the same seed, and a stored validation card
   reruns that stage (#62).
 
+* `validation_plan()` takes `criteria$sbc_diagnostics_source`. With
+  `"chains"`, the SBC verdict reads each fit's Rhat and tail ESS computed
+  over its chains instead of SBC's statistics, which join a fit's draws
+  into one chain and can pass chains that settle in different places. The
+  default `"sbc"` keeps every verdict as it was; the criterion and the card
+  now say which source was read. `sbc()` records the per-chain values in
+  `attr(results, "bmmtools_sbc")$chains`. Changing the criterion reruns
+  nothing; a calibration stored by an earlier version is not judged under
+  `"chains"` until its stage reruns (#63).
+
 * `prior_check()` with `n_draws` above the number of draws in the prior fit
   stopped with a brms error. It now caps `n_draws` at what the fit holds and
   reports the shortfall, as `n_draws` documents (#88).

@@ -40,6 +40,44 @@ test_that("a stored card renders as before, with nothing about gating", {
   expect_no_match(card$text, "without gating", fixed = TRUE)
   expect_no_match(card$text, "fits flagged", fixed = TRUE)
   expect_no_match(card$text, "lets a share", fixed = TRUE)
+  # a card that never chose a source says which one its checks read
+  expect_match(
+    card$text,
+    paste(
+      "The per-fit checks read SBC's statistics, which join a fit's chains",
+      "into one sequence"
+    ),
+    fixed = TRUE
+  )
+  expect_identical(card_unexplained_numbers(card$out, result), character())
+})
+
+test_that("the card names the per-chain source after the tolerance", {
+  skip_gating_card()
+  result <- stored_card("ezdm")
+  result$plan$criteria$sbc_flagged_fits_max <- 0.05
+  result$plan$criteria$sbc_diagnostics_source <- "chains"
+  result$verdicts <- verdict_table(result)
+  result$headline <- validation_headline(result)
+  card <- render_gating_card(result)
+  tolerance <- regexpr("The plan lets a share of up to 0.05", card$text,
+    fixed = TRUE
+  )
+  source <- regexpr(
+    paste(
+      "The per-fit checks read each fit's chains: the largest Rhat and the",
+      "smallest tail ESS over the ranked variables."
+    ),
+    card$text,
+    fixed = TRUE
+  )
+  expect_gt(tolerance, 0)
+  expect_gt(source, tolerance)
+  expect_no_match(card$text, "read SBC's statistics", fixed = TRUE)
+  # the stored calibration has no per-chain values, and says so
+  expect_match(card$text, "no per-chain diagnostics; rerun its stage",
+    fixed = TRUE
+  )
   expect_identical(card_unexplained_numbers(card$out, result), character())
 })
 

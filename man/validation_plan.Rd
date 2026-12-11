@@ -172,6 +172,17 @@ any fit. 0.05 allows 5 of 100 fits. It is a criterion, not a setting
 of the calibration, so changing it reruns nothing; the plan stores it
 only above 0, and the data requirements stage, which reads the other
 criteria, does not read it.
+\code{sbc_diagnostics_source} (\code{"sbc"}): where the Rhat and the tail ESS of
+those checks come from. \code{"sbc"} reads SBC's statistics of each fit,
+which join the fit's chains into one sequence, so chains that settle in
+different places can pass them. \code{"chains"} reads the same statistics
+computed over each fit's chains (the \code{chains} element of \code{\link[=sbc]{sbc()}}'s
+record), which catches such fits and is also stricter on fits that mix
+slowly: give the calibration's fits enough draws for a reliable Rhat
+before choosing it. The bars are the same. Like the tolerance it reruns
+nothing and the plan stores it only when it is \code{"chains"}; a calibration
+stored by a version of bmmtools that did not record the per-chain values
+is not judged under \code{"chains"} until its stage reruns.
 \code{convergence_rate_min} (0.95): the share of recovery cells that pass
 \code{\link[=check_convergence]{check_convergence()}}. \code{coverage_level} (0.95) and \code{coverage_alpha}
 (0.05): the coverage of every population parameter, its intervals
