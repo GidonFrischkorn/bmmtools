@@ -1,5 +1,14 @@
 # bmmtools (development version)
 
+* `prior_check()` draws every observable bmm simulates jointly for `ddm`,
+  `cswald` and `ezdm` (and `ezcdm`, where bmm provides it). Its default
+  summary adds their quantiles and two rates: `rt_sd_small_rate`, the share
+  of cells with nearly constant response times, and `angle_uniform_rate`,
+  the share whose angles cannot be told from guessing. A `summary` with an
+  `observables` argument receives the draws. Prior-predictive numbers for
+  these models change under the same seed, and a stored validation card
+  reruns that stage (#62).
+
 * The `ezdm` validation entry's prior reason now says its measurement was
   made under bmm 1.4's default priors, and that from bmm 1.5.0 bmm's
   default drift prior equals the calibration's (#86).
