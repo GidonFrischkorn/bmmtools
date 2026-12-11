@@ -653,7 +653,8 @@ merge_plan_criteria <- function(criteria, call = rlang::caller_env()) {
       call = call
     )
   }
-  # #63: absent means 0, so it is not among the defaults a plan stores
+  # the SBC verdict criteria are known but not stored by default: an absent
+  # tolerance means 0 and an absent source means "sbc"
   known <- c(names(out), sbc_verdict_criteria())
   unknown <- setdiff(names(criteria), known)
   if (length(unknown) > 0L) {

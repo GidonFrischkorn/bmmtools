@@ -1647,10 +1647,13 @@ verdict_sbc <- function(result, criteria) {
   if (chains) {
     # a calibration stored before the per-chain values were recorded has
     # none, and counting none would pass it
-    unread <- paste(
-      "not judged: the stored calibration has no per-chain diagnostics;",
-      "rerun its stage"
-    )
+    recorded <- !is.na(bad) && !is.na(d$rhat_max) && !is.na(d$ess_to_rank_min)
+    if (recorded && is.null(meta$chains)) {
+      unread <- paste(
+        "not judged: the stored calibration has no per-chain diagnostics;",
+        "rerun its stage"
+      )
+    }
     counts <- sbc_check_counts(fits, d$rhat_max, d$ess_to_rank_min)
     bad <- counts$n_high_rhat + counts$n_low_ess_to_rank + counts$n_missing
   }

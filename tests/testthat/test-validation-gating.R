@@ -158,6 +158,7 @@ test_that("a stage set to gate that does not by default now gates", {
 # stored results -----------------------------------------------------------
 
 test_that("a stored card without the new fields judges as it did", {
+  skip_if_not_installed("SBC")
   assets <- test_path("..", "..", "vignettes", "articles", "assets", "cards")
   files <- Sys.glob(file.path(assets, "*.rds"))
   skip_if(length(files) == 0L, "the article's card assets are not here")

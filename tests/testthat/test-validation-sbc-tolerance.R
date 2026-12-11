@@ -250,6 +250,25 @@ test_that("chains on a calibration stored without them is not judged", {
   }
 })
 
+test_that("chains without bmmtools' record is not judged for that cause", {
+  no_record <- sbc_with_fits(c(1.2, rep(1.01, 9L)), rep(0.9, 10L))
+  attr(no_record$sbc, "bmmtools_sbc") <- NULL
+  no_bars <- sbc_with_fits(c(1.2, rep(1.01, 9L)), rep(0.9, 10L))
+  attr(no_bars$sbc, "bmmtools_sbc")$diagnostics$rhat_max <- NULL
+  cases <- tibble::tribble(
+    ~tolerated, ~note,
+    0, "not judged: no SBC diagnostics",
+    0.1, "not judged: no per-fit SBC diagnostics"
+  )
+  for (result in list(no_record = no_record, no_bars = no_bars)) {
+    for (i in seq_len(nrow(cases))) {
+      row <- checks_row(result, "chains", cases$tolerated[[i]])
+      expect_true(is.na(row$pass), info = cases$tolerated[[i]])
+      expect_identical(row$note, cases$note[[i]], info = cases$tolerated[[i]])
+    }
+  }
+})
+
 test_that("both rows of the checks say whose Rhat and ESS they read", {
   result <- sbc_two_sources()
   phrases <- c(
