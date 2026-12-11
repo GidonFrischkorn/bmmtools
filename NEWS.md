@@ -1,5 +1,13 @@
 # bmmtools (development version)
 
+* `sbc()`'s warning about fits that did not converge now adds one line with
+  the per-chain counts (Rhat above the bar, tail ESS below it, among the
+  fits with per-chain values) when they differ from SBC's, which joins each
+  fit's draws into one chain. It also warns when only the per-chain values
+  fail. When the counts agree, the warning is unchanged. Verdicts are
+  unchanged; `criteria$sbc_diagnostics_source = "chains"` scores on the
+  per-chain values (#96).
+
 * `validation_plan()` takes `criteria$sbc_diagnostics_source`. With
   `"chains"`, the SBC verdict reads each fit's Rhat and tail ESS computed
   over its chains instead of SBC's statistics, which join a fit's draws
