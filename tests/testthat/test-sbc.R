@@ -1347,6 +1347,208 @@ test_that("sbc_diagnostics survives a result with no diagnostics table", {
   expect_identical(out$n_fits, NA_integer_)
 })
 
+# the warning's text, however many warnings arise (one is expected)
+sbc_warning_text <- function(...) {
+  text <- character()
+  withCallingHandlers(
+    sbc_diagnostics(...),
+    warning = function(w) {
+      text <<- c(text, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  text
+}
+
+flat_text <- function(x) gsub("[[:space:]]+", " ", x)
+
+sbc_chain_table <- function(max_rhat, min_ess_to_rank) {
+  data.frame(
+    sim_id = seq_along(max_rhat), max_rhat = max_rhat,
+    min_ess_to_rank = min_ess_to_rank
+  )
+}
+
+test_that("the warning is unchanged when the chains count as SBC's path does", {
+  results <- list(default_diagnostics = sbc_chain_table(
+    c(1.00, 1.08, 1.02, 1.20), c(0.9, 0.8, 0.3, 0.9)
+  ))
+  # other fits fail, but the counts (2 and 1) are the same
+  same <- sbc_chain_table(c(1.20, 1.00, 1.10, 1.01), c(0.9, 0.2, 0.9, 0.9))
+
+  with_chains <- sbc_warning_text(results, chains = same)
+
+  expect_identical(with_chains, sbc_warning_text(results))
+  expect_no_match(with_chains, "own chains")
+})
+
+test_that("the warning adds the per-chain counts when they differ", {
+  results <- list(default_diagnostics = sbc_chain_table(
+    c(1.00, 1.08, 1.02, 1.20), c(0.9, 0.8, 0.3, 0.9)
+  ))
+  # Rhat above 1.05: fits 1, 2, 3 (three); ESS ratio below 0.5: fit 4 (one)
+  chains <- sbc_chain_table(c(1.10, 1.06, 1.30, 1.00), c(0.9, 0.8, 0.9, 0.1))
+
+  with_chains <- sbc_warning_text(results, chains = chains)
+  without <- sbc_warning_text(results)
+
+  expect_match(
+    flat_text(with_chains),
+    paste(
+      "own chains instead of the joined draws, among the fits with",
+      "per-chain values: Rhat above 1.05 in 3 of 4,",
+      "tail ESS below 0.5 of the maximum rank in 1 of 4."
+    ),
+    fixed = TRUE
+  )
+  expect_no_match(with_chains, "\\", fixed = TRUE)
+  # SBC's own lines are untouched
+  expect_match(with_chains, "2 have an Rhat above 1.05", fixed = TRUE)
+  expect_match(without, "2 have an Rhat above 1.05", fixed = TRUE)
+  # the stored counts stay SBC's
+  out <- suppressWarnings(sbc_diagnostics(results, chains = chains))
+  expect_identical(out$n_high_rhat, 2L)
+})
+
+test_that("a failure only the chains show still warns", {
+  results <- list(default_diagnostics = sbc_chain_table(
+    c(1.00, 1.01, 1.02), c(0.9, 0.8, 0.7)
+  ))
+  chains <- sbc_chain_table(c(1.00, 1.40, 1.02), c(0.9, 0.8, 0.7))
+
+  expect_silent(sbc_diagnostics(results))
+  text <- sbc_warning_text(results, chains = chains)
+
+  expect_length(text, 1L)
+  expect_match(
+    flat_text(text),
+    paste(
+      "Rhat above 1.05 in 1 of 3,",
+      "tail ESS below 0.5 of the maximum rank in 0 of 3"
+    ),
+    fixed = TRUE
+  )
+  # SBC found nothing, so its zero counts are not listed beside the failure
+  expect_no_match(text, "have an Rhat")
+  expect_no_match(text, "have a tail ESS")
+  expect_warning(
+    sbc_diagnostics(results, chains = chains),
+    class = "bmmtools_sbc_diagnostics"
+  )
+})
+
+test_that("a fit without a per-chain value is left out of the counts", {
+  results <- list(default_diagnostics = sbc_chain_table(
+    c(1.00, 1.08, 1.02, 1.20), c(0.9, 0.8, 0.3, 0.9)
+  ))
+  # Rhat read for fits 1, 3 and 4: above 1.05 in fits 1 and 3 (two of
+  # three); the ESS ratio read for fits 1 and 2 only, below 0.5 in none
+  chains <- sbc_chain_table(
+    c(1.10, NA, 1.30, 1.00), c(0.9, 0.8, NA, NA)
+  )
+
+  text <- flat_text(sbc_warning_text(results, chains = chains))
+
+  expect_match(
+    text,
+    paste(
+      "Rhat above 1.05 in 2 of 3,",
+      "tail ESS below 0.5 of the maximum rank in 0 of 2."
+    ),
+    fixed = TRUE
+  )
+  # a statistic with no value at all is not reported as a zero
+  only_rhat <- sbc_chain_table(
+    c(1.10, 1.06, 1.30, 1.00), rep(NA_real_, 4L)
+  )
+  text <- flat_text(sbc_warning_text(results, chains = only_rhat))
+  expect_match(text, "in 3 of 4.", fixed = TRUE)
+  expect_no_match(text, "per-chain values: Rhat above 1.05 in 3 of 4, tail")
+})
+
+test_that("a per-chain table with no values adds no line and no warning", {
+  passing <- list(default_diagnostics = sbc_chain_table(
+    c(1.00, 1.01), c(0.9, 0.8)
+  ))
+  unread <- sbc_chain_table(c(NA_real_, NA_real_), c(NA_real_, NA_real_))
+  expect_silent(sbc_diagnostics(passing, chains = unread))
+
+  failing <- list(default_diagnostics = sbc_chain_table(
+    c(1.00, 1.20), c(0.9, 0.8)
+  ))
+  expect_identical(
+    sbc_warning_text(failing, chains = unread), sbc_warning_text(failing)
+  )
+})
+
+test_that("sbc() passes its per-chain table to the warning", {
+  skip_if_not_installed("SBC")
+  skip_if_not_installed("bmm")
+  skip_on_cran()
+  model <- bmm::mixture2p(resp_error = "y")
+  inner <- sbc_mock_fitter()
+  # SBC reads these fits as 100 independent draws, which pass its bars;
+  # the chains of the same fit are four of 25 draws, the first and third
+  # shifted by 3 SD, which fail the per-chain Rhat in every fit
+  registerS3method(
+    "SBC_fit_to_draws_matrix", "sbcsplitfit",
+    function(fit, ...) fit$joined,
+    envir = asNamespace("SBC")
+  )
+  registerS3method(
+    "as_draws_array", "sbcsplitfit",
+    function(x, ...) x$chains,
+    envir = asNamespace("posterior")
+  )
+  split_fit <- function(variables) {
+    values <- matrix(
+      stats::rnorm(100L * length(variables)), 100L, length(variables),
+      dimnames = list(NULL, variables)
+    )
+    shifted <- values
+    shifted[c(1:25, 51:75), ] <- shifted[c(1:25, 51:75), ] + 3
+    chains <- posterior::as_draws_array(array(
+      shifted, dim = c(25L, 4L, length(variables)),
+      dimnames = list(NULL, NULL, variables)
+    ))
+    structure(
+      list(joined = posterior::as_draws_matrix(values), chains = chains),
+      class = "sbcsplitfit"
+    )
+  }
+  environment(split_fit) <- asNamespace("bmmtools")
+  fitter <- function(formula, data, model, prior = NULL, ...) {
+    fit <- inner$fitter(formula, data, model, prior, ...)
+    if (is.null(list(...)$sample_prior)) {
+      fit <- split_fit(posterior::variables(fit$prior_draws))
+    }
+    fit
+  }
+  environment(fitter) <- rlang::env(
+    asNamespace("bmmtools"),
+    inner = inner, split_fit = split_fit
+  )
+
+  withr::local_seed(96)
+  text <- character()
+  results <- withCallingHandlers(
+    suppressMessages(sbc(
+      model, recovery_formula(model), sbc_data(),
+      n_sims = 3L, thin_ranks = 1, cores_per_fit = 1, .fitter = fitter
+    )),
+    bmmtools_sbc_diagnostics = function(w) {
+      text <<- conditionMessage(w)
+      invokeRestart("muffleWarning")
+    }
+  )
+
+  # the shifted chains give an Rhat far above the bar in every fit
+  expect_true(all(attr(results, "bmmtools_sbc")$chains$max_rhat > 1.05))
+  expect_match(
+    flat_text(text), "Rhat above 1.05 in 3 of 3", fixed = TRUE
+  )
+})
+
 test_that("the warning fires from sbc() and the counts reach the attribute", {
   skip_if_not_installed("SBC")
   skip_if_not_installed("bmm")
