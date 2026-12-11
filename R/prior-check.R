@@ -67,6 +67,7 @@ prior_predict_draws <- function(fit, ndraws, seed = NULL, ...) {
 #' @export
 prior_predict_draws.default <- function(fit, ndraws, seed = NULL, ...) {
   rlang::check_installed("brms", "to draw from the prior predictive.")
+  ndraws <- min(ndraws, brms::ndraws(fit))
   with_seed_if(seed, brms::posterior_predict(fit, ndraws = ndraws))
 }
 
