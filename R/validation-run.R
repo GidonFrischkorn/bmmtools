@@ -661,6 +661,12 @@ stage_input_hash <- function(plan, stage, dots, fitter = NULL) {
     fitter = if (is.null(fitter)) "bmm::bmm" else function_key(fitter),
     upstream = if (!is.na(reads)) stage_input_hash(plan, reads, dots, fitter)
   )
+  # added only where it applies, so that no other model's key moves
+  if (identical(stage, "prior_predictive") &&
+        is.null(plan$prior_check[["summary"]]) &&
+        draws_observables(plan$model)) {
+    parts["observables"] <- list(observable_rules())
+  }
   rlang::hash(parts)
 }
 
@@ -1143,7 +1149,8 @@ numbers_prior_predictive <- function(x, plan) {
     return(NULL)
   }
   rows <- tibble::as_tibble(unclass(x))
-  rate <- rows$statistic %in% c("floor_rate", "ceiling_rate")
+  rate <- rows$statistic %in%
+    c("floor_rate", "ceiling_rate", names(observable_rules()))
   mcse <- rep(NA_real_, nrow(rows))
   mcse[rate] <- rate_mcse(rows$value[rate], plan$prior_check$n_draws)
   tibble::tibble(
