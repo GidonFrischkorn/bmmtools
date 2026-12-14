@@ -108,7 +108,7 @@
 #' `computation`, `identifiability`, `individual_differences`,
 #' `data_requirements`, `agreement`, `model_recovery` and
 #' `posterior_checks`. A stage is `"planned"`; `"not built"` with the
-#' issue that will build it (model recovery, #6; posterior checks, #20);
+#' issue that will build it (model recovery, #6);
 #' `"not applicable"` with the reason (individual differences with fewer
 #' than two subject-varying parameters; data requirements without a
 #' subject-varying parameter, or without two numbers of trials at
@@ -162,8 +162,9 @@
 #' [compare_validations()] flags it.
 #'
 #' @section Seeds:
-#' The recovery grid runs under `seed`, the prior check under `seed + 1`
-#' and the calibration under `seed + 2`. The seeds, the owner and the
+#' The recovery grid runs under `seed`, the prior check under `seed + 1`,
+#' the calibration under `seed + 2` and the draws of the posterior checks
+#' under `seed + 3`. The seeds, the owner and the
 #' reasons (`sbc$prior_reason`, `sbc$accept_reason`,
 #' `prior_check$range_reason`) are left out
 #' of the plan's hash and of the stages' keys, so the hash changes only
@@ -343,7 +344,10 @@ validation_plan <- function(model,
     correlations = correlations,
     sections = base$sections %||% list(),
     seed = seed,
-    seeds = c(recovery = seed, prior_predictive = seed + 1, sbc = seed + 2),
+    seeds = c(
+      recovery = seed, prior_predictive = seed + 1, sbc = seed + 2,
+      posterior_checks = seed + 3
+    ),
     owner = owner,
     version = version,
     stages = plan_stages(stages, individual, reference, requirements),

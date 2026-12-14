@@ -145,7 +145,7 @@ In card order: \code{run_record}, \code{prior_predictive}, \code{sbc}, \code{rec
 \code{computation}, \code{identifiability}, \code{individual_differences},
 \code{data_requirements}, \code{agreement}, \code{model_recovery} and
 \code{posterior_checks}. A stage is \code{"planned"}; \code{"not built"} with the
-issue that will build it (model recovery, #6; posterior checks, #20);
+issue that will build it (model recovery, #6);
 \code{"not applicable"} with the reason (individual differences with fewer
 than two subject-varying parameters; data requirements without a
 subject-varying parameter, or without two numbers of trials at
@@ -203,8 +203,9 @@ standard error may move between two runs before
 
 \section{Seeds}{
 
-The recovery grid runs under \code{seed}, the prior check under \code{seed + 1}
-and the calibration under \code{seed + 2}. The seeds, the owner and the
+The recovery grid runs under \code{seed}, the prior check under \code{seed + 1},
+the calibration under \code{seed + 2} and the draws of the posterior checks
+under \code{seed + 3}. The seeds, the owner and the
 reasons (\code{sbc$prior_reason}, \code{sbc$accept_reason},
 \code{prior_check$range_reason}) are left out
 of the plan's hash and of the stages' keys, so the hash changes only

@@ -132,6 +132,15 @@ row per subject-varying parameter and threshold with \code{n_subjects},
 condition of its own (see \code{\link[=verdict_table]{verdict_table()}}).
 \item \code{agreement}: \code{\link[=cross_check]{cross_check()}} of the fit of the largest design's first
 replication against the plan's reference.
+\item \code{posterior_checks}: \code{\link[=check_loo]{check_loo()}}, \code{\link[=check_prior_sensitivity]{check_prior_sensitivity()}} and
+\code{\link[=check_pp]{check_pp()}} on one stored fit of the recovery grid per design (the
+lowest replication whose fit is stored), fitting nothing new; a list
+of three tibbles, \code{loo}, \code{sensitivity} and \code{pp}, each with the design
+as \code{condition}, the \code{replication} and the check's columns
+(\code{loo} also \code{n_subjects}), and \code{note}, the message of a check that
+failed on that fit (or, for \code{pp}, what \code{bmm::ppp()} said). A check
+that fails on one fit does not fail the stage. The draws of
+\code{bmm::ppp()} are taken under the plan's posterior-checks seed.
 }
 }
 
@@ -141,7 +150,8 @@ A stage's inputs are the plan fields it reads, its seed, the \code{...} of
 the call but \code{cores}, \code{refresh} and \code{silent} (which change how a fit
 runs and what it prints, not its draws; \code{threads} is an input), the
 fitter, the versions of bmm, brms, bmmtools, the Stan
-toolchain (and SBC for the calibration) and, for a stage read off the
+toolchain (and SBC for the calibration, loo and priorsense for the
+posterior checks) and, for a stage read off the
 grid, the grid's inputs. They are hashed into the stage's status file,
 and a stage is read rather than rerun while its hash is unchanged and
 its status is \code{"ok"}, so a new bmm release reruns every stage.

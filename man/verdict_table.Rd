@@ -63,6 +63,10 @@ a second row: a per-design coverage bar changed or removed a
 calibrated \code{ezdm} model's read-off in 24 \% to 56 \% of runs at 10
 replications.
 \item agreement: reported, not judged.
+\item posterior checks: reported, not judged, in three rows: the largest
+share of observations whose Pareto k exceeds loo's threshold, the
+number of parameters priorsense flags (counted once per design), and
+the smallest posterior predictive p-value of \code{bmm::ppp()}.
 }
 
 The ECDF band is simultaneous over the ranks of one variable; it is not

@@ -34,12 +34,12 @@ validation_stage_table <- function() {
       TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, FALSE, FALSE
     ),
     built = c(
-      TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, FALSE
+      TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, TRUE
     ),
-    issue = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, 6L, 20L),
+    issue = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, 6L, NA),
     reads = c(
       NA, NA, NA, NA, "recovery", "recovery", "recovery", "recovery",
-      "recovery", NA, NA
+      "recovery", NA, "recovery"
     )
   )
 }

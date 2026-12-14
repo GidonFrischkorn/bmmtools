@@ -91,6 +91,15 @@ reference:
   - compare_validations
   - render_card
 
+- title: Posterior checks
+  desc: >
+    PSIS-LOO's Pareto k, power-scaling prior sensitivity and posterior
+    predictive p-values of one fit, as tidy tables.
+  contents:
+  - check_loo
+  - check_prior_sensitivity
+  - check_pp
+
 - title: Benchmark
   desc: What an implementation costs, in units that name their phase.
   contents:

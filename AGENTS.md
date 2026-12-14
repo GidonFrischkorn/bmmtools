@@ -25,6 +25,9 @@ all of it for one model from a validation plan. One engine (simulate, fit, score
    intervals, link functions, summaries, keys. A formula is written once, where a reader can see it, and called
    from everywhere else. No change replaces own code with a call into a package bmmtools does not already
    import, and a new Import or Suggests is a design decision the maintainer takes, never a refactoring step.
+   The posterior checks are the one exception, decided by the maintainer: Pareto k (loo), power-scaling
+   sensitivity (priorsense) and posterior predictive p-values (`bmm::ppp()`) are computed by their owners, and
+   bmmtools reduces and records them, so a user sees the numbers those packages print. Do not reimplement them.
 2. **One definition per concept.** A quantity (a metric, an interval), a rule (what a valid `seed` is, what
    identifies a fit), a contract (the columns of a result) and a sentence (a verdict's criterion) each have one
    owner. A second place that needs it calls the owner. Before writing a check or a formula, search for it.

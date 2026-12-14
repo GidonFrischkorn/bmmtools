@@ -118,13 +118,23 @@
 #'   condition of its own (see [verdict_table()]).
 #' * `agreement`: [cross_check()] of the fit of the largest design's first
 #'   replication against the plan's reference.
+#' * `posterior_checks`: [check_loo()], [check_prior_sensitivity()] and
+#'   [check_pp()] on one stored fit of the recovery grid per design (the
+#'   lowest replication whose fit is stored), fitting nothing new; a list
+#'   of three tibbles, `loo`, `sensitivity` and `pp`, each with the design
+#'   as `condition`, the `replication` and the check's columns
+#'   (`loo` also `n_subjects`), and `note`, the message of a check that
+#'   failed on that fit (or, for `pp`, what `bmm::ppp()` said). A check
+#'   that fails on one fit does not fail the stage. The draws of
+#'   `bmm::ppp()` are taken under the plan's posterior-checks seed.
 #'
 #' @section Resuming:
 #' A stage's inputs are the plan fields it reads, its seed, the `...` of
 #' the call but `cores`, `refresh` and `silent` (which change how a fit
 #' runs and what it prints, not its draws; `threads` is an input), the
 #' fitter, the versions of bmm, brms, bmmtools, the Stan
-#' toolchain (and SBC for the calibration) and, for a stage read off the
+#' toolchain (and SBC for the calibration, loo and priorsense for the
+#' posterior checks) and, for a stage read off the
 #' grid, the grid's inputs. They are hashed into the stage's status file,
 #' and a stage is read rather than rerun while its hash is unchanged and
 #' its status is `"ok"`, so a new bmm release reruns every stage.
@@ -631,6 +641,7 @@ stage_input_hash <- function(plan, stage, dots, fitter = NULL) {
     prior_predictive = "prior_predictive",
     sbc = "sbc",
     recovery = "recovery",
+    posterior_checks = "posterior_checks",
     NULL
   )
   inputs <- without_plan_reasons(unclass(plan)[fields])
@@ -684,6 +695,12 @@ stage_software <- function(stage, plan, dots) {
     brms = package_version_string("brms"),
     bmmtools = package_version_string("bmmtools"),
     SBC = if (identical(stage, "sbc")) package_version_string("SBC"),
+    loo = if (identical(stage, "posterior_checks")) {
+      package_version_string("loo")
+    },
+    priorsense = if (identical(stage, "posterior_checks")) {
+      package_version_string("priorsense")
+    },
     toolchain = backend_version_string(backend)
   )
 }
@@ -707,6 +724,7 @@ run_stage_body <- function(stage, plan, paths, dots, fitter, refit, results,
     ),
     data_requirements = stage_data_requirements(plan, results$recovery),
     agreement = stage_agreement(plan, results$recovery),
+    posterior_checks = stage_posterior_checks(plan, results$recovery),
     cli::cli_abort("No stage {.val {stage}} can be run.")
   )
 }
@@ -1000,6 +1018,83 @@ stage_agreement <- function(plan, recovery) {
   cross_check(fit, plan$reference[columns], level = "population")
 }
 
+# A check that fails on one fit leaves a note on that fit's rows; only a
+# stage that can read no fit at all fails
+stage_posterior_checks <- function(plan, recovery) {
+  # one stored fit per design, the lowest replication that has one,
+  # smallest design first: a check costs seconds to minutes per fit, and
+  # the designs show how the diagnostics move with the data
+  stored <- attr(recovery, "cells")
+  stored <- stored[stored$status == "ok" & !is.na(stored$file), , drop = FALSE]
+  stored <- stored[file.exists(stored$file), , drop = FALSE]
+  size <- plan$grid$n_subjects * plan$grid$n_trials
+  conditions <- sprintf("row-%d", order(size, plan$grid$n_subjects))
+  cells <- dplyr::bind_rows(lapply(conditions, function(condition) {
+    rows <- stored[stored$condition == condition, , drop = FALSE]
+    utils::head(rows[order(rows$replication), , drop = FALSE], 1L)
+  }))
+  labels <- design_labels(plan$grid)
+  seed <- plan$seeds[["posterior_checks"]]
+  read <- lapply(cells$file, function(file) {
+    tryCatch(readRDS(file), error = function(e) e)
+  })
+  if (length(read) == 0L || all(vapply(read, inherits, logical(1), "error"))) {
+    cli::cli_abort("No fitted cell of the recovery grid could be read.")
+  }
+  checks <- list(
+    loo = check_loo,
+    sensitivity = check_prior_sensitivity,
+    pp = function(fit) check_pp(fit, seed = seed)
+  )
+  empty <- list(
+    loo = tibble::tibble(
+      elpd = NA_real_, se_elpd = NA_real_, p_loo = NA_real_,
+      looic = NA_real_, n_obs = NA_integer_, ndraws = NA_integer_,
+      k_threshold = NA_real_, n_k_high = NA_integer_,
+      share_k_high = NA_real_, max_k = NA_real_
+    ),
+    sensitivity = tibble::tibble(
+      term = NA_character_, prior_sensitivity = NA_real_,
+      likelihood_sensitivity = NA_real_, diagnosis = NA_character_
+    ),
+    pp = tibble::tibble(
+      observable = NA_character_, statistic = NA_character_,
+      observed = NA_real_, replicated = NA_real_, ppp = NA_real_,
+      ndraws = NA_integer_, source = NA_character_
+    )
+  )
+  out <- lapply(stats::setNames(names(checks), names(checks)), function(name) {
+    dplyr::bind_rows(lapply(seq_len(nrow(cells)), function(i) {
+      fit <- read[[i]]
+      value <- if (inherits(fit, "error")) {
+        fit
+      } else {
+        tryCatch(checks[[name]](fit), error = function(e) e)
+      }
+      failed <- inherits(value, "error")
+      rows <- if (failed || nrow(value) == 0L) empty[[name]] else value
+      note <- if (failed) conditionMessage(value) else attr(value, "note")
+      keys <- tibble::tibble(
+        condition = rep(unname(labels[[cells$condition[[i]]]]), nrow(rows)),
+        replication = rep(as.integer(cells$replication[[i]]), nrow(rows))
+      )
+      if (identical(name, "loo")) {
+        keys$n_subjects <- rep(as.integer(cells$n_subjects[[i]]), nrow(rows))
+      }
+      rows <- dplyr::bind_cols(keys, tibble::as_tibble(rows))
+      rows$note <- rep(note %||% NA_character_, nrow(rows))
+      rows
+    }))
+  })
+  attr(out$sensitivity, "threshold") <- priorsense_threshold()
+  attr(out, "software") <- c(
+    loo = package_version_string("loo"),
+    priorsense = package_version_string("priorsense"),
+    bmm = package_version_string("bmm")
+  )
+  out
+}
+
 #' The stage table of a result: the plan's, with what this run did
 #' @noRd
 validation_stage_rows <- function(plan, records) {
@@ -1061,7 +1156,8 @@ card_numbers <- function(result) {
     numbers_identifiability(result$identifiability),
     numbers_individual_differences(result$individual_differences),
     numbers_data_requirements(result$data_requirements),
-    numbers_agreement(result$agreement)
+    numbers_agreement(result$agreement),
+    numbers_posterior_checks(result$posterior_checks)
   )
   out <- dplyr::bind_rows(c(list(empty_card_numbers()), pieces))
   out
@@ -1370,6 +1466,68 @@ numbers_agreement <- function(x) {
   )
 }
 
+# The posterior checks by design: over replications, the fit with the
+# largest share of high Pareto k (its other loo numbers with it), the
+# largest sensitivity of each parameter and the smallest p-value; a check
+# that gave no number adds no row
+numbers_posterior_checks <- function(x) {
+  if (is.null(x)) {
+    return(NULL)
+  }
+  by_design <- function(rows, keys, f) {
+    groups <- split(
+      rows, interaction(rows[keys], drop = TRUE, lex.order = TRUE)
+    )
+    groups <- groups[order(match(
+      vapply(groups, function(g) g$condition[[1L]], character(1)),
+      unique(rows$condition)
+    ))]
+    dplyr::bind_rows(lapply(groups, f))
+  }
+  loo <- x$loo[!is.na(x$loo$share_k_high), , drop = FALSE]
+  loo <- if (nrow(loo) > 0L) {
+    by_design(loo, "condition", function(g) {
+      g[which.max(g$share_k_high), , drop = FALSE]
+    })
+  }
+  sensitivity <- x$sensitivity[!is.na(x$sensitivity$term), , drop = FALSE]
+  sensitivity <- if (nrow(sensitivity) > 0L) {
+    by_design(sensitivity, c("condition", "term"), function(g) {
+      tibble::tibble(
+        condition = g$condition[[1L]], term = g$term[[1L]],
+        prior_sensitivity = safe_stat(g$prior_sensitivity, max),
+        likelihood_sensitivity = safe_stat(g$likelihood_sensitivity, max)
+      )
+    })
+  }
+  pp <- x$pp[!is.na(x$pp$ppp), , drop = FALSE]
+  pp <- if (nrow(pp) > 0L) {
+    pp$term <- paste0(pp$observable, ":", pp$statistic)
+    by_design(pp, c("condition", "term"), function(g) {
+      tibble::tibble(
+        condition = g$condition[[1L]], term = g$term[[1L]],
+        ppp = min(g$ppp)
+      )
+    })
+  }
+  dplyr::bind_rows(
+    long_numbers(
+      "posterior_checks", loo,
+      c("share_k_high", "max_k", "n_k_high", "k_threshold"),
+      condition = "condition"
+    ),
+    long_numbers(
+      "posterior_checks", sensitivity,
+      c("prior_sensitivity", "likelihood_sensitivity"),
+      condition = "condition", term = "term"
+    ),
+    long_numbers(
+      "posterior_checks", pp, "ppp",
+      condition = "condition", term = "term"
+    )
+  )
+}
+
 # verdicts and the headline ---------------------------------------------
 
 #' The verdict of every stage against the plan's criteria
@@ -1428,6 +1586,10 @@ numbers_agreement <- function(x) {
 #'   calibrated `ezdm` model's read-off in 24 % to 56 % of runs at 10
 #'   replications.
 #' * agreement: reported, not judged.
+#' * posterior checks: reported, not judged, in three rows: the largest
+#'   share of observations whose Pareto k exceeds loo's threshold, the
+#'   number of parameters priorsense flags (counted once per design), and
+#'   the smallest posterior predictive p-value of `bmm::ppp()`.
 #'
 #' The ECDF band is simultaneous over the ranks of one variable; it is not
 #' corrected for the number of variables, so with more ranked variables a
@@ -1555,7 +1717,10 @@ stage_criterion_text <- function(stage, result, criteria) {
     ),
     agreement = "reported, not judged",
     model_recovery = "not defined yet",
-    posterior_checks = "not defined yet",
+    posterior_checks = paste(
+      "reported, not judged:",
+      paste(posterior_checks_criteria(priorsense_threshold()), collapse = "; ")
+    ),
     run_record = "the run is recorded",
     NA_character_
   )
@@ -1573,6 +1738,7 @@ stage_verdicts <- function(stage, result, criteria) {
     individual_differences = verdict_individual(result, criteria),
     data_requirements = verdict_data_requirements(result, criteria),
     agreement = verdict_agreement(result),
+    posterior_checks = verdict_posterior_checks(result),
     NULL
   )
 }
@@ -1885,6 +2051,46 @@ verdict_agreement <- function(result) {
   verdict_row(
     "reported, not judged: largest absolute difference from the reference",
     value, NA
+  )
+}
+
+# The three posterior checks in words, without the "reported, not judged"
+# that both the verdict rows and the text of a stage that did not run put
+# in front; the threshold is priorsense's
+posterior_checks_criteria <- function(threshold) {
+  bar <- if (is.na(threshold)) {
+    "its threshold"
+  } else {
+    sprintf("its threshold of %s", fmt(threshold))
+  }
+  c(
+    "largest share of observations with Pareto k above loo's threshold",
+    sprintf(
+      paste(
+        "number of parameters priorsense flags, counted once per design",
+        "(prior sensitivity at least %s)"
+      ),
+      bar
+    ),
+    "smallest posterior predictive p-value from bmm::ppp()"
+  )
+}
+
+# Reported, never judged: a model whose rows are subjects exceeds any k bar,
+# and small designs of a correctly specified model reach priorsense's
+# threshold, so a pass or fail here would fail calibrated models
+verdict_posterior_checks <- function(result) {
+  x <- result$posterior_checks
+  threshold <- attr(x$sensitivity, "threshold") %||% NA_real_
+  text <- paste(
+    "reported, not judged:", posterior_checks_criteria(threshold)
+  )
+  diagnosis <- x$sensitivity$diagnosis[!is.na(x$sensitivity$diagnosis)]
+  flagged <- if (length(diagnosis) > 0L) sum(diagnosis != "-") else NA_real_
+  dplyr::bind_rows(
+    verdict_row(text[[1L]], safe_stat(x$loo$share_k_high, max), NA),
+    verdict_row(text[[2L]], flagged, NA),
+    verdict_row(text[[3L]], safe_stat(x$pp$ppp, min), NA)
   )
 }
 
