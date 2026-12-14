@@ -175,6 +175,12 @@ test_that("a stored card without the new fields judges as it did", {
     named <- ", from SBC's Rhat and ESS of each fit's draws taken as one chain)"
     expect_identical(sum(grepl(named, now$criterion, fixed = TRUE)), 1L)
     now$criterion <- sub(named, ")", now$criterion, fixed = TRUE)
+    # the posterior checks exist now: their row, not built in a stored card,
+    # states what they report instead of "not defined yet"
+    at <- now$stage == "posterior_checks"
+    expect_identical(stored$criterion[at], "not defined yet")
+    expect_match(now$criterion[at], "^reported, not judged: largest share")
+    now$criterion[at] <- stored$criterion[at]
     expect_identical(now, stored, info = basename(file))
     expect_identical(verdicts$gates, verdicts$required)
     expect_identical(validation_headline(result), result$headline)
