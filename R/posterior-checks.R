@@ -24,8 +24,8 @@
 #'
 #' @details
 #' The threshold is loo's own for the number of draws `S`,
-#' `min(1 - 1 / log10(S), 0.7)`: 0.7 from 4000 draws on and lower with
-#' fewer (0.667 at 1000). Above it the importance-sampling estimate of that
+#' `min(1 - 1 / log10(S), 0.7)`: 0.7 from about 2150 draws on and lower
+#' with fewer (0.667 at 1000). Above it the importance-sampling estimate of that
 #' observation's contribution is unreliable, which is what loo warns about.
 #'
 #' A model whose rows are subjects, one row of summary statistics per
@@ -63,7 +63,7 @@ check_loo.default <- function(fit, ...) {
 check_loo.brmsfit <- function(fit, ...) {
   rlang::check_installed(c("brms", "loo"), "to run PSIS-LOO on a fit.")
   rlang::check_dots_empty()
-  loo_row(with_log_lik(brms::loo(fit)))
+  loo_row(with_check_name(brms::loo(fit), "PSIS-LOO"))
 }
 
 # The reduction of a loo object to its row; a numerical unit, tested on a
@@ -89,17 +89,14 @@ loo_row <- function(loo) {
   )
 }
 
-# brms computes the log likelihood on demand from the family's functions,
-# which a fit loses when another bmm build reads it; the error then names
-# a function the user never called
-with_log_lik <- function(expr, call = rlang::caller_env()) {
+# An error raised deep inside loo, priorsense or bmm (most often brms
+# computing the log likelihood from a family's functions that another bmm
+# build no longer has) names a function the user never called
+with_check_name <- function(expr, check, call = rlang::caller_env()) {
   tryCatch(expr, error = function(e) {
     # nolint next: object_usage_linter. Used in the cli message below.
     message <- conditionMessage(e)
-    cli::cli_abort(
-      "The log likelihood of {.arg fit} could not be computed: {message}",
-      call = call
-    )
+    cli::cli_abort("{check} failed on {.arg fit}: {message}", call = call)
   })
 }
 
@@ -210,8 +207,9 @@ check_prior_sensitivity.brmsfit <- function(fit, variables = NULL, ...) {
       diagnosis = character()
     )))
   }
-  sensitivity_rows(with_log_lik(
-    priorsense::powerscale_sensitivity(fit, variable = variables)
+  sensitivity_rows(with_check_name(
+    priorsense::powerscale_sensitivity(fit, variable = variables),
+    "Power-scaling"
   ))
 }
 
@@ -259,8 +257,9 @@ priorsense_threshold <- function() {
 #' @inheritParams check_loo
 #' @param ndraws The number of posterior draws `bmm::ppp()` uses; `NULL`,
 #'   the default, uses all of them.
-#' @param seed `NULL` or a number: the draws are sampled under it, without
-#'   changing the session's random state. Only used with `ndraws`.
+#' @param seed `NULL` or a number: the posterior predictive draws, and the
+#'   subset of posterior draws when `ndraws` is set, are sampled under it,
+#'   without changing the session's random state.
 #'
 #' @return A tibble with one row per observable and statistic:
 #'   `observable`, `statistic`, `observed`, `replicated`, `ppp`, `ndraws`
@@ -276,7 +275,9 @@ priorsense_threshold <- function() {
 #' The observables are those bmm's `pp_check_vars()` lists for the model,
 #' or the response variable when it lists none. Which models
 #' `bmm::ppp()` covers is asked of bmm by calling it, so a model bmm adds
-#' is picked up without a change here. The graphical check, `pp_check()`,
+#' is picked up without a change here. Any other error from `bmm::ppp()`
+#' is raised, so a covered model whose check fails is not reported as
+#' uncovered. The graphical check, `pp_check()`,
 #' carries no number and is not called.
 #'
 #' @seealso [check_loo()], [check_prior_sensitivity()].
@@ -336,7 +337,13 @@ check_pp.brmsfit <- function(fit, ndraws = NULL, seed = NULL, ...) {
     }
   )
   if (inherits(table, "error")) {
-    said$notes <- c(said$notes, trimws(conditionMessage(table)))
+    # bmm refuses a model it does not cover with a plain error whose text
+    # is the only mark; any other error is a failed check, not a refusal
+    refusal <- conditionMessage(table)
+    if (!grepl("ppp() is available for", refusal, fixed = TRUE)) {
+      with_check_name(rlang::cnd_signal(table), "bmm::ppp()")
+    }
+    said$notes <- c(said$notes, trimws(refusal))
     table <- NULL
   }
   rows <- if (!is.null(table)) {

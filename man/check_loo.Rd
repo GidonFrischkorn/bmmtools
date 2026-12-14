@@ -33,8 +33,8 @@ reduces the result to one row: loo's estimates and how many observations
 have a Pareto k above loo's threshold.
 
 The threshold is loo's own for the number of draws \code{S},
-\code{min(1 - 1 / log10(S), 0.7)}: 0.7 from 4000 draws on and lower with
-fewer (0.667 at 1000). Above it the importance-sampling estimate of that
+\code{min(1 - 1 / log10(S), 0.7)}: 0.7 from about 2150 draws on and lower
+with fewer (0.667 at 1000). Above it the importance-sampling estimate of that
 observation's contribution is unreliable, which is what loo warns about.
 
 A model whose rows are subjects, one row of summary statistics per

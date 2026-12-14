@@ -76,6 +76,7 @@ jobs:
             any::rmarkdown
             any::ggplot2
             any::brms
+            any::priorsense
             any::bmm
             github::hyunjimoon/SBC
           needs: check
@@ -120,6 +121,7 @@ jobs:
             any::rmarkdown
             any::ggplot2
             any::brms
+            any::priorsense
             github::popov-lab/bmm@develop
             github::hyunjimoon/SBC
           needs: check

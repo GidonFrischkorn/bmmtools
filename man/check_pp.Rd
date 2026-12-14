@@ -20,8 +20,9 @@ check_pp(fit, ...)
 \item{ndraws}{The number of posterior draws \code{bmm::ppp()} uses; \code{NULL},
 the default, uses all of them.}
 
-\item{seed}{\code{NULL} or a number: the draws are sampled under it, without
-changing the session's random state. Only used with \code{ndraws}.}
+\item{seed}{\code{NULL} or a number: the posterior predictive draws, and the
+subset of posterior draws when \code{ndraws} is set, are sampled under it,
+without changing the session's random state.}
 }
 \value{
 A tibble with one row per observable and statistic:
@@ -46,7 +47,9 @@ p-values.
 The observables are those bmm's \code{pp_check_vars()} lists for the model,
 or the response variable when it lists none. Which models
 \code{bmm::ppp()} covers is asked of bmm by calling it, so a model bmm adds
-is picked up without a change here. The graphical check, \code{pp_check()},
+is picked up without a change here. Any other error from \code{bmm::ppp()}
+is raised, so a covered model whose check fails is not reported as
+uncovered. The graphical check, \code{pp_check()},
 carries no number and is not called.
 }
 \examples{

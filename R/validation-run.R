@@ -1021,6 +1021,9 @@ stage_agreement <- function(plan, recovery) {
 # A check that fails on one fit leaves a note on that fit's rows; only a
 # stage that can read no fit at all fails
 stage_posterior_checks <- function(plan, recovery) {
+  rlang::check_installed(
+    c("loo", "priorsense"), "to run the posterior checks of a validation."
+  )
   # one stored fit per design, the lowest replication that has one,
   # smallest design first: a check costs seconds to minutes per fit, and
   # the designs show how the diagnostics move with the data
@@ -2085,8 +2088,12 @@ verdict_posterior_checks <- function(result) {
   text <- paste(
     "reported, not judged:", posterior_checks_criteria(threshold)
   )
-  diagnosis <- x$sensitivity$diagnosis[!is.na(x$sensitivity$diagnosis)]
-  flagged <- if (length(diagnosis) > 0L) sum(diagnosis != "-") else NA_real_
+  rows <- x$sensitivity[!is.na(x$sensitivity$diagnosis), , drop = FALSE]
+  flagged <- if (nrow(rows) > 0L) {
+    nrow(unique(rows[rows$diagnosis != "-", c("condition", "term")]))
+  } else {
+    NA_real_
+  }
   dplyr::bind_rows(
     verdict_row(text[[1L]], safe_stat(x$loo$share_k_high, max), NA),
     verdict_row(text[[2L]], flagged, NA),

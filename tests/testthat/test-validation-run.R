@@ -36,7 +36,9 @@ test_that("a run gives every stage a status and keeps every result", {
   status <- stage_status_of(result)
   ran <- c(
     "run_record", "prior_predictive", "sbc", "recovery", "computation",
-    "identifiability", "individual_differences", "posterior_checks"
+    "identifiability", "individual_differences",
+    # the posterior checks need loo and priorsense, even on mock fits
+    if (rlang::is_installed(c("loo", "priorsense"))) "posterior_checks"
   )
   expect_identical(unname(status[ran]), rep("ok", length(ran)))
   # the small plan's grid has no design at 50 subjects
@@ -748,7 +750,8 @@ test_that("card_numbers is one long tibble over every stage that ran", {
     unique(numbers$stage),
     c(
       "run_record", "prior_predictive", "sbc", "recovery", "computation",
-      "identifiability", "individual_differences", "posterior_checks"
+      "identifiability", "individual_differences",
+      if (rlang::is_installed(c("loo", "priorsense"))) "posterior_checks"
     )
   )
   keys <- paste(
@@ -1416,6 +1419,8 @@ test_that("only the posterior checks key on loo and priorsense", {
 
 test_that("the posterior checks run on one stored fit per design", {
   skip_validation_run()
+  skip_if_not_installed("loo")
+  skip_if_not_installed("priorsense")
   result <- mock_validation(
     small_validation_plan(), withr::local_tempdir(), validation_mock_fitter()
   )
@@ -1455,6 +1460,8 @@ test_that("the posterior checks run on one stored fit per design", {
 
 test_that("a check that fails on one fit leaves a note, not a failed stage", {
   skip_validation_run()
+  skip_if_not_installed("loo")
+  skip_if_not_installed("priorsense")
   local_failing_loo(6L)
   result <- mock_validation(
     small_validation_plan(), withr::local_tempdir(), validation_mock_fitter()
@@ -1478,6 +1485,8 @@ test_that("a check that fails on one fit leaves a note, not a failed stage", {
 
 test_that("a new loo reruns the posterior checks, not the grid", {
   skip_validation_run()
+  skip_if_not_installed("loo")
+  skip_if_not_installed("priorsense")
   dir <- withr::local_tempdir()
   plan <- small_validation_plan()
   first <- mock_validation(plan, dir, validation_mock_fitter())
@@ -1503,6 +1512,33 @@ test_that("a new loo reruns the posterior checks, not the grid", {
   expect_identical(again$headline$state, first$headline$state)
 })
 
+test_that("the posterior checks fail as a stage without loo or priorsense", {
+  skip_validation_run()
+  plan <- small_validation_plan()
+  # stands in for a library without priorsense; other packages pass
+  local_mocked_bindings(
+    check_installed = function(pkg, reason = NULL, ...) {
+      if ("priorsense" %in% pkg) {
+        cli::cli_abort("The package \"priorsense\" is required {reason}")
+      }
+      invisible(NULL)
+    },
+    .package = "rlang"
+  )
+  run <- collect_warnings(
+    mock_validation(plan, withr::local_tempdir(), validation_mock_fitter())
+  )
+  result <- run$value
+  expect_identical(stage_status_of(result)[["posterior_checks"]], "failed")
+  expect_match(
+    result$stages$message[result$stages$stage == "posterior_checks"],
+    "\"priorsense\" is required to run the posterior checks of a validation",
+    fixed = TRUE
+  )
+  expect_identical(stage_status_of(result)[["recovery"]], "ok")
+  expect_null(result$posterior_checks)
+})
+
 #' A posterior-checks result of two replications per design, built by hand
 #' @noRd
 two_replication_checks <- function() {
@@ -1521,10 +1557,12 @@ two_replication_checks <- function() {
         condition = c("5 x 10", "5 x 10", "6 x 20", "6 x 20"),
         replication = c(1L, 2L, 1L, 2L),
         term = "b_kappa_Intercept",
-        prior_sensitivity = c(0.02, 0.07, 0.01, 0.03),
+        prior_sensitivity = c(0.06, 0.07, 0.01, 0.03),
         likelihood_sensitivity = c(0.2, 0.01, 0.1, 0.1),
+        # both replications of 5 x 10 flag the same parameter
         diagnosis = c(
-          "-", "potential strong prior / weak likelihood", "-", "-"
+          "potential prior-likelihood conflict",
+          "potential strong prior / weak likelihood", "-", "-"
         ),
         note = NA_character_
       ),
@@ -1578,7 +1616,8 @@ test_that("the posterior checks' numbers and verdicts take the worst fit", {
   rows <- verdicts[verdicts$stage == "posterior_checks", ]
   expect_identical(rows$pass, rep(NA, 3L))
   expect_false(any(rows$gates))
-  # the largest share, one flagged parameter-design, the smallest p-value
+  # the largest share, one flagged parameter-design though two of its rows
+  # are flagged, the smallest p-value
   expect_identical(rows$value, c(0.3, 1, 0.2))
   expect_identical(
     rows$criterion,

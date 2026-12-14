@@ -227,6 +227,24 @@ test_that("check_pp returns bmm::ppp()'s rows for a model it covers", {
   expect_error(check_pp(fit, seed = "a"), "seed")
 })
 
+test_that("an error from bmm::ppp() other than its refusal fails the check", {
+  skip_if_not_installed("brms")
+  skip_if_no_bmm_model("mixture2p")
+  ppp_fails <- function(fit, ...) stop("the draws are missing")
+  registerS3method("ppp", "ppfailfit", ppp_fails, envir = asNamespace("bmm"))
+  fit <- structure(
+    list(
+      bmm = list(model = bmm::mixture2p(resp_error = "y")),
+      formula = list(formula = y ~ 1)
+    ),
+    class = c("ppfailfit", "bmmfit", "brmsfit")
+  )
+  expect_error(
+    check_pp(fit), "bmm::ppp() failed on `fit`: the draws are missing",
+    fixed = TRUE
+  )
+})
+
 test_that("check_pp reaches bmm::ppp() on a real count-model fit", {
   fixture <- test_path("fixtures", "mpt-fit.rds")
   skip_if_not(file.exists(fixture), "the mpt fixture is not built")
@@ -270,16 +288,20 @@ test_that("a fit without lprior draws cannot be power-scaled, and says so", {
   expect_error(check_prior_sensitivity(fit), "proper priors")
 })
 
-test_that("a log likelihood that cannot be computed is named as the cause", {
+test_that("an error inside a check names the check that failed", {
   skip_if_not_installed("brms")
   skip_if_not_installed("loo")
   skip_if_not_installed("priorsense")
   skip_if_no_bmm_model("mixture2p")
   fit <- fixture_failing_log_lik()
-  message <- paste(
-    "The log likelihood of `fit` could not be computed:",
-    "could not find function \".mock_density\""
+  cause <- "could not find function \".mock_density\""
+  expect_error(
+    check_loo(fit), paste("PSIS-LOO failed on `fit`:", cause),
+    fixed = TRUE
   )
-  expect_error(check_loo(fit), message, fixed = TRUE)
-  expect_error(check_prior_sensitivity(fit), message, fixed = TRUE)
+  expect_error(
+    check_prior_sensitivity(fit),
+    paste("Power-scaling failed on `fit`:", cause),
+    fixed = TRUE
+  )
 })
