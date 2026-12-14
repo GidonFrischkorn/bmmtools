@@ -1,6 +1,6 @@
-# The prior SD of each term from its prior's closed form (Milestone 22,
-# D88). The table it returns is one of the three shapes recover()'s
-# `prior_sd` takes; a prior-only fit and a prior check are the others.
+# The prior SD of each term from its prior's closed form. The table is one of
+# the three shapes `prior_sd` of `recover()` takes; a prior-only fit and a prior
+# check are the others.
 
 #' Prior standard deviations from a fit's priors
 #'
@@ -104,13 +104,9 @@ prior_sd_table <- function(x, group = "id", ...) {
   )
 }
 
-#' `prior_sd_table()` on prior rows, with the predictor means if known
-#'
-#' `means` is `NULL`, a named list as [design_means()] returns, or a
-#' function of no arguments returning one, called only when a parameter
-#' has a centred intercept. `no_means` ends the message's sentence on a
-#' centred intercept whose parameter has no means: why it has none.
-#' @noRd
+# `means` is `NULL`, a named list as `design_means()` returns, or a function of
+# no arguments returning one, called only when a parameter has a centred
+# intercept; `no_means` says why a centred intercept has none
 prior_sd_table_impl <- function(priors, group = "id", means = NULL,
                                 no_means = no_data_reason()) {
   priors$prior <- inherited_priors(priors)
@@ -153,11 +149,8 @@ prior_sd_table_impl <- function(priors, group = "id", means = NULL,
   out
 }
 
-#' Why a prior table has no predictor means, for the message
-#' @noRd
 no_data_reason <- function() "a prior table without data does not have"
 
-#' @noRd
 empty_prior_sd_table <- function() {
   tibble::tibble(
     term = character(), level = character(), prior = character(),
@@ -165,8 +158,6 @@ empty_prior_sd_table <- function() {
   )
 }
 
-#' The prior rows of a fit or a prior table, as plain character columns
-#' @noRd
 prior_rows <- function(x, call = rlang::caller_env()) {
   if (inherits(x, "brmsfit")) {
     rlang::check_installed("brms", "to read a fit's priors.")
@@ -214,12 +205,8 @@ prior_rows <- function(x, call = rlang::caller_env()) {
   )
 }
 
-#' Each row's prior after brms's inheritance
-#'
-#' An empty prior on a coefficient row is the prior of the class row of
-#' its parameter and group, then of its parameter, then of the class.
-#'
-#' @noRd
+# an empty prior on a coefficient row is the prior of the class row of its
+# parameter and group, then of its parameter, then of the class
 inherited_priors <- function(priors) {
   own <- priors$prior
   find <- function(i, coef, group, par) {
@@ -245,8 +232,6 @@ inherited_priors <- function(priors) {
   }, character(1))
 }
 
-#' Population and effect rows from the class `b` coefficient rows
-#' @noRd
 coefficient_prior_rows <- function(rows, means = NULL) {
   all_rows <- rows
   rows <- rows[nzchar(rows$coef) & !is_constant_prior(rows$prior), ,
@@ -268,22 +253,9 @@ coefficient_prior_rows <- function(rows, means = NULL) {
   )
 }
 
-#' The population coefficients' prior rows: class `b`, and the intercepts
-#' brms puts on class `Intercept`
-#'
-#' bmm's `develop` (c13dd2c5, 2026-11-09) fits `mixture2p`'s `kappa` and
-#' `thetat` as distributional parameters, and brms then gives an
-#' intercept its own class, `Intercept`, with no `coef` (#52); bmm 1.4.1
-#' fitted them as non-linear parameters, whose intercept is class `b`,
-#' coef `Intercept`. Such a row becomes coef `Intercept` of class `b`
-#' here. brms's `Intercept` class is the centred intercept, which is the
-#' intercept reported only when the parameter has no other population
-#' coefficient; with one, the row is kept, so that the other
-#' coefficients keep their `<par>_<coef>` names, but marked `centred`:
-#' [centred_intercept_sd()] gives it the prior SD of the reported
-#' intercept where the predictor means are known. A constant prior (a
-#' fixed parameter) is dropped by [coefficient_prior_rows()] as before.
-#' @noRd
+# bmm before 1.5.0 fits `kappa` and `thetat` as non-linear parameters (intercept
+# already class `b`); later, brms's class `Intercept` row, the centred
+# intercept, becomes class `b`; with slopes it is marked `centred`.
 population_prior_rows <- function(priors) {
   b <- priors[priors$class == "b", , drop = FALSE]
   b$centred <- rep(FALSE, nrow(b))
@@ -301,24 +273,15 @@ population_prior_rows <- function(priors) {
   rbind(b, intercept)
 }
 
-#' The closed-form SD of each class `b` row, `NA` under bounds
-#' @noRd
 coefficient_sd <- function(rows) {
   sd <- vapply(rows$prior, closed_form_sd, double(1), half = FALSE)
   sd[nzchar(rows$lb) | nzchar(rows$ub)] <- NA_real_
   unname(sd)
 }
 
-#' The prior SD of the reported intercept behind a centred one
-#'
-#' brms fits a distributional parameter with an intercept on centred
-#' predictors and reports `b_Intercept = Intercept - sum(m_j * b_j)`,
-#' with `m_j` the mean of predictor `j` in the design. Under independent
-#' priors its SD is `sqrt(sd_I^2 + sum(m_j^2 * sd_j^2))`. A fixed slope
-#' (`constant()`) adds nothing, nor does a predictor with mean 0; any
-#' other slope without a closed form, or a parameter whose means are not
-#' known, gives `NA`.
-#' @noRd
+# the reported intercept is `Intercept - sum(m_j * b_j)`, so its SD is
+# `sqrt(sd_I^2 + sum(m_j^2 * sd_j^2))` under independent priors. A fixed slope
+# or mean-0 predictor adds nothing; other slopes need a closed form.
 centred_intercept_sd <- function(sd_intercept, rows, par, means) {
   m <- means[[par]]
   if (is.null(m) || is.na(sd_intercept)) {
@@ -328,9 +291,7 @@ centred_intercept_sd <- function(sd_intercept, rows, par, means) {
   sqrt(sd_intercept^2 + sum(m^2 * slope_sd(rows, par, names(m))^2))
 }
 
-#' The closed-form prior SD of each named slope of a parameter: 0 for a
-#' fixed one, `NA` for one without a closed form or without a row
-#' @noRd
+# 0 for a fixed slope, `NA` for one without a closed form or without a row
 slope_sd <- function(rows, par, coef) {
   slopes <- rows[rows$par == par & rows$coef %in% coef, , drop = FALSE]
   sd <- coefficient_sd(slopes)
@@ -338,10 +299,6 @@ slope_sd <- function(rows, par, coef) {
   sd[match(coef, slopes$coef)]
 }
 
-#' For each centred intercept with a closed-form prior of its own and
-#' known means, the slopes with a non-zero mean and no closed-form SD
-#' that leave it `NA`
-#' @noRd
 centred_blocking_slopes <- function(population, means) {
   own <- !is.na(coefficient_sd(population))
   pars <- population$par[population$centred & own]
@@ -354,9 +311,7 @@ centred_blocking_slopes <- function(population, means) {
   out[lengths(out) > 0L]
 }
 
-#' One message bullet per centred intercept that its slopes leave `NA`,
-#' interpolated in the caller's frame, which holds `blocked`
-#' @noRd
+# interpolated in the caller's frame, which holds `blocked`
 blocked_slope_bullets <- function(blocked) {
   bullets <- vapply(seq_along(blocked), function(k) {
     sprintf(
@@ -371,16 +326,9 @@ blocked_slope_bullets <- function(blocked) {
   stats::setNames(bullets, rep("i", length(bullets)))
 }
 
-#' Each row's bounds after brms's inheritance
-#'
-#' brms takes `lb` and `ub` on a class row only (`coef` empty; measured
-#' on brms 2.23 under bmm 1.4.2.9000: "Prior argument 'coef' may not be
-#' specified when using boundaries") and bounds every coefficient of
-#' that class and parameter by them, while [brms::prior_summary()]
-#' leaves the coefficient rows' bounds empty: Stan declares
-#' `vector<lower=0> b_kappa`. A coefficient row takes the bounds of the
-#' class row of its parameter and group.
-#' @noRd
+# brms takes `lb` and `ub` on a class row only and bounds every coefficient of
+# that class and parameter by them, while `brms::prior_summary()` leaves the
+# coefficient rows' bounds empty (Stan declares `vector<lower=0> b_kappa`)
 inherited_bounds <- function(priors) {
   class_row <- match(
     paste(priors$class, priors$group, priors$par, sep = "\r"),
@@ -398,10 +346,7 @@ inherited_bounds <- function(priors) {
   list(lb = lb, ub = ub)
 }
 
-#' The column means of each parameter's population design, without the
-#' intercept, from a Stan data list (`bmm::standata()`,
-#' `brms::standata()`): `X_<par>` is the design brms centres.
-#' @noRd
+# `X_<par>` is the design brms centres; the intercept is left out
 design_means <- function(standata) {
   design <- grep("^X_", names(standata), value = TRUE)
   out <- lapply(standata[design], function(x) {
@@ -417,8 +362,6 @@ design_means <- function(standata) {
   out
 }
 
-#' SD rows from the class `sd` coefficient rows of one group
-#' @noRd
 sd_prior_rows <- function(rows) {
   rows <- rows[nzchar(rows$coef), , drop = FALSE]
   if (nrow(rows) == 0L) {
@@ -433,18 +376,13 @@ sd_prior_rows <- function(rows) {
   )
 }
 
-#' @noRd
 is_constant_prior <- function(prior) {
   grepl("^constant\\(", prior)
 }
 
-#' The SD a prior string implies, or `NA` without a closed form
-#'
-#' `half` reads the prior as the half of it above 0, which is what brms's
-#' lower bound on a standard deviation makes of it; only a distribution
-#' centred on 0 halves into a known form.
-#'
-#' @noRd
+# `half` reads the prior as the half above 0, which brms's lower bound on a
+# standard deviation makes of it; only a distribution centred on 0 halves into a
+# known form
 closed_form_sd <- function(prior, half) {
   parsed <- regmatches(prior, regexec("^([A-Za-z_]+)\\((.*)\\)$", prior))[[1L]]
   if (length(parsed) != 3L) {
