@@ -721,7 +721,11 @@ test_that("a model whose rows are subjects says why its Pareto k are high", {
     fixed = TRUE
   )
   expect_match(
-    section, "priorsense gives no sensitivity at 6 x 20;",
+    section,
+    paste(
+      "priorsense gives no sensitivity at 6 x 20; the note column of the",
+      "stored sensitivity table of the posterior checks says why."
+    ),
     fixed = TRUE
   )
   expect_identical(card_unexplained_numbers(out, result), character())

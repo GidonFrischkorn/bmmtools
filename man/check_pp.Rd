@@ -33,7 +33,9 @@ participants) with \code{source} \code{"bmm::ppp"}. For any other model one row
 per observable with \code{statistic}, the values and \code{source} \code{NA}: the
 observable is named, no number is claimed. The attribute \code{note} holds
 what \code{bmm::ppp()} said: why it gave no numbers, or a message such as
-participants it left out; \code{NA} when it said nothing.
+participants it left out; \code{NA} when it said nothing. A \code{brmsfit} that
+is not a bmm fit is not passed to \code{bmm::ppp()}, which covers bmm fits
+only, and the note says so.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}

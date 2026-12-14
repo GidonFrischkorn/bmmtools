@@ -165,6 +165,18 @@ test_that("check_pp names the response of a model ppp() does not cover", {
   expect_match(attr(rows, "note"), "mixture2p")
 })
 
+test_that("check_pp names the response of a brmsfit that is not a bmm fit", {
+  skip_if_not_installed("brms")
+  skip_if_no_bmm_model("mixture2p")
+  fit <- mixture2p_fit()
+  class(fit) <- setdiff(class(fit), "bmmfit")
+  rows <- check_pp(fit)
+  expect_identical(rows$observable, "y")
+  expect_identical(rows$ppp, NA_real_)
+  expect_identical(rows$source, NA_character_)
+  expect_identical(attr(rows, "note"), "bmm::ppp() covers bmm fits only.")
+})
+
 test_that("check_pp names every observable bmm declares for a model", {
   skip_if_not_installed("brms")
   skip_if_no_bmm_model("ezdm")

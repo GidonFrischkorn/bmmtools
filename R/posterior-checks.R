@@ -269,7 +269,9 @@ priorsense_threshold <- function() {
 #'   per observable with `statistic`, the values and `source` `NA`: the
 #'   observable is named, no number is claimed. The attribute `note` holds
 #'   what `bmm::ppp()` said: why it gave no numbers, or a message such as
-#'   participants it left out; `NA` when it said nothing.
+#'   participants it left out; `NA` when it said nothing. A `brmsfit` that
+#'   is not a bmm fit is not passed to `bmm::ppp()`, which covers bmm fits
+#'   only, and the note says so.
 #'
 #' @details
 #' The observables are those bmm's `pp_check_vars()` lists for the model,
@@ -326,16 +328,22 @@ check_pp.brmsfit <- function(fit, ndraws = NULL, seed = NULL, ...) {
   said <- new.env(parent = emptyenv())
   said$notes <- character()
   args <- c(list(fit), if (!is.null(ndraws)) list(ndraws = ndraws))
-  table <- withCallingHandlers(
-    tryCatch(
-      with_seed_if(seed, rlang::exec(bmm::ppp, !!!args)),
-      error = function(e) e
-    ),
-    message = function(m) {
-      said$notes <- c(said$notes, trimws(conditionMessage(m)))
-      invokeRestart("muffleMessage")
-    }
-  )
+  # bmm registers ppp() for its own fits only
+  table <- if (!inherits(fit, "bmmfit")) {
+    said$notes <- "bmm::ppp() covers bmm fits only."
+    NULL
+  } else {
+    withCallingHandlers(
+      tryCatch(
+        with_seed_if(seed, rlang::exec(bmm::ppp, !!!args)),
+        error = function(e) e
+      ),
+      message = function(m) {
+        said$notes <- c(said$notes, trimws(conditionMessage(m)))
+        invokeRestart("muffleMessage")
+      }
+    )
+  }
   if (inherits(table, "error")) {
     # bmm refuses a model it does not cover with a plain error whose text
     # is the only mark; any other error is a failed check, not a refusal

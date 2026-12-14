@@ -391,7 +391,8 @@ posterior_lines <- if (!is.null(checks)) local({
       paste0(
         "priorsense gives no sensitivity at ",
         paste(unmeasured, collapse = ", "),
-        "; the stage's notes say why."
+        "; the note column of the stored sensitivity table of the posterior ",
+        "checks says why."
       )
     },
     if (nrow(pp_rows) > 0L && all(is.na(pp_rows$ppp)) &&
