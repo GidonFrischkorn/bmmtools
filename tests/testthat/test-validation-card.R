@@ -23,9 +23,85 @@ card_result <- function(dir) {
   )
   # one moved row, so the changes section has a table
   later$changes$moved[[1L]] <- TRUE
+  later <- card_fix_timings(later)
   saveRDS(later, file.path(dir, "result.rds"))
   later
 }
+
+# Sets every clock-dependent number the typed-number check reads to a
+# constant (whole seconds, 0.25 s per fit), so no timing rounds to a number
+# a test types.
+card_fix_timings <- function(result) {
+  stages <- result$stages
+  timed <- !is.na(stages$seconds)
+  stages$seconds[timed] <- 2 * stages$order[timed]
+  stages$started[timed] <- card_clock + stages$order[timed]
+  stages$finished[timed] <- stages$started[timed] + stages$seconds[timed]
+  result$stages <- stages
+
+  # the run record's stage time is the end row's time, as in a real run
+  fix_record <- function(info, seconds) {
+    info$timestamp <- card_clock
+    info$cores <- 8L
+    info$memory_gb <- 16
+    info$seconds <- seconds
+    info
+  }
+  result$run_info <- fix_record(result$run_info, c(0, 2))
+  result$run_record <- fix_record(result$run_record, 2)
+
+  # the numbers table repeats the stage times and the median fit time
+  fixed_value <- function(rows) {
+    value <- rep(NA_real_, nrow(rows))
+    is_seconds <- rows$metric == "seconds"
+    at <- match(rows$stage[is_seconds], stages$stage)
+    value[is_seconds] <- 2 * stages$order[at]
+    value[rows$metric == "median_fit_seconds"] <- 0.25
+    value
+  }
+  value <- fixed_value(result$numbers)
+  timing <- !is.na(value)
+  result$numbers$value[timing] <- value[timing]
+  result$computation$median_fit_seconds[] <- 0.25
+
+  # the changes table compares the same metrics with an earlier run; the
+  # row marked as moved is the one whose old value differs
+  changes <- result$changes
+  new <- fixed_value(changes)
+  timing <- !is.na(new)
+  changes$new[timing] <- new[timing]
+  changes$old[timing] <- new[timing]
+  moved <- which(changes$moved %in% TRUE & timing)[[1L]]
+  changes$old[moved] <- new[moved] + 3
+  changes$diff[timing] <- changes$new[timing] - changes$old[timing]
+  result$changes <- changes
+  result
+}
+
+card_clock <- as.POSIXct("2026-01-01 12:00:00", tz = "UTC")
+
+test_that("the card fixture fixes its timings", {
+  skip_validation_run()
+  first <- card_result(withr::local_tempdir())
+  second <- card_result(withr::local_tempdir())
+
+  # a page printing a dense grid of candidate numbers: the numbers the
+  # typed-number check leaves unexplained must not depend on the build
+  page <- withr::local_tempfile(fileext = ".html")
+  grid <- c(
+    format(seq(0.001, 0.999, by = 0.001)), "1", "2", "4", "6", "8", "10",
+    "12", "14", "16", "20", "0.731"
+  )
+  writeLines(paste0("<p>", paste(grid, collapse = " "), "</p>"), page)
+  expect_identical(
+    card_unexplained_numbers(page, first),
+    card_unexplained_numbers(page, second)
+  )
+
+  typed <- withr::local_tempfile(fileext = ".html")
+  writeLines("<p>Coverage was 0.731 in the pilot.</p>", typed)
+  expect_identical(card_unexplained_numbers(typed, first), "0.731")
+})
 
 # rendering once per file: each render costs seconds
 rendered <- local({
