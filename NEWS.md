@@ -1,5 +1,13 @@
 # bmmtools (development version)
 
+* New `check_loo()`, `check_prior_sensitivity()` and `check_pp()` record
+  PSIS-LOO's Pareto k (loo), power-scaling prior sensitivity (priorsense)
+  and bmm's posterior predictive p-values for one fit as tidy tables.
+  `run_validation()` runs them as the `posterior_checks` stage on one stored
+  recovery fit per design, fitting nothing new, and the card reports them
+  without judging them. A plan made with an earlier version keeps the stage
+  "not built"; remake it with `validation_plan()` to run it (#20).
+
 * `sbc()`'s warning about fits that did not converge now adds one line with
   the per-chain counts (Rhat above the bar, tail ESS below it, among the
   fits with per-chain values) when they differ from SBC's, which joins each
