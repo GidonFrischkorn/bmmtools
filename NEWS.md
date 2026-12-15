@@ -1,5 +1,13 @@
 # bmmtools (development version)
 
+* New `write_card_summary()` writes what a validation card says to a JSON
+  file for programs: the headline, every stage's verdict, criteria and
+  numbers, the data requirements and the run record. `run_validation()`
+  now records the model's version, bmm's model-contract version and the
+  prior-set version in its `run_info` rows, and `run_info()` gains
+  `bmm_ref`, the commit of a bmm installed from GitHub. A summary of a
+  result stored earlier has these as `null` (#9).
+
 * New `check_loo()`, `check_prior_sensitivity()` and `check_pp()` record
   PSIS-LOO's Pareto k (loo), power-scaling prior sensitivity (priorsense)
   and bmm's posterior predictive p-values for one fit as tidy tables.
