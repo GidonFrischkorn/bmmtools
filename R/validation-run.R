@@ -60,8 +60,12 @@
 #'
 #' @return A `bmmtools_validation`: a list with `plan`; `run_info`, the
 #'   [run_info()] rows written when the run started and ended, with
-#'   `when`, the elapsed `seconds`, `backend`, `workers` and
-#'   `process_mark` (see `workers` and [grid_processes()]); `generator`,
+#'   `model_version`, `contract_version` (of bmm's `model_spec()`, `NA` for
+#'   a bmm without it) and `prior_set_version` (the version of bmm's
+#'   default priors, `NA` until bmm records one), as the bmm of the run
+#'   describes the model, and `when`, the elapsed `seconds`, `backend`,
+#'   `workers` and `process_mark` (see `workers` and [grid_processes()]);
+#'   `generator`,
 #'   where the data came from (`"adapter:<name>"`,
 #'   `"bmm::simulate_data"` or `"user"`); `stages`, a
 #'   tibble with one row per stage (`stage`, `order`, `title`,
@@ -210,8 +214,16 @@ run_validation <- function(plan,
     stop_marked_processes(mark$mark)
   })
 
+  # what the run's bmm says about the model, kept with the run: a summary
+  # written later reads the result, not the bmm of its own session
+  meta <- model_metadata(plan$model)
+  model_facts <- tibble::tibble(
+    model_version = meta$version,
+    contract_version = meta$contract_version,
+    prior_set_version = meta$prior_version
+  )
   started <- Sys.time()
-  info <- run_info()
+  info <- dplyr::bind_cols(run_info(), model_facts)
   info$when <- "start"
   info$seconds <- 0
   info$backend <- pool$backend
@@ -235,7 +247,7 @@ run_validation <- function(plan,
   }
   pool$stop()
 
-  ended <- run_info()
+  ended <- dplyr::bind_cols(run_info(), model_facts)
   ended$when <- "end"
   ended$seconds <- as.double(difftime(Sys.time(), started, units = "secs"))
   ended$backend <- pool$backend
@@ -317,14 +329,28 @@ check_validation_dir <- function(dir, call = rlang::caller_env()) {
 #' Read the `previous` argument (or render_card()'s `result`) into a result
 #' @noRd
 read_previous_validation <- function(previous, arg = "previous",
+                                     allow_null = TRUE,
                                      call = rlang::caller_env()) {
+  accepted <- if (allow_null) {
+    "a validation result, a path to one, or {.code NULL}"
+  } else {
+    "a validation result or a path to one"
+  }
+  if (is.null(previous) && !allow_null) {
+    cli::cli_abort(
+      paste0("{.arg {arg}} must be ", accepted, ", not {.code NULL}."),
+      call = call
+    )
+  }
   if (is.null(previous) || inherits(previous, "bmmtools_validation")) {
     return(previous)
   }
   if (!is.character(previous) || length(previous) != 1L || is.na(previous)) {
     cli::cli_abort(
-      "{.arg {arg}} must be a validation result, a path to one, or \\
-       {.code NULL}, not {.obj_type_friendly {previous}}.",
+      paste0(
+        "{.arg {arg}} must be ", accepted,
+        ", not {.obj_type_friendly {previous}}."
+      ),
       call = call
     )
   }
@@ -978,6 +1004,17 @@ stage_data_requirements <- function(plan, recovery) {
   ))
 }
 
+# The answer of the data requirements at the plan's bar: the largest of the
+# parameters' smallest designs, NA when one does not reach the bar or none
+# was scored. The verdict reports it and a card summary publishes it.
+read_off_at_bar <- function(rows, bar) {
+  at_bar <- rows[rows$threshold == bar, , drop = FALSE]
+  if (nrow(at_bar) == 0L) {
+    return(NA_real_)
+  }
+  as.double(read_off_all_terms(at_bar)$smallest)
+}
+
 #' The read-off for all subject-varying terms at once: the largest, or
 #' `NA` when one term does not reach the threshold
 #' @noRd
@@ -1612,9 +1649,7 @@ numbers_posterior_checks <- function(x) {
 verdict_table <- function(result) {
   check_validation_result(result)
   stages <- result$stages
-  # a plan stored before a criterion existed is judged by its default
-  criteria <- default_validation_criteria()
-  criteria[names(result$plan$criteria)] <- result$plan$criteria
+  criteria <- plan_criteria(result$plan)
   # #63: a stage gates the headline when it is required, unless the
   # plan's `gating` says otherwise; a plan stored before `gating` existed
   # has none
@@ -2037,7 +2072,7 @@ verdict_data_requirements <- function(result, criteria) {
   } else {
     NA_character_
   }
-  value <- if (nrow(x) > 0L) read_off_all_terms(x)$smallest else NA_real_
+  value <- read_off_at_bar(result$data_requirements, criteria$read_off_r_low)
   read_off <- verdict_row(
     stage_criterion_text("data_requirements", result, criteria), value, pass,
     note

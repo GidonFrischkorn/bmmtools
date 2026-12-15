@@ -1,5 +1,13 @@
 # bmmtools (development version)
 
+* New `write_card_summary()` writes what a validation card says to a JSON
+  file for programs: the headline, every stage's verdict, criteria and
+  numbers, the data requirements and the run record. `run_validation()`
+  now records the model's version, bmm's model-contract version and the
+  prior-set version in its `run_info` rows, and `run_info()` gains
+  `bmm_ref`, the commit of a bmm installed from GitHub. A summary of a
+  result stored earlier has `contract_version`, `prior_set_version` and
+  `bmm_ref` as `null`, and the model's version from the stored model (#9).
 * A validation card whose SBC calibration lost one or more fits (a fit that
   stopped on its data) flagged ranked variables as outside the simultaneous
   ECDF band although their ranks were uniform. The band now uses the bin

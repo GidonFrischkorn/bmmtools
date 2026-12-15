@@ -4,7 +4,7 @@ test_that("run_info returns one row with the expected columns and types", {
   expect_equal(nrow(out), 1L)
   expect_named(out, c(
     "r_version", "platform", "hostname", "cores", "cpu_model",
-    "memory_gb", "bmm_version", "brms_version", "cmdstanr_version",
+    "memory_gb", "bmm_version", "bmm_ref", "brms_version", "cmdstanr_version",
     "posterior_version", "bmmtools_version", "cmdstan_version", "timestamp"
   ))
   expect_type(out$r_version, "character")
@@ -14,6 +14,7 @@ test_that("run_info returns one row with the expected columns and types", {
   expect_type(out$cpu_model, "character")
   expect_type(out$memory_gb, "double")
   expect_type(out$bmm_version, "character")
+  expect_type(out$bmm_ref, "character")
   expect_type(out$brms_version, "character")
   expect_type(out$cmdstanr_version, "character")
   expect_type(out$posterior_version, "character")
