@@ -6,7 +6,8 @@
   now records the model's version, bmm's model-contract version and the
   prior-set version in its `run_info` rows, and `run_info()` gains
   `bmm_ref`, the commit of a bmm installed from GitHub. A summary of a
-  result stored earlier has these as `null` (#9).
+  result stored earlier has `contract_version`, `prior_set_version` and
+  `bmm_ref` as `null`, and the model's version from the stored model (#9).
 
 * New `check_loo()`, `check_prior_sensitivity()` and `check_pp()` record
   PSIS-LOO's Pareto k (loo), power-scaling prior sensitivity (priorsense)

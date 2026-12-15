@@ -233,6 +233,23 @@ test_that("a stage that did not run has a reason and no verdict", {
   expect_length(not_built$numbers, 0L)
   expect_null(not_built$seconds)
   expect_null(not_built$finished)
+
+  # the small plan's grid has no design at the read-off's 50 subjects: no
+  # read-off, and the plan's design beside it
+  expect_identical(
+    result$stages$status[result$stages$stage == "data_requirements"],
+    "not applicable"
+  )
+  requirements <- json$data_requirements
+  expect_null(requirements$minimum_trials)
+  expect_identical(requirements$rows, list())
+  expect_equal(
+    requirements$n_subjects, result$plan$criteria$read_off_n_subjects
+  )
+  expect_equal(requirements$bar, result$plan$criteria$read_off_r_low)
+  expect_equal(
+    unlist(requirements$grid_trials), sort(unique(result$plan$grid$n_trials))
+  )
 })
 
 test_that("a stage's verdict follows from its rows' pass", {
@@ -454,6 +471,15 @@ test_that("the arguments are checked before anything is written", {
       eval(case$call), paste0("`", case$arg, "`"),
       fixed = TRUE, info = deparse(case$call)
     )
+  }
+  # `result` cannot be NULL, so its message does not offer it
+  for (bad in list(NULL, list())) {
+    message <- tryCatch(
+      write_card_summary(bad, path),
+      error = conditionMessage
+    )
+    expect_match(message, "must be a validation result or a path to one,")
+    expect_no_match(message, "or `NULL`,")
   }
   local_mocked_bindings(
     check_installed = function(pkg, reason = NULL, ...) {

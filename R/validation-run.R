@@ -329,14 +329,28 @@ check_validation_dir <- function(dir, call = rlang::caller_env()) {
 #' Read the `previous` argument (or render_card()'s `result`) into a result
 #' @noRd
 read_previous_validation <- function(previous, arg = "previous",
+                                     allow_null = TRUE,
                                      call = rlang::caller_env()) {
+  accepted <- if (allow_null) {
+    "a validation result, a path to one, or {.code NULL}"
+  } else {
+    "a validation result or a path to one"
+  }
+  if (is.null(previous) && !allow_null) {
+    cli::cli_abort(
+      paste0("{.arg {arg}} must be ", accepted, ", not {.code NULL}."),
+      call = call
+    )
+  }
   if (is.null(previous) || inherits(previous, "bmmtools_validation")) {
     return(previous)
   }
   if (!is.character(previous) || length(previous) != 1L || is.na(previous)) {
     cli::cli_abort(
-      "{.arg {arg}} must be a validation result, a path to one, or \\
-       {.code NULL}, not {.obj_type_friendly {previous}}.",
+      paste0(
+        "{.arg {arg}} must be ", accepted,
+        ", not {.obj_type_friendly {previous}}."
+      ),
       call = call
     )
   }
@@ -357,19 +371,6 @@ read_previous_validation <- function(previous, arg = "previous",
     )
   }
   out
-}
-
-# The `result` of render_card() and write_card_summary(): a result, or a
-# path to one, but not NULL, which `previous` allows
-read_validation_result <- function(result, call = rlang::caller_env()) {
-  if (is.null(result)) {
-    cli::cli_abort(
-      "{.arg result} must be a validation result or a path to one, not \\
-       {.code NULL}.",
-      call = call
-    )
-  }
-  read_previous_validation(result, arg = "result", call = call)
 }
 
 #' Write the plan to dir/plan.rds, saying so when it replaces another
@@ -1001,6 +1002,17 @@ stage_data_requirements <- function(plan, recovery) {
       ))
     }
   ))
+}
+
+# The answer of the data requirements at the plan's bar: the largest of the
+# parameters' smallest designs, NA when one does not reach the bar or none
+# was scored. The verdict reports it and a card summary publishes it.
+read_off_at_bar <- function(rows, bar) {
+  at_bar <- rows[rows$threshold == bar, , drop = FALSE]
+  if (nrow(at_bar) == 0L) {
+    return(NA_real_)
+  }
+  as.double(read_off_all_terms(at_bar)$smallest)
 }
 
 #' The read-off for all subject-varying terms at once: the largest, or
@@ -2050,7 +2062,7 @@ verdict_data_requirements <- function(result, criteria) {
   } else {
     NA_character_
   }
-  value <- if (nrow(x) > 0L) read_off_all_terms(x)$smallest else NA_real_
+  value <- read_off_at_bar(result$data_requirements, criteria$read_off_r_low)
   read_off <- verdict_row(
     stage_criterion_text("data_requirements", result, criteria), value, pass,
     note

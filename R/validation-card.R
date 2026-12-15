@@ -49,7 +49,7 @@
 #' @export
 render_card <- function(result, output, format = "html", template = NULL,
                         quiet = TRUE) {
-  result <- read_validation_result(result)
+  result <- read_previous_validation(result, "result", allow_null = FALSE)
   single <- is.character(output) && length(output) == 1L
   if (!single || is.na(output) || !nzchar(output)) {
     cli::cli_abort(

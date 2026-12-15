@@ -83,7 +83,7 @@
 #'
 #' @export
 write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
-  result <- read_validation_result(result)
+  result <- read_previous_validation(result, "result", allow_null = FALSE)
   single <- is.character(path) && length(path) == 1L
   if (!single || is.na(path) || !grepl("\\.json$", path)) {
     # nolint next: object_usage_linter. Used by cli's glue interpolation.
@@ -125,14 +125,22 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
   first <- info[match("start", info$when, nomatch = 1L), , drop = FALSE]
   # what the run recorded; a result stored before the run recorded the
   # model's metadata and bmm's commit has none of them
-  recorded <- function(column) {
-    if (!column %in% names(first)) {
-      return(NA_character_)
-    }
-    string_or_na(first[[column]])
-  }
+  recorded <- vapply(
+    c(
+      "model_version", "bmm_version", "bmm_ref", "bmmtools_version",
+      "contract_version", "prior_set_version"
+    ),
+    function(column) {
+      if (column %in% names(first)) {
+        string_or_na(first[[column]])
+      } else {
+        NA_character_
+      }
+    },
+    character(1)
+  )
   model_version <- if ("model_version" %in% names(first)) {
-    recorded("model_version")
+    recorded[["model_version"]]
   } else {
     metadata_from_fields(plan$model)$version
   }
@@ -197,16 +205,12 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
     )
   })
 
-  # the read-off the data requirements verdict reports: the largest of the
-  # parameters' smallest designs at the bar, NA when one does not reach it
   bar <- criteria$read_off_r_low
   requirements <- result$data_requirements
   ran <- result$stages$status[result$stages$stage == "data_requirements"]
   minimum <- NA_real_
   if (identical(ran, "ok") && !is.null(requirements)) {
-    at_bar <- requirements[requirements$threshold == bar, , drop = FALSE]
-    all_terms <- read_off_all_terms(at_bar)
-    if (nrow(all_terms) == 1L) minimum <- all_terms$smallest
+    minimum <- read_off_at_bar(requirements, bar)
   } else {
     requirements <- NULL
   }
@@ -240,11 +244,11 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
     card = card,
     model = string_or_na(plan$model_name),
     model_version = model_version,
-    bmm_version = recorded("bmm_version"),
-    bmm_ref = recorded("bmm_ref"),
-    bmmtools_version = recorded("bmmtools_version"),
-    contract_version = recorded("contract_version"),
-    prior_set_version = recorded("prior_set_version"),
+    bmm_version = recorded[["bmm_version"]],
+    bmm_ref = recorded[["bmm_ref"]],
+    bmmtools_version = recorded[["bmmtools_version"]],
+    contract_version = recorded[["contract_version"]],
+    prior_set_version = recorded[["prior_set_version"]],
     generated = format(Sys.Date()),
     written_by = as.character(utils::packageVersion("bmmtools")),
     plan = list(
