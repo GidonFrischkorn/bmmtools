@@ -1665,8 +1665,9 @@ test_that("failed SBC fits do not make uniform ranks leave the ECDF band", {
   withr::local_seed(101)
   n_sims <- 200L
   max_rank <- 199L
-  # each variable's ranks are every value 0..max_rank once, so the ECDF is
-  # the uniform one and no variable can sit outside a 95% band
+  # each variable's ranks are a permutation of 0..max_rank less the ranks of
+  # the failed simulations, within n_failed / N of the uniform ECDF, so no
+  # variable can sit outside a 95% band
   stats_for <- function(n_failed) {
     kept <- seq_len(n_sims - n_failed)
     do.call(rbind, lapply(paste0("v", 1:8), function(v) {
@@ -1681,7 +1682,20 @@ test_that("failed SBC fits do not make uniform ranks leave the ECDF band", {
       list(stats = stats_for(n_failed)),
       class = "SBC_results", bmmtools_sbc = list(n_sims = n_sims)
     )
-    band <- sbc_ecdf_band(results)
-    expect_identical(sum(band$outside), 0L, info = paste(n_failed, "failed"))
+    stored <- structure(
+      list(
+        plan = list(criteria = list()),
+        stages = tibble::tibble(
+          stage = "sbc", title = "SBC", required = TRUE, status = "ok",
+          message = NA_character_
+        ),
+        sbc = results
+      ),
+      class = "bmmtools_validation"
+    )
+    band_row <- verdict_table(stored)[1L, ]
+    expect_match(band_row$criterion, "ECDF band", info = n_failed)
+    expect_identical(band_row$value, 0, info = paste(n_failed, "failed"))
+    expect_true(band_row$pass, info = paste(n_failed, "failed"))
   }
 })
