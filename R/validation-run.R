@@ -278,11 +278,12 @@ run_validation <- function(plan,
     error = function(e) e
   )
   if (inherits(derived, "error")) {
-    message <- redact_local_paths(conditionMessage(derived), dir)
+    message <- conditionMessage(derived)
     cli::cli_warn(c(
       "The numbers and verdicts could not be computed from the stages.",
       x = "{message}"
     ))
+    message <- redact_local_paths(message, dir)
     out$headline <- list(
       state = "incomplete", stages = character(),
       text = paste("incomplete (no verdicts:", message, ")")
@@ -539,11 +540,12 @@ run_validation_stage <- function(stage, row, reads, plan, dir, dots, fitter,
   finished <- Sys.time()
   seconds <- as.double(difftime(finished, started, units = "secs"))
   if (inherits(result, "error")) {
-    message <- redact_local_paths(conditionMessage(result), dir)
+    message <- conditionMessage(result)
     cli::cli_warn(c(
       "Stage {.field {stage}} failed; the other stages go on.",
       x = "{message}"
     ))
+    message <- redact_local_paths(message, dir)
     status <- stage_status(
       stage, "failed",
       message = message, started = started, finished = finished,
@@ -726,7 +728,9 @@ run_stage_body <- function(stage, plan, paths, dots, fitter, refit, results,
     ),
     data_requirements = stage_data_requirements(plan, results$recovery),
     agreement = stage_agreement(plan, results$recovery),
-    posterior_checks = stage_posterior_checks(plan, results$recovery),
+    posterior_checks = stage_posterior_checks(
+      plan, results$recovery, dirname(paths$dir)
+    ),
     cli::cli_abort("No stage {.val {stage}} can be run.")
   )
 }
@@ -1022,7 +1026,7 @@ stage_agreement <- function(plan, recovery) {
 
 # A check that fails on one fit leaves a note on that fit's rows; only a
 # stage that can read no fit at all fails
-stage_posterior_checks <- function(plan, recovery) {
+stage_posterior_checks <- function(plan, recovery, dir = NULL) {
   rlang::check_installed(
     c("loo", "priorsense"), "to run the posterior checks of a validation."
   )
@@ -1079,7 +1083,7 @@ stage_posterior_checks <- function(plan, recovery) {
       failed <- inherits(value, "error")
       rows <- if (failed || nrow(value) == 0L) empty[[name]] else value
       note <- if (failed) {
-        redact_local_paths(conditionMessage(value))
+        redact_local_paths(conditionMessage(value), dir)
       } else {
         attr(value, "note")
       }

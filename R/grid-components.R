@@ -487,10 +487,7 @@ run_component_cell <- function(set, formulas, prior, paths, seed, dots,
         )
       },
       error = function(e) {
-        list(
-          status = "error", message = redact_local_paths(conditionMessage(e)),
-          estimates = NULL
-        )
+        list(status = "error", message = conditionMessage(e), estimates = NULL)
       }
     )
     run$elapsed <- as.double(difftime(Sys.time(), started, units = "secs"))
@@ -520,7 +517,7 @@ run_component_cell <- function(set, formulas, prior, paths, seed, dots,
           fit_of(nm)
           NULL
         },
-        error = function(e) redact_local_paths(conditionMessage(e))
+        error = conditionMessage
       )
       if (!is.null(failure)) {
         out$components[[nm]]$status <- "error"
@@ -549,9 +546,7 @@ run_component_cell <- function(set, formulas, prior, paths, seed, dots,
     if (inherits(stored, "error")) {
       for (nm in comps) {
         out$components[[nm]]$status <- "error"
-        out$components[[nm]]$message <- redact_local_paths(
-          conditionMessage(stored)
-        )
+        out$components[[nm]]$message <- conditionMessage(stored)
       }
       return(out)
     }

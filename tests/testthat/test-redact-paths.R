@@ -1,5 +1,4 @@
 test_that("a path in a message becomes the file name, or <path>", {
-  home <- path.expand("~")
   cases <- list(
     list(
       "a Unix file", "could not compile /Users/ann/proj/model.stan",
@@ -19,13 +18,36 @@ test_that("a path in a message becomes the file name, or <path>", {
       "failed: fit.rds"
     ),
     list(
-      "the end of a sentence", "wrote /tmp/x/out.csv.", "wrote out.csv."
+      "a Windows path with slashes", "C:/Users/Ann/AppData/fit.rds",
+      "fit.rds"
     ),
+    list("the end of a sentence", "wrote /tmp/x/out.csv.", "wrote out.csv."),
+    list("a line number", "at /Users/ann/x/fit.rds:12:3", "at fit.rds:12:3"),
     list(
-      "the home directory", paste0("in ", home, "/work/m.R"), "in m.R"
+      "a name with spaces", "/Users/ann/My Documents/fit model.rds failed",
+      "fit model.rds failed"
+    ),
+    list("a tilde path", "~/x/model.stan broke", "model.stan broke"),
+    list(
+      "the home directory",
+      paste0("in ", path.expand("~"), "/work/m.R"), "in m.R"
     ),
     list("no path", "mock sampler failure", "mock sampler failure"),
-    list("a relative path", "see R/grid.R line 3", "see R/grid.R line 3")
+    list("a relative path", "see R/grid.R line 3", "see R/grid.R line 3"),
+    list("a URL", "https://example.org/tmp/x", "https://example.org/tmp/x"),
+    list(
+      "a URL with a home directory",
+      "https://github.com/home/bob/issues",
+      "https://github.com/home/bob/issues"
+    ),
+    list(
+      "a URL with the user name",
+      paste0("https://", Sys.info()[["user"]], ".github.io/bmmtools/a.html"),
+      paste0("https://", Sys.info()[["user"]], ".github.io/bmmtools/a.html")
+    ),
+    list("a fraction", "1/2", "1/2"),
+    list("a ratio in prose", "3/4 chains", "3/4 chains"),
+    list("a formula", "y ~ a/b + c", "y ~ a/b + c")
   )
   for (case in cases) {
     expect_identical(redact_local_paths(case[[2]]), case[[3]], info = case[[1]])
@@ -34,11 +56,36 @@ test_that("a path in a message becomes the file name, or <path>", {
   expect_identical(redact_local_paths(character()), character())
 })
 
-test_that("redact_local_paths() removes the run's directory wherever it is", {
-  dir <- file.path(withr::local_tempdir(), "my run")
-  dir.create(dir)
-  text <- paste0("could not compile ", normalizePath(dir), "/model.stan")
+test_that("a user name is removed from a path and kept in a word", {
+  cases <- list(
+    list("data", "trials/data per subject", "trials/data per subject"),
+    list("data", "no file /srv/data/x.csv", "no file x.csv"),
+    list("lib", "/opt/R/library/libs/x.so", "/opt/R/library/libs/x.so"),
+    list("lib", "cannot open /opt/lib/x.so", "cannot open x.so")
+  )
+  for (case in cases) {
+    local_mocked_bindings(
+      Sys.info = function() c(user = case[[1]]), .package = "base"
+    )
+    expect_identical(
+      redact_local_paths(case[[2]]), case[[3]],
+      info = paste(case[[1]], case[[2]])
+    )
+  }
+})
+
+test_that("the run's directory goes wherever it lies, only as a path", {
+  dir <- "/srv/lab/my run"
   expect_identical(
-    redact_local_paths(text, dir), "could not compile model.stan"
+    redact_local_paths(paste0("could not compile ", dir, "/a/model.stan"), dir),
+    "could not compile model.stan"
+  )
+  expect_identical(
+    redact_local_paths(paste0("in ", dir, " it failed"), dir),
+    "in <path> it failed"
+  )
+  expect_identical(
+    redact_local_paths("the output was without errors", dir = "out"),
+    "the output was without errors"
   )
 })

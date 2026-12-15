@@ -282,12 +282,8 @@ test_that("an error after the stages is reported and the result written", {
 test_that("text a run stores holds no local path and still says what failed", {
   skip_validation_run()
   bytes_hold <- function(result, needle) {
-    !is.na(match(TRUE, vapply(
-      gregexpr(needle, rawToChar(serialize(result, NULL, ascii = TRUE)),
-        fixed = TRUE
-      ),
-      function(hit) hit[[1L]] != -1L, logical(1)
-    )))
+    bytes <- serialize(result, NULL, ascii = TRUE)
+    length(grepRaw(needle, bytes, fixed = TRUE)) > 0L
   }
   # one case per place a message is stored; they differ in the mock's
   # behaviour and in where the message is read back
@@ -299,6 +295,7 @@ test_that("text a run stores holds no local path and still says what failed", {
         )
       },
       read = function(result) result$stages$message,
+      live = TRUE,
       says = "could not compile model.stan"
     ),
     warning = list(
@@ -309,6 +306,7 @@ test_that("text a run stores holds no local path and still says what failed", {
     derived_numbers = list(
       fitter = function(msg) validation_mock_fitter(),
       mocks_numbers = TRUE,
+      live = TRUE,
       read = function(result) result$headline$text,
       says = "could not compile model.stan"
     )
@@ -317,12 +315,20 @@ test_that("text a run stores holds no local path and still says what failed", {
     case <- cases[[name]]
     dir <- file.path(withr::local_tempdir(), "run")
     msg <- paste0("could not compile ", dir, "/model.stan")
-    if (isTRUE(case$mocks_numbers)) {
-      local_mocked_bindings(card_numbers = function(result) stop(msg))
+    run_case <- function() {
+      collect_warnings(
+        mock_validation(small_validation_plan(), dir, case$fitter(msg))
+      )
     }
-    result <- suppressWarnings(
-      mock_validation(small_validation_plan(), dir, case$fitter(msg))
-    )
+    run <- if (isTRUE(case$mocks_numbers)) {
+      testthat::with_mocked_bindings(
+        run_case(),
+        card_numbers = function(result) stop(msg)
+      )
+    } else {
+      run_case()
+    }
+    result <- run$value
     for (path in c(dir, normalizePath(dir), tempdir(), path.expand("~"))) {
       expect_false(
         bytes_hold(list(result$stages, result$headline), path),
@@ -332,6 +338,10 @@ test_that("text a run stores holds no local path and still says what failed", {
     expect_true(any(grepl(case$says, case$read(result), fixed = TRUE)),
       info = name
     )
+    # the warning the user sees while the run goes on keeps the full path
+    if (!is.null(case$live)) {
+      expect_true(any(grepl(dir, run$warnings, fixed = TRUE)), info = name)
+    }
   }
 })
 
@@ -342,7 +352,9 @@ test_that("a failed posterior check leaves no local path in its note", {
   dir <- file.path(withr::local_tempdir(), "run")
   msg <- paste0("could not read ", dir, "/fit.rds")
   local_mocked_bindings(check_loo = function(fit) stop(msg))
-  result <- mock_validation(small_validation_plan(), dir, validation_mock_fitter())
+  result <- mock_validation(
+    small_validation_plan(), dir, validation_mock_fitter()
+  )
   notes <- result$posterior_checks$loo$note
   expect_true(any(grepl("could not read fit.rds", notes, fixed = TRUE)))
   expect_false(any(grepl(dir, notes, fixed = TRUE)))

@@ -1,13 +1,7 @@
-# Text that enters a stored validation result is published with the card, so
-# it names a file by its base name and never by where it lives on this
-# machine. A directory has no base name worth keeping (it only says whose
-# machine it was), so it becomes "<path>".
-#
-# `dir` is the run's directory. The home and temporary directories, the
-# user's name inside a path and the usual absolute prefixes of macOS, Linux
-# and Windows are removed whether or not `dir` is given. A root is matched
-# literally, spaces included; a prefix-only path ends at white space or a
-# quote.
+# Text a validation result stores is published with its card, so a message
+# names a file by its base name ("<path>" for a directory) and never says where
+# it lies. A path whose name holds spaces is only matched whole under `dir`, the
+# temporary and the home directory; elsewhere a file name may hold two spaces.
 redact_local_paths <- function(x, dir = NULL) {
   if (length(x) == 0L) {
     return(x)
@@ -21,29 +15,36 @@ redact_local_paths <- function(x, dir = NULL) {
     )
   )
   roots <- sub("[/\\\\]+$", "", roots)
-  roots <- unique(roots[nchar(roots) > 1L])
+  # a root is absolute: a relative `dir` would match words
+  roots <- unique(roots[grepl("^(/|[A-Za-z]:)", roots) & nchar(roots) > 1L])
   roots <- roots[order(-nchar(roots))]
-  tail <- "[^[:space:]'\"`<>|]*"
+  sep <- "[/\\\\]"
+  word <- "[^/\\\\\\s'\"`<>|]+"
+  plain <- "[^/\\\\\\s'\"`<>|.:,;]+"
+  # directories, then the file: its name may hold spaces if it ends in an
+  # extension after at most two words without dots
+  below <- paste0(
+    "(?:", word, "(?: ", word, ")*", sep, ")*",
+    "(?:", plain, "(?: ", plain, "){0,1} ", word, "\\.[[:alnum:]]+|", word, ")"
+  )
+  after_word <- "(?<![[:alnum:]._:-])"
   patterns <- c(
-    paste0(
-      "(?:", paste(
-        vapply(
-          roots, function(r) gsub("([][{}()+*^$|\\\\?.])", "\\\\\\1", r),
-          character(1)
-        ),
-        collapse = "|"
-      ), ")", tail
-    )[length(roots) > 0L],
-    paste0("/(?:Users|home|private|var/folders|tmp)/", tail),
-    paste0("[A-Za-z]:[\\\\/]+Users[\\\\/]", tail)
+    paste0(after_word, "[A-Za-z]:", sep, "+Users", sep, below),
+    if (length(roots) > 0L) {
+      paste0(
+        after_word, "(?:", paste0("\\Q", roots, "\\E", collapse = "|"), ")",
+        "(?:", sep, below, ")?(?![[:alnum:]_])"
+      )
+    },
+    paste0(after_word, "/(?:Users|home|private|var/folders|tmp)/", below),
+    paste0("(?<![[:alnum:]._:/-])~/", below)
   )
   user <- Sys.info()[["user"]]
   if (!is.na(user) && nchar(user) >= 3L) {
-    quoted <- gsub("([][{}()+*^$|\\\\?.])", "\\\\\\1", user)
-    patterns <- c(
-      patterns,
-      paste0("(?:/[^[:space:]'\"`<>|/]+)*/", quoted, "(?:/", tail, ")?")
-    )
+    patterns <- c(patterns, paste0(
+      after_word, "(?:/", word, ")*?/\\Q", user, "\\E",
+      "(?=[/\\s'\"`<>|)]|[.,;:!?]*(?:\\s|$))(?:/", below, ")?"
+    ))
   }
   vapply(x, function(text) {
     if (is.na(text)) {
@@ -53,20 +54,18 @@ redact_local_paths <- function(x, dir = NULL) {
       hits <- gregexpr(pattern, text, perl = TRUE)
       if (hits[[1L]][[1L]] == -1L) next
       regmatches(text, hits) <- list(vapply(
-        regmatches(text, hits)[[1L]], path_base_name, character(1),
+        regmatches(text, hits)[[1L]], function(path) {
+          ending <- regmatches(path, regexpr("[.,;:)!?]+$", path))
+          body <- sub("[.,;:)!?]+$", "", path)
+          line <- regmatches(body, regexpr("(:[0-9]+)+$", body))
+          body <- sub("(:[0-9]+)+$", "", body)
+          base <- sub("^.*[/\\\\]", "", body)
+          if (!grepl(".\\.[[:alnum:]]+$", base)) base <- "<path>"
+          paste0(base, line, ending)
+        }, character(1),
         USE.NAMES = FALSE
       ))
     }
     text
   }, character(1), USE.NAMES = FALSE)
-}
-
-# The base name of a matched path when it is a file (it has an extension),
-# otherwise "<path>"; punctuation that ended the sentence stays outside it.
-path_base_name <- function(path) {
-  ending <- regmatches(path, regexpr("[.:,;)!?]+$", path))
-  body <- sub("[.:,;)!?]+$", "", path)
-  base <- sub("^.*[/\\\\]", "", body)
-  kept <- if (grepl(".\\.[[:alnum:]]+$", base)) base else "<path>"
-  paste0(kept, if (length(ending)) ending)
 }
