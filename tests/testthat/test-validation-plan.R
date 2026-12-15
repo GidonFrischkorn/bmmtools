@@ -836,12 +836,12 @@ test_that("the stage table lists the eleven stages with their status", {
   # #17 has landed (Milestone 24), so data requirements runs
   expect_identical(status[["data_requirements"]], "planned")
   expect_identical(status[["model_recovery"]], "not built")
-  expect_identical(status[["posterior_checks"]], "not built")
+  expect_identical(status[["posterior_checks"]], "planned")
   expect_identical(status[["agreement"]], "not applicable")
   reason <- stats::setNames(stages$reason, stages$stage)
   expect_identical(reason[["data_requirements"]], NA_character_)
   expect_identical(reason[["model_recovery"]], "not run (#6)")
-  expect_identical(reason[["posterior_checks"]], "not run (#20)")
+  expect_identical(reason[["posterior_checks"]], NA_character_)
   expect_identical(reason[["agreement"]], "no reference implementation")
   required <- stats::setNames(stages$required, stages$stage)
   expect_false(any(required[c("agreement", "model_recovery", "posterior_checks")]))
@@ -936,8 +936,25 @@ test_that("every stage derives its seed from the master seed", {
   plan <- validation_plan(plan_model(), seed = 10)
   expect_identical(
     plan$seeds,
-    c(recovery = 10, prior_predictive = 11, sbc = 12)
+    c(recovery = 10, prior_predictive = 11, sbc = 12, posterior_checks = 13)
   )
+})
+
+test_that("the posterior checks read the recovery grid and need it", {
+  table <- validation_stage_table()
+  expect_identical(
+    table$reads[table$stage == "posterior_checks"], "recovery"
+  )
+  expect_error(
+    validation_plan(plan_model(), stages = "posterior_checks", seed = 1),
+    "reads the recovery grid"
+  )
+  plan <- validation_plan(
+    plan_model(),
+    stages = c("recovery", "posterior_checks"), seed = 1
+  )
+  status <- stats::setNames(plan$stages$status, plan$stages$stage)
+  expect_identical(status[["posterior_checks"]], "planned")
 })
 
 test_that("the hash ignores seed, owner and version and nothing else", {

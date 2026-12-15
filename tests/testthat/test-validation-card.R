@@ -720,3 +720,117 @@ test_that("a calibration without a rule says nothing about one", {
     c("n_generated", "n_rejected") %in% card$result$numbers$metric
   ))
 })
+
+# posterior checks -------------------------------------------------------------
+
+test_that("the posterior checks name their sources and their flags", {
+  skip_card_render()
+  skip_if_not_installed("loo")
+  skip_if_not_installed("priorsense")
+  card <- rendered()
+  section <- card_section(card$text, "Posterior checks", "Model sections")
+  software <- attr(card$result$posterior_checks, "software")
+  expect_match(
+    section,
+    paste0("Pareto k comes from loo ", software[["loo"]]),
+    fixed = TRUE
+  )
+  expect_match(
+    section,
+    paste0(
+      "prior sensitivity comes from priorsense ", software[["priorsense"]]
+    ),
+    fixed = TRUE
+  )
+  expect_match(section, "the ppp() of bmm", fixed = TRUE)
+  # check_prior_sensitivity_valfit() flags the first parameter, kappa
+  expect_match(
+    section,
+    paste(
+      "priorsense flags b_kappa_Intercept at 5 x 10",
+      "(potential prior-likelihood conflict)"
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    section, "observables a posterior predictive check compares are y"
+  )
+  # check_loo_valfit() gives ten observations per subject
+  expect_no_match(section, "Each observation of this model is one subject")
+})
+
+test_that("a model whose rows are subjects says why its Pareto k are high", {
+  skip_card_render()
+  skip_if_not_installed("loo")
+  skip_if_not_installed("priorsense")
+  dir <- withr::local_tempdir()
+  result <- mock_validation(
+    small_validation_plan(), dir, validation_mock_fitter()
+  )
+  loo <- result$posterior_checks$loo
+  loo$n_obs <- loo$n_subjects
+  loo$n_k_high <- loo$n_subjects
+  loo$share_k_high <- 1
+  result$posterior_checks$loo <- loo
+  # the sensitivity of 6 x 20 failed, and 5 x 10 flags nothing
+  sens <- result$posterior_checks$sensitivity
+  sens$diagnosis <- ifelse(sens$condition == "6 x 20", NA, "-")
+  sens$prior_sensitivity[sens$condition == "6 x 20"] <- NA
+  sens$likelihood_sensitivity[sens$condition == "6 x 20"] <- NA
+  result$posterior_checks$sensitivity <- sens
+  result$numbers <- card_numbers(result)
+  result$verdicts <- verdict_table(result)
+  out <- file.path(dir, "card.html")
+  render_card(result, out)
+  text <- card_visible_text(out)
+  section <- card_section(text, "Posterior checks", "Changes")
+  expect_match(
+    section,
+    paste(
+      "Each observation of this model is one subject: leaving one out",
+      "removes a subject"
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    section, "priorsense flags no parameter in the designs it measured.",
+    fixed = TRUE
+  )
+  expect_match(
+    section,
+    paste(
+      "priorsense gives no sensitivity at 6 x 20; the note column of the",
+      "stored sensitivity table of the posterior checks says why."
+    ),
+    fixed = TRUE
+  )
+  expect_identical(card_unexplained_numbers(out, result), character())
+})
+
+test_that("the posterior checks name only the designs with a stored fit", {
+  skip_card_render()
+  skip_if_not_installed("loo")
+  skip_if_not_installed("priorsense")
+  dir <- withr::local_tempdir()
+  result <- mock_validation(
+    small_validation_plan(), dir, validation_mock_fitter()
+  )
+  result$posterior_checks[] <- lapply(
+    result$posterior_checks,
+    function(rows) rows[rows$condition == "5 x 10", , drop = FALSE]
+  )
+  result$numbers <- card_numbers(result)
+  result$verdicts <- verdict_table(result)
+  out <- file.path(dir, "card.html")
+  render_card(result, out)
+  section <- card_section(card_visible_text(out), "Posterior checks", "Changes")
+  expect_match(
+    section,
+    paste(
+      "The checks read one stored fit at each of 5 x 10; the other designs",
+      "have no stored fit, and nothing is judged."
+    ),
+    fixed = TRUE
+  )
+  expect_identical(card_unexplained_numbers(out, result), character())
+})
