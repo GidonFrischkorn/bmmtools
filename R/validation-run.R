@@ -1331,7 +1331,9 @@ sbc_ecdf_band <- function(results, prob = 0.95) {
     return(structure(list(), reason = "SBC is not installed"))
   }
   data <- tryCatch(
-    SBC::data_for_ecdf_plots(results, prob = prob),
+    SBC::data_for_ecdf_plots(
+      results, prob = prob, K = sbc_planned_bins(results)
+    ),
     error = function(e) structure(list(), reason = conditionMessage(e))
   )
   if (!is.null(attr(data, "reason"))) {
@@ -1353,6 +1355,20 @@ sbc_ecdf_band <- function(results, prob = 0.95) {
       any(outside[ecdf$variable == v])
     }, logical(1), USE.NAMES = FALSE)
   )
+}
+
+# SBC takes its bin count from the number of fits that returned, so one failed
+# fit would change the bins and leave the last grid point under 1. This is
+# SBC's default rule applied to the planned number of simulations; NULL (SBC's
+# own default) when either number is unknown.
+sbc_planned_bins <- function(results) {
+  n_sims <- attr(results, "bmmtools_sbc")$n_sims
+  max_rank <- unique(results$stats$max_rank)
+  if (length(n_sims) != 1L || length(max_rank) != 1L ||
+    anyNA(c(n_sims, max_rank))) {
+    return(NULL)
+  }
+  if (n_sims < 50) max_rank + 1 else min(max_rank + 1, n_sims)
 }
 
 #' @noRd
