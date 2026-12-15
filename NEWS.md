@@ -6,6 +6,7 @@
   `<path>` for a directory, in stage errors, stage warnings and check notes.
   Results stored by an earlier version keep their paths; rerun them with
   `refit = "always"` to replace them (#9).
+
 * New `write_card_summary()` writes what a validation card says to a JSON
   file for programs: the headline, every stage's verdict, criteria and
   numbers, the data requirements and the run record. `run_validation()`
@@ -14,6 +15,7 @@
   `bmm_ref`, the commit of a bmm installed from GitHub. A summary of a
   result stored earlier has `contract_version`, `prior_set_version` and
   `bmm_ref` as `null`, and the model's version from the stored model (#9).
+
 * A validation card whose SBC calibration lost one or more fits (a fit that
   stopped on its data) flagged ranked variables as outside the simultaneous
   ECDF band although their ranks were uniform. The band now uses the bin

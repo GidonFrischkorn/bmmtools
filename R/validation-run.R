@@ -1388,7 +1388,7 @@ sbc_ecdf_band <- function(results, prob = 0.95) {
     bins <- if (n_sims < 50) max_rank + 1 else min(max_rank + 1, n_sims)
   }
   data <- tryCatch(
-    SBC::data_for_ecdf_plots(results, prob = prob),
+    SBC::data_for_ecdf_plots(results, prob = prob, K = bins),
     error = function(e) {
       structure(list(), reason = redact_local_paths(conditionMessage(e)))
     }
