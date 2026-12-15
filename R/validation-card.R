@@ -49,13 +49,7 @@
 #' @export
 render_card <- function(result, output, format = "html", template = NULL,
                         quiet = TRUE) {
-  if (is.null(result)) {
-    cli::cli_abort(
-      "{.arg result} must be a validation result or a path to one, not \\
-       {.code NULL}."
-    )
-  }
-  result <- read_previous_validation(result, arg = "result")
+  result <- read_validation_result(result)
   single <- is.character(output) && length(output) == 1L
   if (!single || is.na(output) || !nzchar(output)) {
     cli::cli_abort(

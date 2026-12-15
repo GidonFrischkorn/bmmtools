@@ -64,8 +64,12 @@ default. Tests inject a stand-in so that nothing is compiled.}
 \value{
 A \code{bmmtools_validation}: a list with \code{plan}; \code{run_info}, the
 \code{\link[=run_info]{run_info()}} rows written when the run started and ended, with
-\code{when}, the elapsed \code{seconds}, \code{backend}, \code{workers} and
-\code{process_mark} (see \code{workers} and \code{\link[=grid_processes]{grid_processes()}}); \code{generator},
+\code{model_version}, \code{contract_version} (of bmm's \code{model_spec()}, \code{NA} for
+a bmm without it) and \code{prior_set_version} (the version of bmm's
+default priors, \code{NA} until bmm records one), as the bmm of the run
+describes the model, and \code{when}, the elapsed \code{seconds}, \code{backend},
+\code{workers} and \code{process_mark} (see \code{workers} and \code{\link[=grid_processes]{grid_processes()}});
+\code{generator},
 where the data came from (\code{"adapter:<name>"},
 \code{"bmm::simulate_data"} or \code{"user"}); \code{stages}, a
 tibble with one row per stage (\code{stage}, \code{order}, \code{title},

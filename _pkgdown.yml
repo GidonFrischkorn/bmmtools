@@ -90,6 +90,7 @@ reference:
   - verdict_table
   - compare_validations
   - render_card
+  - write_card_summary
 
 - title: Posterior checks
   desc: >

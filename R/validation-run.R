@@ -60,8 +60,12 @@
 #'
 #' @return A `bmmtools_validation`: a list with `plan`; `run_info`, the
 #'   [run_info()] rows written when the run started and ended, with
-#'   `when`, the elapsed `seconds`, `backend`, `workers` and
-#'   `process_mark` (see `workers` and [grid_processes()]); `generator`,
+#'   `model_version`, `contract_version` (of bmm's `model_spec()`, `NA` for
+#'   a bmm without it) and `prior_set_version` (the version of bmm's
+#'   default priors, `NA` until bmm records one), as the bmm of the run
+#'   describes the model, and `when`, the elapsed `seconds`, `backend`,
+#'   `workers` and `process_mark` (see `workers` and [grid_processes()]);
+#'   `generator`,
 #'   where the data came from (`"adapter:<name>"`,
 #'   `"bmm::simulate_data"` or `"user"`); `stages`, a
 #'   tibble with one row per stage (`stage`, `order`, `title`,
@@ -210,8 +214,16 @@ run_validation <- function(plan,
     stop_marked_processes(mark$mark)
   })
 
+  # what the run's bmm says about the model, kept with the run: a summary
+  # written later reads the result, not the bmm of its own session
+  meta <- model_metadata(plan$model)
+  model_facts <- tibble::tibble(
+    model_version = meta$version,
+    contract_version = meta$contract_version,
+    prior_set_version = meta$prior_version
+  )
   started <- Sys.time()
-  info <- run_info()
+  info <- dplyr::bind_cols(run_info(), model_facts)
   info$when <- "start"
   info$seconds <- 0
   info$backend <- pool$backend
@@ -235,7 +247,7 @@ run_validation <- function(plan,
   }
   pool$stop()
 
-  ended <- run_info()
+  ended <- dplyr::bind_cols(run_info(), model_facts)
   ended$when <- "end"
   ended$seconds <- as.double(difftime(Sys.time(), started, units = "secs"))
   ended$backend <- pool$backend
@@ -345,6 +357,19 @@ read_previous_validation <- function(previous, arg = "previous",
     )
   }
   out
+}
+
+# The `result` of render_card() and write_card_summary(): a result, or a
+# path to one, but not NULL, which `previous` allows
+read_validation_result <- function(result, call = rlang::caller_env()) {
+  if (is.null(result)) {
+    cli::cli_abort(
+      "{.arg result} must be a validation result or a path to one, not \\
+       {.code NULL}.",
+      call = call
+    )
+  }
+  read_previous_validation(result, arg = "result", call = call)
 }
 
 #' Write the plan to dir/plan.rds, saying so when it replaces another
@@ -1602,9 +1627,7 @@ numbers_posterior_checks <- function(x) {
 verdict_table <- function(result) {
   check_validation_result(result)
   stages <- result$stages
-  # a plan stored before a criterion existed is judged by its default
-  criteria <- default_validation_criteria()
-  criteria[names(result$plan$criteria)] <- result$plan$criteria
+  criteria <- plan_criteria(result$plan)
   # #63: a stage gates the headline when it is required, unless the
   # plan's `gating` says otherwise; a plan stored before `gating` existed
   # has none

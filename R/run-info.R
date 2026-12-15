@@ -69,6 +69,22 @@ cmdstan_version_string <- function(installed = NULL) {
   )
 }
 
+# The commit a package was built from, which remotes and pak record as
+# `RemoteSha` when they install from GitHub; NA for a CRAN or local build and
+# for a package that is not installed
+remote_sha <- function(pkg, lib = NULL) {
+  sha <- tryCatch(
+    suppressWarnings(
+      utils::packageDescription(pkg, lib.loc = lib, fields = "RemoteSha")
+    ),
+    error = function(e) NA_character_
+  )
+  if (length(sha) != 1L || is.na(sha) || !nzchar(sha)) {
+    return(NA_character_)
+  }
+  as.character(sha)
+}
+
 #' The machine and package versions this session runs on
 #'
 #' One row, meant for the runtime table of a study's parameter-recovery
@@ -80,7 +96,9 @@ cmdstan_version_string <- function(installed = NULL) {
 #'
 #' @return A one-row tibble: `r_version`, `platform`, `hostname`, `cores`
 #'   ([parallel::detectCores()]), `cpu_model`, `memory_gb`, the installed
-#'   versions of bmm, brms, cmdstanr, posterior and bmmtools,
+#'   versions of bmm, brms, cmdstanr, posterior and bmmtools (`bmm_version`
+#'   and the others), `bmm_ref` (the commit bmm was installed from, when it
+#'   was installed from GitHub with remotes or pak, otherwise `NA`),
 #'   `cmdstan_version` (from `cmdstanr::cmdstan_version()` when cmdstanr
 #'   is installed and does not error), and `timestamp`.
 #'
@@ -106,6 +124,7 @@ run_info <- function() {
     cpu_model = cpu_model_string(sys[["sysname"]]),
     memory_gb = total_memory_gb(sys[["sysname"]]),
     bmm_version = package_version_string("bmm"),
+    bmm_ref = remote_sha("bmm"),
     brms_version = package_version_string("brms"),
     cmdstanr_version = package_version_string("cmdstanr"),
     posterior_version = package_version_string("posterior"),
