@@ -8,6 +8,14 @@
   `bmm_ref`, the commit of a bmm installed from GitHub. A summary of a
   result stored earlier has `contract_version`, `prior_set_version` and
   `bmm_ref` as `null`, and the model's version from the stored model (#9).
+* A validation card whose SBC calibration lost one or more fits (a fit that
+  stopped on its data) flagged ranked variables as outside the simultaneous
+  ECDF band although their ranks were uniform. The band now uses the bin
+  count of the planned number of simulations, so a failed fit no longer
+  changes it; cards with no failed fit are unchanged. A stored result keeps
+  its verdicts, so re-rendering its card does not change them:
+  `verdict_table()` on the stored result gives the corrected SBC verdict, and
+  running `run_validation()` again updates the card (#101).
 
 * New `check_loo()`, `check_prior_sensitivity()` and `check_pp()` record
   PSIS-LOO's Pareto k (loo), power-scaling prior sensitivity (priorsense)
