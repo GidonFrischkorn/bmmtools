@@ -1,5 +1,12 @@
 # bmmtools (development version)
 
+* A validation stage that failed with an error naming a file wrote the local
+  path (home or temporary directory, run directory) into the stored result and
+  the card. `run_validation()` now replaces the path by the file's name, or by
+  `<path>` for a directory, in stage errors, stage warnings, check notes and
+  grid cell errors. Results stored by an earlier version keep their paths;
+  rerun the stage to replace them (#9).
+
 * New `check_loo()`, `check_prior_sensitivity()` and `check_pp()` record
   PSIS-LOO's Pareto k (loo), power-scaling prior sensitivity (priorsense)
   and bmm's posterior predictive p-values for one fit as tidy tables.
