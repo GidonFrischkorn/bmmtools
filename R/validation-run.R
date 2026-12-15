@@ -1330,8 +1330,18 @@ sbc_ecdf_band <- function(results, prob = 0.95) {
   if (!rlang::is_installed("SBC")) {
     return(structure(list(), reason = "SBC is not installed"))
   }
+  # SBC takes its bin count from the fits that returned, and a failed fit can
+  # leave the last grid point under 1. SBC's default rule on the planned number
+  # of simulations keeps the bins; NULL (SBC's own default) when unknown.
+  n_sims <- attr(results, "bmmtools_sbc")$n_sims
+  max_rank <- unique(results$stats$max_rank)
+  bins <- NULL
+  known <- length(n_sims) == 1L && length(max_rank) == 1L
+  if (known && !anyNA(c(n_sims, max_rank))) {
+    bins <- if (n_sims < 50) max_rank + 1 else min(max_rank + 1, n_sims)
+  }
   data <- tryCatch(
-    SBC::data_for_ecdf_plots(results, prob = prob),
+    SBC::data_for_ecdf_plots(results, prob = prob, K = bins),
     error = function(e) structure(list(), reason = conditionMessage(e))
   )
   if (!is.null(attr(data, "reason"))) {
