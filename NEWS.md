@@ -1,5 +1,7 @@
 # bmmtools (development version)
 
+* A validation card whose SBC calibration lost one or more fits (a fit that stopped on its data) flagged ranked variables as outside the simultaneous ECDF band although their ranks were uniform. The band now uses the bin count of the planned number of simulations, so a failed fit no longer changes it; cards with no failed fit are unchanged. Re-render an affected card to clear the false flags (#101).
+
 * New `check_loo()`, `check_prior_sensitivity()` and `check_pp()` record
   PSIS-LOO's Pareto k (loo), power-scaling prior sensitivity (priorsense)
   and bmm's posterior predictive p-values for one fit as tidy tables.
