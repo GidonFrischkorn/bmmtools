@@ -1659,3 +1659,29 @@ test_that("a stage that did not run states the three posterior checks", {
   expect_match(text, "priorsense flags", fixed = TRUE)
   expect_match(text, "bmm::ppp()", fixed = TRUE)
 })
+
+test_that("failed SBC fits do not make uniform ranks leave the ECDF band", {
+  skip_if_not_installed("SBC")
+  withr::local_seed(101)
+  n_sims <- 200L
+  max_rank <- 199L
+  # each variable's ranks are every value 0..max_rank once, so the ECDF is
+  # the uniform one and no variable can sit outside a 95% band
+  stats_for <- function(n_failed) {
+    kept <- seq_len(n_sims - n_failed)
+    do.call(rbind, lapply(paste0("v", 1:8), function(v) {
+      data.frame(
+        sim_id = kept, variable = v,
+        rank = sample(0:max_rank)[kept], max_rank = max_rank
+      )
+    }))
+  }
+  for (n_failed in c(0L, 1L, 3L)) {
+    results <- structure(
+      list(stats = stats_for(n_failed)),
+      class = "SBC_results", bmmtools_sbc = list(n_sims = n_sims)
+    )
+    band <- sbc_ecdf_band(results)
+    expect_identical(sum(band$outside), 0L, info = paste(n_failed, "failed"))
+  }
+})
