@@ -278,7 +278,7 @@ run_validation <- function(plan,
     error = function(e) e
   )
   if (inherits(derived, "error")) {
-    message <- conditionMessage(derived)
+    message <- redact_local_paths(conditionMessage(derived), dir)
     cli::cli_warn(c(
       "The numbers and verdicts could not be computed from the stages.",
       x = "{message}"
@@ -526,7 +526,9 @@ run_validation_stage <- function(stage, row, reads, plan, dir, dots, fitter,
           stage, plan, paths, dots, fitter, refit, results, pool
         ),
         warning = function(w) {
-          warnings <<- c(warnings, conditionMessage(w))
+          warnings <<- c(
+            warnings, redact_local_paths(conditionMessage(w), dir)
+          )
         }
       )
       write_validation_file(paths$result, out)
@@ -537,7 +539,7 @@ run_validation_stage <- function(stage, row, reads, plan, dir, dots, fitter,
   finished <- Sys.time()
   seconds <- as.double(difftime(finished, started, units = "secs"))
   if (inherits(result, "error")) {
-    message <- conditionMessage(result)
+    message <- redact_local_paths(conditionMessage(result), dir)
     cli::cli_warn(c(
       "Stage {.field {stage}} failed; the other stages go on.",
       x = "{message}"
@@ -1076,7 +1078,11 @@ stage_posterior_checks <- function(plan, recovery) {
       }
       failed <- inherits(value, "error")
       rows <- if (failed || nrow(value) == 0L) empty[[name]] else value
-      note <- if (failed) conditionMessage(value) else attr(value, "note")
+      note <- if (failed) {
+        redact_local_paths(conditionMessage(value))
+      } else {
+        attr(value, "note")
+      }
       keys <- tibble::tibble(
         condition = rep(unname(labels[[cells$condition[[i]]]]), nrow(rows)),
         replication = rep(as.integer(cells$replication[[i]]), nrow(rows))
@@ -1332,7 +1338,9 @@ sbc_ecdf_band <- function(results, prob = 0.95) {
   }
   data <- tryCatch(
     SBC::data_for_ecdf_plots(results, prob = prob),
-    error = function(e) structure(list(), reason = conditionMessage(e))
+    error = function(e) {
+      structure(list(), reason = redact_local_paths(conditionMessage(e)))
+    }
   )
   if (!is.null(attr(data, "reason"))) {
     return(data)

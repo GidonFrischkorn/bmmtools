@@ -986,7 +986,10 @@ run_cell_ml <- function(sim, model, path, seed, ml) {
       estimates = rlang::exec(fit_ml, !!!args)
     ),
     error = function(e) {
-      list(status = "error", message = conditionMessage(e), estimates = NULL)
+      list(
+        status = "error", message = redact_local_paths(conditionMessage(e)),
+        estimates = NULL
+      )
     }
   )
   result$elapsed <- as.double(difftime(Sys.time(), started, units = "secs"))
@@ -1075,7 +1078,10 @@ run_cell <- function(sim, model, formula, prior, paths, seed, dots, fitter,
       )
     },
     error = function(e) {
-      list(status = "error", message = conditionMessage(e), estimates = NULL)
+      list(
+        status = "error", message = redact_local_paths(conditionMessage(e)),
+        estimates = NULL
+      )
     }
   )
   result$elapsed <- as.double(difftime(Sys.time(), started, units = "secs"))
@@ -2828,11 +2834,15 @@ recovery_grid <- function(model,
     })
     runs[to_fit] <- lapply(seq_along(to_fit), function(k) {
       out <- if (inherits(futures[[k]], "error")) {
-        list(refused = conditionMessage(futures[[k]]))
+        list(refused = redact_local_paths(
+          conditionMessage(futures[[k]])
+        ))
       } else {
         tryCatch(
           future::value(futures[[k]]),
-          error = function(e) list(refused = conditionMessage(e))
+          error = function(e) {
+            list(refused = redact_local_paths(conditionMessage(e)))
+          }
         )
       }
       if (is.null(out$refused)) {
