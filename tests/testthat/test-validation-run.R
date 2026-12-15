@@ -277,6 +277,78 @@ test_that("an error after the stages is reported and the result written", {
   expect_identical(stage_status_of(run$value)[["recovery"]], "ok")
 })
 
+# stored text carries no local path ---------------------------------------
+
+test_that("text a run stores holds no local path and still says what failed", {
+  skip_validation_run()
+  bytes_hold <- function(result, needle) {
+    !is.na(match(TRUE, vapply(
+      gregexpr(needle, rawToChar(serialize(result, NULL, ascii = TRUE)),
+        fixed = TRUE
+      ),
+      function(hit) hit[[1L]] != -1L, logical(1)
+    )))
+  }
+  # one case per place a message is stored; they differ in the mock's
+  # behaviour and in where the message is read back
+  cases <- list(
+    error = list(
+      fitter = function(msg) {
+        validation_mock_fitter(
+          fail_on = function(data, dots, prior) TRUE, fail_message = msg
+        )
+      },
+      read = function(result) result$stages$message,
+      says = "could not compile model.stan"
+    ),
+    warning = list(
+      fitter = function(msg) validation_mock_fitter(warn_message = msg),
+      read = function(result) unlist(result$stages$warnings),
+      says = "could not compile model.stan"
+    ),
+    derived_numbers = list(
+      fitter = function(msg) validation_mock_fitter(),
+      mocks_numbers = TRUE,
+      read = function(result) result$headline$text,
+      says = "could not compile model.stan"
+    )
+  )
+  for (name in names(cases)) {
+    case <- cases[[name]]
+    dir <- file.path(withr::local_tempdir(), "run")
+    msg <- paste0("could not compile ", dir, "/model.stan")
+    if (isTRUE(case$mocks_numbers)) {
+      local_mocked_bindings(card_numbers = function(result) stop(msg))
+    }
+    result <- suppressWarnings(
+      mock_validation(small_validation_plan(), dir, case$fitter(msg))
+    )
+    for (path in c(dir, normalizePath(dir), tempdir(), path.expand("~"))) {
+      expect_false(
+        bytes_hold(list(result$stages, result$headline), path),
+        info = paste(name, path)
+      )
+    }
+    expect_true(any(grepl(case$says, case$read(result), fixed = TRUE)),
+      info = name
+    )
+  }
+})
+
+test_that("a failed posterior check leaves no local path in its note", {
+  skip_validation_run()
+  skip_if_not_installed("loo")
+  skip_if_not_installed("priorsense")
+  dir <- file.path(withr::local_tempdir(), "run")
+  msg <- paste0("could not read ", dir, "/fit.rds")
+  local_mocked_bindings(check_loo = function(fit) stop(msg))
+  result <- mock_validation(small_validation_plan(), dir, validation_mock_fitter())
+  notes <- result$posterior_checks$loo$note
+  expect_true(any(grepl("could not read fit.rds", notes, fixed = TRUE)))
+  expect_false(any(grepl(dir, notes, fixed = TRUE)))
+  expect_false(any(grepl(tempdir(), notes, fixed = TRUE)))
+})
+
 # failures ----------------------------------------------------------------
 
 test_that("a stage that fails is recorded and the others still run", {
