@@ -40,6 +40,12 @@ validation_stage_table <- function() {
     reads = c(
       NA, NA, NA, NA, "recovery", "recovery", "recovery", "recovery",
       "recovery", NA, "recovery"
+    ),
+    # a stage that reports its numbers without a criterion of its own; read
+    # by name when a result is summarised, never stored in a plan, whose
+    # stage table is hashed
+    judged = c(
+      FALSE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, TRUE, FALSE
     )
   )
 }
@@ -93,6 +99,14 @@ default_validation_criteria <- function() {
     read_off_n_subjects = 50,
     tolerance = c(default = 0, seconds = Inf, median_fit_seconds = Inf)
   )
+}
+
+# The criteria a stored result is judged by: its plan's, over the defaults
+# for a criterion the plan was stored before
+plan_criteria <- function(plan) {
+  criteria <- default_validation_criteria()
+  criteria[names(plan$criteria)] <- plan$criteria
+  criteria
 }
 
 # The criteria only the SBC verdict reads: changing one reruns no stage, so

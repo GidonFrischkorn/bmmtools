@@ -9,7 +9,9 @@ run_info()
 \value{
 A one-row tibble: \code{r_version}, \code{platform}, \code{hostname}, \code{cores}
 (\code{\link[parallel:detectCores]{parallel::detectCores()}}), \code{cpu_model}, \code{memory_gb}, the installed
-versions of bmm, brms, cmdstanr, posterior and bmmtools,
+versions of bmm, brms, cmdstanr, posterior and bmmtools (\code{bmm_version}
+and the others), \code{bmm_ref} (the commit bmm was installed from, when it
+was installed from GitHub with remotes or pak, otherwise \code{NA}),
 \code{cmdstan_version} (from \code{cmdstanr::cmdstan_version()} when cmdstanr
 is installed and does not error), and \code{timestamp}.
 }
