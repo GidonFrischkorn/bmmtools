@@ -295,6 +295,7 @@ run_validation <- function(plan,
       "The numbers and verdicts could not be computed from the stages.",
       x = "{message}"
     ))
+    message <- redact_local_paths(message, dir)
     out$headline <- list(
       state = "incomplete", stages = character(),
       text = paste("incomplete (no verdicts:", message, ")")
@@ -552,7 +553,9 @@ run_validation_stage <- function(stage, row, reads, plan, dir, dots, fitter,
           stage, plan, paths, dots, fitter, refit, results, pool
         ),
         warning = function(w) {
-          warnings <<- c(warnings, conditionMessage(w))
+          warnings <<- c(
+            warnings, redact_local_paths(conditionMessage(w), dir)
+          )
         }
       )
       write_validation_file(paths$result, out)
@@ -568,6 +571,7 @@ run_validation_stage <- function(stage, row, reads, plan, dir, dots, fitter,
       "Stage {.field {stage}} failed; the other stages go on.",
       x = "{message}"
     ))
+    message <- redact_local_paths(message, dir)
     status <- stage_status(
       stage, "failed",
       message = message, started = started, finished = finished,
@@ -750,7 +754,9 @@ run_stage_body <- function(stage, plan, paths, dots, fitter, refit, results,
     ),
     data_requirements = stage_data_requirements(plan, results$recovery),
     agreement = stage_agreement(plan, results$recovery),
-    posterior_checks = stage_posterior_checks(plan, results$recovery),
+    posterior_checks = stage_posterior_checks(
+      plan, results$recovery, dirname(paths$dir)
+    ),
     cli::cli_abort("No stage {.val {stage}} can be run.")
   )
 }
@@ -1057,7 +1063,7 @@ stage_agreement <- function(plan, recovery) {
 
 # A check that fails on one fit leaves a note on that fit's rows; only a
 # stage that can read no fit at all fails
-stage_posterior_checks <- function(plan, recovery) {
+stage_posterior_checks <- function(plan, recovery, dir = NULL) {
   rlang::check_installed(
     c("loo", "priorsense"), "to run the posterior checks of a validation."
   )
@@ -1113,7 +1119,11 @@ stage_posterior_checks <- function(plan, recovery) {
       }
       failed <- inherits(value, "error")
       rows <- if (failed || nrow(value) == 0L) empty[[name]] else value
-      note <- if (failed) conditionMessage(value) else attr(value, "note")
+      note <- if (failed) {
+        redact_local_paths(conditionMessage(value), dir)
+      } else {
+        attr(value, "note")
+      }
       keys <- tibble::tibble(
         condition = rep(unname(labels[[cells$condition[[i]]]]), nrow(rows)),
         replication = rep(as.integer(cells$replication[[i]]), nrow(rows))
@@ -1379,7 +1389,9 @@ sbc_ecdf_band <- function(results, prob = 0.95) {
   }
   data <- tryCatch(
     SBC::data_for_ecdf_plots(results, prob = prob, K = bins),
-    error = function(e) structure(list(), reason = conditionMessage(e))
+    error = function(e) {
+      structure(list(), reason = redact_local_paths(conditionMessage(e)))
+    }
   )
   if (!is.null(attr(data, "reason"))) {
     return(data)
