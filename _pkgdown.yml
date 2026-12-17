@@ -108,6 +108,9 @@ reference:
   - benchmark_metrics
   - benchmark_compile
   - summary.bmmtools_benchmark
+  - benchmark_model
+  - benchmark_gate
+  - write_benchmark_record
 
 - title: Plot
   contents:
