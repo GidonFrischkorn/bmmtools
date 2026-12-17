@@ -351,7 +351,8 @@ test_that("settings the metrics did not know come from the call", {
     row
   }
   out <- benchmark(
-    mock_implementations(), data = two_sets(2L), runs = 2L, warmup_runs = 0L,
+    mock_implementations(),
+    data = two_sets(2L), runs = 2L, warmup_runs = 0L,
     compile = FALSE, .metrics = bare_metrics, backend = "rstan", cores = 3,
     seed = 42
   )
@@ -369,7 +370,8 @@ test_that("the compile hook is compiled for the backend the call names", {
     )
   )
   out <- benchmark(
-    impls, data = two_sets(2L), runs = 2L, warmup_runs = 0L, compile = TRUE,
+    impls,
+    data = two_sets(2L), runs = 2L, warmup_runs = 0L, compile = TRUE,
     .metrics = mock_metrics(), backend = "rstan",
     .compiler = function(code, backend, force, ...) {
       seen <<- backend
@@ -387,7 +389,8 @@ test_that("a run whose metrics carry no per-chain table still records", {
     row
   }
   out <- benchmark(
-    mock_implementations(), data = two_sets(2L), runs = 2L, warmup_runs = 0L,
+    mock_implementations(),
+    data = two_sets(2L), runs = 2L, warmup_runs = 0L,
     compile = FALSE, .metrics = chainless
   )
   expect_equal(nrow(out), 4L)
@@ -397,7 +400,8 @@ test_that("a run whose metrics carry no per-chain table still records", {
 test_that("print() names the warmup runs and the failures", {
   expect_warning(
     out <- benchmark(
-      mock_implementations(error_on = 2L), data = two_sets(3L), runs = 2L,
+      mock_implementations(error_on = 2L),
+      data = two_sets(3L), runs = 2L,
       warmup_runs = 1L, compile = FALSE, .metrics = mock_metrics()
     ),
     "failed"
@@ -408,7 +412,8 @@ test_that("print() names the warmup runs and the failures", {
 
 test_that("summary() validates its metrics, reference and level", {
   out <- benchmark(
-    mock_implementations(), data = two_sets(2L), runs = 2L, warmup_runs = 0L,
+    mock_implementations(),
+    data = two_sets(2L), runs = 2L, warmup_runs = 0L,
     compile = FALSE, .metrics = mock_metrics()
   )
   expect_error(summary(out, metrics = "not_a_column"), "metrics")
@@ -419,7 +424,8 @@ test_that("summary() validates its metrics, reference and level", {
 
 test_that("a verb that drops a contract column drops the class", {
   out <- benchmark(
-    mock_implementations(), data = two_sets(2L), runs = 2L, warmup_runs = 0L,
+    mock_implementations(),
+    data = two_sets(2L), runs = 2L, warmup_runs = 0L,
     compile = FALSE, .metrics = mock_metrics()
   )
   expect_s3_class(out[1:2, ], "bmmtools_benchmark")
@@ -444,7 +450,8 @@ test_that("compile time is one measurement, not one per pair", {
   )
   calls <- 0L
   out <- benchmark(
-    impls, data = two_sets(4L), runs = 3L, warmup_runs = 1L, compile = TRUE,
+    impls,
+    data = two_sets(4L), runs = 3L, warmup_runs = 1L, compile = TRUE,
     .metrics = mock_metrics(),
     .compiler = function(code, backend, force, ...) {
       calls <<- calls + 1L
@@ -482,7 +489,8 @@ test_that("an interval widens with the spread between pairs", {
     }
   })
   out <- benchmark(
-    mock_implementations(), data = two_sets(3L), runs = 3L, warmup_runs = 0L,
+    mock_implementations(),
+    data = two_sets(3L), runs = 3L, warmup_runs = 0L,
     compile = FALSE, .metrics = varying
   )
   ratio <- summary(out)$ratios
@@ -499,7 +507,8 @@ test_that("a failure in the measuring step is recorded like any other", {
   }
   expect_warning(
     out <- benchmark(
-      mock_implementations(), data = two_sets(2L), runs = 2L, warmup_runs = 0L,
+      mock_implementations(),
+      data = two_sets(2L), runs = 2L, warmup_runs = 0L,
       compile = FALSE, .metrics = broken
     ),
     "failed"
@@ -511,7 +520,8 @@ test_that("a failure in the measuring step is recorded like any other", {
 
   expect_error(
     benchmark(
-      mock_implementations(), data = two_sets(2L), runs = 2L, warmup_runs = 0L,
+      mock_implementations(),
+      data = two_sets(2L), runs = 2L, warmup_runs = 0L,
       compile = FALSE, on_error = "stop", .metrics = broken
     ),
     "Measuring"
@@ -521,7 +531,8 @@ test_that("a failure in the measuring step is recorded like any other", {
 test_that("a failed run still carries the run_info() columns", {
   expect_warning(
     out <- benchmark(
-      mock_implementations(error_on = 1L), data = two_sets(2L), runs = 2L,
+      mock_implementations(error_on = 1L),
+      data = two_sets(2L), runs = 2L,
       warmup_runs = 0L, compile = FALSE, .metrics = mock_metrics()
     ),
     "failed"
@@ -538,7 +549,8 @@ test_that("the fitter is never handed a cache file", {
     structure(list(label = "a", leapfrog = 1000), class = "mock_bench_fit")
   }
   out <- benchmark(
-    list(a = recording), data = two_sets(2L), runs = 2L, warmup_runs = 0L,
+    list(a = recording),
+    data = two_sets(2L), runs = 2L, warmup_runs = 0L,
     compile = FALSE, .metrics = mock_metrics(), chains = 2
   )
   expect_equal(nrow(out), 2L)
@@ -668,7 +680,9 @@ test_that("seeds of the wrong length, or beside a seed, are refused", {
 test_that("the load columns follow wall_seconds in the contract", {
   columns <- benchmark_contract_columns()
   at <- match("wall_seconds", columns)
-  expect_identical(columns[at + 0:2], c("wall_seconds", "load_start", "load_end"))
+  expect_identical(
+    columns[at + 0:2], c("wall_seconds", "load_start", "load_end")
+  )
 })
 
 test_that("each run records the load before and after its fit", {

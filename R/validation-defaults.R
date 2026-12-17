@@ -147,7 +147,8 @@ generic_validation_defaults <- function() {
     owner = NA_character_,
     version = NA_character_,
     sections = list(),
-    # read by benchmark_model() only, never by a plan, so it changes no plan's hash
+    # read by benchmark_model() only, never by a plan, so it changes no plan's
+    # hash
     benchmark = list(design = list(n_subjects = 20L, n_trials = 100L))
   )
 }

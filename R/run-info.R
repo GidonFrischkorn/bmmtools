@@ -58,10 +58,9 @@ total_memory_gb <- function(sysname = Sys.info()[["sysname"]]) {
   if (length(bytes) != 1L || is.na(bytes)) NA_real_ else bytes / 1024^3
 }
 
-# The 1-minute load average, read before and after every benchmark run; a
-# function of its own so that a test can stand in for the machine. The sources
-# are `/proc/loadavg` (Linux) and `sysctl -n vm.loadavg` (macOS), which the
-# sandbox and other platforms deny: NA then, never an error or a warning
+# the 1-minute load average from `/proc/loadavg` (Linux) or `sysctl -n
+# vm.loadavg` (macOS); a function of its own so that a test can stand in for the
+# machine. An unreadable source, as in a sandbox, gives NA without a warning
 machine_load <- function(sysname = Sys.info()[["sysname"]]) {
   text <- tryCatch(
     {

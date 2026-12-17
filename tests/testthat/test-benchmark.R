@@ -337,7 +337,8 @@ test_that("benchmark_compile() validates force and .compiler", {
 
 test_that("benchmark_compile() can measure a reuse instead of a compile", {
   out <- benchmark_compile(
-    "// c", force = FALSE, .compiler = function(...) list()
+    "// c",
+    force = FALSE, .compiler = function(...) list()
   )
   expect_false(out$forced)
   expect_true(is.na(out$exe))
@@ -456,7 +457,8 @@ test_that("a CmdStan fit is measured by the brmsfit method's rules", {
   for (nm in names(contract)) {
     expect_identical(typeof(row[[nm]]), contract[[nm]], info = nm)
   }
-  # per chain, 1e6 seconds over 100 iterations x 10 leapfrog steps: 1000 and 2000 us
+  # per chain, 1e6 seconds over 100 iterations x 10 leapfrog steps: 1000 and
+  # 2000 us
   expect_equal(row$us_per_gradient, 1500)
   expect_equal(row$us_per_gradient_min, 1000)
   expect_equal(row$us_per_gradient_max, 2000)
@@ -479,7 +481,7 @@ test_that("a CmdStan fit is measured by the brmsfit method's rules", {
   expect_identical(row$error, "")
 })
 
-test_that("a CmdStan fit's thinning, unsaved warmup and threads follow the same rules", {
+test_that("a CmdStan fit's thinning, warmup and threads follow the rules", {
   thinned <- benchmark_metrics(fake_cmdstan_fit(thin = 2L))
   expect_true(is.na(thinned$us_per_gradient))
   expect_equal(thinned$leapfrog_sampling, 2000)

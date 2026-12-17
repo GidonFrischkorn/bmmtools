@@ -622,8 +622,9 @@ benchmark_metrics.CmdStanMCMC <- function(fit,
   )
 }
 
-# cmdstanr's sampler diagnostics, an iterations x chains x variables draws array, in the long shape
-# of `brms::nuts_params()` that leapfrog_from_nuts() and convergence_from_parts() read
+# cmdstanr's sampler diagnostics, an iterations x chains x variables draws
+# array, in the long shape of `brms::nuts_params()` that leapfrog_from_nuts()
+# and convergence_from_parts() read
 nuts_from_sampler_diagnostics <- function(x) {
   if (is.null(x)) {
     return(NULL)
@@ -631,7 +632,10 @@ nuts_from_sampler_diagnostics <- function(x) {
   x <- posterior::as_draws_array(x)
   dims <- dim(x)
   tibble::tibble(
-    Chain = rep(rep(seq_len(dims[[2L]]), each = dims[[1L]]), times = dims[[3L]]),
+    Chain = rep(
+      rep(seq_len(dims[[2L]]), each = dims[[1L]]),
+      times = dims[[3L]]
+    ),
     Iteration = rep(seq_len(dims[[1L]]), times = dims[[2L]] * dims[[3L]]),
     Parameter = rep(dimnames(x)[[3L]], each = dims[[1L]] * dims[[2L]]),
     Value = as.double(unclass(x))
@@ -966,10 +970,12 @@ benchmark <- function(implementations,
     if (!is.null(seeds)) {
       dots[["seed"]] <- seeds[[index]]
     }
-    # rotated, round r starts at implementation ((r - 1) mod K) + 1 and wraps, so over K rounds
-    # each runs in each position once and a slow-down that grows over the call reaches all alike
+    # rotated, round r starts at implementation ((r - 1) mod K) + 1 and wraps,
+    # so over K rounds each runs in each position once and a slow-down that
+    # grows over the call reaches all alike
     shift <- if (identical(order, "rotate")) index - 1L else 0L
-    for (name in names(impls)[(seq_along(impls) + shift - 1L) %% length(impls) + 1L]) {
+    position <- (seq_along(impls) + shift - 1L) %% length(impls) + 1L
+    for (name in names(impls)[position]) {
       identity <- list(
         implementation = name, pair = pairs[[index]], run = index,
         warmup_run = pairs[[index]] == 0L,
@@ -1009,8 +1015,8 @@ benchmark <- function(implementations,
   )
 }
 
-# one seed per round, shared by every implementation of the round; never recycled, since a reused
-# seed would repeat a round's draws
+# one seed per round, shared by every implementation of the round; never
+# recycled, since a reused seed would repeat a round's draws
 check_round_seeds <- function(seeds, rounds, dots, call = rlang::caller_env()) {
   if (is.null(seeds)) {
     return(NULL)
@@ -1285,8 +1291,8 @@ paired_ratio <- function(numerator, denominator, metric, ci_level) {
   )
 }
 
-# the log of each pair's ratio, for the pairs both sides measured; a pair that failed on one side
-# drops out
+# the log of each pair's ratio, for the pairs both sides measured; a pair that
+# failed on one side drops out
 pair_log_ratios <- function(numerator, denominator, metric) {
   pairs <- intersect(numerator$pair, denominator$pair)
   values <- vapply(pairs, function(p) {

@@ -151,8 +151,9 @@ benchmark_model <- function(plan,
     ))
   }
   seed <- seed %||% plan$seed
-  if (!is.numeric(seed) || length(seed) != 1L || !is.finite(seed) ||
-    seed != round(seed)) {
+  bad_seed <- !is.numeric(seed) || length(seed) != 1L || !is.finite(seed) ||
+    seed != round(seed)
+  if (bad_seed) {
     cli::cli_abort(
       "{.arg seed} must be a single whole number, \\
        not {.obj_type_friendly {seed}}."
@@ -228,7 +229,10 @@ benchmark_model <- function(plan,
   )
   implementations <- current
   if (!is.null(reference)) {
-    from <- match(paste0("current:", threads), reference$implementations$implementation)
+    from <- match(
+      paste0("current:", threads),
+      reference$implementations$implementation
+    )
     published <- reference$implementations[from, , drop = FALSE]
     implementations <- dplyr::bind_rows(current, tibble::tibble(
       implementation = paste0("reference:", threads),
@@ -316,8 +320,9 @@ benchmark_model <- function(plan,
         row[[paste0(metric, "_mad")]] <- mine$mad[at]
       }
       serial <- paste0(implementations$role[[i]], ":1")
-      speedup <- if (implementations$threads[[i]] > 1L &&
-        serial %in% implementations$implementation) {
+      has_serial <- implementations$threads[[i]] > 1L &&
+        serial %in% implementations$implementation
+      speedup <- if (has_serial) {
         paired_ratio(
           recorded[recorded$implementation == serial, , drop = FALSE],
           these, "us_per_gradient", 0.95
@@ -332,12 +337,12 @@ benchmark_model <- function(plan,
     }
   ))
 
+  busy <- is_true_vec(load_start > machine$cores / 2)
   reasons <- c(
     if (is.na(machine$cpu_model)) "the CPU model is unknown",
     if (is.na(machine$cores)) "the number of cores is unknown",
     if (is.na(load_start)) "the load at the start is unknown",
-    if (!is.na(load_start) && !is.na(machine$cores) &&
-      load_start > machine$cores / 2) {
+    if (busy) {
       paste0(
         "the load at the start (", load_start, ") exceeds half the ",
         machine$cores, " cores"
@@ -375,7 +380,7 @@ benchmark_model <- function(plan,
   out
 }
 
-#' @noRd
+# a design names its subjects and its trials per subject, both whole numbers
 check_benchmark_design <- function(design, call = rlang::caller_env()) {
   ok <- is.list(design) && all(c("n_subjects", "n_trials") %in% names(design))
   if (!ok) {
@@ -391,8 +396,9 @@ check_benchmark_design <- function(design, call = rlang::caller_env()) {
   )
 }
 
-# a record read back from disk may come from another bmmtools: every field the reference
-# implementations need is named when it is missing, never filled with a default
+# a record read back from disk may come from another bmmtools: every field the
+# reference implementations need is named when it is missing, never filled with
+# a default
 check_benchmark_record <- function(record, threads, rounds,
                                    call = rlang::caller_env()) {
   if (!is.list(record) || is.data.frame(record)) {
@@ -430,8 +436,8 @@ check_benchmark_record <- function(record, threads, rounds,
   invisible(record)
 }
 
-# compiles once per program and thread setting: cmdstanr reuses the executable of a file whose
-# code it has compiled, so only the first round pays the compile
+# compiles once per program and thread setting: cmdstanr reuses the executable
+# of a file whose code it has compiled, so only the first round pays the compile
 fit_stan_program <- function(stan_code, data, init, seed, chains, iter,
                              warmup, threads) {
   rlang::check_installed("cmdstanr", "to fit a benchmark's Stan program.")

@@ -82,11 +82,13 @@ mock_metrics <- function(scale = 1) {
   }
 }
 
-# A stand-in for cmdstanr's `CmdStanMCMC`, exposing what cmdstanr 0.9.0 documents: `$time()` (a
-# list whose `chains` data frame has `chain_id`, `warmup`, `sampling`, `total`), `$draws()` and
-# `$sampler_diagnostics(inc_warmup)` (iterations x chains x variables draws arrays; asking for warmup
-# a fit did not save is an error), and `$metadata()` (`iter_warmup`, `iter_sampling`, `thin`,
-# `save_warmup`, `max_treedepth`, `seed`, `threads_per_chain` when threaded).
+# A stand-in for cmdstanr's `CmdStanMCMC`, exposing what cmdstanr 0.9.0
+# documents: `$time()` (a list whose `chains` data frame has `chain_id`,
+# `warmup`, `sampling`, `total`), `$draws()` and
+# `$sampler_diagnostics(inc_warmup)` (iterations x chains x variables draws
+# arrays; asking for warmup a fit did not save is an error), and `$metadata()`
+# (`iter_warmup`, `iter_sampling`, `thin`, `save_warmup`, `max_treedepth`,
+# `seed`, `threads_per_chain` when threaded).
 fake_cmdstan_fit <- function(warmup_seconds = c(3, 4),
                              sample_seconds = c(1, 2),
                              leapfrog = 10,
@@ -109,7 +111,8 @@ fake_cmdstan_fit <- function(warmup_seconds = c(3, 4),
       dim = c(n, chains, length(values)),
       dimnames = list(NULL, NULL, names(values))
     )
-    # one divergent transition in the first `divergent` iterations of every chain
+    # one divergent transition in the first `divergent` iterations of every
+    # chain
     if (divergent > 0) out[seq_len(divergent), , "divergent__"] <- 1
     posterior::as_draws_array(out)
   }
@@ -142,7 +145,10 @@ fake_cmdstan_fit <- function(warmup_seconds = c(3, 4),
           return(sampling)
         }
         if (!save_warmup) {
-          stop("Warmup sampler diagnostics were requested from a fit object without them!")
+          stop(
+            "Warmup sampler diagnostics were requested from a fit object ",
+            "without them!"
+          )
         }
         posterior::bind_draws(
           diagnostics(n_warmup, warmup_leapfrog, 0), sampling,
@@ -155,8 +161,8 @@ fake_cmdstan_fit <- function(warmup_seconds = c(3, 4),
   )
 }
 
-# `.fitter` stand-in for benchmark_model(): records each call in `calls` and returns a
-# `mock_bench_fit` marked with its thread count
+# `.fitter` stand-in for benchmark_model(): records each call in `calls` and
+# returns a `mock_bench_fit` marked with its thread count
 recording_fitter <- function() {
   calls <- new.env()
   calls$log <- list()
@@ -173,8 +179,9 @@ recording_fitter <- function() {
   list(fit = fit, calls = calls)
 }
 
-# `.metrics` stand-in for benchmark_model(): `ess_bulk` decides convergence against the bar of 400,
-# and `iter_by_threads` reports a different `iter` per thread count
+# `.metrics` stand-in for benchmark_model(): `ess_bulk` decides convergence
+# against the bar of 400, and `iter_by_threads` reports a different `iter` per
+# thread count
 model_metrics <- function(ess_bulk = c(800, 600), iter_by_threads = FALSE) {
   function(fit, wall_seconds = NA_real_, compile_seconds = NA_real_,
            compile_source = NA_character_, ...) {

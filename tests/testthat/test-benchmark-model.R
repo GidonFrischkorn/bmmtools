@@ -1,5 +1,6 @@
-# benchmark_model() builds the model's real Stan program and data through bmm, and fits nothing:
-# a recording `.fitter` and a stand-in `.metrics` take the place of cmdstanr.
+# benchmark_model() builds the model's real Stan program and data through bmm,
+# and fits nothing: a recording `.fitter` and a stand-in `.metrics` take the
+# place of cmdstanr.
 
 small_design <- list(n_subjects = 3L, n_trials = 50L)
 
@@ -9,8 +10,8 @@ mixture2p_plan <- function(...) {
   validation_plan("mixture2p", seed = 7, ...)
 }
 
-# rows for benchmark_gate(): one current and one reference run per pair, with the reference's
-# cost 100 and the current cost 100 times the given ratio
+# rows for benchmark_gate(): one current and one reference run per pair, with
+# the reference's cost 100 and the current cost 100 times the given ratio
 gate_input <- function(ratios, reference = TRUE, converged = TRUE) {
   pairs <- seq_along(ratios)
   rows <- tibble::tibble(
@@ -43,9 +44,9 @@ gate_input <- function(ratios, reference = TRUE, converged = TRUE) {
   )
 }
 
-# benchmark_gate()
+# the gate
 
-test_that("the gate's ratio, spread and pass probability follow their definitions", {
+test_that("the gate's ratio, spread and pass probability are as defined", {
   ratios <- c(1.10, 1.15, 1.20)
   logs <- log(ratios)
   half <- stats::qt(0.975, df = 2) * stats::sd(logs) / sqrt(3)
@@ -77,7 +78,8 @@ test_that("one pair gives a ratio without a spread", {
 })
 
 test_that("a run too noisy to judge is warned about", {
-  # sd of the log ratios 0.29 over two pairs: pnorm(log(1.2) / (0.29 / sqrt(2))) is 0.81
+  # sd of the log ratios 0.29 over two pairs: pnorm(log(1.2) / (0.29 / sqrt(2)))
+  # is 0.81
   expect_warning(
     gate <- benchmark_gate(gate_input(c(1.0, 1.5))),
     "too noisy"
@@ -106,9 +108,9 @@ test_that("benchmark_gate() refuses what it cannot judge", {
   expect_error(benchmark_gate(gate_input(1.1), ci_level = 1), "ci_level")
 })
 
-# benchmark_model()
+# the benchmark
 
-test_that("each round fits every implementation under seed + r - 1 from the same start", {
+test_that("round r fits every implementation at seed + r - 1, same start", {
   plan <- mixture2p_plan()
   fitter <- recording_fitter()
   out <- benchmark_model(
@@ -133,7 +135,8 @@ test_that("each round fits every implementation under seed + r - 1 from the same
 test_that("each implementation records its own thread count", {
   plan <- mixture2p_plan()
   fitter <- recording_fitter()
-  # the stand-in metrics report no thread count, as cmdstanr's metadata does for a brms program
+  # the stand-in metrics report no thread count, as cmdstanr's metadata does for
+  # a brms program
   out <- benchmark_model(
     plan,
     design = small_design, runs = 1L, warmup_runs = 0L,
@@ -147,11 +150,18 @@ test_that("each implementation records its own thread count", {
 
 test_that("a threaded implementation notes data too small to split", {
   plan <- mixture2p_plan()
-  # brms's default grainsize is max(100, rows / (2 * threads)); with two threads, 150 rows give
-  # 100, below one chunk per thread, and 2000 rows give 500, above it
+  # brms's default grainsize is max(100, rows / (2 * threads)); with two
+  # threads, 150 rows give 100, below one chunk per thread, and 2000 rows give
+  # 500, above it
   cases <- list(
-    small = list(design = list(n_subjects = 3L, n_trials = 50L), grainsize = 100L, noted = TRUE),
-    large = list(design = list(n_subjects = 20L, n_trials = 100L), grainsize = 500L, noted = FALSE)
+    small = list(
+      design = list(n_subjects = 3L, n_trials = 50L),
+      grainsize = 100L, noted = TRUE
+    ),
+    large = list(
+      design = list(n_subjects = 20L, n_trials = 100L),
+      grainsize = 500L, noted = FALSE
+    )
   )
   for (case in names(cases)) {
     out <- benchmark_model(
@@ -167,7 +177,7 @@ test_that("a threaded implementation notes data too small to split", {
   }
 })
 
-test_that("non-converged runs are counted, not warned about; differing settings still warn", {
+test_that("non-converged runs are counted, not warned; settings still warn", {
   plan <- mixture2p_plan()
   warnings <- character()
   out <- withCallingHandlers(
@@ -196,7 +206,7 @@ test_that("non-converged runs are counted, not warned about; differing settings 
   )
 })
 
-test_that("a reference is fitted from its own program, data and starting values", {
+test_that("a reference is fitted from its own program and starting values", {
   plan <- mixture2p_plan()
   first <- benchmark_model(
     plan,
@@ -265,8 +275,12 @@ test_that("a record is publishable only from a known machine at low load", {
   info <- run_info()
   cases <- list(
     known = list(cpu = "A CPU", cores = 8L, load = 1, publishable = TRUE),
-    no_cpu = list(cpu = NA_character_, cores = 8L, load = 1, publishable = FALSE),
-    no_cores = list(cpu = "A CPU", cores = NA_integer_, load = 1, publishable = FALSE),
+    no_cpu = list(
+      cpu = NA_character_, cores = 8L, load = 1, publishable = FALSE
+    ),
+    no_cores = list(
+      cpu = "A CPU", cores = NA_integer_, load = 1, publishable = FALSE
+    ),
     busy = list(cpu = "A CPU", cores = 8L, load = 5, publishable = FALSE)
   )
   for (case in names(cases)) {
@@ -295,7 +309,7 @@ test_that("a record is publishable only from a known machine at low load", {
   }
 })
 
-test_that("write_benchmark_record() refuses an unpublishable record unless forced", {
+test_that("an unpublishable record is written only when forced", {
   plan <- mixture2p_plan()
   machine <- run_info()
   machine$cpu_model <- NA_character_
@@ -320,5 +334,6 @@ test_that("write_benchmark_record() refuses an unpublishable record unless force
   expect_identical(readRDS(paths[["rds"]]), attr(out, "record"))
   table <- utils::read.csv(paths[["csv"]])
   expect_identical(table$implementation, c("current:1", "current:2"))
-  expect_true(all(c("model", "n_subjects", "cpu_model", "cmdstan_version") %in% names(table)))
+  columns <- c("model", "n_subjects", "cpu_model", "cmdstan_version")
+  expect_true(all(columns %in% names(table)))
 })
