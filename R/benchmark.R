@@ -1261,24 +1261,14 @@ paired_ratio <- function(numerator, denominator, metric, ci_level) {
   if (metric %in% metrics_measured_once()) {
     return(single_measurement_ratio(numerator, denominator, metric))
   }
-  pairs <- intersect(numerator$pair, denominator$pair)
-  values <- vapply(pairs, function(p) {
-    a <- numerator[[metric]][numerator$pair == p]
-    b <- denominator[[metric]][denominator$pair == p]
-    if (length(a) != 1L || length(b) != 1L) {
-      return(NA_real_)
-    }
-    safe_ratio(a, b)
-  }, double(1))
-  values <- values[is.finite(values) & values > 0]
-  n <- length(values)
+  logs <- pair_log_ratios(numerator, denominator, metric)
+  n <- length(logs)
   if (n == 0L) {
     return(tibble::tibble(
       ratio = NA_real_, ci_low = NA_real_, ci_high = NA_real_,
       n_pairs = 0L, ci_method = "not measured"
     ))
   }
-  logs <- log(values)
   ratio <- exp(mean(logs))
   if (n == 1L) {
     return(tibble::tibble(
@@ -1293,6 +1283,21 @@ paired_ratio <- function(numerator, denominator, metric, ci_level) {
     ci_high = exp(mean(logs) + half), n_pairs = as.integer(n),
     ci_method = "paired-t (log)"
   )
+}
+
+# the log of each pair's ratio, for the pairs both sides measured; a pair that failed on one side
+# drops out
+pair_log_ratios <- function(numerator, denominator, metric) {
+  pairs <- intersect(numerator$pair, denominator$pair)
+  values <- vapply(pairs, function(p) {
+    a <- numerator[[metric]][numerator$pair == p]
+    b <- denominator[[metric]][denominator$pair == p]
+    if (length(a) != 1L || length(b) != 1L) {
+      return(NA_real_)
+    }
+    safe_ratio(a, b)
+  }, double(1))
+  log(values[is.finite(values) & values > 0])
 }
 
 # no interval: one measurement over one measurement, said so in `ci_method` rather than dressed as a
