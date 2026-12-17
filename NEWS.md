@@ -10,16 +10,16 @@
   at the smallest number of trials judges every design. No setting brings
   the effective sample size back into the computation verdict (#103).
 
-* The recovery verdict gains four rows: the coverage test for the
-  between-subject SDs, which no setting turns off; each population
+* For a plan with a subject-varying parameter, the recovery verdict gains
+  four rows: the coverage test for the between-subject SDs; each population
   parameter's mean z-score from the reference design upward within
   `bias_z_max` (0.5); the mean subject-level coverage of at least
   `subject_coverage_min` (0.90); and at least `reps_min` (10) replications
-  per design, below which the card is "not judged". A plan relaxes the last
-  three with, for example, `criteria = list(reps_min = 2, bias_z_max = 1,
-  subject_coverage_min = 0.8)`. `validation_plan()` gains `reference_trials`,
-  by default the grid's second number of trials, and `reference_trials_reason`
-  (#103).
+  per design, below which the card is "not judged". A plan without one gains
+  the bias and the replications rows. `criteria = list(reps_min = 2,
+  bias_z_max = 1, subject_coverage_min = 0.8)` relaxes the last three.
+  `validation_plan()` gains `reference_trials`, by default the grid's second
+  number of trials, and `reference_trials_reason` (#103).
 
 * A validation stage that failed with an error naming a file wrote the local
   path (home or temporary directory, run directory) into the stored result and
