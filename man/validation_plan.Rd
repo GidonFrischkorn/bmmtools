@@ -18,6 +18,8 @@ validation_plan(
   convergence = NULL,
   criteria = NULL,
   gating = NULL,
+  reference_trials = NULL,
+  reference_trials_reason = NULL,
   stages = NULL,
   formula = NULL,
   trial_design = NULL,
@@ -93,16 +95,28 @@ named list of its arguments, as in \code{\link[=recovery_grid]{recovery_grid()}}
 single logicals) saying by stage whether its verdicts gate the
 headline: \code{TRUE} gates, \code{FALSE} reports the verdict without gating
 on it. Stages left out keep the default, under which a stage gates
-when it is required (see "Stages"). For example
-\code{c(prior_predictive = FALSE, data_requirements = FALSE)} reports the
-prior check and the read-off without letting them withhold
-"validated". A required stage that does not gate must still run for
+when it is required (see "Stages"), except the prior predictive
+check, identifiability and the data requirements, which are reported.
+For example \code{c(identifiability = TRUE, data_requirements = TRUE)}
+lets the identifiability bars and the read-off withhold "validated"
+again. A required stage that does not gate must still run for
 the card to be complete. A stage set to \code{TRUE} that is not required,
 such as agreement, gates only when it runs; agreement's verdict is
 never judged, so gating on it withholds "validated" ("not judged").
 The plan stores only the entries that differ from the default (none:
 \code{NULL}), so a plan that never set it keeps its hash. No stage's key
 reads it: changing it reruns nothing, and changes the plan's hash.}
+
+\item{reference_trials}{\code{NULL}, or the number of trials, one of the
+grid's, from which the recovery stage judges bias and the computation
+stage judges its fits: every design with at least that many trials,
+at every number of subjects. \code{NULL} takes the grid's second smallest
+number of trials, or its only one. The plan stores it only when it
+differs from that, and no stage's key reads it, so changing it reruns
+nothing.}
+
+\item{reference_trials_reason}{Why the reference design is not the
+default, printed on the card; an error without \code{reference_trials}.}
 
 \item{stages}{\code{NULL} for every stage that exists, or the names of the
 stages to run (see "Stages"). The run record always runs; a stage
@@ -127,7 +141,9 @@ the entry's.}
 A \code{bmmtools_validation_plan}: a named list with every field
 above resolved, plus \code{model_name}, \code{defaults} (\code{"bmmtools <version> entry"} or \code{"none"}), \code{re_cor}, \code{correlations}, \code{seeds}, \code{stages} (a
 tibble: \code{stage}, \code{order}, \code{title}, \code{required}, \code{status}, \code{issue},
-\code{reason}), \code{hash} and \code{bmmtools_version}.
+\code{reason}), \code{hash} and \code{bmmtools_version}. \code{gating},
+\code{reference_trials} and \code{reference_trials_reason} are present only when
+they differ from their defaults.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
@@ -162,16 +178,13 @@ prior predictive draws under the calibration's prior; under bmm's
 defaults the rates are reported, not judged, unless the calibration
 uses them. \code{sbc_ecdf_prob} (0.95): the simultaneous band of SBC's
 ECDF-difference check no ranked variable may leave.
-\code{sbc_flagged_fits_max} (0): the share of SBC fits, between 0 and 1,
+\code{sbc_flagged_fits_max} (0.05): the share of SBC fits, between 0 and 1,
 that may fail a convergence check (an Rhat above 1.05, a rank ESS
 ratio below 0.5, or a missing diagnostic); a fit that fails two checks
 counts once, and the stage passes when at most
-\code{floor(sbc_flagged_fits_max * n_fits)} fits fail. The default 0 is
-the stage as it was before the criterion existed: no failed check in
-any fit. 0.05 allows 5 of 100 fits. It is a criterion, not a setting
-of the calibration, so changing it reruns nothing; the plan stores it
-only above 0, and the data requirements stage, which reads the other
-criteria, does not read it.
+\code{floor(sbc_flagged_fits_max * n_fits)} fits fail, 5 of 100 by default.
+0 asks for no failed check in any fit, and the verdict then counts
+failed checks.
 \code{sbc_diagnostics_source} (\code{"sbc"}): where the Rhat and the tail ESS of
 those checks come from. \code{"sbc"} reads SBC's statistics of each fit,
 which join the fit's chains into one sequence, so chains that settle in
@@ -179,23 +192,42 @@ different places can pass them. \code{"chains"} reads the same statistics
 computed over each fit's chains (the \code{chains} element of \code{\link[=sbc]{sbc()}}'s
 record), which catches such fits and is also stricter on fits that mix
 slowly: give the calibration's fits enough draws for a reliable Rhat
-before choosing it. The bars are the same. Like the tolerance it reruns
-nothing and the plan stores it only when it is \code{"chains"}; a calibration
+before choosing it. The bars are the same. A calibration
 stored by a version of bmmtools that did not record the per-chain values
 is not judged under \code{"chains"} until its stage reruns.
-\code{convergence_rate_min} (0.95): the share of recovery cells that pass
-\code{\link[=check_convergence]{check_convergence()}}. \code{coverage_level} (0.95) and \code{coverage_alpha}
+\code{convergence_rate_min} (0.95): the share of the recovery fits at the
+reference design and above (see \code{reference_trials}) whose largest Rhat
+is at most \code{rhat_max} and whose divergent transitions are at most
+\code{divergent_max}, the bars of \code{convergence} (1.05 and 10 by default). A
+cell without a fit fails; a fit that fails on its effective sample
+size alone passes, and the computation stage reports how many do.
+\code{coverage_level} (0.95) and \code{coverage_alpha}
 (0.05): the coverage of every population parameter, its intervals
 pooled over the designs, must not fall below \code{coverage_level} by a
 one-sided binomial test at \code{coverage_alpha} divided by the number of
-parameters; the generating correlations are held to the same test.
+parameters; the between-subject SDs and the generating correlations are
+held to the same test.
+\code{bias_z_max} (0.5): the mean z-score of every population parameter,
+over its fits at the reference design and above, within this bound
+of 0.
+\code{subject_coverage_min} (0.90): for every subject-varying parameter, the
+share of a fit's subject intervals that cover the generating value,
+averaged over all fits, at least this.
+\code{reps_min} (10): the fewest replications of any design for the recovery
+stage to be judged; with fewer, its replications row is not judged, and
+the headline says "not judged".
 \code{contraction_min} (0) and \code{z_mean_max} (2): the identifiability bars at
 the largest design.
 \code{read_off_r_low} (0.80) and \code{read_off_n_subjects} (50): the data
 requirements read-off, the smallest \code{n_trials} at which every
 subject-varying parameter's person-level \code{r_low} reaches the bar at
 that many subjects; 0.80 is a convention, and the read-off at 0.70 and
-0.90 is reported beside it.
+0.90 is reported beside it. They are the only criteria a stage reads:
+changing any other reruns nothing.
+\code{sbc_flagged_fits_max}, \code{sbc_diagnostics_source}, \code{bias_z_max},
+\code{subject_coverage_min} and \code{reps_min} are stored in the plan only when
+they differ from their defaults, so a plan that never set them keeps
+its hash.
 \code{tolerance}: by metric, how far a number without a Monte Carlo
 standard error may move between two runs before
 \code{\link[=compare_validations]{compare_validations()}} flags it.
@@ -207,7 +239,7 @@ The recovery grid runs under \code{seed}, the prior check under \code{seed + 1},
 the calibration under \code{seed + 2} and the draws of the posterior checks
 under \code{seed + 3}. The seeds, the owner and the
 reasons (\code{sbc$prior_reason}, \code{sbc$accept_reason},
-\code{prior_check$range_reason}) are left out
+\code{prior_check$range_reason}, \code{reference_trials_reason}) are left out
 of the plan's hash and of the stages' keys, so the hash changes only
 when what is planned changes, and rewording a reason reruns nothing.
 }

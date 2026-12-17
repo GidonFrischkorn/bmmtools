@@ -74,6 +74,9 @@ if (!is.null(verdicts$gates)) gates[verdicts$stage] <- verdicts$gates
 # a stage that does not run here is not said to gate or not
 runs <- !stages$status %in% c("not built", "not applicable", "excluded")
 ungated <- names(gates)[runs & stages$required & !gates]
+# a stage the plan names is ungated as the plan says, any other by default
+by_plan <- intersect(ungated, names(plan$gating))
+by_default <- setdiff(ungated, by_plan)
 extra_gated <- names(gates)[runs & !stages$required & gates]
 regated <- length(ungated) + length(extra_gated) > 0L
 scope <- if (regated) {
@@ -93,14 +96,29 @@ it is not a claim about any other plan.
 
 ```{r run}
 #| results: asis
+# the design bias and computation are judged from, upward; a result stored
+# before it was recorded has none, and the card then has no such row
+reference <- if (!is.null(result$reference_trials)) {
+  why <- if (!is.null(plan[["reference_trials_reason"]])) {
+    plan[["reference_trials_reason"]]
+  } else if (!is.null(plan[["reference_trials"]])) {
+    "set by the plan"
+  } else if (length(unique(plan$grid$n_trials)) == 1L) {
+    "the grid's only number of trials"
+  } else {
+    "the grid's second number of trials"
+  }
+  paste0(fmt(result$reference_trials), " trials and more (", why, ")")
+}
 md_table(data.frame(
   field = c(
-    "Model", "Plan version", "Plan hash", "Defaults", "Data generator",
+    "Model", "Plan version", "Plan hash", "Defaults",
+    if (!is.null(reference)) "Reference design", "Data generator",
     "Owner", "bmm", "bmmtools", "brms", "cmdstanr", "CmdStan", "R",
     "Platform", "CPU", "Started", "Seconds"
   ),
   value = text(c(
-    plan$model_name, plan$version, plan$hash, plan$defaults,
+    plan$model_name, plan$version, plan$hash, plan$defaults, reference,
     if (is.null(result$generator)) NA_character_ else result$generator,
     plan$owner, start$bmm_version, start$bmmtools_version, start$brms_version,
     start$cmdstanr_version, start$cmdstan_version, start$r_version,
@@ -154,12 +172,21 @@ md_table(data.frame(
 titled <- function(s) {
   paste(stages$title[match(s, stages$stage)], collapse = ", ")
 }
+for (how in c("by default", "as the plan says")) {
+  named <- if (how == "by default") by_default else by_plan
+  if (length(named) > 0L) {
+    cat(
+      "\nReported without gating the headline, ", how, ": ", titled(named),
+      ".\n",
+      sep = ""
+    )
+  }
+}
 if (length(ungated) > 0L) {
   cat(
-    "\nReported without gating the headline, as the plan says: ",
-    titled(ungated), ". Their verdicts are listed; a stage that is not met",
-    " here does not withhold *validated*, but it still has to run for the",
-    " card to be complete.\n",
+    "\nThe verdicts of a stage reported without gating are listed; one that",
+    " fails here does not withhold *validated*, but the stage still has",
+    " to run for the card to be complete.\n",
     sep = ""
   )
 }
@@ -280,20 +307,21 @@ sbc_rule_lines <- function(stale = FALSE) {
     )
   }
 }
-# #63: the share of fits the plan lets fail a convergence check, when it
-# sets one, and the count the verdict found
-sbc_tolerated <- plan$criteria$sbc_flagged_fits_max
+# whether the plan lets a share of fits fail a convergence check, read from
+# the verdict, whose criterion names the share and whose note the count; a
+# verdict that allows none counts checks instead
+sbc_tolerant <- verdicts$stage == "sbc" &
+  grepl("^at most a share of ", verdicts$criterion)
 sbc_tolerance_lines <- function() {
-  if (is.null(sbc_tolerated) || !isTRUE(sbc_tolerated > 0)) {
+  if (!any(sbc_tolerant)) {
     return(invisible(NULL))
   }
-  at <- verdicts$stage == "sbc" & grepl(" fits flagged; ", verdicts$note)
+  note <- verdicts$note[sbc_tolerant][[1L]]
   cat(
-    "\nThe plan lets a share of up to ", fmt(sbc_tolerated), " of the",
-    " calibration's fits fail a convergence check (an Rhat or rank ESS",
-    " past its bar, or a missing diagnostic); a fit that fails two checks",
-    " counts once.",
-    if (any(at)) paste0(" Here: ", verdicts$note[at][[1L]], "."),
+    "\nThe plan lets a share of the calibration's fits fail a convergence",
+    " check (an Rhat or rank ESS past its bar, or a missing diagnostic); a",
+    " fit that fails two checks counts once.",
+    if (isTRUE(grepl(" fits flagged; ", note))) paste0(" Here: ", note, "."),
     "\n",
     sep = ""
   )
@@ -439,7 +467,11 @@ for (i in seq_len(nrow(stages))) {
   stage <- stages$stage[[i]]
   cat("\n### ", stages$title[[i]], "\n\n", sep = "")
   if (stage %in% ungated) {
-    cat("Reported without gating the headline, as the plan says.\n\n")
+    cat(
+      "Reported without gating the headline, ",
+      if (stage %in% by_plan) "as the plan says" else "by default", ".\n\n",
+      sep = ""
+    )
   }
   status <- stages$status[[i]]
   if (!identical(status, "ok")) {

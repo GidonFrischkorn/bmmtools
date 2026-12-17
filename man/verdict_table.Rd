@@ -31,25 +31,36 @@ calibration's prior (or bmm's defaults when the calibration uses
 them) at most \code{prior_bound_rate_max}; not judged for a response
 without a known range.
 \item SBC: no ranked variable outside the \code{sbc_ecdf_prob} simultaneous
-ECDF band, and no failed check (a high Rhat, a low rank ESS or
-missing diagnostics) in any fit. The value is the number of failed
-checks, so a fit that fails two counts twice. With
-\code{sbc_flagged_fits_max} above 0 the second row judges fits instead:
-the share of fits that fail any check, a fit failing two counted
-once, at most \code{sbc_flagged_fits_max}; the value is that share and
-the note gives the count ("3 of 100 fits flagged; the plan allows up
-to 0.05 (5 of 100)"). The checks read the Rhat and ESS that
+ECDF band, and at most a share \code{sbc_flagged_fits_max} (0.05) of the
+fits failing a check (a high Rhat, a low rank ESS or missing
+diagnostics), a fit failing two counted once; the value is that share
+and the note gives the count ("3 of 100 fits flagged; the plan allows
+up to 0.05 (5 of 100)"). With \code{sbc_flagged_fits_max = 0} the second
+row asks for no failed check in any fit, and its value is the number
+of failed checks, so a fit that fails two counts twice. The checks
+read the Rhat and ESS that
 \code{sbc_diagnostics_source} names, and both rows say which: SBC's
 statistics of each fit's draws taken as one chain (\code{"sbc"}, the
 default) or the statistics over each fit's chains (\code{"chains"}). Under
 \code{"chains"}, a calibration stored without the per-chain values is not
 judged until its stage reruns.
-\item computation: the share of converged cells at least
-\code{convergence_rate_min}.
-\item recovery: the coverage of every population parameter, pooled over the
-designs, not below \code{coverage_level} by a one-sided binomial test at
-\code{coverage_alpha} divided by the number of parameters. The coverage of
-each design is reported, not judged.
+\item computation: of the recovery fits from the reference design upward
+(every design with at least the plan's \code{reference_trials}), the share
+whose largest Rhat and number of divergent transitions are within the
+bars of the plan's \code{convergence} at least \code{convergence_rate_min}. A
+cell without a fit fails. A fit whose effective sample size is below
+its bar is not failed for it; the note counts such fits.
+\item recovery, five rows: the coverage of every population parameter,
+pooled over the designs, not below \code{coverage_level} by a one-sided
+binomial test at \code{coverage_alpha} divided by the number of
+parameters; the same test for the between-subject SDs; the mean
+z-score of every population parameter over its fits from the
+reference design upward within \code{bias_z_max} of 0; for every
+subject-varying parameter, the mean over all fits of the share of a
+fit's subject intervals that cover the truth at least
+\code{subject_coverage_min}; and at least \code{reps_min} replications of every
+design, without which this row is not judged. The coverage of each
+design is reported, not judged.
 \item identifiability: at the largest design, every population parameter's
 mean contraction above \code{contraction_min} and its mean z-score within
 \code{z_mean_max} of 0.
@@ -68,6 +79,12 @@ share of observations whose Pareto k exceeds loo's threshold, the
 number of parameters priorsense flags (counted once per design), and
 the smallest posterior predictive p-value of \code{bmm::ppp()}.
 }
+
+By default the prior predictive check, identifiability and the data
+requirements are reported without gating the headline; the plan's
+\code{gating} changes which stages gate (see \code{\link[=validation_plan]{validation_plan()}}). A result
+stored under other defaults is judged by the criteria and defaults of
+the installed bmmtools for every criterion its plan does not set.
 
 The ECDF band is simultaneous over the ranks of one variable; it is not
 corrected for the number of variables, so with more ranked variables a

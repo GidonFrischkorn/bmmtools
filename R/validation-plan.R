@@ -71,16 +71,26 @@
 #'   single logicals) saying by stage whether its verdicts gate the
 #'   headline: `TRUE` gates, `FALSE` reports the verdict without gating
 #'   on it. Stages left out keep the default, under which a stage gates
-#'   when it is required (see "Stages"). For example
-#'   `c(prior_predictive = FALSE, data_requirements = FALSE)` reports the
-#'   prior check and the read-off without letting them withhold
-#'   "validated". A required stage that does not gate must still run for
+#'   when it is required (see "Stages"), except the prior predictive
+#'   check, identifiability and the data requirements, which are reported.
+#'   For example `c(identifiability = TRUE, data_requirements = TRUE)`
+#'   lets the identifiability bars and the read-off withhold "validated"
+#'   again. A required stage that does not gate must still run for
 #'   the card to be complete. A stage set to `TRUE` that is not required,
 #'   such as agreement, gates only when it runs; agreement's verdict is
 #'   never judged, so gating on it withholds "validated" ("not judged").
 #'   The plan stores only the entries that differ from the default (none:
 #'   `NULL`), so a plan that never set it keeps its hash. No stage's key
 #'   reads it: changing it reruns nothing, and changes the plan's hash.
+#' @param reference_trials `NULL`, or the number of trials, one of the
+#'   grid's, from which the recovery stage judges bias and the computation
+#'   stage judges its fits: every design with at least that many trials,
+#'   at every number of subjects. `NULL` takes the grid's second smallest
+#'   number of trials, or its only one. The plan stores it only when it
+#'   differs from that, and no stage's key reads it, so changing it reruns
+#'   nothing.
+#' @param reference_trials_reason Why the reference design is not the
+#'   default, printed on the card; an error without `reference_trials`.
 #' @param stages `NULL` for every stage that exists, or the names of the
 #'   stages to run (see "Stages"). The run record always runs; a stage
 #'   that reads the recovery grid needs `"recovery"` too.
@@ -101,7 +111,9 @@
 #'   above resolved, plus `model_name`, `defaults` (`"bmmtools <version>
 #'   entry"` or `"none"`), `re_cor`, `correlations`, `seeds`, `stages` (a
 #'   tibble: `stage`, `order`, `title`, `required`, `status`, `issue`,
-#'   `reason`), `hash` and `bmmtools_version`.
+#'   `reason`), `hash` and `bmmtools_version`. `gating`,
+#'   `reference_trials` and `reference_trials_reason` are present only when
+#'   they differ from their defaults.
 #'
 #' @section Stages:
 #' In card order: `run_record`, `prior_predictive`, `sbc`, `recovery`,
@@ -123,16 +135,13 @@
 #' defaults the rates are reported, not judged, unless the calibration
 #' uses them. `sbc_ecdf_prob` (0.95): the simultaneous band of SBC's
 #' ECDF-difference check no ranked variable may leave.
-#' `sbc_flagged_fits_max` (0): the share of SBC fits, between 0 and 1,
+#' `sbc_flagged_fits_max` (0.05): the share of SBC fits, between 0 and 1,
 #' that may fail a convergence check (an Rhat above 1.05, a rank ESS
 #' ratio below 0.5, or a missing diagnostic); a fit that fails two checks
 #' counts once, and the stage passes when at most
-#' `floor(sbc_flagged_fits_max * n_fits)` fits fail. The default 0 is
-#' the stage as it was before the criterion existed: no failed check in
-#' any fit. 0.05 allows 5 of 100 fits. It is a criterion, not a setting
-#' of the calibration, so changing it reruns nothing; the plan stores it
-#' only above 0, and the data requirements stage, which reads the other
-#' criteria, does not read it.
+#' `floor(sbc_flagged_fits_max * n_fits)` fits fail, 5 of 100 by default.
+#' 0 asks for no failed check in any fit, and the verdict then counts
+#' failed checks.
 #' `sbc_diagnostics_source` (`"sbc"`): where the Rhat and the tail ESS of
 #' those checks come from. `"sbc"` reads SBC's statistics of each fit,
 #' which join the fit's chains into one sequence, so chains that settle in
@@ -140,23 +149,42 @@
 #' computed over each fit's chains (the `chains` element of [sbc()]'s
 #' record), which catches such fits and is also stricter on fits that mix
 #' slowly: give the calibration's fits enough draws for a reliable Rhat
-#' before choosing it. The bars are the same. Like the tolerance it reruns
-#' nothing and the plan stores it only when it is `"chains"`; a calibration
+#' before choosing it. The bars are the same. A calibration
 #' stored by a version of bmmtools that did not record the per-chain values
 #' is not judged under `"chains"` until its stage reruns.
-#' `convergence_rate_min` (0.95): the share of recovery cells that pass
-#' [check_convergence()]. `coverage_level` (0.95) and `coverage_alpha`
+#' `convergence_rate_min` (0.95): the share of the recovery fits at the
+#' reference design and above (see `reference_trials`) whose largest Rhat
+#' is at most `rhat_max` and whose divergent transitions are at most
+#' `divergent_max`, the bars of `convergence` (1.05 and 10 by default). A
+#' cell without a fit fails; a fit that fails on its effective sample
+#' size alone passes, and the computation stage reports how many do.
+#' `coverage_level` (0.95) and `coverage_alpha`
 #' (0.05): the coverage of every population parameter, its intervals
 #' pooled over the designs, must not fall below `coverage_level` by a
 #' one-sided binomial test at `coverage_alpha` divided by the number of
-#' parameters; the generating correlations are held to the same test.
+#' parameters; the between-subject SDs and the generating correlations are
+#' held to the same test.
+#' `bias_z_max` (0.5): the mean z-score of every population parameter,
+#' over its fits at the reference design and above, within this bound
+#' of 0.
+#' `subject_coverage_min` (0.90): for every subject-varying parameter, the
+#' share of a fit's subject intervals that cover the generating value,
+#' averaged over all fits, at least this.
+#' `reps_min` (10): the fewest replications of any design for the recovery
+#' stage to be judged; with fewer, its replications row is not judged, and
+#' the headline says "not judged".
 #' `contraction_min` (0) and `z_mean_max` (2): the identifiability bars at
 #' the largest design.
 #' `read_off_r_low` (0.80) and `read_off_n_subjects` (50): the data
 #' requirements read-off, the smallest `n_trials` at which every
 #' subject-varying parameter's person-level `r_low` reaches the bar at
 #' that many subjects; 0.80 is a convention, and the read-off at 0.70 and
-#' 0.90 is reported beside it.
+#' 0.90 is reported beside it. They are the only criteria a stage reads:
+#' changing any other reruns nothing.
+#' `sbc_flagged_fits_max`, `sbc_diagnostics_source`, `bias_z_max`,
+#' `subject_coverage_min` and `reps_min` are stored in the plan only when
+#' they differ from their defaults, so a plan that never set them keeps
+#' its hash.
 #' `tolerance`: by metric, how far a number without a Monte Carlo
 #' standard error may move between two runs before
 #' [compare_validations()] flags it.
@@ -166,7 +194,7 @@
 #' the calibration under `seed + 2` and the draws of the posterior checks
 #' under `seed + 3`. The seeds, the owner and the
 #' reasons (`sbc$prior_reason`, `sbc$accept_reason`,
-#' `prior_check$range_reason`) are left out
+#' `prior_check$range_reason`, `reference_trials_reason`) are left out
 #' of the plan's hash and of the stages' keys, so the hash changes only
 #' when what is planned changes, and rewording a reason reruns nothing.
 #'
@@ -193,6 +221,8 @@ validation_plan <- function(model,
                             convergence = NULL,
                             criteria = NULL,
                             gating = NULL,
+                            reference_trials = NULL,
+                            reference_trials_reason = NULL,
                             stages = NULL,
                             formula = NULL,
                             trial_design = NULL,
@@ -313,6 +343,27 @@ validation_plan <- function(model,
   convergence <- check_convergence_arg(convergence)
   criteria <- merge_plan_criteria(criteria)
   gating <- check_plan_gating(gating)
+  reference_trials_reason <- check_plan_reason(
+    reference_trials_reason, "reference_trials_reason"
+  )
+  if (is.null(reference_trials) && !is.null(reference_trials_reason)) {
+    cli::cli_abort(c(
+      "{.arg reference_trials_reason} is given but {.arg reference_trials} \\
+       is not.",
+      i = "The reason says why the reference design is not the grid's \\
+           second number of trials, and the card prints it. Give the \\
+           number of trials, or leave out the reason."
+    ))
+  }
+  if (!is.null(reference_trials)) {
+    reference_trials <- resolve_reference_trials(
+      list(grid = grid, reference_trials = reference_trials)
+    )
+    # the default given again is the plan without it
+    if (reference_trials == resolve_reference_trials(list(grid = grid))) {
+      reference_trials <- NULL
+    }
+  }
   owner <- check_plan_string(owner %||% base$owner, "owner")
   version <- check_plan_string(version %||% base$version, "version")
 
@@ -356,6 +407,8 @@ validation_plan <- function(model,
   # only when it differs from the default: a NULL entry would change the
   # hash of every plan that never set it (#63)
   plan$gating <- gating
+  plan$reference_trials <- reference_trials
+  plan$reference_trials_reason <- reference_trials_reason
   plan$hash <- plan_hash(plan)
   structure(plan, class = "bmmtools_validation_plan")
 }
@@ -657,9 +710,8 @@ merge_plan_criteria <- function(criteria, call = rlang::caller_env()) {
       call = call
     )
   }
-  # the SBC verdict criteria are known but not stored by default: an absent
-  # tolerance means 0 and an absent source means "sbc"
-  known <- c(names(out), sbc_verdict_criteria())
+  unstored <- unstored_criteria_defaults()
+  known <- c(names(out), names(unstored))
   unknown <- setdiff(names(criteria), known)
   if (length(unknown) > 0L) {
     cli::cli_abort(
@@ -700,9 +752,7 @@ merge_plan_criteria <- function(criteria, call = rlang::caller_env()) {
         call = call
       )
     }
-    # stored only when it differs from the default, so that a plan that
-    # never set it keeps its hash
-    if (identical(source, "chains")) out$sbc_diagnostics_source <- source
+    out$sbc_diagnostics_source <- source
     criteria$sbc_diagnostics_source <- NULL
   }
   for (name in names(criteria)) {
@@ -715,21 +765,49 @@ merge_plan_criteria <- function(criteria, call = rlang::caller_env()) {
     }
     out[[name]] <- value
   }
-  tolerated <- out$sbc_flagged_fits_max %||% 0
-  if (tolerated < 0 || tolerated > 1) {
+  shares <- c(
+    sbc_flagged_fits_max = paste(
+      "the share of SBC fits that may fail a convergence check: 0.05",
+      "allows 5 of 100"
+    ),
+    subject_coverage_min = paste(
+      "the smallest mean share of a fit's subject intervals that cover the",
+      "truth"
+    )
+  )
+  for (name in intersect(names(shares), names(out))) {
+    value <- out[[name]]
+    if (value < 0 || value > 1) {
+      cli::cli_abort(
+        c(
+          "{.code criteria${name}} must be a share between 0 and 1, \\
+           not {value}.",
+          i = "It is {shares[[name]]}."
+        ),
+        call = call
+      )
+    }
+  }
+  if (!is.null(out$bias_z_max) && out$bias_z_max < 0) {
     cli::cli_abort(
-      c(
-        "{.code criteria$sbc_flagged_fits_max} must be a share between 0 \\
-         and 1, not {tolerated}.",
-        i = "It is the share of SBC fits that may fail a convergence \\
-             check: 0.05 allows 5 of 100."
-      ),
+      "{.code criteria$bias_z_max} must be a bound of at least 0, not \\
+       {out$bias_z_max}.",
       call = call
     )
   }
-  # only above 0: a plan that never set it keeps its hash and its data
-  # requirements key, which read the criteria (#63)
-  if (tolerated == 0) out$sbc_flagged_fits_max <- NULL
+  reps_min <- out$reps_min
+  if (!is.null(reps_min) && (reps_min < 1 || reps_min != round(reps_min))) {
+    cli::cli_abort(
+      "{.code criteria$reps_min} must be a whole number of at least 1, not \\
+       {reps_min}.",
+      call = call
+    )
+  }
+  # stored only when it differs from the default, so that a plan that never
+  # set it keeps its hash
+  for (name in intersect(names(unstored), names(out))) {
+    if (identical(out[[name]] == unstored[[name]], TRUE)) out[[name]] <- NULL
+  }
   out
 }
 
@@ -780,6 +858,35 @@ check_plan_gating <- function(gating, call = rlang::caller_env()) {
   }
   gating <- gating[differs]
   gating[order(match(names(gating), names(default)))]
+}
+
+# The number of trials from which bias and computation are judged upward: the
+# plan's, or the grid's second smallest number of trials (its only one when
+# it has one). `[[` because `$` would match `reference_trials_reason`.
+resolve_reference_trials <- function(plan, call = rlang::caller_env()) {
+  levels <- sort(unique(as.integer(plan$grid$n_trials)))
+  given <- plan[["reference_trials"]]
+  if (is.null(given)) {
+    return(levels[[min(2L, length(levels))]])
+  }
+  number <- is.numeric(given) && length(given) == 1L && is.finite(given)
+  if (!number || !given %in% levels) {
+    # nolint next: object_usage_linter. Used by cli's glue interpolation.
+    found <- if (number) {
+      format(given)
+    } else {
+      cli::format_inline("{.obj_type_friendly {given}}")
+    }
+    cli::cli_abort(
+      c(
+        "{.arg reference_trials} must be one of the grid's numbers of \\
+         trials, not {found}.",
+        i = "The grid has {.val {levels}}."
+      ),
+      call = call
+    )
+  }
+  as.integer(given)
 }
 
 #' @noRd
@@ -907,14 +1014,11 @@ plan_hash_input <- function(plan) {
   plan_key(without_plan_reasons(fields))
 }
 
-#' Plan fields without their reasons
-#'
-#' `sbc$prior_reason`, `sbc$accept_reason` and `prior_check$range_reason`
-#' are prose printed on the card; they say why, not what is run, so
-#' neither the plan's hash nor a stage's key reads them.
-#'
-#' @noRd
+# `sbc$prior_reason`, `sbc$accept_reason`, `prior_check$range_reason` and
+# `reference_trials_reason` are prose printed on the card; they say why, not
+# what is run, so neither the plan's hash nor a stage's key reads them
 without_plan_reasons <- function(fields) {
+  fields["reference_trials_reason"] <- NULL
   if (is.list(fields$sbc)) {
     fields$sbc["prior_reason"] <- NULL
     fields$sbc["accept_reason"] <- NULL
