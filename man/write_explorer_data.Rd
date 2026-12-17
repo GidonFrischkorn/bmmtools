@@ -52,8 +52,8 @@ is element \code{i} of each array.
 \itemize{
 \item \code{design}: \code{columns}, the names of the grid's design columns, and
 \code{rows}, a table of \code{condition} and those columns, one row per design.
-\item \code{terms}: per level (\code{population}, \code{sd}, \code{subject}, \code{correlation}, as
-\code{x} has them), the terms in the model's order.
+\item \code{terms}: per level, in the order \code{population}, \code{sd}, \code{subject},
+\code{correlation} (those \code{x} has), the terms in the model's order.
 \item \code{ci_level}: the nominal mass of the intervals, \code{null} when the rows
 hold several.
 \item \code{summary}: \link[=summary.bmmtools_recovery]{summary()} of \code{x} without
@@ -61,7 +61,8 @@ its \code{ci_level} column, one row per design, level and term.
 \item \code{profiles}: \code{level}, the design columns, \code{term}, \code{metric}, \code{value},
 \code{lower} and \code{upper}: the points and bars of \code{\link[=plot_design]{plot_design()}} for each
 level with its default metrics, and for \code{pass_rate} and \code{fit_seconds}
-(level \code{"cells"}, term \code{null}). The section "Error bars" of
+(level \code{"cells"}, term \code{null}; \code{fit_seconds} only where the cells
+record a time). The section "Error bars" of
 \code{\link[=plot_design]{plot_design()}} says where each bar comes from.
 \item \code{fits}: \code{condition}, \code{replication}, \code{level}, \code{term}, \code{id},
 \code{true_value}, \code{estimate}, \code{ci_low}, \code{ci_high}, \code{covered}, one row per
@@ -70,17 +71,22 @@ row of \code{x}.
 \code{condition}, \code{replication}, \code{term}, \code{true_value}, \code{estimate},
 \code{ci_low}, \code{ci_high}, \code{covered}; \code{null} when the grid has none.
 \item \code{cells}: \code{condition}, \code{replication}, \code{converged}, \code{failed} and
-\code{fit_seconds}, one row per fit of the grid.
+\code{fit_seconds}, one row per fit of the designs whose cells
+\code{\link[=plot_design]{plot_design()}} draws for \code{x}: every replication of each design \code{x}
+holds, and the designs whose fits all errored (its details say
+which).
 \item \code{run_record}: the rows of \code{run_info}, with the columns
 \code{\link[=write_card_summary]{write_card_summary()}} publishes; no host name, process mark, seed or
 file name.
 }
 
-Numbers have 4 significant digits; missing values and non-finite
-numbers are \code{null}. The rules of \code{\link[=write_card_summary]{write_card_summary()}} for a new key
-and for \code{schema_version} apply: a reader should ignore keys it does not
-know, and removing or renaming a key, changing its type or the meaning
-of a value changes \code{schema_version}.
+The values of the design columns are written as they are, so that a
+design is found by its values; every other number has 4 significant
+digits. Missing values and non-finite numbers are \code{null}. The rules of
+\code{\link[=write_card_summary]{write_card_summary()}} for a new key and for \code{schema_version} apply: a
+reader should ignore keys it does not know, and removing or renaming a
+key, changing its type or the meaning of a value changes
+\code{schema_version}.
 }
 
 \section{Requirements}{

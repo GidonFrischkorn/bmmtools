@@ -10,8 +10,14 @@ okabe_ito <- function() {
   )
 }
 
-# read from the grid's cells rather than from its rows
-design_cell_metrics <- function() c("pass_rate", "fit_seconds")
+# read from the grid's cells rather than from its rows; given the cells, those
+# they can show: cells that record no time have no seconds per fit
+design_cell_metrics <- function(cells = NULL) {
+  if (!is.null(cells) && all(is.na(cells$fit_seconds))) {
+    return("pass_rate")
+  }
+  c("pass_rate", "fit_seconds")
+}
 
 # drawn with a Wilson interval
 design_rate_metrics <- function() {
@@ -265,7 +271,7 @@ design_profile_data <- function(s, metric, level, design, row_mcse,
 }
 
 design_cell_data <- function(cells, metric, design, call) {
-  if ("fit_seconds" %in% metric && all(is.na(cells$fit_seconds))) {
+  if (!all(metric %in% design_cell_metrics(cells))) {
     cli::cli_abort(
       "The grid's cells record no {.field fit_seconds} to draw.",
       call = call

@@ -38,8 +38,8 @@
 #'
 #' * `design`: `columns`, the names of the grid's design columns, and
 #'   `rows`, a table of `condition` and those columns, one row per design.
-#' * `terms`: per level (`population`, `sd`, `subject`, `correlation`, as
-#'   `x` has them), the terms in the model's order.
+#' * `terms`: per level, in the order `population`, `sd`, `subject`,
+#'   `correlation` (those `x` has), the terms in the model's order.
 #' * `ci_level`: the nominal mass of the intervals, `null` when the rows
 #'   hold several.
 #' * `summary`: [summary()][summary.bmmtools_recovery()] of `x` without
@@ -47,7 +47,8 @@
 #' * `profiles`: `level`, the design columns, `term`, `metric`, `value`,
 #'   `lower` and `upper`: the points and bars of [plot_design()] for each
 #'   level with its default metrics, and for `pass_rate` and `fit_seconds`
-#'   (level `"cells"`, term `null`). The section "Error bars" of
+#'   (level `"cells"`, term `null`; `fit_seconds` only where the cells
+#'   record a time). The section "Error bars" of
 #'   [plot_design()] says where each bar comes from.
 #' * `fits`: `condition`, `replication`, `level`, `term`, `id`,
 #'   `true_value`, `estimate`, `ci_low`, `ci_high`, `covered`, one row per
@@ -56,16 +57,21 @@
 #'   `condition`, `replication`, `term`, `true_value`, `estimate`,
 #'   `ci_low`, `ci_high`, `covered`; `null` when the grid has none.
 #' * `cells`: `condition`, `replication`, `converged`, `failed` and
-#'   `fit_seconds`, one row per fit of the grid.
+#'   `fit_seconds`, one row per fit of the designs whose cells
+#'   [plot_design()] draws for `x`: every replication of each design `x`
+#'   holds, and the designs whose fits all errored (its details say
+#'   which).
 #' * `run_record`: the rows of `run_info`, with the columns
 #'   [write_card_summary()] publishes; no host name, process mark, seed or
 #'   file name.
 #'
-#' Numbers have 4 significant digits; missing values and non-finite
-#' numbers are `null`. The rules of [write_card_summary()] for a new key
-#' and for `schema_version` apply: a reader should ignore keys it does not
-#' know, and removing or renaming a key, changing its type or the meaning
-#' of a value changes `schema_version`.
+#' The values of the design columns are written as they are, so that a
+#' design is found by its values; every other number has 4 significant
+#' digits. Missing values and non-finite numbers are `null`. The rules of
+#' [write_card_summary()] for a new key and for `schema_version` apply: a
+#' reader should ignore keys it does not know, and removing or renaming a
+#' key, changing its type or the meaning of a value changes
+#' `schema_version`.
 #'
 #' @section Requirements:
 #' The jsonlite package.
@@ -117,7 +123,9 @@ write_explorer_data <- function(x, path, run_info = attr(x, "run_info"),
   design <- design_columns_of(grid)
   check_design_names(design, "profile", call)
   cells <- design_cells(x, grid, call)
+  known <- c("population", "sd", "subject")
   levels <- unique(x$level)
+  levels <- c(intersect(known, levels), setdiff(levels, known))
   cors <- attr(x, "correlations")
   if (!is.null(cors) && nrow(cors) > 0L) {
     levels <- c(levels, "correlation")
@@ -137,13 +145,9 @@ write_explorer_data <- function(x, path, run_info = attr(x, "run_info"),
     profiles[[level]] <- tibble::add_column(data, level = level, .before = 1L)
     if (identical(level, "correlation")) cor_rows <- profile$rows
   }
-  # a grid whose cells record no time has no time to show
-  cell_metrics <- if (all(is.na(cells$fit_seconds))) {
-    "pass_rate"
-  } else {
-    design_cell_metrics()
-  }
-  cell_data <- design_cell_data(cells, cell_metrics, design, call)
+  cell_data <- design_cell_data(
+    cells, design_cell_metrics(cells), design, call
+  )
   cell_data <- tibble::add_column(cell_data, level = "cells", .before = 1L)
   cell_data$term <- NA_character_
   profiles <- dplyr::bind_rows(c(profiles, list(cell_data)))
@@ -153,7 +157,10 @@ write_explorer_data <- function(x, path, run_info = attr(x, "run_info"),
 
   s <- tibble::as_tibble(unclass(summary(x)))
   nominal <- unique(s$ci_level[!is.na(s$ci_level)])
-  all_cells <- tibble::as_tibble(attr(x, "cells"))
+  # design_cells() keeps or drops a design with all its cells, so its
+  # conditions select the cells plot_design() counts
+  held_cells <- tibble::as_tibble(attr(x, "cells"))
+  held_cells <- held_cells[held_cells$condition %in% cells$condition, ]
 
   data <- list(
     schema_version = "1",
@@ -169,8 +176,10 @@ write_explorer_data <- function(x, path, run_info = attr(x, "run_info"),
     ),
     terms = terms,
     ci_level = if (length(nominal) == 1L) nominal else NA_real_,
-    summary = json_columns(s[setdiff(names(s), "ci_level")]),
-    profiles = json_columns(profiles),
+    summary = json_columns(
+      explorer_digits(s[setdiff(names(s), "ci_level")], design)
+    ),
+    profiles = json_columns(explorer_digits(profiles, design)),
     fits = json_columns(explorer_columns(x, c(
       "condition", "replication", "level", "term", "id", "true_value",
       "estimate", "ci_low", "ci_high", "covered"
@@ -181,7 +190,7 @@ write_explorer_data <- function(x, path, run_info = attr(x, "run_info"),
         "ci_low", "ci_high", "covered"
       )))
     },
-    cells = json_columns(explorer_columns(all_cells, c(
+    cells = json_columns(explorer_columns(held_cells, c(
       "condition", "replication", "converged", "failed", "fit_seconds"
     ))),
     run_record = if (is.null(run_info)) list() else run_record_rows(run_info)
@@ -192,16 +201,31 @@ write_explorer_data <- function(x, path, run_info = attr(x, "run_info"),
       data[[key]] <- versions[[key]]
     }
   }
-  write_json_file(data, path, digits = I(4), pretty = FALSE)
+  # every measured number is rounded already, and the design values are
+  # written as they are
+  write_json_file(data, path, digits = NA, pretty = FALSE)
   invisible(path)
 }
 
 # The named columns of a table, NA where it lacks one: an older grid has no
-# replication, a component grid's cells no `failed`
+# replication, a component grid's cells no `failed`. Measured numbers keep 4
+# significant digits.
 explorer_columns <- function(rows, columns) {
   rows <- tibble::as_tibble(rows)
   out <- lapply(columns, function(column) {
     rows[[column]] %||% rep(NA, nrow(rows))
   })
-  tibble::as_tibble(stats::setNames(out, columns))
+  explorer_digits(tibble::as_tibble(stats::setNames(out, columns)))
+}
+
+# Measured numbers at 4 significant digits; the design columns stay exact,
+# because the page finds a design by its values and two that agree in four
+# digits would be one
+explorer_digits <- function(rows, exact = character()) {
+  for (column in setdiff(names(rows), exact)) {
+    if (is.double(rows[[column]])) {
+      rows[[column]] <- signif(rows[[column]], 4L)
+    }
+  }
+  rows
 }
