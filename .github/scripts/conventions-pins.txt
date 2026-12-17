@@ -9,15 +9,15 @@
 # noRd: roxygen blocks on internal functions. superassign: `<<-` in R/.
 # test_title: test titles that name a milestone or a decision id.
 milestone.R        14
-decision.R         87
+decision.R         86
 date.R             31
-pointer.R          11
-issue.R            23
+pointer.R          10
+issue.R            19
 milestone.tests    36
 decision.tests     29
 date.tests         25
 pointer.tests      26
-issue.tests        31
+issue.tests        30
 milestone.man      0
 decision.man       0
 date.man           2
@@ -27,7 +27,7 @@ milestone.docs     2
 decision.docs      3
 date.docs          4
 pointer.docs       0
-issue.docs         7
-noRd               386
+issue.docs         6
+noRd               381
 superassign        9
 test_title         4

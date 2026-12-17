@@ -50,14 +50,14 @@ validation_stage_table <- function() {
   )
 }
 
-#' Which stages gate the headline unless a plan says otherwise (#63)
-#'
-#' The required ones: a stage's verdicts enter the headline when it is
-#' required, as before `gating` existed.
-#' @noRd
+# Which stages gate the headline unless a plan says otherwise: the required
+# ones but the prior check, identifiability and the read-off, whose numbers
+# a card reports and whose bars decide little once bias, coverage and
+# computation are judged from the reference design upward
 validation_gating_default <- function() {
   table <- validation_stage_table()
-  stats::setNames(table$required, table$stage)
+  reported <- c("prior_predictive", "identifiability", "data_requirements")
+  stats::setNames(table$required & !table$stage %in% reported, table$stage)
 }
 
 #' The stage names, in card order
@@ -75,17 +75,9 @@ standard_validation_grid <- function() {
   )
 }
 
-#' The criteria a plan judges its stages by, unless it is given others
-#'
-#' The defaults of spec 26 § Q2 (D80). `tolerance` is what
-#' [compare_validations()] uses for a number without a Monte Carlo
-#' standard error: by metric, with `default` for the rest. A tolerance of
-#' 0 flags every change, so a comparison over-reports rather than hides;
-#' timings never count as moved. The criteria of
-#' `sbc_verdict_criteria()` are not here: a plan stores each only when it
-#' differs from its default, so a plan that never set it keeps its hash.
-#'
-#' @noRd
+# The criteria a plan stores. `tolerance` is compare_validations()'s for a
+# number without a Monte Carlo error, by metric; 0 flags every change, and
+# timings never count as moved.
 default_validation_criteria <- function() {
   list(
     prior_bound_rate_max = 0.10,
@@ -101,18 +93,25 @@ default_validation_criteria <- function() {
   )
 }
 
-# The criteria a stored result is judged by: its plan's, over the defaults
-# for a criterion the plan was stored before
-plan_criteria <- function(plan) {
-  criteria <- default_validation_criteria()
-  criteria[names(plan$criteria)] <- plan$criteria
-  criteria
+# The criteria a plan stores only when it sets another value: each was added
+# after plans had been stored, and an entry in every plan would change every
+# plan's hash. Only verdicts read them, so changing one reruns no stage.
+unstored_criteria_defaults <- function() {
+  list(
+    sbc_flagged_fits_max = 0.05,
+    sbc_diagnostics_source = "sbc",
+    bias_z_max = 0.5,
+    subject_coverage_min = 0.90,
+    reps_min = 10
+  )
 }
 
-# The criteria only the SBC verdict reads: changing one reruns no stage, so
-# no stage's key, the data requirements' included, may read them
-sbc_verdict_criteria <- function() {
-  c("sbc_flagged_fits_max", "sbc_diagnostics_source")
+# The criteria a stored result is judged by: its plan's, over the defaults
+# for a criterion the plan does not store
+plan_criteria <- function(plan) {
+  criteria <- c(default_validation_criteria(), unstored_criteria_defaults())
+  criteria[names(plan$criteria)] <- plan$criteria
+  criteria
 }
 
 #' The entry a model without one of its own is planned with

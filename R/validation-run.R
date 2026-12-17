@@ -73,7 +73,10 @@
 #'   `seconds`, `resumed`, `message`, `warnings`); one element per stage
 #'   holding its result object as the stage function returned it, or
 #'   `NULL`; `numbers`, the
-#'   [card_numbers()] tibble; `verdicts`, the [verdict_table()];
+#'   [card_numbers()] tibble; `reference_trials`, the number of trials from
+#'   which bias and computation are judged (the plan's `reference_trials`,
+#'   or the grid's second smallest number of trials); `verdicts`, the
+#'   [verdict_table()];
 #'   `headline`, a list with `state` (`"validated"`, `"not validated"`,
 #'   `"not judged"` or `"incomplete"`), `stages` (the stages the state
 #'   names) and `text`; and `changes`, the
@@ -96,9 +99,12 @@
 #' could not be evaluated (a response without a known range, say); and
 #' `"validated"`, printed with the plan version and hash, only when every
 #' such criterion was evaluated and met. A stage gates the headline when
-#' it is required, unless the plan's `gating` says otherwise (see
+#' it is required, except the prior predictive check, identifiability and
+#' the data requirements, unless the plan's `gating` says otherwise (see
 #' [validation_plan()]); a required stage that does not gate must still
-#' run for the run to be complete, and its verdicts are reported.
+#' run for the run to be complete, and its verdicts are reported. With
+#' fewer replications per design than the plan's `reps_min` (10), the
+#' recovery stage is not judged, and the headline is "not judged".
 #'
 #' What each stage runs:
 #' * `run_record`: [run_info()], written to `<dir>/run-info.rds` before any
@@ -279,6 +285,9 @@ run_validation <- function(plan,
   # is reported and the result still written, so it can be inspected
   derived <- tryCatch(
     {
+      # stored, so that the card, which calls no bmmtools function, can
+      # print it
+      out$reference_trials <- resolve_reference_trials(plan)
       out$numbers <- card_numbers(out)
       out$verdicts <- verdict_table(out)
       out$headline <- validation_headline(out)
@@ -675,8 +684,12 @@ stage_input_hash <- function(plan, stage, dots, fitter = NULL) {
     NULL
   )
   inputs <- without_plan_reasons(unclass(plan)[fields])
-  # the read-off does not read the SBC verdict's criteria
-  if (is.list(inputs$criteria)) inputs$criteria[sbc_verdict_criteria()] <- NULL
+  # the read-off reads its bar and its number of subjects, and no other
+  # criterion, so changing another reruns no stage
+  if (is.list(inputs$criteria)) {
+    read_off <- c("read_off_r_low", "read_off_n_subjects")
+    inputs$criteria <- inputs$criteria[read_off]
+  }
   parts <- list(
     stage = stage,
     fields = plan_key(inputs),
@@ -929,6 +942,94 @@ stage_computation <- function(plan, recovery) {
   dplyr::bind_rows(c(by_row, list(one(cells, "all"))))
 }
 
+# The bars of the computation verdict: the plan's `convergence` over
+# check_convergence()'s defaults, so that the verdict and every cell's
+# `converged` flag read one definition of each bar
+convergence_thresholds <- function(plan) {
+  bars <- c("rhat_max", "ess_bulk_min", "ess_tail_min", "divergent_max")
+  given <- plan$convergence[intersect(names(plan$convergence), bars)]
+  rlang::exec(check_thresholds, !!!given)
+}
+
+# "From the reference design upward": every design of the grid with at
+# least `trials` trials, at every number of subjects. The one definition
+# the computation and bias verdicts, the numbers and the card's label rest on
+upward_conditions <- function(grid, trials) {
+  sprintf("row-%d", which(grid$n_trials >= trials))
+}
+
+upward_label <- function(trials) sprintf("from %d trials", trials)
+
+# Per design, over all designs and over the designs from the reference
+# upward: the recovery cells that fail on Rhat or divergences, and the cells
+# that fail on their effective sample size alone. A cell without a fit, or
+# whose fit check_convergence() could not assess (no `converged` verdict),
+# fails; a missing number fails nothing, as in check_convergence().
+computation_counts <- function(plan, recovery, trials) {
+  cells <- attr(recovery, "cells")
+  bars <- convergence_thresholds(plan)
+  above <- function(x, bar) !is.na(x) & x > bar
+  below <- function(x, bar) {
+    if (is.null(bar)) rep(FALSE, length(x)) else !is.na(x) & x < bar
+  }
+  hard <- cells$status != "ok" | is.na(cells$converged) |
+    above(cells$max_rhat, bars$rhat_max) |
+    above(cells$n_divergent, bars$divergent_max)
+  low_bulk <- below(cells$min_ess_bulk, bars$ess_bulk_min)
+  ess <- !hard & (low_bulk | below(cells$min_ess_tail, bars$ess_tail_min))
+  labels <- design_labels(plan$grid)
+  groups <- c(
+    lapply(names(labels), function(condition) cells$condition == condition),
+    list(rep(TRUE, nrow(cells))),
+    list(cells$condition %in% upward_conditions(plan$grid, trials))
+  )
+  tibble::tibble(
+    condition = c(unname(labels), "all", upward_label(trials)),
+    n_cells = vapply(groups, sum, integer(1)),
+    n_failed_rhat_divergent = vapply(groups, function(g) sum(hard[g]), 0L),
+    n_low_ess_only = vapply(groups, function(g) sum(ess[g]), 0L)
+  )
+}
+
+# The mean z-score of every population and SD parameter over its fits from
+# the reference design upward: one mean over those fits' rows, not a mean of
+# the designs' means
+upward_z <- function(plan, recovery, trials) {
+  rows <- tibble::as_tibble(unclass(recovery))
+  upward <- rows$condition %in% upward_conditions(plan$grid, trials)
+  rows <- rows[rows$level %in% c("population", "sd") & upward, ]
+  keys <- unique(rows[c("level", "term")])
+  dplyr::bind_rows(lapply(seq_len(nrow(keys)), function(i) {
+    z <- summarise_z(
+      rows[rows$level == keys$level[[i]] & rows$term == keys$term[[i]], ]
+    )
+    tibble::tibble(
+      level = keys$level[[i]], term = keys$term[[i]], z_mean = z$z_mean,
+      z_mean_mcse = z$z_mean_mcse
+    )
+  }))
+}
+
+# For every subject-varying parameter, the share of a fit's subject intervals
+# that cover the truth, averaged over the fits of every design. A fit's
+# subjects share its population posterior, so the MCSE is the SD of the
+# shares between fits over the root of the number of fits.
+subject_fit_coverage <- function(recovery) {
+  rows <- tibble::as_tibble(unclass(recovery))
+  rows <- rows[rows$level == "subject", ]
+  dplyr::bind_rows(lapply(unique(rows$term), function(term) {
+    sub <- rows[rows$term == term, ]
+    fits <- split(sub, list(sub$condition, sub$replication), drop = TRUE)
+    shares <- vapply(fits, function(fit) {
+      metric_coverage(fit$true_value, fit$ci_low, fit$ci_high)
+    }, double(1))
+    average <- replication_mean(shares)
+    tibble::tibble(
+      term = term, coverage = average$mean, coverage_mcse = average$mcse
+    )
+  }))
+}
+
 #' A statistic over the non-missing values, `NA` when there are none
 #' @noRd
 safe_stat <- function(x, f) {
@@ -987,7 +1088,7 @@ stage_data_requirements <- function(plan, recovery) {
   rows <- summary(recovery)
   rows <- rows[rows$level == "subject" & rows$n_subjects == n, , drop = FALSE]
   columns <- c("n_subjects", "term", "threshold", "smallest", "status")
-  varying <- names(plan$sds)[!is.na(plan$sds) & plan$sds > 0]
+  varying <- varying_parameters(plan$sds)
   scored <- any(!is.na(rows$r_low))
   dplyr::bind_rows(lapply(
     read_off_thresholds(plan$criteria),
@@ -1193,16 +1294,34 @@ validation_stage_rows <- function(plan, records) {
 #'   `sqrt((rmse^2 - bias^2) / (n - 1))` for a bias, and the summary's own
 #'   for a mean z-score and its SD. `NA` elsewhere.
 #'
+#'   The numbers the recovery and computation verdicts judge are rows of
+#'   their own: in recovery, `z_mean` of every population and SD parameter
+#'   over the fits from the reference design upward (condition
+#'   `"from <trials> trials"`), and `coverage` at level `"subject"` and
+#'   condition `"all"`, the mean over all fits of each fit's share of
+#'   covered subject intervals, with the SD of the shares between fits over
+#'   the root of their number as its error; in computation,
+#'   `n_failed_rhat_divergent` (cells over the Rhat or divergence bar, or
+#'   without a fit) and `n_low_ess_only` (cells that fail on the effective
+#'   sample size alone) by design, over `"all"` and from the reference
+#'   design upward, where `n_cells` and `rate_rhat_divergent`, the share of
+#'   cells that pass, are the computation verdict's.
+#'
 #' @seealso [run_validation()], which stores it as `numbers`.
 #' @export
 card_numbers <- function(result) {
   check_validation_result(result)
+  trials <- if (!is.null(result$recovery)) {
+    resolve_reference_trials(result$plan)
+  }
   pieces <- list(
     numbers_stage_seconds(result$stages),
     numbers_prior_predictive(result$prior_predictive, result$plan),
     numbers_sbc(result$sbc, result$plan),
-    numbers_recovery(result$recovery, result$plan),
-    numbers_computation(result$computation),
+    numbers_recovery(result$recovery, result$plan, trials),
+    numbers_computation(
+      result$computation, result$recovery, result$plan, trials
+    ),
     numbers_identifiability(result$identifiability),
     numbers_individual_differences(result$individual_differences),
     numbers_data_requirements(result$data_requirements),
@@ -1415,7 +1534,7 @@ sbc_ecdf_band <- function(results, prob = 0.95) {
 }
 
 #' @noRd
-numbers_recovery <- function(x, plan) {
+numbers_recovery <- function(x, plan, trials) {
   if (is.null(x)) {
     return(NULL)
   }
@@ -1423,6 +1542,13 @@ numbers_recovery <- function(x, plan) {
   levels <- rows$level %in% c("population", "sd")
   population <- rows[levels, ]
   subject <- rows[rows$level == "subject", ]
+  upward <- upward_z(plan, x, trials)
+  if (nrow(upward) > 0L) upward$condition <- upward_label(trials)
+  fit_coverage <- subject_fit_coverage(x)
+  if (nrow(fit_coverage) > 0L) {
+    fit_coverage$condition <- "all"
+    fit_coverage$level <- "subject"
+  }
   dplyr::bind_rows(
     long_numbers(
       "recovery", population,
@@ -1446,13 +1572,24 @@ numbers_recovery <- function(x, plan) {
         coverage = rate_mcse(subject$coverage, subject$n_replications)
       ),
       condition = "condition", level = "level", term = "term"
+    ),
+    long_numbers(
+      "recovery", upward, "z_mean",
+      mcse = list(z_mean = upward$z_mean_mcse),
+      condition = "condition", level = "level", term = "term"
+    ),
+    long_numbers(
+      "recovery", fit_coverage, "coverage",
+      mcse = list(coverage = fit_coverage$coverage_mcse),
+      condition = "condition", level = "level", term = "term"
     )
   )
 }
 
-#' @noRd
-numbers_computation <- function(x) {
-  long_numbers(
+# The stage's table, then the counts the computation verdict reads, with its
+# share of the cells from the reference design upward
+numbers_computation <- function(x, recovery, plan, trials) {
+  stage <- long_numbers(
     "computation", x,
     c(
       "n_cells", "n_converged", "pass_rate", "max_rhat", "min_ess_bulk",
@@ -1460,6 +1597,32 @@ numbers_computation <- function(x) {
     ),
     mcse = if (!is.null(x)) list(pass_rate = rate_mcse(x$pass_rate, x$n_cells)),
     condition = "condition"
+  )
+  if (is.null(x) || is.null(attr(recovery, "cells"))) {
+    return(stage)
+  }
+  counts <- computation_counts(plan, recovery, trials)
+  upward <- counts[counts$condition == upward_label(trials), ]
+  upward$rate_rhat_divergent <- if (upward$n_cells > 0L) {
+    (upward$n_cells - upward$n_failed_rhat_divergent) / upward$n_cells
+  } else {
+    NA_real_
+  }
+  dplyr::bind_rows(
+    stage,
+    long_numbers(
+      "computation", counts, c("n_failed_rhat_divergent", "n_low_ess_only"),
+      condition = "condition"
+    ),
+    long_numbers(
+      "computation", upward, c("n_cells", "rate_rhat_divergent"),
+      mcse = list(
+        rate_rhat_divergent = rate_mcse(
+          upward$rate_rhat_divergent, upward$n_cells
+        )
+      ),
+      condition = "condition"
+    )
   )
 }
 
@@ -1615,25 +1778,38 @@ numbers_posterior_checks <- function(x) {
 #'   them) at most `prior_bound_rate_max`; not judged for a response
 #'   without a known range.
 #' * SBC: no ranked variable outside the `sbc_ecdf_prob` simultaneous
-#'   ECDF band, and no failed check (a high Rhat, a low rank ESS or
-#'   missing diagnostics) in any fit. The value is the number of failed
-#'   checks, so a fit that fails two counts twice. With
-#'   `sbc_flagged_fits_max` above 0 the second row judges fits instead:
-#'   the share of fits that fail any check, a fit failing two counted
-#'   once, at most `sbc_flagged_fits_max`; the value is that share and
-#'   the note gives the count ("3 of 100 fits flagged; the plan allows up
-#'   to 0.05 (5 of 100)"). The checks read the Rhat and ESS that
+#'   ECDF band, and at most a share `sbc_flagged_fits_max` (0.05) of the
+#'   fits failing a check (a high Rhat, a low rank ESS or missing
+#'   diagnostics), a fit failing two counted once; the value is that share
+#'   and the note gives the count ("3 of 100 fits flagged; the plan allows
+#'   up to 0.05 (5 of 100)"). With `sbc_flagged_fits_max = 0` the second
+#'   row asks for no failed check in any fit, and its value is the number
+#'   of failed checks, so a fit that fails two counts twice. The checks
+#'   read the Rhat and ESS that
 #'   `sbc_diagnostics_source` names, and both rows say which: SBC's
 #'   statistics of each fit's draws taken as one chain (`"sbc"`, the
 #'   default) or the statistics over each fit's chains (`"chains"`). Under
 #'   `"chains"`, a calibration stored without the per-chain values is not
 #'   judged until its stage reruns.
-#' * computation: the share of converged cells at least
-#'   `convergence_rate_min`.
-#' * recovery: the coverage of every population parameter, pooled over the
-#'   designs, not below `coverage_level` by a one-sided binomial test at
-#'   `coverage_alpha` divided by the number of parameters. The coverage of
-#'   each design is reported, not judged.
+#' * computation: of the recovery fits from the reference design upward
+#'   (every design with at least the plan's `reference_trials`), the share
+#'   whose largest Rhat and number of divergent transitions are within the
+#'   bars of the plan's `convergence` at least `convergence_rate_min`. A
+#'   cell without a fit fails. A fit whose effective sample size is below
+#'   its bar is not failed for it; the note counts such fits.
+#' * recovery, five rows, or three for a plan without a subject-varying
+#'   parameter (no `sds` above 0), which has no SD or subject row to judge:
+#'   the coverage of every population parameter,
+#'   pooled over the designs, not below `coverage_level` by a one-sided
+#'   binomial test at `coverage_alpha` divided by the number of
+#'   parameters; the same test for the between-subject SDs; the mean
+#'   z-score of every population parameter over its fits from the
+#'   reference design upward within `bias_z_max` of 0; for every
+#'   subject-varying parameter, the mean over all fits of the share of a
+#'   fit's subject intervals that cover the truth at least
+#'   `subject_coverage_min`; and at least `reps_min` replications of every
+#'   design, without which this row is not judged. The coverage of each
+#'   design is reported, not judged.
 #' * identifiability: at the largest design, every population parameter's
 #'   mean contraction above `contraction_min` and its mean z-score within
 #'   `z_mean_max` of 0.
@@ -1653,6 +1829,12 @@ numbers_posterior_checks <- function(x) {
 #'   number of parameters priorsense flags (counted once per design), and
 #'   the smallest posterior predictive p-value of `bmm::ppp()`.
 #'
+#' By default the prior predictive check, identifiability and the data
+#' requirements are reported without gating the headline; the plan's
+#' `gating` changes which stages gate (see [validation_plan()]). A result
+#' stored under other defaults is judged by the criteria and defaults of
+#' the installed bmmtools for every criterion its plan does not set.
+#'
 #' The ECDF band is simultaneous over the ranks of one variable; it is not
 #' corrected for the number of variables, so with more ranked variables a
 #' calibrated model leaves some band more often.
@@ -1662,10 +1844,9 @@ verdict_table <- function(result) {
   check_validation_result(result)
   stages <- result$stages
   criteria <- plan_criteria(result$plan)
-  # #63: a stage gates the headline when it is required, unless the
-  # plan's `gating` says otherwise; a plan stored before `gating` existed
-  # has none
-  gates <- stats::setNames(stages$required, stages$stage)
+  # the plan's `gating` over the installed default; a plan stored before
+  # `gating` existed has none
+  gates <- validation_gating_default()[stages$stage]
   given <- result$plan$gating
   given <- given[names(given) %in% names(gates)]
   gates[names(given)] <- given
@@ -1748,10 +1929,19 @@ stage_criterion_text <- function(stage, result, criteria) {
       ),
       level, pooled_test_text(criteria)
     ),
-    computation = sprintf(
-      "at least %s of the recovery cells pass check_convergence()",
-      fmt(criteria$convergence_rate_min)
-    ),
+    computation = {
+      bars <- convergence_thresholds(result$plan)
+      sprintf(
+        paste(
+          "at least %s of the recovery fits at %d trials and above have a",
+          "largest Rhat of at most %s and at most %s divergent transitions;",
+          "the effective sample size is reported, not judged"
+        ),
+        fmt(criteria$convergence_rate_min),
+        resolve_reference_trials(result$plan), fmt(bars$rhat_max),
+        fmt(bars$divergent_max)
+      )
+    },
     identifiability = sprintf(
       paste(
         "contraction above %s and mean z-score within +/-%s for every",
@@ -1890,7 +2080,8 @@ verdict_sbc <- function(result, criteria) {
     counts <- sbc_check_counts(fits, d$rhat_max, d$ess_to_rank_min)
     bad <- counts$n_high_rhat + counts$n_low_ess_to_rank + counts$n_missing
   }
-  tolerated <- criteria$sbc_flagged_fits_max %||% 0
+  tolerated <- criteria$sbc_flagged_fits_max %||%
+    unstored_criteria_defaults()$sbc_flagged_fits_max
   if (tolerated > 0) {
     return(dplyr::bind_rows(
       band_row,
@@ -1958,12 +2149,32 @@ verdict_sbc_flagged <- function(fits, d, tolerated, source_text, unread) {
 
 #' @noRd
 verdict_computation <- function(result, criteria) {
-  x <- result$computation
-  value <- x$pass_rate[x$condition == "all"]
-  verdict_row(
-    stage_criterion_text("computation", result, criteria),
-    value, value >= criteria$convergence_rate_min
-  )
+  text <- stage_criterion_text("computation", result, criteria)
+  trials <- resolve_reference_trials(result$plan)
+  counts <- if (!is.null(attr(result$recovery, "cells"))) {
+    computation_counts(result$plan, result$recovery, trials)
+  }
+  row <- counts[counts$condition == upward_label(trials), , drop = FALSE]
+  if (is.null(counts) || row$n_cells == 0L) {
+    return(verdict_row(
+      text, NA_real_, NA,
+      "not judged: no recovery cell at the reference design and above"
+    ))
+  }
+  passed <- row$n_cells - row$n_failed_rhat_divergent
+  value <- passed / row$n_cells
+  note <- paste(c(
+    sprintf(
+      "%d of %d fits at %d trials and above pass", passed, row$n_cells, trials
+    ),
+    if (row$n_low_ess_only > 0L) {
+      sprintf(
+        "%d of them %s a low effective sample size, reported, not judged",
+        row$n_low_ess_only, if (row$n_low_ess_only == 1L) "has" else "have"
+      )
+    }
+  ), collapse = "; ")
+  verdict_row(text, value, value >= criteria$convergence_rate_min, note)
 }
 
 #' Coverage pooled across designs, judged by a binomial test per term
@@ -2004,12 +2215,99 @@ coverage_verdict <- function(text, rows, label, criteria, empty_note) {
 
 #' @noRd
 verdict_recovery <- function(result, criteria) {
-  rows <- labelled_summary(result$plan, result$recovery)
-  rows <- rows[rows$level == "population", ]
-  coverage_verdict(
-    stage_criterion_text("recovery", result, criteria), rows, "condition",
-    criteria, "not judged: no population rows were scored"
+  plan <- result$plan
+  rows <- labelled_summary(plan, result$recovery)
+  trials <- resolve_reference_trials(plan)
+  level <- fmt(100 * criteria$coverage_level)
+  population <- coverage_verdict(
+    stage_criterion_text("recovery", result, criteria),
+    rows[rows$level == "population", ], "condition", criteria,
+    "not judged: no population rows were scored"
   )
+  sds <- coverage_verdict(
+    sprintf(
+      paste(
+        "%s%% interval coverage of every between-subject SD, pooled across",
+        "designs, %s"
+      ),
+      level, pooled_test_text(criteria, "SDs")
+    ),
+    rows[rows$level == "sd", ], "condition", criteria,
+    "not judged: no SD rows were scored"
+  )
+
+  z <- upward_z(plan, result$recovery, trials)
+  if (nrow(z) > 0L) z <- z[z$level == "population" & !is.na(z$z_mean), ]
+  bias_text <- sprintf(
+    paste(
+      "mean z-score within +/-%s for every population parameter over the",
+      "fits at %d trials and above"
+    ),
+    fmt(criteria$bias_z_max), trials
+  )
+  bias <- if (nrow(z) == 0L) {
+    verdict_row(bias_text, NA_real_, NA, "not judged: no z-scores")
+  } else {
+    far <- abs(z$z_mean) > criteria$bias_z_max
+    verdict_row(
+      bias_text, max(abs(z$z_mean)), !any(far),
+      if (any(far)) {
+        paste(
+          sprintf("%s: mean z %s", z$term[far], fmt(z$z_mean[far])),
+          collapse = "; "
+        )
+      } else {
+        NA_character_
+      }
+    )
+  }
+
+  fits <- subject_fit_coverage(result$recovery)
+  if (nrow(fits) > 0L) fits <- fits[!is.na(fits$coverage), ]
+  subject_text <- sprintf(
+    paste(
+      "subject-level %s%% interval coverage of at least %s for every",
+      "subject-varying parameter, the mean over all fits of each fit's share"
+    ),
+    level, fmt(criteria$subject_coverage_min)
+  )
+  subject <- if (nrow(fits) == 0L) {
+    verdict_row(
+      subject_text, NA_real_, NA, "not judged: no subject rows were scored"
+    )
+  } else {
+    low <- fits$coverage < criteria$subject_coverage_min
+    verdict_row(
+      subject_text, min(fits$coverage), !any(low),
+      if (any(low)) {
+        paste(
+          sprintf("%s: %s", fits$term[low], fmt(fits$coverage[low])),
+          collapse = "; "
+        )
+      } else {
+        NA_character_
+      }
+    )
+  }
+
+  cells <- attr(result$recovery, "cells")
+  reps <- vapply(names(design_labels(plan$grid)), function(condition) {
+    length(unique(cells$replication[cells$condition == condition]))
+  }, integer(1))
+  enough <- min(reps) >= criteria$reps_min
+  replications <- verdict_row(
+    sprintf("at least %s replications per design", fmt(criteria$reps_min)),
+    min(reps), if (enough) TRUE else NA,
+    if (enough) {
+      NA_character_
+    } else {
+      sprintf("not judged: fewer than %s replications", fmt(criteria$reps_min))
+    }
+  )
+  if (length(varying_parameters(plan$sds)) == 0L) {
+    return(dplyr::bind_rows(population, bias, replications))
+  }
+  dplyr::bind_rows(population, sds, bias, subject, replications)
 }
 
 #' @noRd

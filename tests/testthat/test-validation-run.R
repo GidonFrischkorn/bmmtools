@@ -557,7 +557,10 @@ test_that("the SBC criterion counts failed checks and says so", {
   meta$diagnostics[c("n_high_rhat", "n_low_ess_to_rank", "n_missing")] <-
     list(1L, 1L, 0L)
   attr(result$sbc, "bmmtools_sbc") <- meta
-  row <- verdict_sbc(result, result$plan$criteria)[2L, ]
+  # without a tolerance the row counts checks
+  criteria <- plan_criteria(result$plan)
+  criteria$sbc_flagged_fits_max <- 0
+  row <- verdict_sbc(result, criteria)[2L, ]
   expect_identical(row$value, 2)
   expect_false(row$pass)
   expect_match(row$criterion, "counts failed checks, not fits", fixed = TRUE)
@@ -610,9 +613,12 @@ test_that("cells that fail lower the convergence rate and fail computation", {
   expect_identical(computation$pass_rate[computation$condition == "all"], 0.5)
   expect_identical(computation$n_cells[computation$condition == "6 x 20"], 2L)
   expect_identical(computation$n_ok[computation$condition == "6 x 20"], 0L)
+  # the verdict reads the designs from the reference (20 trials) upward:
+  # 6 x 20 alone, whose two cells both failed
   row <- result$verdicts[result$verdicts$stage == "computation", ]
-  expect_identical(row$value, 0.5)
+  expect_identical(row$value, 0)
   expect_false(row$pass)
+  expect_identical(row$note, "0 of 2 fits at 20 trials and above pass")
   expect_identical(result$headline$state, "not validated")
   expect_match(result$headline$text, "Computation")
 })
@@ -848,7 +854,7 @@ test_that("card_numbers is one long tibble over every stage that ran", {
     unique(numbers$condition[
       numbers$stage == "recovery" & numbers$metric != "seconds"
     ]),
-    c("5 x 10", "6 x 20")
+    c("5 x 10", "6 x 20", "from 20 trials", "all")
   )
   contraction <- numbers$value[
     numbers$stage == "identifiability" & numbers$metric == "contraction" &
@@ -883,15 +889,11 @@ test_that("the MCSE helpers follow their closed forms", {
 
 # verdicts and the headline -----------------------------------------------
 
-#' A mock result in which SBC passes, so that the headline can say
-#' "validated" when nothing else fails
+# A mock result that is validated when nothing else fails: its SBC passes
+# and the plan's two replications are judged
 passing_result <- function(dir) {
-  result <- mock_validation(small_validation_plan(), dir, validation_mock_fitter())
-  meta <- attr(result$sbc, "bmmtools_sbc")
-  meta$diagnostics[c("n_high_rhat", "n_low_ess_to_rank", "n_missing")] <- 0L
-  attr(result$sbc, "bmmtools_sbc") <- meta
-  result$verdicts <- verdict_table(result)
-  result
+  plan <- small_validation_plan(criteria = list(reps_min = 2))
+  with_passing_sbc(mock_validation(plan, dir, validation_mock_fitter()))
 }
 
 test_that("a run in which every criterion holds is validated at its plan", {
@@ -920,10 +922,15 @@ test_that("the mock's SBC diagnostics leave it complete, not validated", {
   expect_identical(
     result$headline$text, "complete, not validated (stages Implementation (SBC))"
   )
+  # every one of the 5 mock fits fails its Rhat check, and 0.05 of 5 fits
+  # allows none
   sbc <- result$verdicts[result$verdicts$stage == "sbc", ]
   expect_identical(nrow(sbc), 2L)
-  expect_identical(sbc$value[[2L]], 10)
+  expect_identical(sbc$value[[2L]], 1)
   expect_false(sbc$pass[[2L]])
+  expect_identical(
+    sbc$note[[2L]], "5 of 5 fits flagged; the plan allows up to 0.05 (0 of 5)"
+  )
 })
 
 test_that("each criterion fails on a result that misses it", {
@@ -947,7 +954,7 @@ test_that("each criterion fails on a result that misses it", {
   rec$ci_low[out] <- rec$true_value[out] + 1
   rec$ci_high[out] <- rec$true_value[out] + 2
   low$recovery <- rec
-  row <- verdict_table(low)[verdict_table(low)$stage == "recovery", ]
+  row <- verdict_table(low)[verdict_table(low)$stage == "recovery", ][1L, ]
   # 2 of the 4 kappa intervals (2 designs x 2 replications) cover
   expect_identical(row$value, 0.5)
   expect_false(row$pass)
@@ -957,6 +964,9 @@ test_that("each criterion fails on a result that misses it", {
   flat$identifiability$contraction <- -0.1
   rows <- verdict_table(flat)[verdict_table(flat)$stage == "identifiability", ]
   expect_identical(rows$pass, c(FALSE, TRUE))
+  # identifiability is reported by default, and gates when the plan says so
+  expect_identical(validation_headline(flat)$state, "validated")
+  flat$plan$gating <- c(identifiability = TRUE)
   expect_identical(validation_headline(flat)$state, "not validated")
 })
 
@@ -966,6 +976,8 @@ test_that("a criterion that cannot be evaluated is named, not failed", {
   pc <- result$prior_predictive
   pc$value[pc$statistic %in% c("floor_rate", "ceiling_rate")] <- NA_real_
   result$prior_predictive <- pc
+  # the prior check is reported by default; here it gates
+  result$plan$gating <- c(prior_predictive = TRUE)
   result$verdicts <- verdict_table(result)
   row <- result$verdicts[result$verdicts$stage == "prior_predictive", ]
   expect_true(is.na(row$pass))
@@ -1340,7 +1352,10 @@ test_that("data requirements fails a parameter that never reaches the bar", {
   dir <- withr::local_tempdir()
   # the mock's r_low peaks at 0.93
   result <- mock_validation(
-    readoff_validation_plan(criteria = list(read_off_r_low = 0.95)), dir,
+    readoff_validation_plan(
+      criteria = list(read_off_r_low = 0.95),
+      gating = c(data_requirements = TRUE)
+    ), dir,
     validation_mock_fitter()
   )
   x <- result$data_requirements
@@ -1370,7 +1385,7 @@ test_that("data requirements judges coverage by the pooled test", {
   skip_validation_run()
   dir <- withr::local_tempdir()
   result <- mock_validation(
-    readoff_validation_plan(), dir,
+    readoff_validation_plan(gating = c(data_requirements = TRUE)), dir,
     validation_mock_fitter(population_miss = TRUE)
   )
   verdicts <- result$verdicts[result$verdicts$stage == "data_requirements", ]
@@ -1380,7 +1395,7 @@ test_that("data requirements judges coverage by the pooled test", {
   expect_false(verdicts$pass[[2L]])
   expect_match(verdicts$note[[2L]], "kappa: 0 of 8 covered")
   recovery <- result$verdicts[result$verdicts$stage == "recovery", ]
-  expect_identical(verdicts$value[[2L]], recovery$value)
+  expect_identical(verdicts$value[[2L]], recovery$value[[1L]])
   expect_true("data_requirements" %in% result$headline$stages)
 })
 
