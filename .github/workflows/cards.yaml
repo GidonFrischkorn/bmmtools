@@ -1,0 +1,188 @@
+# Reads bmm's validation plans each week, says which published validation
+# cards are current, stale or missing, and opens an issue for a card that is
+# red. It fits nothing and publishes nothing: a card is fitted on a machine
+# chosen for it and reaches pkgdown/assets/cards/ by a pull request.
+#
+# Needs the label `validation-card` in the repository (the `issues` job fails
+# with that message when it is missing and a card needs an issue).
+on:
+  schedule:
+    # Weekly, after R-CMD-check's scheduled run
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      # The two inputs only filter the rows of the tables below. They will
+      # also select what the job that fits the cards runs, once there is one.
+      cards:
+        description: "Cards to look at, separated by commas (empty: all)"
+        required: false
+        default: ""
+        type: string
+      leg:
+        description: "bmm build to look at"
+        required: false
+        default: all
+        type: choice
+        options: [all, develop, release]
+
+name: cards.yaml
+
+permissions:
+  contents: read
+
+# Two runs at once could both open the issue of one card
+concurrency:
+  group: cards
+  cancel-in-progress: false
+
+jobs:
+  plans:
+    runs-on: ubuntu-latest
+    name: plans (${{ matrix.leg }})
+    # Runs code from another repository: read access only, and no secret
+    # outside the install step.
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        leg: [develop, release]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      # Both legs read the plan files of develop; only the bmm they are
+      # sourced with differs. `man` is read for the model's help page.
+      - uses: actions/checkout@v6
+        with:
+          repository: popov-lab/bmm
+          ref: develop
+          path: bmm
+          sparse-checkout: |
+            tests/recovery
+            man
+          persist-credentials: false
+
+      - name: Record the bmm commit
+        id: bmm
+        run: |
+          ref=$(git -C bmm rev-parse HEAD)
+          echo "$ref" | grep -Eq '^[0-9a-f]{40}$'
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      # The develop leg installs the commit recorded above and not the moving
+      # branch, so the rows name the build they were read with.
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        env:
+          GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          dependencies: '"hard"'
+          extra-packages: |
+            ${{ matrix.leg == 'develop' && format('github::popov-lab/bmm@{0}', steps.bmm.outputs.ref) || 'any::bmm' }}
+            local::.
+
+      - name: Source the plan files
+        env:
+          LEG: ${{ matrix.leg }}
+          BMM_REF: ${{ steps.bmm.outputs.ref }}
+        run: |
+          mkdir plans
+          Rscript .github/scripts/cards.R plans \
+            --bmm-dir=bmm --leg="$LEG" --bmm-ref="$BMM_REF" \
+            --out="plans/plans-$LEG.csv"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plans-${{ matrix.leg }}
+          path: plans/plans-${{ matrix.leg }}.csv
+
+  stale:
+    needs: plans
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: Install jsonlite
+        run: Rscript -e 'install.packages("jsonlite")'
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plans-*
+          path: plans
+          merge-multiple: true
+
+      - name: Compare the plans with the published cards
+        env:
+          ONLY_CARDS: ${{ inputs.cards }}
+          ONLY_LEG: ${{ inputs.leg }}
+        run: |
+          if [ "$ONLY_LEG" = "all" ]; then ONLY_LEG=""; fi
+          Rscript .github/scripts/cards.R stale \
+            --plans=plans --cards-dir=pkgdown/assets/cards \
+            --description=DESCRIPTION --out=stale.csv \
+            --only-cards="$ONLY_CARDS" --only-leg="$ONLY_LEG"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stale
+          path: stale.csv
+
+  issues:
+    needs: [plans, stale]
+    runs-on: ubuntu-latest
+    # No bmm code and no bmm: the job reads the tables and the published
+    # summaries as data (CSV and JSON), never sources or loads them.
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: Install jsonlite
+        run: Rscript -e 'install.packages("jsonlite")'
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plans-*
+          path: plans
+          merge-multiple: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: stale
+          path: tables
+
+      - name: Open or comment the issues of red cards
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          Rscript .github/scripts/cards.R issues \
+            --plans=plans --stale=tables/stale.csv \
+            --cards-dir=pkgdown/assets/cards --out-dir=issues-out
+
+      - name: Write the run summary
+        if: always()
+        run: |
+          if [ -f issues-out/summary.md ]; then
+            cat issues-out/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
