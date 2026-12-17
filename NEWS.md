@@ -1,5 +1,17 @@
 # bmmtools (development version)
 
+* New `benchmark_model()` (experimental) measures one model's cost per
+  gradient and ESS per second on a fixed design from a `validation_plan()`,
+  per thread count, and returns a record to publish with
+  `write_benchmark_record()`. Run again with that record as `reference`,
+  `benchmark_gate()` judges the current code against the published one at a
+  bar of 1.2 and states how likely an unchanged model was to pass. The
+  `validation_defaults()` entries gain `benchmark$design` (#57).
+
+* `benchmark()` gains `order = "rotate"` and `seeds` (one per round); every
+  row gains `load_start` and `load_end`, the machine's load around the fit.
+  `benchmark_metrics()` now also measures a cmdstanr `CmdStanMCMC` fit (#57).
+
 * New defaults judge a validation card. The computation verdict judges Rhat
   and divergences from the reference design upward. The SBC verdict lets 5%
   of fits fail a check. The prior check, identifiability and data
