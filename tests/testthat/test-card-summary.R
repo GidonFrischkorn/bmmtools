@@ -570,7 +570,9 @@ test_that("the two stored cards are summarised as they were run", {
       )
       if (nrow(rows) > 0L) cbind(stage = s$stage, rows)
     }))
-    ref <- as.data.frame(card_numbers(result))
+    # the numbers the run stored, which the summary reads rather than
+    # recomputes
+    ref <- as.data.frame(result$numbers)
     ref <- ref[order(match(ref$stage, result$stages$stage)), ]
     expect_identical(numbers$metric, ref$metric, info = card)
     expect_identical(is.na(numbers$value), is.na(ref$value), info = card)

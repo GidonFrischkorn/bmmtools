@@ -7,6 +7,26 @@
   for a cell explorer: pick subjects, trials, level and parameter to see
   that design's estimates against the truth and its place on the profiles
   (#43).
+* New defaults judge a validation card. The computation verdict judges Rhat
+  and divergences from the reference design upward. The SBC verdict lets 5%
+  of fits fail a check. The prior check, identifiability and data
+  requirements no longer gate the headline. In `validation_plan()`,
+  `criteria = list(sbc_flagged_fits_max = 0)` brings back the SBC row that
+  counts checks; `gating = c(prior_predictive = TRUE, identifiability = TRUE,
+  data_requirements = TRUE)` makes the three stages gate; `reference_trials`
+  at the smallest number of trials judges every design. No setting brings
+  the effective sample size back into the computation verdict (#103).
+
+* For a plan with a subject-varying parameter, the recovery verdict gains
+  four rows: the coverage test for the between-subject SDs; each population
+  parameter's mean z-score from the reference design upward within
+  `bias_z_max` (0.5); the mean subject-level coverage of at least
+  `subject_coverage_min` (0.90); and at least `reps_min` (10) replications
+  per design, below which the card is "not judged". A plan without one gains
+  the bias and the replications rows. `criteria = list(reps_min = 2,
+  bias_z_max = 1, subject_coverage_min = 0.8)` relaxes the last three.
+  `validation_plan()` gains `reference_trials`, by default the grid's second
+  number of trials, and `reference_trials_reason` (#103).
 
 * A validation stage that failed with an error naming a file wrote the local
   path (home or temporary directory, run directory) into the stored result and
