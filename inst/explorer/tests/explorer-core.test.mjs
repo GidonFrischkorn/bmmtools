@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import {
   tableLength, designValues, conditionOf, levelsOf, termsOf, cellFits, cellSummary,
   metricsOf, profileSeries, markedPoint, lineRuns, profileAxes,
-} from "../explorer-core.js";
+} from "../explorer-core.mjs";
 
 // Three designs: 10 x 30, 20 x 30, 10 x 100 (no 20 x 100). Design row-2 has no subject rows.
 const data = {

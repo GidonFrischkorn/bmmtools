@@ -1,4 +1,4 @@
-// The page part of the cell explorer. It runs in one module script after explorer-core.js, whose
+// The page part of the cell explorer. It runs in one module script after explorer-core.mjs, whose
 // functions it calls by name, and draws into the element with the id "bmmtools-explorer" from
 // the JSON in the script element "bmmtools-explorer-data". No file is fetched.
 

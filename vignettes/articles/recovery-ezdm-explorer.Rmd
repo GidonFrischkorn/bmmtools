@@ -62,7 +62,7 @@ ci_percent <- 100 * data$ci_level
 stopifnot(length(ci_percent) == 1L)
 
 scripts <- system.file(
-  "explorer", c("explorer-core.js", "explorer-page.js"),
+  "explorer", c("explorer-core.mjs", "explorer-page.js"),
   package = "bmmtools"
 )
 stopifnot(all(nzchar(scripts)))
