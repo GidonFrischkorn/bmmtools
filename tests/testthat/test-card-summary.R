@@ -344,15 +344,7 @@ test_that("the written bytes name no path, user or machine", {
   result$run_info$hostname <- Sys.info()[["nodename"]]
   path <- file.path(withr::local_tempdir(), "s.json")
   write_card_summary(result, path)
-  bytes <- readBin(path, "raw", file.size(path))
-
-  leaks <- unique(c(
-    dir, normalizePath(dir), "/Users/", Sys.info()[["user"]],
-    Sys.info()[["nodename"]]
-  ))
-  for (leak in leaks) {
-    expect_length(grepRaw(leak, bytes, fixed = TRUE, all = TRUE), 0L)
-  }
+  expect_no_local_bytes(path, extra = c(dir, normalizePath(dir)))
 })
 
 test_that("a result stored before the summary existed is written with nulls", {
@@ -584,12 +576,6 @@ test_that("the two stored cards are summarised as they were run", {
     expect_identical(is.na(numbers$value), is.na(ref$value), info = card)
     expect_equal(numbers$value, ref$value, tolerance = 1e-12, info = card)
 
-    bytes <- readBin(path, "raw", file.size(path))
-    leaks <- c(
-      "/Users/", "/private/", Sys.info()[["user"]], Sys.info()[["nodename"]]
-    )
-    for (leak in leaks) {
-      expect_length(grepRaw(leak, bytes, fixed = TRUE, all = TRUE), 0L)
-    }
+    expect_no_local_bytes(path)
   }
 })
