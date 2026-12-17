@@ -58,6 +58,38 @@ total_memory_gb <- function(sysname = Sys.info()[["sysname"]]) {
   if (length(bytes) != 1L || is.na(bytes)) NA_real_ else bytes / 1024^3
 }
 
+# The 1-minute load average, read before and after every benchmark run; a
+# function of its own so that a test can stand in for the machine. The sources
+# are `/proc/loadavg` (Linux) and `sysctl -n vm.loadavg` (macOS), which the
+# sandbox and other platforms deny: NA then, never an error or a warning
+machine_load <- function(sysname = Sys.info()[["sysname"]]) {
+  text <- tryCatch(
+    {
+      if (identical(sysname, "Linux")) {
+        readLines("/proc/loadavg", n = 1L, warn = FALSE)
+      } else if (identical(sysname, "Darwin")) {
+        system2("sysctl", c("-n", "vm.loadavg"), stdout = TRUE, stderr = FALSE)
+      } else {
+        NA_character_
+      }
+    },
+    error = function(e) NA_character_,
+    warning = function(w) NA_character_
+  )
+  first_load_field(text)
+}
+
+# `/proc/loadavg` reads "0.52 0.48 0.40 1/123 4567" and `vm.loadavg` reads
+# "{ 0.52 0.48 0.40 }": the 1-minute average is the first number in either
+first_load_field <- function(text) {
+  if (!is.character(text) || length(text) < 1L || is.na(text[[1L]])) {
+    return(NA_real_)
+  }
+  fields <- strsplit(trimws(gsub("[{}]", " ", text[[1L]])), "\\s+")[[1L]]
+  value <- suppressWarnings(as.double(fields[[1L]]))
+  if (length(value) != 1L || !is.finite(value)) NA_real_ else value
+}
+
 cmdstan_version_string <- function(installed = NULL) {
   installed <- installed %||% rlang::is_installed("cmdstanr")
   if (!isTRUE(installed)) {

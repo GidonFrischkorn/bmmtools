@@ -21,6 +21,8 @@ benchmark_contract <- function() {
     fit_threads = "integer",
     seed = "double",
     wall_seconds = "double",
+    load_start = "double",
+    load_end = "double",
     compile_seconds = "double",
     compile_source = "character",
     warmup_chain_seconds = "double",
@@ -229,6 +231,8 @@ benchmark_from_parts <- function(elapsed,
     fit_cores = settings$fit_cores, fit_threads = settings$fit_threads,
     seed = settings$seed,
     wall_seconds = wall_seconds,
+    load_start = NA_real_,
+    load_end = NA_real_,
     compile_seconds = as.double(compile_seconds)[[1L]],
     compile_source = as.character(compile_source)[[1L]],
     warmup_chain_seconds = warmup_chain_seconds,
@@ -439,7 +443,8 @@ fit_settings <- function(fit) {
 #' a wall-time denominator would make the same fit look cheaper on more
 #' cores.
 #'
-#' @param fit A fitted model, `bmmfit` or `brmsfit`.
+#' @param fit A fitted model: a `bmmfit` or `brmsfit`, or the
+#'   `CmdStanMCMC` object cmdstanr's `$sample()` returns.
 #' @param wall_seconds The wall time of the fitting call, which the
 #'   caller must measure: no fit records it.
 #' @param compile_seconds Compile time from [benchmark_compile()]; no fit
@@ -468,6 +473,14 @@ fit_settings <- function(fit) {
 #' [check_convergence()]'s rule, and the convergence columns come from
 #' the same code.
 #'
+#' A `CmdStanMCMC` fit is measured by the same rules from what cmdstanr
+#' reports: the per-chain times from its `$time()`, the leapfrog steps,
+#' divergences and tree depths from `$sampler_diagnostics()`, the draws
+#' from `$draws()`, and the settings (warmup and sampling iterations,
+#' `thin`, threads per chain, seed, maximum tree depth) from
+#' `$metadata()`. Its draws carry Stan's own parameter names, not the
+#' names brms gives them.
+#'
 #' @examples
 #' \dontrun{
 #' started <- Sys.time()
@@ -489,7 +502,8 @@ benchmark_metrics <- function(fit, ...) {
 #' @export
 benchmark_metrics.default <- function(fit, ...) {
   cli::cli_abort(
-    "{.arg fit} must be a {.cls brmsfit}, not {.obj_type_friendly {fit}}."
+    "{.arg fit} must be a {.cls brmsfit} or a {.cls CmdStanMCMC}, \\
+     not {.obj_type_friendly {fit}}."
   )
 }
 
@@ -534,6 +548,93 @@ benchmark_metrics.brmsfit <- function(fit,
     treedepth_max = fit_treedepth_max(fit),
     thresholds = thresholds,
     settings = fit_settings(fit)
+  )
+}
+
+#' @rdname benchmark_metrics
+#' @export
+benchmark_metrics.CmdStanMCMC <- function(fit,
+                                          wall_seconds = NA_real_,
+                                          compile_seconds = NA_real_,
+                                          compile_source = NA_character_,
+                                          variables = NULL,
+                                          inc_warmup = NULL,
+                                          rhat_max = 1.05,
+                                          ess_bulk_min = 400,
+                                          ess_tail_min = NULL,
+                                          divergent_max = 10,
+                                          ...) {
+  rlang::check_dots_empty()
+  thresholds <- check_thresholds(
+    rhat_max, ess_bulk_min, ess_tail_min, divergent_max
+  )
+  meta <- fit$metadata()
+  draws <- select_draw_variables(
+    posterior::as_draws_array(fit$draws()), variables
+  )
+  diagnostics <- posterior::summarise_draws(
+    draws, posterior::default_convergence_measures()
+  )
+  nuts <- nuts_from_sampler_diagnostics(
+    tryCatch(fit$sampler_diagnostics(), error = function(e) NULL)
+  )
+  sampling <- leapfrog_from_nuts(nuts)
+  # cmdstanr refuses warmup diagnostics a fit did not save, so the fit
+  # decides, whatever `inc_warmup` says, as for a brmsfit
+  warmup <- NULL
+  if (!isFALSE(inc_warmup) && isTRUE(meta$save_warmup)) {
+    total <- nuts_from_sampler_diagnostics(tryCatch(
+      fit$sampler_diagnostics(inc_warmup = TRUE),
+      error = function(e) NULL
+    ))
+    warmup <- leapfrog_warmup_from_totals(leapfrog_from_nuts(total), sampling)
+  }
+  times <- fit$time()$chains
+  elapsed <- cbind(
+    warmup = as.double(times$warmup), sample = as.double(times$sampling)
+  )
+  rownames(elapsed) <- paste0("chain:", times$chain_id)
+  one_number <- function(x) {
+    if (is.numeric(x) && length(x) >= 1L) x[[1L]] else NA
+  }
+  iter_warmup <- one_number(meta$iter_warmup)
+  # Stan's default maximum tree depth when the metadata does not name one
+  treedepth_max <- one_number(meta$max_treedepth)
+  if (is.na(treedepth_max)) treedepth_max <- 10
+  benchmark_from_parts(
+    elapsed = elapsed,
+    leapfrog = sampling,
+    leapfrog_warmup = warmup,
+    diagnostics = diagnostics,
+    nuts = nuts,
+    wall_seconds = wall_seconds,
+    compile_seconds = compile_seconds,
+    compile_source = compile_source,
+    treedepth_max = treedepth_max,
+    thresholds = thresholds,
+    settings = list(
+      backend = "cmdstanr", chains = nrow(times),
+      iter = iter_warmup + one_number(meta$iter_sampling),
+      warmup = iter_warmup, thin = one_number(meta$thin),
+      fit_threads = one_number(meta$threads_per_chain),
+      seed = one_number(meta$seed)
+    )
+  )
+}
+
+# cmdstanr's sampler diagnostics, an iterations x chains x variables draws array, in the long shape
+# of `brms::nuts_params()` that leapfrog_from_nuts() and convergence_from_parts() read
+nuts_from_sampler_diagnostics <- function(x) {
+  if (is.null(x)) {
+    return(NULL)
+  }
+  x <- posterior::as_draws_array(x)
+  dims <- dim(x)
+  tibble::tibble(
+    Chain = rep(rep(seq_len(dims[[2L]]), each = dims[[1L]]), times = dims[[3L]]),
+    Iteration = rep(seq_len(dims[[1L]]), times = dims[[2L]] * dims[[3L]]),
+    Parameter = rep(dimnames(x)[[3L]], each = dims[[1L]] * dims[[2L]]),
+    Value = as.double(unclass(x))
   )
 }
 
@@ -755,6 +856,16 @@ coerce_like <- function(value, template) {
 #'   those that supply a `compile` hook.
 #' @param on_error `"record"` keeps a row whose measurements are `NA`,
 #'   puts the message in `error` and goes on; `"stop"` aborts.
+#' @param order `"fixed"` runs the implementations in the order given in
+#'   every round. `"rotate"` shifts the start by one each round: with K
+#'   implementations, round r starts at the implementation in position
+#'   ((r - 1) mod K) + 1 and wraps around, so that over K rounds each
+#'   implementation runs in each position once and a slow-down that grows
+#'   over the call reaches all of them alike.
+#' @param seeds `NULL`, or one seed per round (`runs + warmup_runs` of
+#'   them), used by every implementation in that round in place of a
+#'   `seed` in `...`. Seeds are not recycled. Give either `seeds` or a
+#'   `seed`, not both.
 #' @param .metrics The measuring function, [benchmark_metrics()] by
 #'   default. Tests inject a stand-in so that no model is fitted.
 #' @param .compiler Passed to [benchmark_compile()].
@@ -765,8 +876,10 @@ coerce_like <- function(value, template) {
 #'     `run`, `warmup_run`, `data_id`, `data_rows`;
 #'   * settings as run --- `backend`, `chains`, `iter`, `warmup`,
 #'     `thin`, `fit_cores`, `fit_threads`, `seed`;
-#'   * time in seconds --- `wall_seconds` (the fitting call),
-#'     `compile_seconds` with `compile_source`,
+#'   * time in seconds --- `wall_seconds` (the fitting call), then
+#'     `load_start` and `load_end`, the machine's 1-minute load average
+#'     just before and just after the fit (`NA` where the system does not
+#'     report it), `compile_seconds` with `compile_source`,
 #'     `warmup_chain_seconds`, `sampling_chain_seconds`,
 #'     `total_chain_seconds` (each summed over chains),
 #'     `max_chain_seconds` and `overhead_seconds`
@@ -816,9 +929,12 @@ benchmark <- function(implementations,
                       warmup_runs = 1L,
                       compile = TRUE,
                       on_error = c("record", "stop"),
+                      order = c("fixed", "rotate"),
+                      seeds = NULL,
                       .metrics = NULL,
                       .compiler = NULL) {
   on_error <- rlang::arg_match(on_error)
+  order <- rlang::arg_match(order)
   impls <- normalise_implementations(implementations)
   runs <- check_count(runs, "runs", 1L)
   warmup_runs <- check_count(warmup_runs, "warmup_runs", 0L)
@@ -833,6 +949,7 @@ benchmark <- function(implementations,
     )
   }
   dots <- rlang::list2(...)
+  seeds <- check_round_seeds(seeds, warmup_runs + runs, dots)
   # once here, so an unusable seed stops the call instead of every run
   fit_rng_seed(dots[["seed"]])
   sets <- benchmark_data_list(data, warmup_runs + runs)
@@ -846,7 +963,13 @@ benchmark <- function(implementations,
   failures <- character()
   for (index in seq_along(pairs)) {
     set <- sets[[index]]
-    for (name in names(impls)) {
+    if (!is.null(seeds)) {
+      dots[["seed"]] <- seeds[[index]]
+    }
+    # rotated, round r starts at implementation ((r - 1) mod K) + 1 and wraps, so over K rounds
+    # each runs in each position once and a slow-down that grows over the call reaches all alike
+    shift <- if (identical(order, "rotate")) index - 1L else 0L
+    for (name in names(impls)[(seq_along(impls) + shift - 1L) %% length(impls) + 1L]) {
       identity <- list(
         implementation = name, pair = pairs[[index]], run = index,
         warmup_run = pairs[[index]] == 0L,
@@ -879,10 +1002,39 @@ benchmark <- function(implementations,
     chains = dplyr::bind_rows(chains),
     settings = list(
       call = match.call(), runs = runs, warmup_runs = warmup_runs,
-      implementations = names(impls), dots = dots
+      implementations = names(impls), dots = dots, order = order,
+      seeds = seeds
     ),
     compile = compile_table
   )
+}
+
+# one seed per round, shared by every implementation of the round; never recycled, since a reused
+# seed would repeat a round's draws
+check_round_seeds <- function(seeds, rounds, dots, call = rlang::caller_env()) {
+  if (is.null(seeds)) {
+    return(NULL)
+  }
+  if (!is.null(dots[["seed"]])) {
+    cli::cli_abort(
+      "Give {.arg seeds} or a {.arg seed} in {.arg ...}, not both.",
+      call = call
+    )
+  }
+  bad <- !is.numeric(seeds) || anyNA(seeds) || any(seeds != round(seeds))
+  if (bad || length(seeds) != rounds) {
+    cli::cli_abort(
+      c(
+        "{.arg seeds} must hold {rounds} whole number{?s}, one per round \
+         ({.arg runs} + {.arg warmup_runs}), not \
+         {.obj_type_friendly {seeds}} of length {length(seeds)}.",
+        i = "Seeds are not recycled: a reused seed repeats a round's draws."
+      ),
+      call = call
+    )
+  }
+  for (seed in seeds) fit_rng_seed(seed, call = call)
+  as.double(seeds)
 }
 
 # a plain tibble, so that binding rows does not dispatch on the benchmark class or carry one run's
@@ -957,6 +1109,7 @@ benchmark_one_run <- function(fitter, data, dots, metrics, identity,
     seed = dots[["seed"]], chains = dots[["chains"]], iter = dots[["iter"]],
     warmup = dots[["warmup"]], thin = dots[["thin"]]
   )
+  load_start <- machine_load()
   started <- Sys.time()
   # under the seed, as fit_cached() fits, so that the initial values bmm draws from R's generator
   # repeat
@@ -966,6 +1119,8 @@ benchmark_one_run <- function(fitter, data, dots, metrics, identity,
     ),
     error = function(e) e
   )
+  wall <- as.double(difftime(Sys.time(), started, units = "secs"))
+  load <- list(load_start = load_start, load_end = machine_load())
   if (inherits(fit, "condition")) {
     if (identical(on_error, "stop")) {
       cli::cli_abort(
@@ -975,15 +1130,14 @@ benchmark_one_run <- function(fitter, data, dots, metrics, identity,
       )
     }
     return(dplyr::bind_cols(
-      empty_benchmark_row(
+      fill_na_columns(empty_benchmark_row(
         identity = identity, settings = settings,
         error = conditionMessage(fit), compile_seconds = compile_seconds,
         compile_source = compile_source
-      ),
+      ), load),
       run_info()
     ))
   }
-  wall <- as.double(difftime(Sys.time(), started, units = "secs"))
   # measuring can fail where fitting did not (a fit without draws, a
   # backend whose times are unreadable); `on_error` covers that too,
   # because a benchmark that fits for hours must not be lost to it
@@ -1004,16 +1158,18 @@ benchmark_one_run <- function(fitter, data, dots, metrics, identity,
       )
     }
     return(dplyr::bind_cols(
-      empty_benchmark_row(
+      fill_na_columns(empty_benchmark_row(
         identity = identity, settings = settings,
         error = conditionMessage(row), compile_seconds = compile_seconds,
         compile_source = compile_source
-      ),
+      ), load),
       run_info()
     ))
   }
   row <- fill_benchmark_identity(row, identity)
   row$wall_seconds <- wall
+  row$load_start <- load$load_start
+  row$load_end <- load$load_end
   row$compile_seconds <- as.double(compile_seconds)[[1L]]
   row$compile_source <- as.character(compile_source)[[1L]]
   row <- fill_na_columns(row, settings)
