@@ -2,6 +2,8 @@
 # JSON can hold, the versions and run record of a run, and the call that
 # writes. Each writer owns its own blocks and its own schema_version.
 
+# Both writers take one `.json` file and refuse anything else with the same
+# words
 check_json_path <- function(path, call = rlang::caller_env()) {
   single <- is.character(path) && length(path) == 1L
   if (!single || is.na(path) || !grepl("\\.json$", path)) {
