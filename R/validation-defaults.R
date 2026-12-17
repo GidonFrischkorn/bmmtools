@@ -75,18 +75,9 @@ standard_validation_grid <- function() {
   )
 }
 
-#' The criteria a plan judges its stages by, unless it is given others
-#'
-#' The defaults of spec 26 § Q2 (D80). `tolerance` is what
-#' [compare_validations()] uses for a number without a Monte Carlo
-#' standard error: by metric, with `default` for the rest. A tolerance of
-#' 0 flags every change, so a comparison over-reports rather than hides;
-#' timings never count as moved. The criteria of
-#' `unstored_criteria_defaults()` are not here: a plan stores each only
-#' when it differs from its default, so a plan that never set it keeps its
-#' hash.
-#'
-#' @noRd
+# The criteria a plan stores. `tolerance` is compare_validations()'s for a
+# number without a Monte Carlo error, by metric; 0 flags every change, and
+# timings never count as moved.
 default_validation_criteria <- function() {
   list(
     prior_bound_rate_max = 0.10,

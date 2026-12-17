@@ -377,7 +377,7 @@ validation_plan <- function(model,
   owner <- check_plan_string(owner %||% base$owner, "owner")
   version <- check_plan_string(version %||% base$version, "version")
 
-  varying <- names(sds)[!is.na(sds) & sds > 0]
+  varying <- varying_parameters(sds)
   individual <- length(varying) >= 2L
   requirements <- data_requirements_reason(varying, grid, criteria)
   re_cor <- if (individual) "all" else "none"
@@ -865,6 +865,12 @@ check_plan_gating <- function(gating, call = rlang::caller_env()) {
   }
   gating <- gating[differs]
   gating[order(match(names(gating), names(default)))]
+}
+
+# The parameters with a between-subject SD above 0: the ones the SD, subject
+# and data-requirements verdicts are about
+varying_parameters <- function(sds) {
+  names(sds)[!is.na(sds) & sds > 0]
 }
 
 # The number of trials from which bias and computation are judged upward: the

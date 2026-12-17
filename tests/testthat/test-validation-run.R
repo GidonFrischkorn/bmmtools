@@ -889,21 +889,11 @@ test_that("the MCSE helpers follow their closed forms", {
 
 # verdicts and the headline -----------------------------------------------
 
-# A mock result in which SBC passes, so that the headline can say
-# "validated" when nothing else fails: neither the record nor the per-fit
-# diagnostics below flag a fit, and the plan's two replications are judged
+# A mock result that is validated when nothing else fails: its SBC passes
+# and the plan's two replications are judged
 passing_result <- function(dir) {
   plan <- small_validation_plan(criteria = list(reps_min = 2))
-  result <- mock_validation(plan, dir, validation_mock_fitter())
-  meta <- attr(result$sbc, "bmmtools_sbc")
-  meta$diagnostics[c("n_high_rhat", "n_low_ess_to_rank", "n_missing")] <- 0L
-  attr(result$sbc, "bmmtools_sbc") <- meta
-  fits <- result$sbc$default_diagnostics
-  fits$max_rhat <- rep(1, nrow(fits))
-  fits$min_ess_to_rank <- rep(1, nrow(fits))
-  result$sbc$default_diagnostics <- fits
-  result$verdicts <- verdict_table(result)
-  result
+  with_passing_sbc(mock_validation(plan, dir, validation_mock_fitter()))
 }
 
 test_that("a run in which every criterion holds is validated at its plan", {

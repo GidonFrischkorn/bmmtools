@@ -219,6 +219,14 @@ test_that("computation counts Rhat and divergences from the reference up", {
         cells
       },
       value = 1, note = "40 of 40"
+    ),
+    # the designs are read from the grid, not from a column of the cells
+    no_trials_column = list(
+      edit = function(cells) {
+        cells$n_trials <- NULL
+        cells
+      },
+      value = 1, note = "40 of 40"
     )
   )
   for (name in names(cases)) {
@@ -287,22 +295,9 @@ test_that("recovery judges five rows, in order", {
 
 test_that("a plan without varying parameters has no SD or subject row", {
   skip_validation_run()
-  # SBC passes: neither the record nor the per-fit diagnostics flag a fit
-  passing_sbc <- function(result) {
-    meta <- attr(result$sbc, "bmmtools_sbc")
-    meta$diagnostics[c("n_high_rhat", "n_low_ess_to_rank", "n_missing")] <- 0L
-    attr(result$sbc, "bmmtools_sbc") <- meta
-    fits <- result$sbc$default_diagnostics
-    fits$max_rhat <- rep(1, nrow(fits))
-    fits$min_ess_to_rank <- rep(1, nrow(fits))
-    result$sbc$default_diagnostics <- fits
-    result$verdicts <- verdict_table(result)
-    result
-  }
-  flat <- passing_sbc(mock_validation(
+  flat <- with_passing_sbc(mock_validation(
     small_validation_plan(
-      sds = c(thetat = 0, kappa = 0),
-      criteria = list(reps_min = 2, sbc_flagged_fits_max = 0)
+      sds = c(thetat = 0, kappa = 0), criteria = list(reps_min = 2)
     ),
     withr::local_tempdir(), validation_mock_fitter()
   ))
@@ -315,7 +310,7 @@ test_that("a plan without varying parameters has no SD or subject row", {
 
   # with subject-varying parameters, SD rows missing from the result leave
   # the SD row not judged
-  varying <- passing_sbc(mock_validation(
+  varying <- with_passing_sbc(mock_validation(
     small_validation_plan(criteria = list(reps_min = 2)),
     withr::local_tempdir(), validation_mock_fitter()
   ))

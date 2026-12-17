@@ -951,6 +951,13 @@ convergence_thresholds <- function(plan) {
   rlang::exec(check_thresholds, !!!given)
 }
 
+# "From the reference design upward": every design of the grid with at
+# least `trials` trials, at every number of subjects. The one definition
+# the computation and bias verdicts, the numbers and the card's label rest on
+upward_conditions <- function(grid, trials) {
+  sprintf("row-%d", which(grid$n_trials >= trials))
+}
+
 upward_label <- function(trials) sprintf("from %d trials", trials)
 
 # Per design, over all designs and over the designs from the reference
@@ -974,7 +981,7 @@ computation_counts <- function(plan, recovery, trials) {
   groups <- c(
     lapply(names(labels), function(condition) cells$condition == condition),
     list(rep(TRUE, nrow(cells))),
-    list(cells$n_trials >= trials)
+    list(cells$condition %in% upward_conditions(plan$grid, trials))
   )
   tibble::tibble(
     condition = c(unname(labels), "all", upward_label(trials)),
@@ -989,9 +996,7 @@ computation_counts <- function(plan, recovery, trials) {
 # the designs' means
 upward_z <- function(plan, recovery, trials) {
   rows <- tibble::as_tibble(unclass(recovery))
-  # every design with at least `trials` trials, at every number of subjects
-  upward <- rows$condition %in%
-    sprintf("row-%d", which(plan$grid$n_trials >= trials))
+  upward <- rows$condition %in% upward_conditions(plan$grid, trials)
   rows <- rows[rows$level %in% c("population", "sd") & upward, ]
   keys <- unique(rows[c("level", "term")])
   dplyr::bind_rows(lapply(seq_len(nrow(keys)), function(i) {
@@ -1065,12 +1070,6 @@ stage_individual_differences <- function(plan, recovery) {
   out
 }
 
-# The parameters with a between-subject SD above 0: the ones the SD,
-# subject and data-requirements verdicts are about
-varying_parameters <- function(plan) {
-  names(plan$sds)[!is.na(plan$sds) & plan$sds > 0]
-}
-
 #' The thresholds a card reads off at: the plan's, and 0.70 and 0.90
 #' beside it (D83)
 #' @noRd
@@ -1089,7 +1088,7 @@ stage_data_requirements <- function(plan, recovery) {
   rows <- summary(recovery)
   rows <- rows[rows$level == "subject" & rows$n_subjects == n, , drop = FALSE]
   columns <- c("n_subjects", "term", "threshold", "smallest", "status")
-  varying <- varying_parameters(plan)
+  varying <- varying_parameters(plan$sds)
   scored <- any(!is.na(rows$r_low))
   dplyr::bind_rows(lapply(
     read_off_thresholds(plan$criteria),
@@ -2305,7 +2304,7 @@ verdict_recovery <- function(result, criteria) {
       sprintf("not judged: fewer than %s replications", fmt(criteria$reps_min))
     }
   )
-  if (length(varying_parameters(plan)) == 0L) {
+  if (length(varying_parameters(plan$sds)) == 0L) {
     return(dplyr::bind_rows(population, bias, replications))
   }
   dplyr::bind_rows(population, sds, bias, subject, replications)
