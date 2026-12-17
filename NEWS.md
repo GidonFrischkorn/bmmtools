@@ -1,24 +1,25 @@
 # bmmtools (development version)
 
-* A validation card is judged by new defaults. The computation verdict reads
-  the fits from the reference design upward and fails a fit on Rhat or
-  divergences, no longer on its effective sample size. The SBC verdict lets
-  5% of fits fail a check. The prior check, identifiability and data
-  requirements are reported without gating the headline. To restore the old
-  verdicts, give `validation_plan()` `criteria = list(sbc_flagged_fits_max = 0)`,
-  `gating = c(prior_predictive = TRUE, identifiability = TRUE,
-  data_requirements = TRUE)`, and `reference_trials` at the grid's smallest
-  number of trials; the effective sample size is not judged again (#103).
+* New defaults judge a validation card. The computation verdict judges Rhat
+  and divergences from the reference design upward. The SBC verdict lets 5%
+  of fits fail a check. The prior check, identifiability and data
+  requirements no longer gate the headline. In `validation_plan()`,
+  `criteria = list(sbc_flagged_fits_max = 0)` brings back the SBC row that
+  counts checks; `gating = c(prior_predictive = TRUE, identifiability = TRUE,
+  data_requirements = TRUE)` makes the three stages gate; `reference_trials`
+  at the smallest number of trials judges every design. No setting brings
+  the effective sample size back into the computation verdict (#103).
 
 * The recovery verdict gains four rows: the coverage test for the
-  between-subject SDs, each population parameter's mean z-score from the
-  reference design upward within `bias_z_max` (0.5), the mean subject-level
-  coverage of at least `subject_coverage_min` (0.90), and at least
-  `reps_min` (10) replications per design, below which the card is "not
-  judged"; set `criteria = list(reps_min = )` for smaller plans.
-  `validation_plan()` gains `reference_trials`, by default the grid's second
-  number of trials, and `reference_trials_reason`. Changing them reruns no
-  stage; `verdict_table()` judges a stored result by them (#103).
+  between-subject SDs, which no setting turns off; each population
+  parameter's mean z-score from the reference design upward within
+  `bias_z_max` (0.5); the mean subject-level coverage of at least
+  `subject_coverage_min` (0.90); and at least `reps_min` (10) replications
+  per design, below which the card is "not judged". A plan relaxes the last
+  three with, for example, `criteria = list(reps_min = 2, bias_z_max = 1,
+  subject_coverage_min = 0.8)`. `validation_plan()` gains `reference_trials`,
+  by default the grid's second number of trials, and `reference_trials_reason`
+  (#103).
 
 * A validation stage that failed with an error naming a file wrote the local
   path (home or temporary directory, run directory) into the stored result and
