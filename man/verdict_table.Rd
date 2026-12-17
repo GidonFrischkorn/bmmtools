@@ -50,7 +50,9 @@ whose largest Rhat and number of divergent transitions are within the
 bars of the plan's \code{convergence} at least \code{convergence_rate_min}. A
 cell without a fit fails. A fit whose effective sample size is below
 its bar is not failed for it; the note counts such fits.
-\item recovery, five rows: the coverage of every population parameter,
+\item recovery, five rows, or three for a plan without a subject-varying
+parameter (no \code{sds} above 0), which has no SD or subject row to judge:
+the coverage of every population parameter,
 pooled over the designs, not below \code{coverage_level} by a one-sided
 binomial test at \code{coverage_alpha} divided by the number of
 parameters; the same test for the between-subject SDs; the mean

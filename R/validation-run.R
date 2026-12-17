@@ -1065,6 +1065,12 @@ stage_individual_differences <- function(plan, recovery) {
   out
 }
 
+# The parameters with a between-subject SD above 0: the ones the SD,
+# subject and data-requirements verdicts are about
+varying_parameters <- function(plan) {
+  names(plan$sds)[!is.na(plan$sds) & plan$sds > 0]
+}
+
 #' The thresholds a card reads off at: the plan's, and 0.70 and 0.90
 #' beside it (D83)
 #' @noRd
@@ -1083,7 +1089,7 @@ stage_data_requirements <- function(plan, recovery) {
   rows <- summary(recovery)
   rows <- rows[rows$level == "subject" & rows$n_subjects == n, , drop = FALSE]
   columns <- c("n_subjects", "term", "threshold", "smallest", "status")
-  varying <- names(plan$sds)[!is.na(plan$sds) & plan$sds > 0]
+  varying <- varying_parameters(plan)
   scored <- any(!is.na(rows$r_low))
   dplyr::bind_rows(lapply(
     read_off_thresholds(plan$criteria),
@@ -1792,7 +1798,9 @@ numbers_posterior_checks <- function(x) {
 #'   bars of the plan's `convergence` at least `convergence_rate_min`. A
 #'   cell without a fit fails. A fit whose effective sample size is below
 #'   its bar is not failed for it; the note counts such fits.
-#' * recovery, five rows: the coverage of every population parameter,
+#' * recovery, five rows, or three for a plan without a subject-varying
+#'   parameter (no `sds` above 0), which has no SD or subject row to judge:
+#'   the coverage of every population parameter,
 #'   pooled over the designs, not below `coverage_level` by a one-sided
 #'   binomial test at `coverage_alpha` divided by the number of
 #'   parameters; the same test for the between-subject SDs; the mean
@@ -2297,6 +2305,9 @@ verdict_recovery <- function(result, criteria) {
       sprintf("not judged: fewer than %s replications", fmt(criteria$reps_min))
     }
   )
+  if (length(varying_parameters(plan)) == 0L) {
+    return(dplyr::bind_rows(population, bias, replications))
+  }
   dplyr::bind_rows(population, sds, bias, subject, replications)
 }
 

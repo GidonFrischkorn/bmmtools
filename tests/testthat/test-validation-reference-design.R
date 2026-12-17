@@ -285,6 +285,52 @@ test_that("recovery judges five rows, in order", {
   expect_identical(result$reference_trials, 20L)
 })
 
+test_that("a plan without varying parameters has no SD or subject row", {
+  skip_validation_run()
+  # SBC passes: neither the record nor the per-fit diagnostics flag a fit
+  passing_sbc <- function(result) {
+    meta <- attr(result$sbc, "bmmtools_sbc")
+    meta$diagnostics[c("n_high_rhat", "n_low_ess_to_rank", "n_missing")] <- 0L
+    attr(result$sbc, "bmmtools_sbc") <- meta
+    fits <- result$sbc$default_diagnostics
+    fits$max_rhat <- rep(1, nrow(fits))
+    fits$min_ess_to_rank <- rep(1, nrow(fits))
+    result$sbc$default_diagnostics <- fits
+    result$verdicts <- verdict_table(result)
+    result
+  }
+  flat <- passing_sbc(mock_validation(
+    small_validation_plan(
+      sds = c(thetat = 0, kappa = 0),
+      criteria = list(reps_min = 2, sbc_flagged_fits_max = 0)
+    ),
+    withr::local_tempdir(), validation_mock_fitter()
+  ))
+  rows <- recovery_rows(flat)
+  expect_identical(nrow(rows), 3L)
+  expect_match(rows$criterion[[1L]], "every population parameter, pooled")
+  expect_match(rows$criterion[[2L]], "^mean z-score within")
+  expect_match(rows$criterion[[3L]], "replications per design$")
+  expect_identical(validation_headline(flat)$state, "validated")
+
+  # with subject-varying parameters, SD rows missing from the result leave
+  # the SD row not judged
+  varying <- passing_sbc(mock_validation(
+    small_validation_plan(criteria = list(reps_min = 2)),
+    withr::local_tempdir(), validation_mock_fitter()
+  ))
+  expect_identical(validation_headline(varying)$state, "validated")
+  sd <- varying$recovery$level == "sd"
+  expect_true(any(sd))
+  varying$recovery$level[sd] <- "not an SD"
+  rows <- recovery_rows(varying)
+  expect_identical(nrow(rows), 5L)
+  expect_true(is.na(rows$pass[[2L]]))
+  expect_identical(rows$note[[2L]], "not judged: no SD rows were scored")
+  varying$verdicts <- verdict_table(varying)
+  expect_identical(validation_headline(varying)$state, "not judged")
+})
+
 test_that("the bias row is the mean z over the fits from the reference up", {
   skip_validation_run()
   result <- reference_run(withr::local_tempdir())
