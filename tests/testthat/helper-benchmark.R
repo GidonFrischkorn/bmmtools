@@ -81,3 +81,111 @@ mock_metrics <- function(scale = 1) {
     )
   }
 }
+
+# A stand-in for cmdstanr's `CmdStanMCMC`, exposing what cmdstanr 0.9.0 documents: `$time()` (a
+# list whose `chains` data frame has `chain_id`, `warmup`, `sampling`, `total`), `$draws()` and
+# `$sampler_diagnostics(inc_warmup)` (iterations x chains x variables draws arrays; asking for warmup
+# a fit did not save is an error), and `$metadata()` (`iter_warmup`, `iter_sampling`, `thin`,
+# `save_warmup`, `max_treedepth`, `seed`, `threads_per_chain` when threaded).
+fake_cmdstan_fit <- function(warmup_seconds = c(3, 4),
+                             sample_seconds = c(1, 2),
+                             leapfrog = 10,
+                             warmup_leapfrog = 20,
+                             divergent = 0,
+                             n_warmup = 100L,
+                             n_sampling = 100L,
+                             thin = 1L,
+                             save_warmup = TRUE,
+                             threads_per_chain = NULL,
+                             seed = 3) {
+  chains <- length(sample_seconds)
+  diagnostics <- function(n, leapfrog, divergent) {
+    values <- c(
+      treedepth__ = 3, divergent__ = 0, n_leapfrog__ = leapfrog,
+      stepsize__ = 0.5, accept_stat__ = 0.9, energy__ = 1
+    )
+    out <- array(
+      rep(values, each = n * chains),
+      dim = c(n, chains, length(values)),
+      dimnames = list(NULL, NULL, names(values))
+    )
+    # one divergent transition in the first `divergent` iterations of every chain
+    if (divergent > 0) out[seq_len(divergent), , "divergent__"] <- 1
+    posterior::as_draws_array(out)
+  }
+  draws <- withr::with_seed(1, array(
+    c(stats::rnorm(n_sampling * chains), stats::rnorm(n_sampling * chains)),
+    dim = c(n_sampling, chains, 2L),
+    dimnames = list(NULL, NULL, c("lp__", "b"))
+  ))
+  metadata <- list(
+    iter_warmup = n_warmup, iter_sampling = n_sampling, thin = thin,
+    save_warmup = save_warmup, max_treedepth = 10, seed = seed
+  )
+  metadata$threads_per_chain <- threads_per_chain
+  structure(
+    list(
+      time = function() {
+        list(
+          total = sum(warmup_seconds + sample_seconds),
+          chains = data.frame(
+            chain_id = seq_len(chains), warmup = warmup_seconds,
+            sampling = sample_seconds,
+            total = warmup_seconds + sample_seconds
+          )
+        )
+      },
+      draws = function(...) posterior::as_draws_array(draws),
+      sampler_diagnostics = function(inc_warmup = FALSE) {
+        sampling <- diagnostics(n_sampling, leapfrog, divergent)
+        if (!inc_warmup) {
+          return(sampling)
+        }
+        if (!save_warmup) {
+          stop("Warmup sampler diagnostics were requested from a fit object without them!")
+        }
+        posterior::bind_draws(
+          diagnostics(n_warmup, warmup_leapfrog, 0), sampling,
+          along = "iteration"
+        )
+      },
+      metadata = function() metadata
+    ),
+    class = c("CmdStanMCMC", "CmdStanFit", "R6")
+  )
+}
+
+# `.fitter` stand-in for benchmark_model(): records each call in `calls` and returns a
+# `mock_bench_fit` marked with its thread count
+recording_fitter <- function() {
+  calls <- new.env()
+  calls$log <- list()
+  fit <- function(stan_code, data, init, seed, chains, iter, warmup, threads) {
+    calls$log[[length(calls$log) + 1L]] <- list(
+      stan_code = stan_code, data = data, init = init, seed = seed,
+      threads = threads
+    )
+    structure(
+      list(leapfrog = 1000, threads = threads),
+      class = "mock_bench_fit"
+    )
+  }
+  list(fit = fit, calls = calls)
+}
+
+# `.metrics` stand-in for benchmark_model(): `ess_bulk` decides convergence against the bar of 400,
+# and `iter_by_threads` reports a different `iter` per thread count
+model_metrics <- function(ess_bulk = c(800, 600), iter_by_threads = FALSE) {
+  function(fit, wall_seconds = NA_real_, compile_seconds = NA_real_,
+           compile_source = NA_character_, ...) {
+    settings <- fake_bench_settings()
+    if (iter_by_threads) settings$iter <- 1000L + fit$threads
+    benchmark_from_parts(
+      elapsed = fake_elapsed(warmup = c(1, 1), sample = c(1, 1)),
+      leapfrog = fake_leapfrog(rep(fit$leapfrog, 2L)),
+      diagnostics = fake_bench_diagnostics(ess_bulk = ess_bulk),
+      wall_seconds = wall_seconds,
+      settings = settings
+    )
+  }
+}

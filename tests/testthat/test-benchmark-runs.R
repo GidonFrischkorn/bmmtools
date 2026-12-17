@@ -589,3 +589,105 @@ test_that("a seed beyond R's integer range aborts before any run", {
   )
   expect_length(mock$draws$values, 0L)
 })
+
+# rotation and per-round seeds
+
+test_that("rotated rounds follow the cyclic schedule", {
+  # round r starts at implementation ((r - 1) mod K) + 1 and wraps
+  cases <- list(
+    three = list(
+      names = c("a", "b", "c"),
+      schedule = c("abc", "bca", "cab", "abc", "bca")
+    ),
+    four = list(
+      names = c("a", "b", "c", "d"),
+      schedule = c("abcd", "bcda", "cdab", "dabc", "abcd")
+    )
+  )
+  for (case in names(cases)) {
+    impls <- lapply(
+      stats::setNames(nm = cases[[case]]$names),
+      function(nm) sleeping_fitter(label = nm)
+    )
+    out <- benchmark(
+      impls,
+      data = data.frame(y = 1:10), runs = 5L, warmup_runs = 0L,
+      compile = FALSE, order = "rotate", .metrics = mock_metrics()
+    )
+    by_round <- vapply(
+      split(out$implementation, out$run), paste, character(1),
+      collapse = ""
+    )
+    expect_identical(unname(by_round), cases[[case]]$schedule, info = case)
+  }
+})
+
+test_that("every implementation of a round fits under the round's seed", {
+  seen <- new.env()
+  seen$log <- list()
+  recorder <- function(label) {
+    function(data, seed, ...) {
+      seen$log[[length(seen$log) + 1L]] <- list(label = label, seed = seed)
+      structure(list(leapfrog = 1000), class = "mock_bench_fit")
+    }
+  }
+  out <- benchmark(
+    list(a = recorder("a"), b = recorder("b")),
+    data = data.frame(y = 1:10), runs = 2L, warmup_runs = 1L,
+    compile = FALSE, order = "rotate", seeds = c(11, 12, 13),
+    .metrics = mock_metrics()
+  )
+  seeds <- vapply(seen$log, `[[`, double(1), "seed")
+  expect_identical(seeds, c(11, 11, 12, 12, 13, 13))
+  expect_identical(attr(out, "settings")$seeds, c(11, 12, 13))
+})
+
+test_that("seeds of the wrong length, or beside a seed, are refused", {
+  cases <- list(
+    short = list(seeds = c(1, 2), seed = NULL),
+    long = list(seeds = 1:4, seed = NULL),
+    fractional = list(seeds = c(1, 2.5, 3), seed = NULL),
+    both = list(seeds = c(1, 2, 3), seed = 1)
+  )
+  for (case in names(cases)) {
+    expect_error(
+      rlang::exec(
+        benchmark, mock_implementations(),
+        data = data.frame(y = 1:10), runs = 2L, warmup_runs = 1L,
+        compile = FALSE, seeds = cases[[case]]$seeds,
+        seed = cases[[case]]$seed, .metrics = mock_metrics()
+      ),
+      "seeds",
+      info = case
+    )
+  }
+})
+
+# load columns
+
+test_that("the load columns follow wall_seconds in the contract", {
+  columns <- benchmark_contract_columns()
+  at <- match("wall_seconds", columns)
+  expect_identical(columns[at + 0:2], c("wall_seconds", "load_start", "load_end"))
+})
+
+test_that("each run records the load before and after its fit", {
+  loads <- c(0.5, 0.75)
+  calls <- 0L
+  local_mocked_bindings(machine_load = function(...) {
+    calls <<- calls + 1L
+    loads[[2L - calls %% 2L]]
+  })
+  out <- benchmark(
+    mock_implementations(),
+    data = data.frame(y = 1:10), runs = 2L, warmup_runs = 0L,
+    compile = FALSE, .metrics = mock_metrics()
+  )
+  expect_identical(out$load_start, rep(0.5, 4L))
+  expect_identical(out$load_end, rep(0.75, 4L))
+  expect_s3_class(out[1:2, ], "bmmtools_benchmark")
+  expect_identical(out[1:2, ]$load_start, c(0.5, 0.5))
+  expect_s3_class(dplyr::filter(out, .data$pair == 1L), "bmmtools_benchmark")
+  dropped <- dplyr::select(out, -"load_end")
+  expect_false(inherits(dropped, "bmmtools_benchmark"))
+})
