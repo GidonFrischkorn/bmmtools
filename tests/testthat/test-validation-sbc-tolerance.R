@@ -24,27 +24,29 @@ test_that("sbc_flagged_fits_max is a single share between 0 and 1", {
   expect_no_error(validation_plan(gating_model(),
     criteria = list(sbc_flagged_fits_max = 1), seed = 1
   ))
-  # absent means 0: the stored defaults leave it out
+  # the stored defaults leave it out: a plan stores it only when it differs
   expect_null(default_validation_criteria()$sbc_flagged_fits_max)
 })
 
 test_that("the tolerance moves the plan's hash and no stage's key", {
   plan <- validation_plan(gating_model(), seed = 1)
-  # absent means 0, and a plan that gives 0 is the plan that gives nothing
+  # absent means 0.05, and a plan that gives 0.05 is the plan that gives
+  # nothing
   expect_null(plan$criteria$sbc_flagged_fits_max)
-  zero <- validation_plan(gating_model(),
-    criteria = list(sbc_flagged_fits_max = 0), seed = 1
-  )
-  expect_null(zero$criteria$sbc_flagged_fits_max)
-  expect_identical(zero$hash, plan$hash)
-  tolerant <- validation_plan(gating_model(),
+  expect_identical(plan_criteria(plan)$sbc_flagged_fits_max, 0.05)
+  default <- validation_plan(gating_model(),
     criteria = list(sbc_flagged_fits_max = 0.05), seed = 1
   )
-  expect_identical(tolerant$criteria$sbc_flagged_fits_max, 0.05)
-  expect_false(identical(tolerant$hash, plan$hash))
+  expect_null(default$criteria$sbc_flagged_fits_max)
+  expect_identical(default$hash, plan$hash)
+  strict <- validation_plan(gating_model(),
+    criteria = list(sbc_flagged_fits_max = 0), seed = 1
+  )
+  expect_identical(strict$criteria$sbc_flagged_fits_max, 0)
+  expect_false(identical(strict$hash, plan$hash))
   # not SBC's key (it is a criterion, not a setting of the calibration),
-  # and not the data requirements key, which reads the other criteria
-  expect_identical(all_stage_keys(tolerant), all_stage_keys(plan))
+  # and not the data requirements key, which reads its own two criteria
+  expect_identical(all_stage_keys(strict), all_stage_keys(plan))
   # the control: a criterion the read-off reads moves its key, only it
   bar <- validation_plan(gating_model(),
     criteria = list(read_off_r_low = 0.7), seed = 1
@@ -106,7 +108,7 @@ test_that("the tolerance passes iff the share of flagged fits is within it", {
   expect_false(fits_row(all_bad, 0.75)$pass)
 })
 
-test_that("the default 0 judges as before: any failed check fails", {
+test_that("a tolerance of 0 judges as before: any failed check fails", {
   result <- sbc_with_fits(c(1.2, NA, rep(1.01, 18L)), rep(0.9, 20L))
   criteria <- default_validation_criteria()
   criteria$sbc_flagged_fits_max <- 0
@@ -118,9 +120,15 @@ test_that("the default 0 judges as before: any failed check fails", {
   expect_true(is.na(row$note))
   clean <- sbc_with_fits(rep(1.01, 5L), rep(0.9, 5L))
   expect_true(verdict_sbc(clean, criteria)$pass[[2L]])
-  # a plan stored before the criterion existed is judged by the default
+  # criteria without it are judged at the default 0.05: 2 of the 20 fits
+  # are flagged (Rhat 1.2, a missing Rhat), and 0.05 of 20 allows 1
   before <- criteria[setdiff(names(criteria), "sbc_flagged_fits_max")]
-  expect_identical(verdict_sbc(result, before)[2L, ], row)
+  row <- verdict_sbc(result, before)[2L, ]
+  expect_identical(row$value, 0.1)
+  expect_false(row$pass)
+  expect_identical(
+    row$note, "2 of 20 fits flagged; the plan allows up to 0.05 (1 of 20)"
+  )
 })
 
 test_that("without per-fit diagnostics a tolerance is not judged", {
