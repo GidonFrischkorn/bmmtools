@@ -322,3 +322,76 @@ test_that("the article's and the ezdm card's runs are written without leaks", {
   expect_no_local_bytes(out$path)
   expect_length(out$json$fits$estimate, nrow(result$recovery))
 })
+
+test_that("design values are written exactly, so close designs stay apart", {
+  skip_if_not_installed("jsonlite")
+  x <- design_fixture()
+  grid <- attr(x, "grid")
+  # equal in their first four significant digits
+  grid$n_trials <- c(12345, 12345, 12346, 12346)
+  grid$n_subjects <- c(1.0000001, 1.0000002, 1.0000001, 1.0000002)
+  attr(x, "grid") <- grid
+  json <- explorer_of(x)$json
+
+  rows <- explorer_table(json$design$rows)
+  # a whole number reads back as an integer
+  expect_identical(as.double(rows$n_trials), grid$n_trials)
+  expect_identical(rows$n_subjects, grid$n_subjects)
+  profiles <- explorer_table(json$profiles)
+  expect_setequal(unique(profiles$n_trials), unique(grid$n_trials))
+  expect_setequal(unique(profiles$n_subjects), unique(grid$n_subjects))
+  # a measured number keeps 4 significant digits
+  expect_identical(
+    unlist(json$fits$estimate)[[1L]], signif(unname(x$estimate[[1L]]), 4L)
+  )
+})
+
+test_that("the cells are those plot_design() counts for a filtered object", {
+  skip_if_not_installed("jsonlite")
+  x <- design_fixture()
+  y <- x[x$condition %in% c("row-1", "row-2"), ]
+  json <- explorer_of(y)$json
+
+  cells <- attr(x, "cells")
+  expect_identical(
+    unlist(json$cells$condition),
+    cells$condition[cells$condition %in% c("row-1", "row-2")]
+  )
+  expect_setequal(unlist(json$fits$condition), c("row-1", "row-2"))
+})
+
+test_that("levels are written population, sd, subject, correlation", {
+  skip_if_not_installed("jsonlite")
+  x <- design_fixture()
+  attrs <- attributes(x)[c("cells", "grid", "correlations")]
+  rows <- tibble::as_tibble(x)
+  rows <- rows[order(match(rows$level, c("subject", "sd", "population"))), ]
+  y <- new_bmmtools_recovery(rows, scale = "link", ci_level = 0.95)
+  for (name in names(attrs)) attr(y, name) <- attrs[[name]]
+  expect_identical(unique(y$level)[[1L]], "subject")
+
+  json <- explorer_of(y)$json
+  expect_named(json$terms, c("population", "sd", "subject", "correlation"))
+})
+
+test_that("missing and unknown values are written as null", {
+  skip_if_not_installed("jsonlite")
+  x <- design_fixture()
+  cells <- attr(x, "cells")
+  cells$fit_seconds <- NA_real_
+  attr(x, "cells") <- cells
+  json <- explorer_of(x)$json
+  profiles <- explorer_table(json$profiles)
+  expect_false("fit_seconds" %in% profiles$metric[profiles$level == "cells"])
+  expect_null(json$model)
+
+  x <- design_fixture()
+  rows <- tibble::as_tibble(x)
+  rows$ci_level[rows$condition == "row-1"] <- 0.9
+  rows$estimate[[1L]] <- Inf
+  y <- new_bmmtools_recovery(rows, scale = "link", ci_level = 0.95)
+  for (name in c("cells", "grid")) attr(y, name) <- attr(x, name)
+  json <- explorer_of(y)$json
+  expect_null(json$ci_level)
+  expect_null(json$fits$estimate[[1L]])
+})
