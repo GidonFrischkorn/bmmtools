@@ -242,6 +242,26 @@ same_number <- function(a, b) {
   isTRUE(all.equal(a, b, tolerance = 0))
 }
 
+# True when both versions parse with at least three numeric components and
+# agree in the first three. The fourth component is ignored: the development
+# version is bumped right after a release, and a card run on the release would
+# otherwise go stale without a release having happened. A value that is
+# missing or does not parse cannot be shown to be the same release.
+same_release <- function(a, b) {
+  release <- function(x) {
+    if (is.null(x) || length(x) != 1L || is.na(x)) {
+      return(NULL)
+    }
+    parts <- regmatches(
+      x, regexec("^([0-9]+)[.-]([0-9]+)[.-]([0-9]+)([.-][0-9]+)*$", x)
+    )[[1L]]
+    if (length(parts)) as.numeric(parts[2:4])
+  }
+  a <- release(a)
+  b <- release(b)
+  !is.null(a) && !is.null(b) && identical(a, b)
+}
+
 # The reasons a published summary no longer describes the plan as sourced now.
 # The bmm commit is compared on the develop leg only: a released bmm has none.
 stale_reasons <- function(row, summary, bmmtools_version) {
@@ -252,7 +272,7 @@ stale_reasons <- function(row, summary, bmmtools_version) {
     "bmm commit" = row$leg == "develop" &&
       !same_text(row$bmm_ref, json_text(summary$bmm_ref)),
     "bmmtools release" =
-      !same_text(bmmtools_version, json_text(summary$bmmtools_version))
+      !same_release(bmmtools_version, json_text(summary$bmmtools_version))
   )
   names(differs)[differs]
 }
