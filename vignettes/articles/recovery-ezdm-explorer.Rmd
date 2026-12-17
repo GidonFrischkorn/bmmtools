@@ -28,30 +28,38 @@ subjects <- sort(unique(grid$n_subjects))
 trials <- sort(unique(grid$n_trials))
 words <- function(x) {
   if (length(x) == 1L) {
-    return(format(x))
+    return(as.character(x))
   }
-  paste(paste(format(x[-length(x)]), collapse = ", "), "and", format(x[length(x)]))
+  paste(
+    paste(as.character(x[-length(x)]), collapse = ", "), "and",
+    as.character(x[length(x)])
+  )
 }
 
 path <- tempfile(fileext = ".json")
 write_explorer_data(out, path, run_info = res$run_info, model = "ezdm")
 json <- paste(readLines(path, encoding = "UTF-8"), collapse = "\n")
 
-# A string in the data must not close the script element it is printed in.
-# "\/" is JSON's escape of "/", so the replacement leaves every value as it
-# is; the guard checks that on a string that would close the element.
-protect <- function(text) gsub("</", "<\\/", text, fixed = TRUE)
-probe <- as.character(jsonlite::toJSON(list(s = "a</script>b"), auto_unbox = TRUE))
-stopifnot(
-  !grepl("</", protect(probe), fixed = TRUE),
-  identical(jsonlite::fromJSON(protect(probe))$s, "a</script>b")
-)
+# No string in the data may close the script element it is printed in
+# ("</script>") or open a comment that hides the next one ("<!--<script>").
+# "\u003c" is JSON's escape of "<", so the replacement leaves every value as
+# it is; the guard checks that on both strings.
+protect <- function(text) gsub("<", "\\u003c", text, fixed = TRUE)
+for (probe in c("a</script>b", "<!--<script>")) {
+  text <- protect(as.character(
+    jsonlite::toJSON(list(s = probe), auto_unbox = TRUE)
+  ))
+  stopifnot(
+    !grepl("<", text, fixed = TRUE),
+    identical(jsonlite::fromJSON(text)$s, probe)
+  )
+}
 json <- protect(json)
-stopifnot(!grepl("</", json, fixed = TRUE))
-stopifnot(identical(
-  jsonlite::fromJSON(json, simplifyVector = FALSE)$fits$estimate |> length(),
-  nrow(out)
-))
+stopifnot(!grepl("<", json, fixed = TRUE))
+data <- jsonlite::fromJSON(json, simplifyVector = FALSE)
+stopifnot(identical(length(data$fits$estimate), nrow(out)))
+ci_percent <- 100 * data$ci_level
+stopifnot(length(ci_percent) == 1L)
 
 scripts <- system.file(
   "explorer", c("explorer-core.js", "explorer-page.js"),
@@ -59,7 +67,10 @@ scripts <- system.file(
 )
 stopifnot(all(nzchar(scripts)))
 module <- paste(unlist(lapply(scripts, readLines)), collapse = "\n")
-stopifnot(!grepl("</script", module, fixed = TRUE))
+stopifnot(
+  !grepl("</script", module, fixed = TRUE),
+  !grepl("<!--", module, fixed = TRUE)
+)
 ```
 
 The [ezdm recovery article](recovery-ezdm.html) reads its study
@@ -75,7 +86,7 @@ results the article reads, and nothing is refitted.
 
 **Reading the cell view.** In the scatter, a point is one fit's
 estimate of the chosen parameter against its generating value, with its
-95 % CrI as a vertical line: blue when the interval covered the
+`r ci_percent` % CrI as a vertical line: blue when the interval covered the
 generating value, orange when it missed. The dashed line is the
 identity, where an estimate equals its truth. At the subject level a
 point is one person of one replication. The table gives each profile
