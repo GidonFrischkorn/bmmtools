@@ -1,6 +1,6 @@
-# What the JSON writers share: the check of the file to write, the values JSON can hold, the
-# versions and run record of a run, and the call that writes. Each writer owns its own blocks and
-# its own schema_version.
+# What the JSON writers share: the check of the file to write, the values
+# JSON can hold, the versions and run record of a run, and the call that
+# writes. Each writer owns its own blocks and its own schema_version.
 
 check_json_path <- function(path, call = rlang::caller_env()) {
   single <- is.character(path) && length(path) == 1L
@@ -48,6 +48,12 @@ json_rows <- function(rows) {
   lapply(seq_len(nrow(rows)), function(i) {
     lapply(rows[i, , drop = FALSE], function(x) x[[1L]])
   })
+}
+
+# A table by column: an array per column, so that row i of the table is
+# element i of each array, also for a table of one row
+json_columns <- function(rows) {
+  lapply(json_frame(rows), I)
 }
 
 # One number for a scalar field of the schema: NA when absent or not finite
