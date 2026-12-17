@@ -1,5 +1,13 @@
 # bmmtools (development version)
 
+* New `write_explorer_data()` writes a recovery grid's fits, cells,
+  summary and the design profiles of `plot_design()`, with their bars, to a
+  JSON file with a schema version, the run's versions and its run record.
+  The new article "The EZ diffusion recovery, one design at a time" uses it
+  for a cell explorer: pick subjects, trials, level and parameter to see
+  that design's estimates against the truth and its place on the profiles
+  (#43).
+
 * A validation stage that failed with an error naming a file wrote the local
   path (home or temporary directory, run directory) into the stored result and
   the card. `run_validation()` now replaces the path by the file's name, or by
