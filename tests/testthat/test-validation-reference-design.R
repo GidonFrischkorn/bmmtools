@@ -26,7 +26,7 @@ test_that("the reference design is the grid's second number of trials", {
   expect_identical(resolve_reference_trials(plan), 300L)
 })
 
-test_that("a reference outside the grid, or a reason alone, is refused", {
+test_that("a reference off the grid, or a reason without one, is refused", {
   refused <- list(
     list(args = list(reference_trials = 50), error = "30, 100, and 300"),
     list(args = list(reference_trials = 100.5), error = "not 100.5"),
@@ -37,6 +37,10 @@ test_that("a reference outside the grid, or a reason alone, is refused", {
     list(
       args = list(reference_trials_reason = "the smallest design is noisy"),
       error = "reference_trials_reason"
+    ),
+    list(
+      args = list(reference_trials = 100, reference_trials_reason = "why"),
+      error = "is 100, the default"
     ),
     list(
       args = list(reference_trials = 300, reference_trials_reason = ""),
@@ -50,11 +54,6 @@ test_that("a reference outside the grid, or a reason alone, is refused", {
       fixed = TRUE, info = case$error
     )
   }
-  expect_error(
-    validation_plan(gating_model(), reference_trials = 50, seed = 1),
-    "reference_trials",
-    fixed = TRUE
-  )
 })
 
 test_that("the new settings are stored only off their defaults, outside keys", {
@@ -142,7 +141,6 @@ test_that("the data requirements key reads only the read-off's criteria", {
 # A result whose only stage is the computation, over the cells of the
 # standard grid: 6 designs by 10 replications, 40 cells at 100 trials and
 # above. Every cell passes unless `edit` changes it.
-# @noRd
 computation_result <- function(edit = identity, convergence = NULL) {
   plan <- validation_plan(gating_model(), convergence = convergence, seed = 1)
   grid <- plan$grid
@@ -257,7 +255,6 @@ test_that("computation reads its bars from the plan's convergence", {
 
 # A mock run over 4, 4 and 16 subjects at 10, 20 and 40 trials, two
 # replications each and judged as such; the reference design is 20 trials
-# @noRd
 reference_run <- function(dir, ...) {
   plan <- small_validation_plan(
     grid = data.frame(n_subjects = c(4L, 4L, 16L), n_trials = c(10L, 20L, 40L)),
@@ -335,6 +332,40 @@ test_that("the bias row is the mean z over the fits from the reference up", {
   expect_equal(z$value, 0.47)
   # the SD of 0.4 and 0.54 over the root of 2
   expect_equal(z$mcse, stats::sd(c(0.4, 0.54)) / sqrt(2))
+})
+
+test_that("the bias row judges the parameters that have a mean z-score", {
+  skip_validation_run()
+  result <- reference_run(withr::local_tempdir())
+  # kappa has no z-score at 20 trials and above; thetat's are `thetat_z`.
+  # As in the identifiability verdict, the row judges the finite means and
+  # is not judged only when there is none
+  without_kappa <- function(thetat_z) {
+    rec <- result$recovery
+    population <- rec$level == "population"
+    rec$z[population] <- thetat_z
+    rec$z[population & rec$term == "kappa" & rec$condition != "row-1"] <- NA
+    out <- result
+    out$recovery <- rec
+    out
+  }
+  cases <- list(
+    list(thetat_z = 0.2, value = 0.2, pass = TRUE, note = NA_character_),
+    list(
+      thetat_z = 0.8, value = 0.8, pass = FALSE, note = "thetat: mean z 0.8"
+    ),
+    list(
+      thetat_z = NA, value = NA_real_, pass = NA,
+      note = "not judged: no z-scores"
+    )
+  )
+  for (case in cases) {
+    row <- recovery_rows(without_kappa(case$thetat_z))[3L, ]
+    label <- paste("thetat z", case$thetat_z)
+    expect_equal(row$value, case$value, info = label)
+    expect_identical(row$pass, case$pass, info = label)
+    expect_identical(row$note, case$note, info = label)
+  }
 })
 
 test_that("subject coverage is the mean of each fit's share", {

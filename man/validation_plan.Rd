@@ -116,7 +116,8 @@ differs from that, and no stage's key reads it, so changing it reruns
 nothing.}
 
 \item{reference_trials_reason}{Why the reference design is not the
-default, printed on the card; an error without \code{reference_trials}.}
+default, printed on the card; an error without \code{reference_trials} or
+with \code{reference_trials} at the default.}
 
 \item{stages}{\code{NULL} for every stage that exists, or the names of the
 stages to run (see "Stages"). The run record always runs; a stage

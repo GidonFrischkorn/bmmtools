@@ -951,12 +951,6 @@ convergence_thresholds <- function(plan) {
   rlang::exec(check_thresholds, !!!given)
 }
 
-# "From the reference design upward": every design with at least `trials`
-# trials, at every number of subjects
-upward_conditions <- function(plan, trials) {
-  sprintf("row-%d", which(plan$grid$n_trials >= trials))
-}
-
 upward_label <- function(trials) sprintf("from %d trials", trials)
 
 # Per design, over all designs and over the designs from the reference
@@ -980,7 +974,7 @@ computation_counts <- function(plan, recovery, trials) {
   groups <- c(
     lapply(names(labels), function(condition) cells$condition == condition),
     list(rep(TRUE, nrow(cells))),
-    list(cells$condition %in% upward_conditions(plan, trials))
+    list(cells$n_trials >= trials)
   )
   tibble::tibble(
     condition = c(unname(labels), "all", upward_label(trials)),
@@ -995,7 +989,9 @@ computation_counts <- function(plan, recovery, trials) {
 # the designs' means
 upward_z <- function(plan, recovery, trials) {
   rows <- tibble::as_tibble(unclass(recovery))
-  upward <- rows$condition %in% upward_conditions(plan, trials)
+  # every design with at least `trials` trials, at every number of subjects
+  upward <- rows$condition %in%
+    sprintf("row-%d", which(plan$grid$n_trials >= trials))
   rows <- rows[rows$level %in% c("population", "sd") & upward, ]
   keys <- unique(rows[c("level", "term")])
   dplyr::bind_rows(lapply(seq_len(nrow(keys)), function(i) {

@@ -227,6 +227,21 @@ test_that("a stored card is judged again by the reference design", {
     reported <- verdicts$stage %in%
       c("prior_predictive", "identifiability", "data_requirements")
     expect_false(any(verdicts$gates[reported]), info = card)
+    # the rows whose rules did not change are the stored rows: the SBC band
+    # row and the stages the reference design does not read
+    same <- c(
+      "prior_predictive", "identifiability", "individual_differences",
+      "data_requirements", "agreement", "model_recovery"
+    )
+    columns <- c("stage", "criterion", "value", "pass", "note")
+    keep <- function(x) {
+      x <- as.data.frame(x)
+      sbc_band <- x$stage == "sbc" & seq_len(nrow(x)) == match("sbc", x$stage)
+      x <- x[x$stage %in% same | sbc_band, columns]
+      rownames(x) <- NULL
+      x
+    }
+    expect_identical(keep(verdicts), keep(result$verdicts), info = card)
     expect_identical(
       validation_headline(result)$state, want$headline,
       info = card

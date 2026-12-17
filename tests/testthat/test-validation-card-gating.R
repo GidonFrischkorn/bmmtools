@@ -87,11 +87,18 @@ test_that("the card names the ungated stages and states the tolerance", {
   skip_gating_card()
   result <- stored_card("ezdm")
   # judged again under the defaults of today, as a new run would be, with
-  # the computation stage also set not to gate
+  # the computation stage also set not to gate, and failing: every recovery
+  # fit's largest Rhat is set above 1.05
   result$plan$gating <- c(computation = FALSE)
   result$reference_trials <- resolve_reference_trials(result$plan)
+  cells <- attr(result$recovery, "cells")
+  cells$max_rhat <- rep(1.2, nrow(cells))
+  attr(result$recovery, "cells") <- cells
   result$verdicts <- verdict_table(result)
   result$headline <- validation_headline(result)
+  result$numbers <- card_numbers(result)
+  computation <- result$verdicts[result$verdicts$stage == "computation", ]
+  expect_false(computation$pass)
   # ezdm's stored calibration has 4 fits above Rhat 1.05 and 2 below the
   # rank ESS ratio, 5 fits in all, so the default 0.05 of its 100 fits passes
   sbc <- result$verdicts[result$verdicts$stage == "sbc", ]
@@ -136,6 +143,10 @@ test_that("the card names the ungated stages and states the tolerance", {
     )
   }
   expect_no_match(card$text, "Recovery Reported without", fixed = TRUE)
+  # the failing computation verdict is still printed as not met, the only
+  # one on the card
+  expect_match(card$text, "reported, not judged\\s+0\\s+not met")
+  expect_identical(lengths(gregexpr("not met", card$text, fixed = TRUE)), 1L)
   expect_match(
     card$text, "Reference design 100 trials and more (the grid's second",
     fixed = TRUE

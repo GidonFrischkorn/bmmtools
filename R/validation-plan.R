@@ -90,7 +90,8 @@
 #'   differs from that, and no stage's key reads it, so changing it reruns
 #'   nothing.
 #' @param reference_trials_reason Why the reference design is not the
-#'   default, printed on the card; an error without `reference_trials`.
+#'   default, printed on the card; an error without `reference_trials` or
+#'   with `reference_trials` at the default.
 #' @param stages `NULL` for every stage that exists, or the names of the
 #'   stages to run (see "Stages"). The run record always runs; a stage
 #'   that reads the recovery grid needs `"recovery"` too.
@@ -361,6 +362,15 @@ validation_plan <- function(model,
     )
     # the default given again is the plan without it
     if (reference_trials == resolve_reference_trials(list(grid = grid))) {
+      if (!is.null(reference_trials_reason)) {
+        cli::cli_abort(c(
+          "{.arg reference_trials_reason} is given but \\
+           {.arg reference_trials} is {reference_trials}, the default.",
+          i = "The reason says why the reference design is not the \\
+               default. Give another number of trials, or leave out the \\
+               reason."
+        ))
+      }
       reference_trials <- NULL
     }
   }
@@ -811,12 +821,9 @@ merge_plan_criteria <- function(criteria, call = rlang::caller_env()) {
   out
 }
 
-#' Which stages gate the headline, as far as they differ from the default
-#'
-#' #63: by default a stage gates the headline when it is required
-#' (`validation_stage_table()$required`). `NULL` when nothing differs, so
-#' a plan that never set it keeps its hash; no stage's key reads it.
-#' @noRd
+# Which stages gate the headline, as far as they differ from
+# validation_gating_default(); `NULL` when nothing differs, so a plan that
+# never set it keeps its hash. No stage's key reads it.
 check_plan_gating <- function(gating, call = rlang::caller_env()) {
   if (is.null(gating)) {
     return(NULL)
@@ -829,7 +836,7 @@ check_plan_gating <- function(gating, call = rlang::caller_env()) {
       c(
         "{.arg gating} must be a named logical vector, TRUE or FALSE by \
          stage, or {.code NULL}.",
-        i = "For example {.code c(prior_predictive = FALSE)}."
+        i = "For example {.code c(prior_predictive = TRUE)}."
       ),
       call = call
     )

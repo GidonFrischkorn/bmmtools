@@ -28,6 +28,44 @@ test_that("sbc_flagged_fits_max is a single share between 0 and 1", {
   expect_null(default_validation_criteria()$sbc_flagged_fits_max)
 })
 
+test_that("the recovery criteria refuse values outside their range", {
+  cases <- list(
+    list(criteria = list(bias_z_max = -0.1), error = "at least 0, not -0.1"),
+    list(criteria = list(bias_z_max = 0), error = NULL),
+    list(criteria = list(reps_min = 0), error = "whole number of at least 1"),
+    list(criteria = list(reps_min = 1.5), error = "whole number .* not 1.5"),
+    list(criteria = list(reps_min = 1), error = NULL),
+    list(
+      criteria = list(subject_coverage_min = -0.1),
+      error = "between 0 and 1, not -0.1"
+    ),
+    list(
+      criteria = list(subject_coverage_min = 1.1),
+      error = "between 0 and 1, not 1.1"
+    ),
+    list(criteria = list(subject_coverage_min = 0), error = NULL),
+    list(criteria = list(subject_coverage_min = 1), error = NULL)
+  )
+  for (case in cases) {
+    label <- paste0(names(case$criteria), " = ", case$criteria[[1L]])
+    call <- function() {
+      validation_plan(gating_model(), criteria = case$criteria, seed = 1)
+    }
+    if (is.null(case$error)) {
+      outcome <- tryCatch(
+        {
+          call()
+          "accepted"
+        },
+        error = conditionMessage
+      )
+      expect_identical(outcome, "accepted", info = label)
+    } else {
+      expect_error(call(), case$error, info = label)
+    }
+  }
+})
+
 test_that("the tolerance moves the plan's hash and no stage's key", {
   plan <- validation_plan(gating_model(), seed = 1)
   # absent means 0.05, and a plan that gives 0.05 is the plan that gives
@@ -129,6 +167,9 @@ test_that("a tolerance of 0 judges as before: any failed check fails", {
   expect_identical(
     row$note, "2 of 20 fits flagged; the plan allows up to 0.05 (1 of 20)"
   )
+  # 1 of 20, the most the default allows, passes
+  one <- sbc_with_fits(c(1.2, rep(1.01, 19L)), rep(0.9, 20L))
+  expect_true(verdict_sbc(one, before)$pass[[2L]])
 })
 
 test_that("without per-fit diagnostics a tolerance is not judged", {
