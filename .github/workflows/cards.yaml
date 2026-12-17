@@ -39,6 +39,9 @@ jobs:
   plans:
     runs-on: ubuntu-latest
     name: plans (${{ matrix.leg }})
+    # Installing takes minutes and reading a plan file takes seconds, so a run
+    # past this limit is a plan that never returns, not slow work.
+    timeout-minutes: 30
     # Runs code from another repository: read access only, and no secret
     # outside the install step.
     permissions:
@@ -87,6 +90,7 @@ jobs:
             local::.
 
       - name: Source the plan files
+        timeout-minutes: 10
         env:
           LEG: ${{ matrix.leg }}
           BMM_REF: ${{ steps.bmm.outputs.ref }}
@@ -100,10 +104,16 @@ jobs:
         with:
           name: plans-${{ matrix.leg }}
           path: plans/plans-${{ matrix.leg }}.csv
+          # a plan file that calls quit() ends the step with exit 0 and no table
+          if-no-files-found: error
 
   stale:
     needs: plans
+    # Also when one leg of `plans` failed (bmm develop may not install): the
+    # tables that exist are read, and the summary names the leg without one.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -139,10 +149,14 @@ jobs:
         with:
           name: stale
           path: stale.csv
+          if-no-files-found: error
 
   issues:
     needs: [plans, stale]
+    # `stale` fails when no leg has a table, with its own message
+    if: ${{ !cancelled() && needs.stale.result == 'success' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # No bmm code and no bmm: the job reads the tables and the published
     # summaries as data (CSV and JSON), never sources or loads them.
     permissions:
@@ -175,10 +189,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          ONLY_CARDS: ${{ inputs.cards }}
         run: |
           Rscript .github/scripts/cards.R issues \
             --plans=plans --stale=tables/stale.csv \
-            --cards-dir=pkgdown/assets/cards --out-dir=issues-out
+            --cards-dir=pkgdown/assets/cards --out-dir=issues-out \
+            --only-cards="$ONLY_CARDS"
 
       - name: Write the run summary
         if: always()
