@@ -309,3 +309,18 @@ skip_validation_run <- function() {
   skip_if_not_installed("SBC")
   skip_on_cran() # every run fits through SBC: about 0.5 s each, 40 runs
 }
+
+# A mock result with its SBC made to pass: neither the record nor the
+# per-fit diagnostics flag a fit, so the headline can say "validated" when
+# nothing else fails
+with_passing_sbc <- function(result) {
+  meta <- attr(result$sbc, "bmmtools_sbc")
+  meta$diagnostics[c("n_high_rhat", "n_low_ess_to_rank", "n_missing")] <- 0L
+  attr(result$sbc, "bmmtools_sbc") <- meta
+  fits <- result$sbc$default_diagnostics
+  fits$max_rhat <- rep(1, nrow(fits))
+  fits$min_ess_to_rank <- rep(1, nrow(fits))
+  result$sbc$default_diagnostics <- fits
+  result$verdicts <- verdict_table(result)
+  result
+}
