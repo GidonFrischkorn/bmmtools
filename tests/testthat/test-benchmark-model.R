@@ -148,6 +148,30 @@ test_that("each implementation records its own thread count", {
   expect_setequal(threads, c(1L, 2L))
 })
 
+test_that("the speed-up is the serial cost over the threaded, paired by round", {
+  plan <- mixture2p_plan()
+  # model_metrics() times every chain at 1 second of sampling, so a chain's cost
+  # is 1e6 / leapfrog us: 1000 us serial, and 625, 500 and 416.7 us threaded in
+  # rounds 1 to 3 (seeds 7 to 9), per-round speed-ups 1.6, 2.0 and 2.4
+  threaded <- c("7" = 1600, "8" = 2000, "9" = 2400)
+  fitter <- recording_fitter(function(threads, seed) {
+    if (threads == 1L) 1000 else threaded[[as.character(seed)]]
+  })
+  out <- benchmark_model(
+    plan,
+    design = small_design, runs = 3L, warmup_runs = 0L,
+    .fitter = fitter$fit, .metrics = model_metrics()
+  )
+  summary <- attr(out, "record")$summary
+  logs <- log(c(1.6, 2.0, 2.4))
+  half <- stats::qt(0.975, df = 2) * stats::sd(logs) / sqrt(3)
+  row <- summary[summary$implementation == "current:2", ]
+  expect_equal(row$speedup, exp(mean(logs)))
+  expect_equal(row$speedup_low, exp(mean(logs) - half))
+  expect_equal(row$speedup_high, exp(mean(logs) + half))
+  expect_identical(summary$speedup[summary$implementation == "current:1"], NA_real_)
+})
+
 test_that("a threaded implementation notes data too small to split", {
   plan <- mixture2p_plan()
   # brms's default grainsize is max(100, rows / (2 * threads)); with two

@@ -167,8 +167,9 @@ fake_cmdstan_fit <- function(warmup_seconds = c(3, 4),
 }
 
 # `.fitter` stand-in for benchmark_model(): records each call in `calls` and
-# returns a `mock_bench_fit` marked with its thread count
-recording_fitter <- function() {
+# returns a `mock_bench_fit` marked with its thread count, whose leapfrog steps
+# per chain `leapfrog(threads, seed)` gives
+recording_fitter <- function(leapfrog = function(threads, seed) 1000) {
   calls <- new.env()
   calls$log <- list()
   fit <- function(stan_code, data, init, seed, chains, iter, warmup, threads) {
@@ -177,7 +178,7 @@ recording_fitter <- function() {
       threads = threads
     )
     structure(
-      list(leapfrog = 1000, threads = threads),
+      list(leapfrog = leapfrog(threads, seed), threads = threads),
       class = "mock_bench_fit"
     )
   }
