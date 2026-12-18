@@ -968,8 +968,10 @@ benchmark <- function(implementations,
   failures <- character()
   for (index in seq_along(pairs)) {
     set <- sets[[index]]
+    # the round's seed goes to its fits only: `dots` stays the call's arguments
+    round_dots <- dots
     if (!is.null(seeds)) {
-      dots[["seed"]] <- seeds[[index]]
+      round_dots[["seed"]] <- seeds[[index]]
     }
     # rotated, round r starts at implementation ((r - 1) mod K) + 1 and wraps,
     # so over K rounds each runs in each position once and a slow-down that
@@ -984,7 +986,7 @@ benchmark <- function(implementations,
       )
       compile_row <- compile_table[compile_table$implementation == name, ]
       row <- benchmark_one_run(
-        impls[[name]]$fit, set, dots, metrics, identity,
+        impls[[name]]$fit, set, round_dots, metrics, identity,
         compile_seconds = compile_row$compile_seconds,
         compile_source = compile_row$compile_source,
         on_error = on_error
@@ -1013,6 +1015,26 @@ benchmark <- function(implementations,
       seeds = seeds
     ),
     compile = compile_table
+  )
+}
+
+# whether more of a metric is worse (a cost) or better (a rate): a ratio of the
+# current code over a reference passes the gate at or below its bar for a cost,
+# and at or above 1 / bar for a rate
+benchmark_metric_direction <- function() {
+  costs <- c(
+    "us_per_gradient", "us_per_gradient_min", "us_per_gradient_max",
+    "us_per_gradient_warmup", "wall_seconds", "compile_seconds",
+    "warmup_chain_seconds", "sampling_chain_seconds", "total_chain_seconds",
+    "max_chain_seconds", "overhead_seconds"
+  )
+  rates <- c(
+    "ess_bulk_per_chain_sec_sampling", "ess_tail_per_chain_sec_sampling",
+    "ess_bulk_per_chain_sec_total", "ess_tail_per_chain_sec_total"
+  )
+  c(
+    stats::setNames(rep("cost", length(costs)), costs),
+    stats::setNames(rep("rate", length(rates)), rates)
   )
 }
 

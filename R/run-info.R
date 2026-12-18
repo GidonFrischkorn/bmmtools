@@ -61,11 +61,12 @@ total_memory_gb <- function(sysname = Sys.info()[["sysname"]]) {
 # the 1-minute load average from `/proc/loadavg` (Linux) or `sysctl -n
 # vm.loadavg` (macOS); a function of its own so that a test can stand in for the
 # machine. An unreadable source, as in a sandbox, gives NA without a warning
-machine_load <- function(sysname = Sys.info()[["sysname"]]) {
+machine_load <- function(sysname = Sys.info()[["sysname"]],
+                         loadavg = "/proc/loadavg") {
   text <- tryCatch(
     {
       if (identical(sysname, "Linux")) {
-        readLines("/proc/loadavg", n = 1L, warn = FALSE)
+        readLines(loadavg, n = 1L, warn = FALSE)
       } else if (identical(sysname, "Darwin")) {
         system2("sysctl", c("-n", "vm.loadavg"), stdout = TRUE, stderr = FALSE)
       } else {
@@ -85,7 +86,8 @@ first_load_field <- function(text) {
     return(NA_real_)
   }
   fields <- strsplit(trimws(gsub("[{}]", " ", text[[1L]])), "\\s+")[[1L]]
-  value <- suppressWarnings(as.double(fields[[1L]]))
+  # a blank read splits into no field at all
+  value <- suppressWarnings(as.double(fields[1L]))
   if (length(value) != 1L || !is.finite(value)) NA_real_ else value
 }
 

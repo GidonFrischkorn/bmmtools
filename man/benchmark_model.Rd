@@ -49,7 +49,8 @@ that seed by bmm's own initial-value function.}
 \code{\link[=write_benchmark_record]{write_benchmark_record()}} stores it). Each thread count then gains an
 implementation \code{"reference:<k>"} that fits the record's Stan program on
 the record's data from the record's initial values, rotated with the
-current code.}
+current code. The record must be of the same model and design, and hold
+initial values for at least as many rounds.}
 
 \item{chains, iter, warmup}{The sampler, the same for every
 implementation: \code{iter} counts warmup and sampling iterations together.
@@ -119,10 +120,10 @@ summary, and \code{\link[=benchmark_gate]{benchmark_gate()}} names the count in 
 warning is raised for them. Calling \code{summary()} on the result warns as
 it does for any \code{\link[=benchmark]{benchmark()}}.
 
-A threaded implementation is noted when the data have fewer rows than
-one chunk of brms's default grainsize per thread: threading then
-cannot give every thread a share of the likelihood, which is common for
-a model fitted to one aggregated row per subject.
+A threaded implementation is noted when the data have no more rows than
+brms's grainsize: the likelihood is then one chunk, so threading does not
+split it. This is common for a model fitted to one aggregated row per
+subject.
 }
 \examples{
 \dontrun{

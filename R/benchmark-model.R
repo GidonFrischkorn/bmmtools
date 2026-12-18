@@ -33,7 +33,8 @@
 #'   [write_benchmark_record()] stores it). Each thread count then gains an
 #'   implementation `"reference:<k>"` that fits the record's Stan program on
 #'   the record's data from the record's initial values, rotated with the
-#'   current code.
+#'   current code. The record must be of the same model and design, and hold
+#'   initial values for at least as many rounds.
 #' @param chains,iter,warmup The sampler, the same for every
 #'   implementation: `iter` counts warmup and sampling iterations together.
 #'   Warmup draws are saved, so that the warmup-phase cost per gradient is
@@ -85,10 +86,10 @@
 #' warning is raised for them. Calling `summary()` on the result warns as
 #' it does for any [benchmark()].
 #'
-#' A threaded implementation is noted when the data have fewer rows than
-#' one chunk of brms's default grainsize per thread: threading then
-#' cannot give every thread a share of the likelihood, which is common for
-#' a model fitted to one aggregated row per subject.
+#' A threaded implementation is noted when the data have no more rows than
+#' brms's grainsize: the likelihood is then one chunk, so threading does not
+#' split it. This is common for a model fitted to one aggregated row per
+#' subject.
 #'
 #' @examples
 #' \dontrun{
@@ -150,24 +151,18 @@ benchmark_model <- function(plan,
            steps of the saved draws, so thinning would inflate it."
     ))
   }
-  seed <- seed %||% plan$seed
-  bad_seed <- !is.numeric(seed) || length(seed) != 1L || !is.finite(seed) ||
-    seed != round(seed)
-  if (bad_seed) {
-    cli::cli_abort(
-      "{.arg seed} must be a single whole number, \\
-       not {.obj_type_friendly {seed}}."
-    )
-  }
+  seed <- check_plan_seed(seed %||% plan$seed)
   rounds <- warmup_runs + runs
   seeds <- seed + seq_len(rounds) - 1
-  check_round_seeds(seeds, rounds, list())
-  if (!is.null(reference)) {
-    check_benchmark_record(reference, threads, rounds)
-  }
+  fit_rng_seed(seeds)
   entry <- validation_defaults(plan$model_name) %||%
     generic_validation_defaults()
   design <- check_benchmark_design(design %||% entry$benchmark$design)
+  if (!is.null(reference)) {
+    check_benchmark_record(
+      reference, plan$model_name, design, threads, rounds
+    )
+  }
   fitter <- .fitter %||% fit_stan_program
   if (!is.function(fitter)) {
     cli::cli_abort(
@@ -247,15 +242,14 @@ benchmark_model <- function(plan,
       paste0("reference:", threads)
     ))
   }
-  cannot_split <- implementations$threads > 1L &
-    rows < implementations$threads * implementations$grainsize
+  one_chunk <- implementations$threads > 1L &
+    rows <= implementations$grainsize
   implementations$note <- ifelse(
-    is_true_vec(cannot_split),
+    is_true_vec(one_chunk),
     paste0(
-      rows, " data rows are fewer than one chunk of ",
-      implementations$grainsize, " rows per thread: threading cannot give ",
-      "each of the ", implementations$threads,
-      " threads a share of the likelihood"
+      "the ", rows, " data rows fit in one chunk of the grainsize (",
+      implementations$grainsize, "), so threading does not split the ",
+      "likelihood"
     ),
     ""
   )
@@ -283,8 +277,8 @@ benchmark_model <- function(plan,
     runs = runs, warmup_runs = warmup_runs, compile = FALSE,
     on_error = on_error, order = "rotate", seeds = seeds, .metrics = .metrics
   )
-  # cmdstanr's metadata does not carry a brms fit's thread count, so each
-  # implementation's own is recorded
+  # the thread count each implementation was asked for, whatever `.metrics`
+  # reads off the fit
   out$fit_threads <- implementations$threads[
     match(out$implementation, implementations$implementation)
   ]
@@ -309,10 +303,10 @@ benchmark_model <- function(plan,
         implementation = name,
         role = implementations$role[[i]],
         threads = implementations$threads[[i]],
-        n_runs = nrow(these),
+        n_runs = mine$n_runs[[1L]],
         n_converged = sum(is_true_vec(these$converged)),
-        n_not_converged = sum(!is.na(these$converged) & !these$converged),
-        n_error = sum(nzchar(these$error))
+        n_not_converged = mine$n_not_converged[[1L]],
+        n_error = mine$n_error[[1L]]
       )
       for (metric in summarised) {
         at <- match(metric, mine$metric)
@@ -396,10 +390,10 @@ check_benchmark_design <- function(design, call = rlang::caller_env()) {
   )
 }
 
-# a record read back from disk may come from another bmmtools: every field the
-# reference implementations need is named when it is missing, never filled with
-# a default
-check_benchmark_record <- function(record, threads, rounds,
+# a record read back from disk may come from another bmmtools or model: every
+# field the reference implementations and the gate read is named when it is
+# missing, never filled with a default
+check_benchmark_record <- function(record, model, design, threads, rounds,
                                    call = rlang::caller_env()) {
   if (!is.list(record) || is.data.frame(record)) {
     cli::cli_abort(
@@ -408,11 +402,56 @@ check_benchmark_record <- function(record, threads, rounds,
       call = call
     )
   }
-  needed <- c("format", "implementations", "stan_code", "standata", "inits")
+  needed <- c(
+    "format", "model", "design", "implementations", "stan_code", "standata",
+    "inits"
+  )
   missing <- setdiff(needed, names(record))
   if (length(missing) > 0L) {
     cli::cli_abort(
       "{.arg reference} lacks the field{?s} {.field {missing}}.",
+      call = call
+    )
+  }
+  if (!identical(as.integer(record$format), 1L)) {
+    cli::cli_abort(
+      c(
+        "{.arg reference} has record format {.val {record$format}}, \\
+         which this bmmtools does not know.",
+        i = "It reads format {.val {1L}}."
+      ),
+      call = call
+    )
+  }
+  columns <- c("implementation", "grainsize", "code_hash", "n_parameters")
+  missing <- setdiff(columns, names(record$implementations))
+  if (length(missing) > 0L) {
+    cli::cli_abort(
+      "{.field implementations} of {.arg reference} lacks the column{?s} \\
+       {.field {missing}}.",
+      call = call
+    )
+  }
+  if (!identical(record$model, model)) {
+    cli::cli_abort(
+      "{.arg reference} is a record of {.val {record$model}}, and the plan \\
+       is for {.val {model}}.",
+      call = call
+    )
+  }
+  same_design <- identical(
+    as.integer(c(record$design$n_subjects, record$design$n_trials)),
+    c(design$n_subjects, design$n_trials)
+  )
+  if (!same_design) {
+    cli::cli_abort(
+      c(
+        "{.arg reference} was run at {record$design$n_subjects} subjects x \\
+         {record$design$n_trials} trials, and this call at \\
+         {design$n_subjects} x {design$n_trials}.",
+        i = "A ratio between two designs compares data sets as well as \\
+             programs; give the reference's {.arg design}."
+      ),
       call = call
     )
   }
@@ -460,15 +499,18 @@ fit_stan_program <- function(stan_code, data, init, seed, chains, iter,
 #'
 #' `r lifecycle::badge("experimental")`
 #'
-#' One row per thread count: the ratio of the current code's cost over
-#' the published reference's, fitted side by side in one
+#' One row per thread count: the ratio of the current code's cost or rate
+#' over the published reference's, fitted side by side in one
 #' [benchmark_model()] call, and whether it stays within `bar`.
 #'
 #' @param x A [benchmark_model()] result run with a `reference`.
-#' @param bar The largest ratio that passes.
-#' @param metric The column judged. `"us_per_gradient"`, the cost per
-#'   gradient, by default; an ESS rate may be named, but it varies far more
-#'   between runs than the cost per gradient, through the sampler's own
+#' @param bar How much worse the current code may be: a cost may be at most
+#'   `bar` times the reference's, a rate at least `1 / bar` times.
+#' @param metric The column judged: `"us_per_gradient"`, the cost per
+#'   gradient, by default, or another time or cost column of `x`, or one of
+#'   the four ESS rates. A cost passes when the ratio is at most `bar`. A
+#'   rate passes when the ratio is at least `1 / bar`. An ESS rate varies far
+#'   more between runs than the cost per gradient, through the sampler's own
 #'   Monte Carlo error, and needs many more runs to be judged.
 #' @param ci_level The level of the ratio's interval.
 #'
@@ -476,7 +518,9 @@ fit_stan_program <- function(stan_code, data, init, seed, chains, iter,
 #'   `ratio` (current over reference, the geometric mean of the per-round
 #'   ratios), `ci_low`, `ci_high`, `n_pairs`, `ci_method`, `sigma_log`
 #'   (the standard deviation of the log ratios, `NA` below two pairs),
-#'   `p_pass_unchanged`, `bar`, `pass` (`ratio <= bar`) and `note`.
+#'   `p_pass_unchanged`, `bar`, `pass` (`ratio <= bar` for a cost,
+#'   `ratio >= 1 / bar` for a rate) and `note`, which for a rate says that
+#'   it was judged at or above `1 / bar`.
 #'
 #' @details
 #' The ratio is taken within each round, between implementations fitted
@@ -485,16 +529,17 @@ fit_stan_program <- function(stan_code, data, init, seed, chains, iter,
 #'
 #' `p_pass_unchanged` is `pnorm(log(bar) / (sigma_log / sqrt(n_pairs)))`:
 #' the probability that an unchanged model passes, given the spread this
-#' call measured between its own rounds. It says what the run's own spread
+#' call measured between its own rounds, for a cost and for a rate alike.
+#' It is `NA` with one pair, and at a `bar` of 1 with no spread. It says
+#' what the run's own spread
 #' allows, so every gate result states how likely it was to pass had
 #' nothing changed. Below 0.99 a warning says the run is too noisy to
 #' judge; more `runs` narrow it.
 #'
 #' Without a reference, `pass` is `NA` and `note` says so: the first
 #' published record becomes the reference. `note` also names runs that did
-#' not converge, a threaded implementation that cannot split the
-#' likelihood, and a reference whose program declares another number of
-#' parameters.
+#' not converge, a threaded implementation whose likelihood is one chunk,
+#' and a reference whose program declares another number of parameters.
 #'
 #' @examples
 #' \dontrun{
@@ -518,11 +563,16 @@ benchmark_gate <- function(x, bar = 1.2, metric = "us_per_gradient",
   if (!is.numeric(bar) || length(bar) != 1L || !is.finite(bar) || bar <= 0) {
     cli::cli_abort("{.arg bar} must be a single positive number.")
   }
-  if (!is.character(metric) || length(metric) != 1L || !metric %in% names(x)) {
-    cli::cli_abort(
-      "{.arg metric} must name a column of {.arg x}, not {.val {metric}}."
-    )
+  directions <- benchmark_metric_direction()
+  judged <- intersect(names(directions), names(x))
+  if (!is.character(metric) || length(metric) != 1L || !metric %in% judged) {
+    cli::cli_abort(c(
+      "{.arg metric} must name a cost or a rate column of {.arg x}, \\
+       not {.val {metric}}.",
+      i = "Accepted: {.val {judged}}."
+    ))
   }
+  is_rate <- directions[[metric]] == "rate"
   bad_level <- !is.numeric(ci_level) || length(ci_level) != 1L ||
     is.na(ci_level) || ci_level <= 0 || ci_level >= 1
   if (bad_level) {
@@ -541,6 +591,12 @@ benchmark_gate <- function(x, bar = 1.2, metric = "us_per_gradient",
     has_reference <- theirs %in% impl$implementation
     notes <- c(
       if (!has_reference) "no published reference",
+      if (is_rate) {
+        paste0(
+          "a rate: passes at a ratio of at least 1 / bar (",
+          signif(1 / bar, 3), ")"
+        )
+      },
       if (nzchar(current$note[[i]])) current$note[[i]]
     )
     both <- summary$implementation %in% c(mine, theirs)
@@ -571,16 +627,18 @@ benchmark_gate <- function(x, bar = 1.2, metric = "us_per_gradient",
     ratio <- paired_ratio(numerator, denominator, metric, ci_level)
     logs <- pair_log_ratios(numerator, denominator, metric)
     sigma_log <- if (length(logs) >= 2L) stats::sd(logs) else NA_real_
+    # the same for a rate, whose pass region -log(bar) and above is the cost's
+    # mirrored; NaN (no spread at a bar of 1) is not a probability
+    p_pass <- stats::pnorm(log(bar) / (sigma_log / sqrt(ratio$n_pairs)))
+    if (is.nan(p_pass)) p_pass <- NA_real_
     dplyr::bind_cols(
       tibble::tibble(threads = k, metric = metric),
       ratio,
       tibble::tibble(
         sigma_log = sigma_log,
-        p_pass_unchanged = stats::pnorm(
-          log(bar) / (sigma_log / sqrt(ratio$n_pairs))
-        ),
+        p_pass_unchanged = p_pass,
         bar = bar,
-        pass = ratio$ratio <= bar,
+        pass = if (is_rate) ratio$ratio >= 1 / bar else ratio$ratio <= bar,
         note = paste(notes, collapse = "; ")
       )
     )
