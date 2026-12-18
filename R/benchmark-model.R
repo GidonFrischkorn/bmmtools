@@ -151,7 +151,9 @@ benchmark_model <- function(plan,
            steps of the saved draws, so thinning would inflate it."
     ))
   }
+  seed_arg <- if (is.null(seed)) "plan$seed" else "seed"
   seed <- check_plan_seed(seed %||% plan$seed)
+  check_whole_seed(seed, seed_arg)
   rounds <- warmup_runs + runs
   seeds <- seed + seq_len(rounds) - 1
   fit_rng_seed(seeds)
@@ -406,7 +408,9 @@ check_benchmark_record <- function(record, model, design, threads, rounds,
     "format", "model", "design", "implementations", "stan_code", "standata",
     "inits"
   )
-  missing <- setdiff(needed, names(record))
+  missing <- needed[vapply(
+    needed, function(field) is.null(record[[field]]), logical(1)
+  )]
   if (length(missing) > 0L) {
     cli::cli_abort(
       "{.arg reference} lacks the field{?s} {.field {missing}}.",
@@ -464,6 +468,14 @@ check_benchmark_record <- function(record, model, design, threads, rounds,
       call = call
     )
   }
+  no_code <- setdiff(wanted, names(record$stan_code))
+  if (length(no_code) > 0L) {
+    cli::cli_abort(
+      "{.field stan_code} of {.arg reference} has no program for \\
+       {.val {no_code}}.",
+      call = call
+    )
+  }
   if (length(record$inits) < rounds) {
     cli::cli_abort(
       "{.arg reference} holds initial values for {length(record$inits)} \\
@@ -507,11 +519,12 @@ fit_stan_program <- function(stan_code, data, init, seed, chains, iter,
 #' @param bar How much worse the current code may be: a cost may be at most
 #'   `bar` times the reference's, a rate at least `1 / bar` times.
 #' @param metric The column judged: `"us_per_gradient"`, the cost per
-#'   gradient, by default, or another time or cost column of `x`, or one of
-#'   the four ESS rates. A cost passes when the ratio is at most `bar`. A
-#'   rate passes when the ratio is at least `1 / bar`. An ESS rate varies far
-#'   more between runs than the cost per gradient, through the sampler's own
-#'   Monte Carlo error, and needs many more runs to be judged.
+#'   gradient, by default, or another time or cost column of `x` measured
+#'   per round (not `compile_seconds`), or one of the four ESS rates. A
+#'   cost passes when the ratio is at most `bar`. A rate passes when the
+#'   ratio is at least `1 / bar`. An ESS rate varies far more between runs
+#'   than the cost per gradient, through the sampler's own Monte Carlo
+#'   error, and needs many more runs to be judged.
 #' @param ci_level The level of the ratio's interval.
 #'
 #' @return A tibble, one row per thread count: `threads`, `metric`,
@@ -665,8 +678,9 @@ benchmark_gate <- function(x, bar = 1.2, metric = "us_per_gradient",
 #'
 #' @param x A [benchmark_model()] result, or its `record`.
 #' @param dir The directory the model's folder is made in.
-#' @param force Write a record that is not publishable (an unknown machine,
-#'   or a load at the start above half the cores).
+#' @param force Write a record that is not publishable: its CPU model, its
+#'   number of cores or its load at the start is unknown, or that load is
+#'   above half the cores.
 #'
 #' @return The two paths, invisibly.
 #'

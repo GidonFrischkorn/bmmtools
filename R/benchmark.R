@@ -1020,11 +1020,13 @@ benchmark <- function(implementations,
 
 # whether more of a metric is worse (a cost) or better (a rate): a ratio of the
 # current code over a reference passes the gate at or below its bar for a cost,
-# and at or above 1 / bar for a rate
+# and at or above 1 / bar for a rate. Compile time is not here: it is measured
+# once per implementation and repeated on each round's row, so its pairs are
+# one measurement, not rounds
 benchmark_metric_direction <- function() {
   costs <- c(
     "us_per_gradient", "us_per_gradient_min", "us_per_gradient_max",
-    "us_per_gradient_warmup", "wall_seconds", "compile_seconds",
+    "us_per_gradient_warmup", "wall_seconds",
     "warmup_chain_seconds", "sampling_chain_seconds", "total_chain_seconds",
     "max_chain_seconds", "overhead_seconds"
   )
@@ -1050,8 +1052,7 @@ check_round_seeds <- function(seeds, rounds, dots, call = rlang::caller_env()) {
       call = call
     )
   }
-  bad <- !is.numeric(seeds) || anyNA(seeds) || any(seeds != round(seeds))
-  if (bad || length(seeds) != rounds) {
+  if (!is.numeric(seeds) || anyNA(seeds) || length(seeds) != rounds) {
     cli::cli_abort(
       c(
         "{.arg seeds} must hold {rounds} whole number{?s}, one per round \
@@ -1062,6 +1063,7 @@ check_round_seeds <- function(seeds, rounds, dots, call = rlang::caller_env()) {
       call = call
     )
   }
+  check_whole_seed(seeds, "seeds", call = call)
   for (seed in seeds) fit_rng_seed(seed, call = call)
   as.double(seeds)
 }

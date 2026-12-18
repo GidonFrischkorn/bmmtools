@@ -11,8 +11,9 @@ write_benchmark_record(x, dir, force = FALSE)
 
 \item{dir}{The directory the model's folder is made in.}
 
-\item{force}{Write a record that is not publishable (an unknown machine,
-or a load at the start above half the cores).}
+\item{force}{Write a record that is not publishable: its CPU model, its
+number of cores or its load at the start is unknown, or that load is
+above half the cores.}
 }
 \value{
 The two paths, invisibly.

@@ -13,11 +13,12 @@ benchmark_gate(x, bar = 1.2, metric = "us_per_gradient", ci_level = 0.95)
 \code{bar} times the reference's, a rate at least \code{1 / bar} times.}
 
 \item{metric}{The column judged: \code{"us_per_gradient"}, the cost per
-gradient, by default, or another time or cost column of \code{x}, or one of
-the four ESS rates. A cost passes when the ratio is at most \code{bar}. A
-rate passes when the ratio is at least \code{1 / bar}. An ESS rate varies far
-more between runs than the cost per gradient, through the sampler's own
-Monte Carlo error, and needs many more runs to be judged.}
+gradient, by default, or another time or cost column of \code{x} measured
+per round (not \code{compile_seconds}), or one of the four ESS rates. A
+cost passes when the ratio is at most \code{bar}. A rate passes when the
+ratio is at least \code{1 / bar}. An ESS rate varies far more between runs
+than the cost per gradient, through the sampler's own Monte Carlo
+error, and needs many more runs to be judged.}
 
 \item{ci_level}{The level of the ratio's interval.}
 }
