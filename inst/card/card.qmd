@@ -506,6 +506,58 @@ for (i in seq_len(nrow(stages))) {
 }
 ```
 
+```{r guidance}
+#| results: asis
+# a result stored before the guidance was recorded has none, and the card
+# then has no such section: the card derives nothing
+guidance <- if (!is.null(result$guidance)) as.data.frame(result$guidance)
+if (!is.null(guidance) && nrow(guidance) > 0L) {
+  cat(
+    "\n## What each design supports\n\n",
+    "Per design, the numbers that say what a study of that size can ",
+    "estimate. They are reported; none of them enters the headline.\n",
+    sep = ""
+  )
+  headings <- c(
+    "population means" = "Population means: interval width",
+    "correlations" = "Correlations between parameters",
+    "subject estimates" = "Subject estimates: median r",
+    "sampling" = "Sampling: fits with problems"
+  )
+  for (purpose in intersect(names(headings), guidance$purpose)) {
+    rows <- guidance[guidance$purpose == purpose, , drop = FALSE]
+    cell <- fmt(rows$value)
+    labelled <- !is.na(rows$label)
+    cell[labelled] <- paste0(cell[labelled], " (", rows$label[labelled], ")")
+    key <- paste(rows$condition, rows$term, sep = "\r")
+    first <- !duplicated(key)
+    table <- data.frame(
+      design = rows$condition[first], term = text(rows$term[first])
+    )
+    for (metric in unique(rows$metric)) {
+      at <- rows$metric == metric
+      table[[metric]] <- text(cell[at][match(key[first], key[at])])
+    }
+    if (all(table$term == "–")) table$term <- NULL
+    cat("\n### ", headings[[purpose]], "\n", sep = "")
+    # the SDs of the parameters the table lists, which are the ones that
+    # vary between subjects
+    sds <- unlist(plan$sds)[intersect(rows$term, names(plan$sds))]
+    if (identical(purpose, "subject estimates") && length(sds) > 0L) {
+      cat(
+        "\nThe label beside each median r holds for the between-subject ",
+        "SDs this plan simulates on the link scale (",
+        paste(names(sds), fmt(sds), collapse = ", "),
+        "); a population that differs less between subjects is measured ",
+        "less well by the same design.\n",
+        sep = ""
+      )
+    }
+    md_table(table)
+  }
+}
+```
+
 ```{r sections}
 #| results: asis
 if (length(plan$sections) > 0L) {

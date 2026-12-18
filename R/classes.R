@@ -61,7 +61,7 @@ recovery_summary_columns <- function() {
     "n_converged",
     "bias", "rmse", "mae", "coverage", "coverage_50", "ci_width",
     "ci_width_50", "detected", "sign_recovery",
-    "r", "r_low", "r_high", "rank_r",
+    "r", "r_low", "r_high", "r_median", "rank_r",
     "ccc", "ccc_low", "ccc_high", "ccc_accuracy", "ccc_scale_shift",
     "ccc_location_shift", "calibration_slope", "calibration_intercept",
     "truth_sd", "z_mean", "z_sd", "contraction", "z_mean_mcse", "z_sd_mcse",
@@ -575,6 +575,7 @@ summarise_population <- function(rows) {
       r = r$r,
       r_low = r$r_low,
       r_high = r$r_high,
+      r_median = NA_real_,
       rank_r = metric_rank_r(rows$estimate, rows$true_value),
       ccc = ccc$ccc,
       ccc_low = ccc$ccc_low,
@@ -623,7 +624,8 @@ summarise_subject <- function(rows) {
   pull <- function(name) vapply(per, function(p) as.double(p[[name]]), 0)
 
   n <- pull("n")
-  combined <- fisher_z_combine(pull("r"), n)
+  per_r <- pull("r")
+  combined <- fisher_z_combine(per_r, n)
   ranks <- fisher_z_combine(pull("rank_r"), n)
   concordance <- ccc_z_combine(pull("ccc"), pull("var_z"))
 
@@ -645,6 +647,11 @@ summarise_subject <- function(rows) {
       r = combined$r,
       r_low = combined$r_low,
       r_high = combined$r_high,
+      r_median = if (sum(!is.na(per_r)) >= 2L) {
+        stats::median(per_r, na.rm = TRUE)
+      } else {
+        NA_real_
+      },
       rank_r = ranks$r,
       # Lin's Z, weighted by the inverse of his asymptotic variance;
       # the ratios combine on the log scale, where v and 1/v are
@@ -694,7 +701,11 @@ summarise_subject <- function(rows) {
 #' per replication. Subject-level objects are summarised **within
 #' replication and then combined**. Pooling subjects across replications
 #' would mix between-subject with between-replication variance. `r` and `rank_r`
-#' are combined on Fisher's z scale with weights `n - 3`; `ccc` on Lin's
+#' are combined on Fisher's z scale with weights `n - 3`. `r_median` is
+#' the median over replications of each replication's `r`, the
+#' correlation a typical single study of the design would see; it is `NA`
+#' with fewer than two replications that have an `r`, and on population
+#' and SD rows. `ccc` on Lin's
 #' Z scale with weights from his asymptotic variance, and without an
 #' interval if any replication has no variance (three subjects, or a
 #' coefficient of exactly 0 or 1); `ccc_scale_shift` and
@@ -720,7 +731,7 @@ summarise_subject <- function(rows) {
 #'   `estimator`, `level`, `scale`, `n`, `n_replications`, `n_converged`,
 #'   `bias`, `rmse`, `mae`, `coverage`, `coverage_50`, `ci_width`,
 #'   `ci_width_50`, `detected`, `sign_recovery`, `r`,
-#'   `r_low`, `r_high`, `rank_r`,
+#'   `r_low`, `r_high`, `r_median`, `rank_r`,
 #'   `ccc`, `ccc_low`, `ccc_high`, `ccc_accuracy`, `ccc_scale_shift`,
 #'   `ccc_location_shift`, `calibration_slope`, `calibration_intercept`,
 #'   `truth_sd`, `z_mean`, `z_sd`, `contraction`, `z_mean_mcse`,
@@ -1003,7 +1014,7 @@ empty_recovery_summary <- function() {
     coverage_50 = "double", ci_width = "double", ci_width_50 = "double",
     detected = "double", sign_recovery = "double",
     r = "double", r_low = "double",
-    r_high = "double", rank_r = "double", ccc = "double",
+    r_high = "double", r_median = "double", rank_r = "double", ccc = "double",
     ccc_low = "double", ccc_high = "double", ccc_accuracy = "double",
     ccc_scale_shift = "double", ccc_location_shift = "double",
     calibration_slope = "double", calibration_intercept = "double",

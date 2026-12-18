@@ -30,9 +30,11 @@
 #' (the bmmtools of the run), `contract_version` (of bmm's `model_spec()`),
 #' `prior_set_version`, `generated` (the date the file was written),
 #' `written_by` (the bmmtools that wrote it), `plan` (`version`, `hash`,
-#' `seed`, `defaults`, `generator`), `headline` (`state`, `stages`,
-#' `text`, as [run_validation()] stored them), `stages`,
-#' `data_requirements`, `run_record`, `changes` and `benchmark`.
+#' `seed`, `defaults`, `generator`, `reference_trials`), `headline`
+#' (`state`, `stages`, `text`, as [run_validation()] stored them),
+#' `stages`, `data_requirements`, `guidance`, `run_record`, `changes` and
+#' `benchmark`. `reference_trials` is the number of trials from which bias
+#' and computation are judged.
 #'
 #' `stages` holds every stage of the plan in card order, also those that
 #' did not run. Each has `stage`, `title`, `order`, `required`, `gates`
@@ -54,6 +56,10 @@
 #' subject-varying parameter reaches the bar (`null` when one does not
 #' within the grid, or the stage did not run), and `rows`, the stage's
 #' read-off per parameter and threshold.
+#'
+#' `guidance` has one object per row of [card_guidance()] as
+#' [run_validation()] stored it: `condition`, `purpose`, `term`, `metric`,
+#' `value` and `label`. A result stored without it has an empty array.
 #'
 #' `run_record` has one object per [run_info()] row of the run (its start
 #' and its end), without the host name or the process mark. Its `seconds`
@@ -215,7 +221,10 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
       hash = string_or_na(plan$hash),
       seed = json_number(plan$seed),
       defaults = string_or_na(plan$defaults),
-      generator = string_or_na(result$generator)
+      generator = string_or_na(result$generator),
+      reference_trials = json_number(
+        result$reference_trials %||% resolve_reference_trials(plan)
+      )
     ),
     headline = list(
       state = string_or_na(result$headline$state),
@@ -232,6 +241,11 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
         requirements[c("term", "threshold", "smallest", "status")]
       )
     ),
+    guidance = json_rows(if (!is.null(result$guidance)) {
+      result$guidance[
+        c("condition", "purpose", "term", "metric", "value", "label")
+      ]
+    }),
     run_record = run_record_rows(info),
     changes = summary_changes,
     benchmark = NULL

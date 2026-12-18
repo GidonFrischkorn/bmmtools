@@ -44,9 +44,11 @@ A JSON object with, in this order: \code{schema_version} (\code{"1"}), \code{car
 (the bmmtools of the run), \code{contract_version} (of bmm's \code{model_spec()}),
 \code{prior_set_version}, \code{generated} (the date the file was written),
 \code{written_by} (the bmmtools that wrote it), \code{plan} (\code{version}, \code{hash},
-\code{seed}, \code{defaults}, \code{generator}), \code{headline} (\code{state}, \code{stages},
-\code{text}, as \code{\link[=run_validation]{run_validation()}} stored them), \code{stages},
-\code{data_requirements}, \code{run_record}, \code{changes} and \code{benchmark}.
+\code{seed}, \code{defaults}, \code{generator}, \code{reference_trials}), \code{headline}
+(\code{state}, \code{stages}, \code{text}, as \code{\link[=run_validation]{run_validation()}} stored them),
+\code{stages}, \code{data_requirements}, \code{guidance}, \code{run_record}, \code{changes} and
+\code{benchmark}. \code{reference_trials} is the number of trials from which bias
+and computation are judged.
 
 \code{stages} holds every stage of the plan in card order, also those that
 did not run. Each has \code{stage}, \code{title}, \code{order}, \code{required}, \code{gates}
@@ -68,6 +70,10 @@ design and \code{r_low}, \code{grid_trials}, the numbers of trials in the grid,
 subject-varying parameter reaches the bar (\code{null} when one does not
 within the grid, or the stage did not run), and \code{rows}, the stage's
 read-off per parameter and threshold.
+
+\code{guidance} has one object per row of \code{\link[=card_guidance]{card_guidance()}} as
+\code{\link[=run_validation]{run_validation()}} stored it: \code{condition}, \code{purpose}, \code{term}, \code{metric},
+\code{value} and \code{label}. A result stored without it has an empty array.
 
 \code{run_record} has one object per \code{\link[=run_info]{run_info()}} row of the run (its start
 and its end), without the host name or the process mark. Its \code{seconds}
