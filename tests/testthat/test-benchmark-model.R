@@ -10,23 +10,28 @@ mixture2p_plan <- function(...) {
   validation_plan("mixture2p", seed = 7, ...)
 }
 
-# rows for benchmark_gate(): one current and one reference run per pair, with
+# rows for benchmark_gate(): one current and one reference run per pair of
+# `metric`, with
 # the reference's cost 100 and the current cost 100 times the given ratio
-gate_input <- function(ratios, reference = TRUE, converged = TRUE) {
+gate_input <- function(ratios, reference = TRUE, converged = TRUE,
+                       metric = "us_per_gradient") {
   pairs <- seq_along(ratios)
   rows <- tibble::tibble(
     implementation = "current:1", pair = pairs, warmup_run = FALSE,
-    us_per_gradient = 100 * ratios, converged = converged, error = ""
+    converged = converged, error = ""
   )
+  rows[[metric]] <- 100 * ratios
   implementations <- tibble::tibble(
     implementation = "current:1", role = "current", threads = 1L,
     grainsize = NA_integer_, code_hash = "a", n_parameters = 4L, note = ""
   )
   if (reference) {
-    rows <- dplyr::bind_rows(rows, tibble::tibble(
+    reference_rows <- tibble::tibble(
       implementation = "reference:1", pair = pairs, warmup_run = FALSE,
-      us_per_gradient = 100, converged = TRUE, error = ""
-    ))
+      converged = TRUE, error = ""
+    )
+    reference_rows[[metric]] <- 100
+    rows <- dplyr::bind_rows(rows, reference_rows)
     implementations <- dplyr::bind_rows(implementations, tibble::tibble(
       implementation = "reference:1", role = "reference", threads = 1L,
       grainsize = NA_integer_, code_hash = "b", n_parameters = 4L, note = ""
@@ -68,13 +73,67 @@ test_that("the gate's ratio, spread and pass probability are as defined", {
   expect_false(benchmark_gate(gate_input(ratios), bar = 1.1)$pass)
 })
 
-test_that("one pair gives a ratio without a spread", {
+test_that("one pair, or no spread at a bar of 1, gives no pass probability", {
+  # one pair has no spread; two equal pairs have spread 0, and log(1) / 0 is
+  # not a probability; at a bar of 1.2 the same zero spread gives pnorm(Inf)
+  cases <- list(
+    one_pair = list(ratios = 1.1, bar = 1.2, p = NA_real_, sigma = NA_real_),
+    flat_at_1 = list(ratios = c(1, 1), bar = 1, p = NA_real_, sigma = 0),
+    flat_at_1.2 = list(ratios = c(1, 1), bar = 1.2, p = 1, sigma = 0)
+  )
+  for (case in names(cases)) {
+    gate <- benchmark_gate(
+      gate_input(cases[[case]]$ratios),
+      bar = cases[[case]]$bar
+    )
+    expect_identical(gate$p_pass_unchanged, cases[[case]]$p, info = case)
+    expect_identical(gate$sigma_log, cases[[case]]$sigma, info = case)
+  }
   gate <- benchmark_gate(gate_input(1.1))
   expect_equal(gate$ratio, 1.1)
-  expect_identical(gate$sigma_log, NA_real_)
-  expect_identical(gate$p_pass_unchanged, NA_real_)
   expect_identical(gate$ci_method, "single pair")
   expect_true(gate$pass)
+})
+
+test_that("a rate passes at or above 1 / bar, a cost at or below bar", {
+  # bar 1.25: a cost passes at a ratio of at most 1.25, a rate at a ratio of at
+  # least 0.8; each case sits at least 0.01 from its boundary
+  rate <- "ess_bulk_per_chain_sec_sampling"
+  cases <- list(
+    rate_halved = list(metric = rate, ratio = 0.5, pass = FALSE),
+    rate_up_20 = list(metric = rate, ratio = 1.2, pass = TRUE),
+    rate_inside = list(metric = rate, ratio = 0.81, pass = TRUE),
+    rate_outside = list(metric = rate, ratio = 0.79, pass = FALSE),
+    cost_inside = list(metric = "us_per_gradient", ratio = 1.24, pass = TRUE),
+    cost_outside = list(metric = "us_per_gradient", ratio = 1.26, pass = FALSE),
+    cost_halved = list(metric = "us_per_gradient", ratio = 0.5, pass = TRUE)
+  )
+  for (case in names(cases)) {
+    metric <- cases[[case]]$metric
+    gate <- benchmark_gate(
+      gate_input(cases[[case]]$ratio, metric = metric),
+      bar = 1.25, metric = metric
+    )
+    expect_equal(gate$ratio, cases[[case]]$ratio, info = case)
+    expect_identical(gate$pass, cases[[case]]$pass, info = case)
+    expect_identical(
+      grepl("at least 1 / bar", gate$note), metric == rate,
+      info = case
+    )
+  }
+})
+
+test_that("a rate's pass probability mirrors a cost's", {
+  # an unchanged rate passes when its mean log ratio is at least -log(bar), so
+  # P(pass) = 1 - pnorm(-log(bar) / se) = pnorm(log(bar) / se), with
+  # se = sd / sqrt(n)
+  ratios <- c(0.9, 1.0, 1.1)
+  se <- stats::sd(log(ratios)) / sqrt(3)
+  gate <- benchmark_gate(
+    gate_input(ratios, metric = "ess_tail_per_chain_sec_sampling"),
+    metric = "ess_tail_per_chain_sec_sampling", bar = 1.2
+  )
+  expect_equal(gate$p_pass_unchanged, 1 - stats::pnorm(-log(1.2) / se))
 })
 
 test_that("a run too noisy to judge is warned about", {
@@ -104,8 +163,16 @@ test_that("the gate names runs that did not converge", {
 test_that("benchmark_gate() refuses what it cannot judge", {
   expect_error(benchmark_gate(tibble::tibble(a = 1)), "benchmark_model")
   expect_error(benchmark_gate(gate_input(1.1), bar = -1), "bar")
-  expect_error(benchmark_gate(gate_input(1.1), metric = "nope"), "metric")
   expect_error(benchmark_gate(gate_input(1.1), ci_level = 1), "ci_level")
+  # not a column, a column that is neither cost nor rate, and a cost the rows
+  # do not carry
+  for (metric in list("nope", "implementation", "wall_seconds", 1)) {
+    expect_error(
+      benchmark_gate(gate_input(1.1), metric = metric),
+      "metric.*cost or a rate",
+      info = format(metric)
+    )
+  }
 })
 
 # the benchmark
@@ -148,7 +215,7 @@ test_that("each implementation records its own thread count", {
   expect_setequal(threads, c(1L, 2L))
 })
 
-test_that("the speed-up is the serial cost over the threaded, paired by round", {
+test_that("the speed-up is serial over threaded cost, paired by round", {
   plan <- mixture2p_plan()
   # model_metrics() times every chain at 1 second of sampling, so a chain's cost
   # is 1e6 / leapfrog us: 1000 us serial, and 625, 500 and 416.7 us threaded in
@@ -169,34 +236,35 @@ test_that("the speed-up is the serial cost over the threaded, paired by round", 
   expect_equal(row$speedup, exp(mean(logs)))
   expect_equal(row$speedup_low, exp(mean(logs) - half))
   expect_equal(row$speedup_high, exp(mean(logs) + half))
-  expect_identical(summary$speedup[summary$implementation == "current:1"], NA_real_)
+  serial <- summary[summary$implementation == "current:1", ]
+  expect_identical(serial$speedup, NA_real_)
 })
 
-test_that("a threaded implementation notes data too small to split", {
+test_that("a threaded run is noted only when one chunk holds all rows", {
   plan <- mixture2p_plan()
-  # brms's default grainsize is max(100, rows / (2 * threads)); with two
-  # threads, 150 rows give 100, below one chunk per thread, and 2000 rows give
-  # 500, above it
+  # brms's default grainsize is max(100, rows / (2 * threads)): 100 at two
+  # threads up to 400 rows, 500 at 2000 rows. The note is due when the rows are
+  # no more than the grainsize, and never for a serial implementation
   cases <- list(
-    small = list(
-      design = list(n_subjects = 3L, n_trials = 50L),
-      grainsize = 100L, noted = TRUE
-    ),
-    large = list(
-      design = list(n_subjects = 20L, n_trials = 100L),
-      grainsize = 500L, noted = FALSE
-    )
+    at_grainsize = list(n_subjects = 2L, n_trials = 50L, grainsize = 100L),
+    one_row_more = list(n_subjects = 1L, n_trials = 101L, grainsize = 100L),
+    above = list(n_subjects = 20L, n_trials = 100L, grainsize = 500L)
   )
   for (case in names(cases)) {
+    design <- cases[[case]][c("n_subjects", "n_trials")]
     out <- benchmark_model(
       plan,
-      design = cases[[case]]$design, runs = 1L, warmup_runs = 0L,
+      design = design, runs = 1L, warmup_runs = 0L,
       .fitter = recording_fitter()$fit, .metrics = model_metrics()
     )
-    impl <- attr(out, "record")$implementations
+    record <- attr(out, "record")
+    impl <- record$implementations
     threaded <- impl[impl$threads == 2L, ]
     expect_identical(threaded$grainsize, cases[[case]]$grainsize, info = case)
-    expect_identical(nzchar(threaded$note), cases[[case]]$noted, info = case)
+    expect_identical(
+      nzchar(threaded$note), record$rows <= threaded$grainsize,
+      info = case
+    )
     expect_identical(impl$note[impl$threads == 1L], "", info = case)
   }
 })
@@ -260,7 +328,7 @@ test_that("a reference is fitted from its own program and starting values", {
   expect_true(gate$pass)
 })
 
-test_that("a reference missing a field is refused with its name", {
+test_that("a reference that does not fit the call is refused by name", {
   plan <- mixture2p_plan()
   first <- benchmark_model(
     plan,
@@ -268,16 +336,41 @@ test_that("a reference missing a field is refused with its name", {
     .fitter = recording_fitter()$fit, .metrics = model_metrics()
   )
   published <- attr(first, "record")
-  published$inits <- NULL
-  expect_error(
-    benchmark_model(
-      plan,
-      design = small_design, threads = 1L, runs = 1L, warmup_runs = 0L,
-      reference = published, .fitter = recording_fitter()$fit,
-      .metrics = model_metrics()
-    ),
-    "inits"
+  without <- function(field) {
+    published[field] <- NULL
+    published
+  }
+  no_column <- published
+  no_column$implementations$n_parameters <- NULL
+  future <- published
+  future$format <- 99L
+  other_model <- published
+  other_model$model <- "ezdm"
+  other_design <- published
+  other_design$design$n_trials <- 60L
+  cases <- list(
+    no_inits = list(record = without("inits"), message = "inits"),
+    no_model = list(record = without("model"), message = "model"),
+    no_column = list(record = no_column, message = "n_parameters"),
+    format = list(record = future, message = "format"),
+    other_model = list(record = other_model, message = "ezdm.*mixture2p"),
+    other_design = list(record = other_design, message = "60 trials"),
+    threads = list(record = published, threads = 2L, message = "current:2"),
+    rounds = list(record = published, runs = 2L, message = "1 round")
   )
+  for (case in names(cases)) {
+    expect_error(
+      benchmark_model(
+        plan,
+        design = small_design, threads = cases[[case]]$threads %||% 1L,
+        runs = cases[[case]]$runs %||% 1L, warmup_runs = 0L,
+        reference = cases[[case]]$record, .fitter = recording_fitter()$fit,
+        .metrics = model_metrics()
+      ),
+      cases[[case]]$message,
+      info = case
+    )
+  }
 })
 
 test_that("a plan whose sampler thins is refused", {

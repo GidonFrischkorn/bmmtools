@@ -90,7 +90,10 @@ test_that("the load average is the first number of the system's report", {
     macos = list(text = "{ 1.25 1.10 0.98 }", load = 1.25),
     empty = list(text = character(), load = NA_real_),
     missing = list(text = NA_character_, load = NA_real_),
-    garbage = list(text = "load unknown", load = NA_real_)
+    garbage = list(text = "load unknown", load = NA_real_),
+    blank = list(text = "", load = NA_real_),
+    spaces = list(text = "   ", load = NA_real_),
+    braces = list(text = "{ }", load = NA_real_)
   )
   for (case in names(cases)) {
     expect_identical(
@@ -101,7 +104,9 @@ test_that("the load average is the first number of the system's report", {
 })
 
 test_that("an unreadable load is NA without a warning", {
-  expect_no_warning(load <- machine_load(sysname = "Windows"))
+  # reading a file that does not exist warns and then errors
+  missing <- file.path(withr::local_tempdir(), "loadavg")
+  expect_no_warning(load <- machine_load("Linux", loadavg = missing))
   expect_identical(load, NA_real_)
-  expect_type(machine_load(), "double")
+  expect_identical(machine_load(sysname = "Windows"), NA_real_)
 })

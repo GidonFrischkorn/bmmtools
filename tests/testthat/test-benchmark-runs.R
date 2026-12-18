@@ -640,6 +640,8 @@ test_that("every implementation of a round fits under the round's seed", {
   seeds <- vapply(seen$log, `[[`, double(1), "seed")
   expect_identical(seeds, c(11, 11, 12, 12, 13, 13))
   expect_identical(attr(out, "settings")$seeds, c(11, 12, 13))
+  # no round's seed stands for the call's
+  expect_null(attr(out, "settings")$dots$seed)
 })
 
 test_that("seeds of the wrong length, or beside a seed, are refused", {
