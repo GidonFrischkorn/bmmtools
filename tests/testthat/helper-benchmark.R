@@ -121,11 +121,16 @@ fake_cmdstan_fit <- function(warmup_seconds = c(3, 4),
     dim = c(n_sampling, chains, 2L),
     dimnames = list(NULL, NULL, c("lp__", "b"))
   ))
+  # typed as cmdstanr's CSV reader stores them: numbers as doubles, and a
+  # true/false setting as 1L/0L
   metadata <- list(
-    iter_warmup = n_warmup, iter_sampling = n_sampling, thin = thin,
-    save_warmup = save_warmup, max_treedepth = 10, seed = seed
+    iter_warmup = as.double(n_warmup), iter_sampling = as.double(n_sampling),
+    thin = as.double(thin), save_warmup = as.integer(save_warmup),
+    max_treedepth = 10, seed = as.double(seed)
   )
-  metadata$threads_per_chain <- threads_per_chain
+  if (!is.null(threads_per_chain)) {
+    metadata$threads_per_chain <- as.double(threads_per_chain)
+  }
   structure(
     list(
       time = function() {

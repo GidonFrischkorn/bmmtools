@@ -337,8 +337,7 @@ test_that("benchmark_compile() validates force and .compiler", {
 
 test_that("benchmark_compile() can measure a reuse instead of a compile", {
   out <- benchmark_compile(
-    "// c",
-    force = FALSE, .compiler = function(...) list()
+    "// c", force = FALSE, .compiler = function(...) list()
   )
   expect_false(out$forced)
   expect_true(is.na(out$exe))
@@ -486,6 +485,7 @@ test_that("a CmdStan fit's thinning, warmup and threads follow the rules", {
   expect_true(is.na(thinned$us_per_gradient))
   expect_equal(thinned$leapfrog_sampling, 2000)
 
+  # cmdstanr stores an unsaved warmup as 0L
   unsaved <- benchmark_metrics(fake_cmdstan_fit(save_warmup = FALSE))
   expect_true(is.na(unsaved$leapfrog_warmup))
   expect_true(is.na(unsaved$us_per_gradient_warmup))

@@ -580,9 +580,10 @@ benchmark_metrics.CmdStanMCMC <- function(fit,
   )
   sampling <- leapfrog_from_nuts(nuts)
   # cmdstanr refuses warmup diagnostics a fit did not save, so the fit
-  # decides, whatever `inc_warmup` says, as for a brmsfit
+  # decides, whatever `inc_warmup` says, as for a brmsfit; its metadata stores
+  # the setting as 1L or 0L
   warmup <- NULL
-  if (!isFALSE(inc_warmup) && isTRUE(meta$save_warmup)) {
+  if (!isFALSE(inc_warmup) && isTRUE(meta$save_warmup == 1)) {
     total <- nuts_from_sampler_diagnostics(tryCatch(
       fit$sampler_diagnostics(inc_warmup = TRUE),
       error = function(e) NULL
