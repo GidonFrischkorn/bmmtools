@@ -28,6 +28,16 @@
   `validation_plan()` gains `reference_trials`, by default the grid's second
   number of trials, and `reference_trials_reason` (#103).
 
+* New `card_guidance()` says what each design of a validation supports:
+  the interval width on population means, the width and detection rates of
+  correlations, the median subject-level r labelled "good", "adequate",
+  "limited" or "not recommended", and the fits with sampling problems.
+  `run_validation()` stores it as `guidance`, and the card prints it in a
+  section "What each design supports". `summary()` of a recovery gains
+  `r_median`; `write_card_summary()` gains `guidance` and
+  `plan$reference_trials`. A result stored earlier has no guidance until it
+  is run again (#103).
+
 * A validation stage that failed with an error naming a file wrote the local
   path (home or temporary directory, run directory) into the stored result and
   the card. `run_validation()` now replaces the path by the file's name, or by
