@@ -513,6 +513,8 @@ without refitting anything. bmmtools plans a *validation card* for each
 model it supports, a standard report on the same grid of designs; the
 card for `ezdm` will replace this page
 ([issue #21](https://github.com/GidonFrischkorn/bmmtools/issues/21)).
+The [cell explorer](recovery-ezdm-explorer.html) shows the same fits one
+design at a time.
 
 **Reading the figures.** Most figures below are drawn by
 `plot_design()`: a quantity on the y axis, the number of trials on a log

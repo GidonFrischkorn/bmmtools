@@ -1,5 +1,12 @@
 # bmmtools (development version)
 
+* New `write_explorer_data()` writes a recovery grid's fits, cells,
+  summary and the design profiles of `plot_design()`, with their bars, to a
+  JSON file with a schema version, the run's versions and its run record.
+  The new article "The EZ diffusion recovery, one design at a time" uses it
+  for a cell explorer: pick subjects, trials, level and parameter to see
+  that design's estimates against the truth and its place on the profiles
+  (#43).
 * New defaults judge a validation card. The computation verdict judges Rhat
   and divergences from the reference design upward. The SBC verdict lets 5%
   of fits fail a check. The prior check, identifiability and data
