@@ -485,11 +485,22 @@ test_that("a CmdStan fit's thinning, warmup and threads follow the rules", {
   expect_true(is.na(thinned$us_per_gradient))
   expect_equal(thinned$leapfrog_sampling, 2000)
 
-  # cmdstanr stores an unsaved warmup as 0L
-  unsaved <- benchmark_metrics(fake_cmdstan_fit(save_warmup = FALSE))
-  expect_true(is.na(unsaved$leapfrog_warmup))
-  expect_true(is.na(unsaved$us_per_gradient_warmup))
-  expect_equal(unsaved$us_per_gradient, 1500)
+  # cmdstanr stores the setting as 1L or 0L; a fit without it reads as unsaved.
+  # Saved: 100 warmup iterations x 20 steps x 2 chains, 3 and 4 seconds
+  warmup_cases <- list(
+    saved = list(save_warmup = TRUE, leapfrog = 4000, cost = 1750),
+    unsaved = list(save_warmup = FALSE, leapfrog = NA_real_, cost = NA_real_),
+    absent = list(save_warmup = NULL, leapfrog = NA_real_, cost = NA_real_)
+  )
+  for (case in names(warmup_cases)) {
+    expected <- warmup_cases[[case]]
+    row <- benchmark_metrics(
+      fake_cmdstan_fit(save_warmup = expected$save_warmup)
+    )
+    expect_equal(row$leapfrog_warmup, expected$leapfrog, info = case)
+    expect_equal(row$us_per_gradient_warmup, expected$cost, info = case)
+    expect_equal(row$us_per_gradient, 1500, info = case)
+  }
 
   threaded <- benchmark_metrics(fake_cmdstan_fit(threads_per_chain = 2L))
   expect_identical(threaded$fit_threads, 2L)

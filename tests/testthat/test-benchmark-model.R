@@ -164,8 +164,8 @@ test_that("benchmark_gate() refuses what it cannot judge", {
   expect_error(benchmark_gate(tibble::tibble(a = 1)), "benchmark_model")
   expect_error(benchmark_gate(gate_input(1.1), bar = -1), "bar")
   expect_error(benchmark_gate(gate_input(1.1), ci_level = 1), "ci_level")
-  # not a column, a column that is neither cost nor rate, and a cost the rows
-  # do not carry
+  # not a column, a column that is neither cost nor rate, a cost the rows do not
+  # carry, and the compile time, one measurement repeated on every round
   for (metric in list("nope", "implementation", "wall_seconds", 1)) {
     expect_error(
       benchmark_gate(gate_input(1.1), metric = metric),
@@ -173,6 +173,11 @@ test_that("benchmark_gate() refuses what it cannot judge", {
       info = format(metric)
     )
   }
+  compiled <- gate_input(c(1.1, 1.2), metric = "compile_seconds")
+  expect_error(
+    benchmark_gate(compiled, metric = "compile_seconds"),
+    "metric.*cost or a rate"
+  )
 })
 
 # the benchmark
@@ -242,30 +247,75 @@ test_that("the speed-up is serial over threaded cost, paired by round", {
 
 test_that("a threaded run is noted only when one chunk holds all rows", {
   plan <- mixture2p_plan()
-  # brms's default grainsize is max(100, rows / (2 * threads)): 100 at two
-  # threads up to 400 rows, 500 at 2000 rows. The note is due when the rows are
-  # no more than the grainsize, and never for a serial implementation
+  # brms's default grainsize is max(100, ceiling(rows / (2 * threads))), so the
+  # current code is one chunk at 100 rows or fewer; a reference brings its own
+  # grainsize, which places the boundary elsewhere
+  one_chunk <- function(rows, grainsize) {
+    paste0(
+      "the ", rows, " data rows fit in one chunk of the grainsize (",
+      grainsize, "), so threading does not split the likelihood"
+    )
+  }
+  first <- benchmark_model(
+    plan,
+    design = small_design, threads = 2L, runs = 1L, warmup_runs = 0L,
+    .fitter = recording_fitter()$fit, .metrics = model_metrics()
+  )
+  published_at <- function(grainsize) {
+    record <- attr(first, "record")
+    record$implementations$grainsize <- grainsize
+    record
+  }
   cases <- list(
-    at_grainsize = list(n_subjects = 2L, n_trials = 50L, grainsize = 100L),
-    one_row_more = list(n_subjects = 1L, n_trials = 101L, grainsize = 100L),
-    above = list(n_subjects = 20L, n_trials = 100L, grainsize = 500L)
+    two_at_100 = list(
+      design = c(2L, 50L), threads = 2L, grainsize = 100L,
+      note = one_chunk(100, 100)
+    ),
+    two_at_101 = list(
+      design = c(1L, 101L), threads = 2L, grainsize = 100L, note = ""
+    ),
+    three_at_100 = list(
+      design = c(2L, 50L), threads = 3L, grainsize = 100L,
+      note = one_chunk(100, 100)
+    ),
+    four_at_101 = list(
+      design = c(1L, 101L), threads = 4L, grainsize = 100L, note = ""
+    ),
+    two_at_2000 = list(
+      design = c(20L, 100L), threads = 2L, grainsize = 500L, note = ""
+    ),
+    four_at_2000 = list(
+      design = c(20L, 100L), threads = 4L, grainsize = 250L, note = ""
+    ),
+    reference_150_at_150 = list(
+      design = c(3L, 50L), threads = 2L, reference = published_at(150L),
+      checked = "reference:2", grainsize = 150L, note = one_chunk(150, 150)
+    ),
+    reference_149_at_150 = list(
+      design = c(3L, 50L), threads = 2L, reference = published_at(149L),
+      checked = "reference:2", grainsize = 149L, note = ""
+    )
   )
   for (case in names(cases)) {
-    design <- cases[[case]][c("n_subjects", "n_trials")]
+    expected <- cases[[case]]
+    with_serial <- is.null(expected$reference)
     out <- benchmark_model(
       plan,
-      design = design, runs = 1L, warmup_runs = 0L,
+      design = list(
+        n_subjects = expected$design[[1L]], n_trials = expected$design[[2L]]
+      ),
+      threads = if (with_serial) c(1L, expected$threads) else expected$threads,
+      runs = 1L, warmup_runs = 0L, reference = expected$reference,
       .fitter = recording_fitter()$fit, .metrics = model_metrics()
     )
-    record <- attr(out, "record")
-    impl <- record$implementations
-    threaded <- impl[impl$threads == 2L, ]
-    expect_identical(threaded$grainsize, cases[[case]]$grainsize, info = case)
-    expect_identical(
-      nzchar(threaded$note), record$rows <= threaded$grainsize,
-      info = case
-    )
-    expect_identical(impl$note[impl$threads == 1L], "", info = case)
+    impl <- attr(out, "record")$implementations
+    checked <- expected$checked %||% paste0("current:", expected$threads)
+    row <- impl[impl$implementation == checked, ]
+    expect_identical(row$grainsize, expected$grainsize, info = case)
+    expect_identical(row$note, expected$note, info = case)
+    if (with_serial) {
+      expect_identical(impl$note[impl$threads == 1L], "", info = case)
+    }
   }
 })
 
@@ -348,15 +398,46 @@ test_that("a reference that does not fit the call is refused by name", {
   other_model$model <- "ezdm"
   other_design <- published
   other_design$design$n_trials <- 60L
+  null_model <- published
+  null_model["model"] <- list(NULL)
+  null_design <- published
+  null_design["design"] <- list(NULL)
+  # a record run at one and two threads whose two-thread program is lost
+  both <- attr(benchmark_model(
+    plan,
+    design = small_design, threads = c(1L, 2L), runs = 1L, warmup_runs = 0L,
+    .fitter = recording_fitter()$fit, .metrics = model_metrics()
+  ), "record")
+  no_code <- both
+  no_code$stan_code[["current:2"]] <- NULL
+  lacks <- "`reference` lacks the field"
   cases <- list(
-    no_inits = list(record = without("inits"), message = "inits"),
-    no_model = list(record = without("model"), message = "model"),
-    no_column = list(record = no_column, message = "n_parameters"),
-    format = list(record = future, message = "format"),
-    other_model = list(record = other_model, message = "ezdm.*mixture2p"),
-    other_design = list(record = other_design, message = "60 trials"),
-    threads = list(record = published, threads = 2L, message = "current:2"),
-    rounds = list(record = published, runs = 2L, message = "1 round")
+    no_inits = list(record = without("inits"), message = paste(lacks, "inits")),
+    no_model = list(record = without("model"), message = paste(lacks, "model")),
+    null_model = list(record = null_model, message = paste(lacks, "model")),
+    null_design = list(record = null_design, message = paste(lacks, "design")),
+    no_column = list(
+      record = no_column, message = "lacks the column n_parameters"
+    ),
+    format = list(record = future, message = "record format 99"),
+    other_model = list(
+      record = other_model, message = "record of \"ezdm\".*for \"mixture2p\""
+    ),
+    other_design = list(
+      record = other_design, message = "3 subjects x 60 trials"
+    ),
+    threads = list(
+      record = published, threads = c(1L, 2L),
+      message = "no implementation \"current:2\""
+    ),
+    no_code = list(
+      record = no_code, threads = c(1L, 2L),
+      message = "no program for \"current:2\""
+    ),
+    rounds = list(
+      record = published, runs = 2L,
+      message = "initial values for 1 round, and this call runs 2"
+    )
   )
   for (case in names(cases)) {
     expect_error(
@@ -383,6 +464,34 @@ test_that("a plan whose sampler thins is refused", {
     ),
     "thin"
   )
+})
+
+test_that("a seed that is not whole is refused by its source before any fit", {
+  plan <- mixture2p_plan()
+  cases <- list(
+    argument = list(
+      plan = plan, seed = 1.5,
+      message = "`seed` must hold whole numbers, not 1.5"
+    ),
+    plan = list(
+      plan = validation_plan("mixture2p", seed = 2.5), seed = NULL,
+      message = "`plan\\$seed` must hold whole numbers, not 2.5"
+    )
+  )
+  for (case in names(cases)) {
+    fitter <- recording_fitter()
+    error <- expect_error(
+      benchmark_model(
+        cases[[case]]$plan,
+        seed = cases[[case]]$seed, design = small_design, runs = 1L,
+        warmup_runs = 0L, .fitter = fitter$fit, .metrics = model_metrics()
+      ),
+      cases[[case]]$message,
+      info = case
+    )
+    expect_false(grepl("seeds", conditionMessage(error)), info = case)
+    expect_length(fitter$calls$log, 0L)
+  }
 })
 
 # publishing

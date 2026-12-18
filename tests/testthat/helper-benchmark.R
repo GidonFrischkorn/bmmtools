@@ -88,7 +88,8 @@ mock_metrics <- function(scale = 1) {
 # `$sampler_diagnostics(inc_warmup)` (iterations x chains x variables draws
 # arrays; asking for warmup a fit did not save is an error), and `$metadata()`
 # (`iter_warmup`, `iter_sampling`, `thin`, `save_warmup`, `max_treedepth`,
-# `seed`, `threads_per_chain` when threaded).
+# `seed`, `threads_per_chain` when threaded). `save_warmup = NULL` leaves the
+# setting out of the metadata.
 fake_cmdstan_fit <- function(warmup_seconds = c(3, 4),
                              sample_seconds = c(1, 2),
                              leapfrog = 10,
@@ -125,9 +126,9 @@ fake_cmdstan_fit <- function(warmup_seconds = c(3, 4),
   # true/false setting as 1L/0L
   metadata <- list(
     iter_warmup = as.double(n_warmup), iter_sampling = as.double(n_sampling),
-    thin = as.double(thin), save_warmup = as.integer(save_warmup),
-    max_treedepth = 10, seed = as.double(seed)
+    thin = as.double(thin), max_treedepth = 10, seed = as.double(seed)
   )
+  if (!is.null(save_warmup)) metadata$save_warmup <- as.integer(save_warmup)
   if (!is.null(threads_per_chain)) {
     metadata$threads_per_chain <- as.double(threads_per_chain)
   }
@@ -149,7 +150,7 @@ fake_cmdstan_fit <- function(warmup_seconds = c(3, 4),
         if (!inc_warmup) {
           return(sampling)
         }
-        if (!save_warmup) {
+        if (!isTRUE(save_warmup)) {
           stop(
             "Warmup sampler diagnostics were requested from a fit object ",
             "without them!"
