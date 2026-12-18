@@ -542,7 +542,7 @@ if (!is.null(guidance) && nrow(guidance) > 0L) {
     cat("\n### ", headings[[purpose]], "\n", sep = "")
     # the SDs of the parameters the table lists, which are the ones that
     # vary between subjects
-    sds <- unlist(plan$sds)[intersect(rows$term, names(plan$sds))]
+    sds <- unlist(plan$sds)[intersect(names(plan$sds), rows$term)]
     if (identical(purpose, "subject estimates") && length(sds) > 0L) {
       cat(
         "\nThe label beside each median r holds for the between-subject ",

@@ -60,7 +60,7 @@ test_that("the summary has the schema's keys, in order, with their types", {
     "schema_version", "card", "model", "model_version", "bmm_version",
     "bmm_ref", "bmmtools_version", "contract_version", "prior_set_version",
     "generated", "written_by", "plan", "headline", "stages",
-    "data_requirements", "run_record", "changes", "benchmark"
+    "data_requirements", "guidance", "run_record", "changes", "benchmark"
   ))
   expect_identical(json$schema_version, "1")
   expect_identical(json$card, "mock")
@@ -79,7 +79,9 @@ test_that("the summary has the schema's keys, in order, with their types", {
   expect_identical(
     json$written_by, as.character(utils::packageVersion("bmmtools"))
   )
-  expect_named(json$plan, c("version", "hash", "seed", "defaults", "generator"))
+  expect_named(json$plan, c(
+    "version", "hash", "seed", "defaults", "generator", "reference_trials"
+  ))
   expect_identical(json$plan$hash, result$plan$hash)
   expect_equal(json$plan$seed, result$plan$seed)
   expect_identical(json$plan$generator, result$generator)
@@ -134,6 +136,39 @@ test_that("the numbers of the summary are those of card_numbers()", {
   # 15 significant digits: equal to a relative 1e-12, not bit for bit
   expect_equal(got$value, ref$value, tolerance = 1e-12)
   expect_equal(got$mcse, ref$mcse, tolerance = 1e-12)
+})
+
+test_that("the guidance and the reference design are the stored ones", {
+  skip_card_summary()
+  result <- summary_base_result()
+  json <- summary_of(result)
+
+  # the small plan's grid has 10 and 20 trials: the second is the reference
+  expect_identical(json$plan$reference_trials, 20L)
+  expect_identical(result$reference_trials, 20L)
+  got <- summary_rows(json$guidance, list(
+    condition = NA_character_, purpose = NA_character_, term = NA_character_,
+    metric = NA_character_, value = NA_real_, label = NA_character_
+  ))
+  ref <- as.data.frame(result$guidance)
+  expect_true(nrow(ref) > 0L)
+  for (key in c("condition", "purpose", "term", "metric", "label")) {
+    expect_identical(got[[key]], ref[[key]], info = key)
+  }
+  expect_equal(got$value, ref$value, tolerance = 1e-12)
+  for (row in json$guidance) {
+    expect_named(
+      row, c("condition", "purpose", "term", "metric", "value", "label")
+    )
+  }
+
+  # a result stored before the guidance has none to write, and its
+  # reference design is resolved from its plan
+  result$guidance <- NULL
+  result$reference_trials <- NULL
+  json <- summary_of(result)
+  expect_identical(json$guidance, list())
+  expect_identical(json$plan$reference_trials, 20L)
 })
 
 test_that("the verdict rows of the summary are the stored verdict table", {

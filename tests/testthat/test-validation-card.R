@@ -292,6 +292,61 @@ test_that("the changes section lists the moved rows and the count", {
   )
 })
 
+test_that("the guidance section prints each purpose and labels the median r", {
+  skip_card_render()
+  # the read-off plan's generator gives the subjects a spread, so the mock's
+  # subject estimates have an r to label
+  dir <- withr::local_tempdir()
+  result <- mock_validation(
+    readoff_validation_plan(), dir, validation_mock_fitter()
+  )
+  out <- file.path(dir, "card.html")
+  render_card(result, out)
+  card <- list(result = result, out = out, text = card_visible_text(out))
+  guidance <- result$guidance
+  section <- card_section(card$text, "What each design supports", "Changes")
+  headings <- c(
+    "population means" = "Population means: interval width",
+    "correlations" = "Correlations between parameters",
+    "subject estimates" = "Subject estimates: median r",
+    "sampling" = "Sampling: fits with problems"
+  )
+  expect_setequal(unique(guidance$purpose), names(headings))
+  for (heading in headings) expect_match(section, heading, fixed = TRUE)
+  labelled <- guidance[!is.na(guidance$label), ]
+  expect_true(nrow(labelled) > 0L)
+  for (i in seq_len(nrow(labelled))) {
+    shown <- sprintf(
+      "%s (%s)", format(signif(labelled$value[[i]], 3), trim = TRUE),
+      labelled$label[[i]]
+    )
+    expect_match(section, shown, fixed = TRUE, info = shown)
+  }
+  # the SDs the labels hold for, as the plan simulates them
+  sds <- card$result$plan$sds
+  expect_match(
+    section,
+    paste(names(sds), format(signif(sds, 3), trim = TRUE), collapse = ", "),
+    fixed = TRUE
+  )
+  for (word in c("not met", "not judged", "validated")) {
+    expect_no_match(section, word, fixed = TRUE)
+  }
+  expect_identical(card_unexplained_numbers(card$out, card$result), character())
+})
+
+test_that("a result stored without guidance renders without its section", {
+  skip_card_render()
+  dir <- withr::local_tempdir()
+  result <- card_result(dir)
+  result$guidance <- NULL
+  out <- file.path(dir, "card.html")
+  render_card(result, out)
+  text <- card_visible_text(out)
+  expect_no_match(text, "What each design supports", fixed = TRUE)
+  expect_match(text, "Mixture weights", fixed = TRUE)
+})
+
 test_that("a model section prints its title and its numbers", {
   skip_card_render()
   card <- rendered()
