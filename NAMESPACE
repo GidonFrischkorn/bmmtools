@@ -123,6 +123,7 @@ export(validation_defaults)
 export(validation_plan)
 export(verdict_table)
 export(write_card_summary)
+export(write_explorer_data)
 export(write_plan)
 importFrom(dplyr,dplyr_reconstruct)
 importFrom(rlang,

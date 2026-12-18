@@ -84,19 +84,7 @@
 #' @export
 write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
   result <- read_previous_validation(result, "result", allow_null = FALSE)
-  single <- is.character(path) && length(path) == 1L
-  if (!single || is.na(path) || !grepl("\\.json$", path)) {
-    # nolint next: object_usage_linter. Used by cli's glue interpolation.
-    found <- if (single && !is.na(path)) {
-      cli::format_inline("{.file {path}}")
-    } else {
-      cli::format_inline("{.obj_type_friendly {path}}")
-    }
-    cli::cli_abort(
-      "{.arg path} must be a single file path ending in {.file .json}, \\
-       not {found}."
-    )
-  }
+  check_json_path(path)
   card <- card %||% sub("\\.json$", "", basename(path))
   if (!rlang::is_string(card) || !grepl("^[a-z][a-z0-9_]*$", card)) {
     # nolint next: object_usage_linter. Used by cli's glue interpolation.
@@ -122,24 +110,8 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
 
   plan <- result$plan
   info <- as.data.frame(result$run_info)
-  first <- info[match("start", info$when, nomatch = 1L), , drop = FALSE]
-  # what the run recorded; a result stored before the run recorded the
-  # model's metadata and bmm's commit has none of them
-  recorded <- vapply(
-    c(
-      "model_version", "bmm_version", "bmm_ref", "bmmtools_version",
-      "contract_version", "prior_set_version"
-    ),
-    function(column) {
-      if (column %in% names(first)) {
-        string_or_na(first[[column]])
-      } else {
-        NA_character_
-      }
-    },
-    character(1)
-  )
-  model_version <- if ("model_version" %in% names(first)) {
+  recorded <- run_versions(info)
+  model_version <- if ("model_version" %in% names(info)) {
     recorded[["model_version"]]
   } else {
     metadata_from_fields(plan$model)$version
@@ -226,19 +198,6 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
     )
   }
 
-  # An allowlist, so that a column added to run_info() later (one that
-  # names the machine, say) is not published until it is added here
-  published <- c(
-    "when", "timestamp", "seconds", "r_version", "platform", "cores",
-    "cpu_model", "memory_gb", "bmm_version", "bmm_ref", "brms_version",
-    "cmdstanr_version", "posterior_version", "bmmtools_version",
-    "cmdstan_version", "backend", "workers", "model_version",
-    "contract_version", "prior_set_version"
-  )
-
-  # Every array of the schema is a list or wrapped in I(): with auto_unbox,
-  # a vector of length one would be a scalar in one card and an array in
-  # another
   summary <- list(
     schema_version = "1",
     card = card,
@@ -273,54 +232,10 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
         requirements[c("term", "threshold", "smallest", "status")]
       )
     ),
-    run_record = json_rows(info[intersect(published, names(info))]),
+    run_record = run_record_rows(info),
     changes = summary_changes,
     benchmark = NULL
   )
-  json <- jsonlite::toJSON(
-    summary,
-    auto_unbox = TRUE, null = "null", na = "null", digits = NA,
-    pretty = TRUE
-  )
-  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
-  writeLines(enc2utf8(as.character(json)), path, useBytes = TRUE)
+  write_json_file(summary, path, digits = NA, pretty = TRUE)
   invisible(path)
-}
-
-# A data frame with the values JSON can hold: times as ISO 8601 in UTC,
-# non-finite numbers as NA, factors as strings
-json_frame <- function(rows) {
-  rows <- as.data.frame(rows)
-  for (column in names(rows)) {
-    x <- rows[[column]]
-    if (inherits(x, "POSIXt")) {
-      rows[[column]] <- format(x, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
-    } else if (is.double(x)) {
-      x[!is.finite(x)] <- NA_real_
-      rows[[column]] <- x
-    } else if (is.factor(x)) {
-      rows[[column]] <- as.character(x)
-    }
-  }
-  rows
-}
-
-# The rows of a data frame as a list of objects of scalars; no frame is no
-# rows
-json_rows <- function(rows) {
-  if (is.null(rows)) {
-    return(list())
-  }
-  rows <- json_frame(rows)
-  lapply(seq_len(nrow(rows)), function(i) {
-    lapply(rows[i, , drop = FALSE], function(x) x[[1L]])
-  })
-}
-
-# One number for a scalar field of the schema: NA when absent or not finite
-json_number <- function(x) {
-  if (length(x) == 0L || !is.finite(x[[1L]])) {
-    return(NA_real_)
-  }
-  as.double(x[[1L]])
 }
