@@ -63,7 +63,9 @@ refused.}
 \item{.fitter}{The function that fits one program, for tests: it is
 called with \code{stan_code}, \code{data}, \code{init} (one list per chain), \code{seed},
 \code{chains}, \code{iter}, \code{warmup} and \code{threads}. By default the program is
-compiled once with cmdstanr and sampled.}
+compiled once with cmdstanr and sampled, which needs the cmdstanr
+package and CmdStan; the program is built with bmm and brms alone, as
+the cmdstanr backend would get it.}
 
 \item{.metrics}{As in \code{\link[=benchmark]{benchmark()}}; \code{\link[=benchmark_metrics]{benchmark_metrics()}} by default.}
 }

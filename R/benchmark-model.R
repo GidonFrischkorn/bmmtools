@@ -44,7 +44,9 @@
 #' @param .fitter The function that fits one program, for tests: it is
 #'   called with `stan_code`, `data`, `init` (one list per chain), `seed`,
 #'   `chains`, `iter`, `warmup` and `threads`. By default the program is
-#'   compiled once with cmdstanr and sampled.
+#'   compiled once with cmdstanr and sampled, which needs the cmdstanr
+#'   package and CmdStan; the program is built with bmm and brms alone, as
+#'   the cmdstanr backend would get it.
 #' @param .metrics As in [benchmark()]; [benchmark_metrics()] by default.
 #'
 #' @return A [benchmark()] result, one row per run, with the implementations
@@ -173,6 +175,9 @@ benchmark_model <- function(plan,
   }
   rlang::check_installed("bmm", "to build the model's Stan program.")
   rlang::check_installed("brms", "to build the model's Stan program.")
+  if (is.null(.fitter)) {
+    rlang::check_installed("cmdstanr", "to fit the benchmark's Stan programs.")
+  }
 
   # published with the card, so the machine is described but not named
   machine <- run_info()
@@ -180,33 +185,35 @@ benchmark_model <- function(plan,
   load_start <- machine_load()
   data <- validation_data(plan, design$n_subjects, design$n_trials, seed)
   formula <- validation_formula(plan)
-  # bmm's own configuration, read off an empty fit: the Stan code, the data
-  # and the initial-value function bmm would sample with, all through
-  # exported functions
+  # the program bmm would sample under cmdstanr, generated without cmdstanr:
+  # brms writes the code for a backend without loading it
   programs <- lapply(threads, function(k) {
     threading <- if (k > 1L) brms::threading(k, static = TRUE)
-    empty <- bmm::bmm(
-      formula, data, plan$model,
-      backend = "cmdstanr", empty = TRUE, threads = threading
-    )
-    standata <- brms::standata(empty)
+    standata <- bmm::standata(formula, data, plan$model, threads = threading)
     list(
-      stan_code = as.character(brms::stancode(empty)),
+      stan_code = as.character(bmm::stancode(
+        formula, data, plan$model,
+        backend = "cmdstanr", threads = threading
+      )),
       standata = standata,
-      grainsize = if (k > 1L) as.integer(standata$grainsize) else NA_integer_,
-      initfun = bmm::create_initfun(
-        empty$bmm$model, empty$data, empty$formula, empty$prior
-      )
+      grainsize = if (k > 1L) as.integer(standata$grainsize) else NA_integer_
     )
   })
   standata <- programs[[1L]]$standata
   standata$grainsize <- NULL
-  # the parameters do not depend on threading, so one program draws the
-  # starting values every implementation of a round starts from
+  # bmm's initial-value function needs a configured fit object. An empty fit
+  # compiles nothing, and rstan is brms's own import, so it is always there.
+  # The parameters do not depend on threading or the backend, so one serial
+  # fit draws the starting values every implementation of a round starts from
+  empty <- bmm::bmm(
+    formula, data, plan$model,
+    backend = "rstan", empty = TRUE
+  )
+  initfun <- bmm::create_initfun(
+    empty$bmm$model, empty$data, empty$formula, empty$prior
+  )
   inits <- lapply(seeds, function(s) {
-    withr::with_seed(s, lapply(seq_len(chains), function(i) {
-      programs[[1L]]$initfun()
-    }))
+    withr::with_seed(s, lapply(seq_len(chains), function(i) initfun()))
   })
   n_parameters <- length(unlist(inits[[1L]][[1L]]))
   rows <- nrow(data)
