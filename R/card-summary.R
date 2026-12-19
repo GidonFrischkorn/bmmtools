@@ -60,7 +60,8 @@
 #'
 #' `guidance` has one object per row of [card_guidance()] as
 #' [run_validation()] stored it: `condition`, `purpose`, `term`, `metric`,
-#' `value` and `label`. A result stored without it has an empty array.
+#' `value` and `label`. It is `null` for a result stored without the
+#' guidance, and an empty array for a guidance with no rows.
 #'
 #' `run_record` has one object per [run_info()] row of the run (its start
 #' and its end), without the host name or the process mark. Its `seconds`
@@ -240,11 +241,11 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
         requirements[c("term", "threshold", "smallest", "status")]
       )
     ),
-    guidance = json_rows(if (!is.null(result$guidance)) {
-      result$guidance[
+    guidance = if (!is.null(result$guidance)) {
+      json_rows(result$guidance[
         c("condition", "purpose", "term", "metric", "value", "label")
-      ]
-    }),
+      ])
+    },
     run_record = run_record_rows(info),
     changes = summary_changes,
     benchmark = NULL

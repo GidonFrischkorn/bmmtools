@@ -74,7 +74,8 @@ read-off per parameter and threshold.
 
 \code{guidance} has one object per row of \code{\link[=card_guidance]{card_guidance()}} as
 \code{\link[=run_validation]{run_validation()}} stored it: \code{condition}, \code{purpose}, \code{term}, \code{metric},
-\code{value} and \code{label}. A result stored without it has an empty array.
+\code{value} and \code{label}. It is \code{null} for a result stored without the
+guidance, and an empty array for a guidance with no rows.
 
 \code{run_record} has one object per \code{\link[=run_info]{run_info()}} row of the run (its start
 and its end), without the host name or the process mark. Its \code{seconds}
