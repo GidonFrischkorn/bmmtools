@@ -4,6 +4,7 @@
 \alias{benchmark_metrics}
 \alias{benchmark_metrics.default}
 \alias{benchmark_metrics.brmsfit}
+\alias{benchmark_metrics.CmdStanMCMC}
 \title{Measure one fit: compile, per-chain time, ESS per second, gradient cost}
 \usage{
 benchmark_metrics(fit, ...)
@@ -23,9 +24,24 @@ benchmark_metrics(fit, ...)
   divergent_max = 10,
   ...
 )
+
+\method{benchmark_metrics}{CmdStanMCMC}(
+  fit,
+  wall_seconds = NA_real_,
+  compile_seconds = NA_real_,
+  compile_source = NA_character_,
+  variables = NULL,
+  inc_warmup = NULL,
+  rhat_max = 1.05,
+  ess_bulk_min = 400,
+  ess_tail_min = NULL,
+  divergent_max = 10,
+  ...
+)
 }
 \arguments{
-\item{fit}{A fitted model, \code{bmmfit} or \code{brmsfit}.}
+\item{fit}{A fitted model: a \code{bmmfit} or \code{brmsfit}, or the
+\code{CmdStanMCMC} object cmdstanr's \verb{$sample()} returns.}
 
 \item{...}{Not used.}
 
@@ -71,6 +87,14 @@ parameter fixed by a constant prior has no posterior variance, no rhat
 and no ESS, and \code{n_variables} records how many were assessed. This is
 \code{\link[=check_convergence]{check_convergence()}}'s rule, and the convergence columns come from
 the same code.
+
+A \code{CmdStanMCMC} fit is measured by the same rules from what cmdstanr
+reports: the per-chain times from its \verb{$time()}, the leapfrog steps,
+divergences and tree depths from \verb{$sampler_diagnostics()}, the draws
+from \verb{$draws()}, and the settings (warmup and sampling iterations,
+\code{thin}, threads per chain, seed, maximum tree depth) from
+\verb{$metadata()}. Its draws carry Stan's own parameter names, not the
+names brms gives them.
 }
 \examples{
 \dontrun{

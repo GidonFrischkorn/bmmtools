@@ -146,7 +146,10 @@ generic_validation_defaults <- function() {
     reference = NULL,
     owner = NA_character_,
     version = NA_character_,
-    sections = list()
+    sections = list(),
+    # read by benchmark_model() only, never by a plan, so it changes no plan's
+    # hash
+    benchmark = list(design = list(n_subjects = 20L, n_trials = 100L))
   )
 }
 
@@ -310,8 +313,9 @@ validation_entries <- function() {
 #'   `reps`, `sampler` (passed to the fitter), `sbc` (the calibration's
 #'   design point, number of simulations, prior and the reason that prior
 #'   is not bmm's default, levels and sampler), `prior_check` (its design
-#'   point, draws and sampler), `reference`, `owner`, `version` and
-#'   `sections` (model-specific card sections).
+#'   point, draws and sampler), `reference`, `owner`, `version`,
+#'   `sections` (model-specific card sections) and `benchmark` (the
+#'   `design` [benchmark_model()] fits, `n_subjects` by `n_trials`).
 #'
 #' @details
 #' The standard grid is 20 and 50 subjects by 30, 100 and 300
@@ -340,6 +344,9 @@ validation_entries <- function() {
 #'   of 2 on log bound) at which some fits fail the card's convergence
 #'   criterion. From bmm 1.5.0 the default drift intercept prior is the
 #'   calibration's `normal(0, 2)`; the SD priors still differ.
+#'
+#' The benchmark design is 20 subjects by 100 trials for every entry and
+#' for a model without one.
 #'
 #' Each entry names its `owner`, who changes its values by pull request;
 #' the card prints the owner and the plan version.
