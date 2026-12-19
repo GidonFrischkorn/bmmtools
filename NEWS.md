@@ -260,6 +260,7 @@
 ## Developer-facing changes
 
 * A bmm model is read through `R/model-metadata.R`; a test fails on a new direct read of a model's field (#47).
+* A weekly `cards` workflow reports which published validation cards are current, stale or missing and opens an issue for a red one; it fits nothing (#56).
 
 # bmmtools 0.3.1
 
