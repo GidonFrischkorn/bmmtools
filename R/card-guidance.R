@@ -122,7 +122,17 @@ card_guidance <- function(result) {
   median_r <- rows$metric == "r_median"
   label[median_r] <- r_label(rows$value[median_r])
   digits <- rep(NA_integer_, nrow(rows))
-  digits[median_r] <- r_label_digits(rows$value[median_r])
+  # three significant digits, or more where the rounded number would fall
+  # under another label; signif() at 17 digits returns the double itself,
+  # so the loop ends
+  digits[median_r] <- vapply(rows$value[median_r], function(x) {
+    if (is.na(x)) {
+      return(NA_integer_)
+    }
+    d <- 3L
+    while (!identical(r_label(signif(x, d)), r_label(x))) d <- d + 1L
+    d
+  }, integer(1), USE.NAMES = FALSE)
   out <- tibble::tibble(
     condition = rows$condition,
     n_subjects = as.integer(plan$grid$n_subjects[design]),
@@ -148,20 +158,4 @@ r_label <- function(r) {
     labels = c("not recommended", "limited", "adequate", "good"),
     right = FALSE
   ))
-}
-
-# The significant digits at which a median r prints with its own label:
-# three, or more where the rounded number would fall under another label.
-# signif() at 17 digits returns the double itself, so the loop ends.
-r_label_digits <- function(r) {
-  vapply(r, function(x) {
-    if (is.na(x)) {
-      return(NA_integer_)
-    }
-    digits <- 3L
-    while (!identical(r_label(signif(x, digits)), r_label(x))) {
-      digits <- digits + 1L
-    }
-    digits
-  }, integer(1), USE.NAMES = FALSE)
 }
