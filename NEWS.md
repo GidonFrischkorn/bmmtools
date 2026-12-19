@@ -12,6 +12,13 @@
   row gains `load_start` and `load_end`, the machine's load around the fit.
   `benchmark_metrics()` now also measures a cmdstanr `CmdStanMCMC` fit (#57).
 
+* New `write_explorer_data()` writes a recovery grid's fits, cells,
+  summary and the design profiles of `plot_design()`, with their bars, to a
+  JSON file with a schema version, the run's versions and its run record.
+  The new article "The EZ diffusion recovery, one design at a time" uses it
+  for a cell explorer: pick subjects, trials, level and parameter to see
+  that design's estimates against the truth and its place on the profiles
+  (#43).
 * New defaults judge a validation card. The computation verdict judges Rhat
   and divergences from the reference design upward. The SBC verdict lets 5%
   of fits fail a check. The prior check, identifiability and data
@@ -250,6 +257,7 @@
 ## Developer-facing changes
 
 * A bmm model is read through `R/model-metadata.R`; a test fails on a new direct read of a model's field (#47).
+* A weekly `cards` workflow reports which published validation cards are current, stale or missing and opens an issue for a red one; it fits nothing (#56).
 
 # bmmtools 0.3.1
 

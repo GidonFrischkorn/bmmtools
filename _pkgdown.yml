@@ -91,6 +91,7 @@ reference:
   - compare_validations
   - render_card
   - write_card_summary
+  - write_explorer_data
 
 - title: Posterior checks
   desc: >
@@ -148,6 +149,7 @@ articles:
   contents:
   - articles/recovery-grid
   - articles/recovery-ezdm
+  - articles/recovery-ezdm-explorer
   - articles/correlation-recovery
   - articles/prior-check
   - articles/hierarchical-vs-ml
