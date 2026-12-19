@@ -83,6 +83,23 @@ fit_rng_seed <- function(seed, call = rlang::caller_env()) {
   seed
 }
 
+# R's generator takes a seed's integer part, so a fraction would be dropped in
+# silence; `arg` names where the seed came from
+check_whole_seed <- function(seed, arg, call = rlang::caller_env()) {
+  fraction <- seed[is.finite(seed) & seed != round(seed)]
+  if (length(fraction) > 0L) {
+    cli::cli_abort(
+      c(
+        "{.arg {arg}} must hold whole numbers, not \\
+         {format(fraction[[1L]], scientific = FALSE)}.",
+        i = "R's random number generator would drop the fraction."
+      ),
+      call = call
+    )
+  }
+  invisible(seed)
+}
+
 # a formula carries its environment, so `rlang::hash()` of a `bmmformula` differs between R
 # sessions; deparsing keeps what the formula says and drops where it was made
 formula_key <- function(x) {

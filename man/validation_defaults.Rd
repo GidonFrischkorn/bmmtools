@@ -19,8 +19,9 @@ truth on the link scale), \code{grid} (\code{n_subjects} by \code{n_trials}),
 \code{reps}, \code{sampler} (passed to the fitter), \code{sbc} (the calibration's
 design point, number of simulations, prior and the reason that prior
 is not bmm's default, levels and sampler), \code{prior_check} (its design
-point, draws and sampler), \code{reference}, \code{owner}, \code{version} and
-\code{sections} (model-specific card sections).
+point, draws and sampler), \code{reference}, \code{owner}, \code{version},
+\code{sections} (model-specific card sections) and \code{benchmark} (the
+\code{design} \code{\link[=benchmark_model]{benchmark_model()}} fits, \code{n_subjects} by \code{n_trials}).
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
@@ -60,6 +61,9 @@ of 2 on log bound) at which some fits fail the card's convergence
 criterion. From bmm 1.5.0 the default drift intercept prior is the
 calibration's \code{normal(0, 2)}; the SD priors still differ.
 }
+
+The benchmark design is 20 subjects by 100 trials for every entry and
+for a model without one.
 
 Each entry names its \code{owner}, who changes its values by pull request;
 the card prints the owner and the plan version.

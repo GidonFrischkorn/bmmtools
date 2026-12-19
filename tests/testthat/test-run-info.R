@@ -83,3 +83,30 @@ test_that("cmdstan_version_string is NA when cmdstan_version() errors", {
   )
   expect_true(is.na(cmdstan_version_string(installed = TRUE)))
 })
+
+test_that("the load average is the first number of the system's report", {
+  cases <- list(
+    linux = list(text = "0.52 0.48 0.40 1/123 4567", load = 0.52),
+    macos = list(text = "{ 1.25 1.10 0.98 }", load = 1.25),
+    empty = list(text = character(), load = NA_real_),
+    missing = list(text = NA_character_, load = NA_real_),
+    garbage = list(text = "load unknown", load = NA_real_),
+    blank = list(text = "", load = NA_real_),
+    spaces = list(text = "   ", load = NA_real_),
+    braces = list(text = "{ }", load = NA_real_)
+  )
+  for (case in names(cases)) {
+    expect_identical(
+      first_load_field(cases[[case]]$text), cases[[case]]$load,
+      info = case
+    )
+  }
+})
+
+test_that("an unreadable load is NA without a warning", {
+  # reading a file that does not exist warns and then errors
+  missing <- file.path(withr::local_tempdir(), "loadavg")
+  expect_no_warning(load <- machine_load("Linux", loadavg = missing))
+  expect_identical(load, NA_real_)
+  expect_identical(machine_load(sysname = "Windows"), NA_real_)
+})

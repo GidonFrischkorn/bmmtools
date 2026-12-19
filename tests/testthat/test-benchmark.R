@@ -442,3 +442,70 @@ test_that("a row for a failed run has one chain per chain asked for", {
   expect_true(all(is.na(attr(row, "chains")$sample_seconds)))
   expect_equal(nrow(attr(empty_benchmark_row(), "chains")), 1L)
 })
+
+# a cmdstanr fit, through a stand-in
+
+test_that("a CmdStan fit is measured by the brmsfit method's rules", {
+  fit <- fake_cmdstan_fit(
+    warmup_seconds = c(3, 4), sample_seconds = c(1, 2), leapfrog = 10,
+    warmup_leapfrog = 20, n_warmup = 100L, n_sampling = 100L, divergent = 1
+  )
+  row <- benchmark_metrics(fit, wall_seconds = 9)
+  contract <- benchmark_contract()
+  expect_identical(names(row), names(contract))
+  for (nm in names(contract)) {
+    expect_identical(typeof(row[[nm]]), contract[[nm]], info = nm)
+  }
+  # per chain, 1e6 seconds over 100 iterations x 10 leapfrog steps: 1000 and
+  # 2000 us
+  expect_equal(row$us_per_gradient, 1500)
+  expect_equal(row$us_per_gradient_min, 1000)
+  expect_equal(row$us_per_gradient_max, 2000)
+  # warmup: 3 and 4 seconds over 100 x 20 steps: 1500 and 2000 us
+  expect_equal(row$us_per_gradient_warmup, 1750)
+  expect_equal(row$leapfrog_sampling, 2000)
+  expect_equal(row$leapfrog_warmup, 4000)
+  expect_equal(row$sampling_chain_seconds, 3)
+  expect_equal(row$total_chain_seconds, 10)
+  expect_identical(row$n_divergent, 2L)
+  # lp__ is dropped: one estimated parameter
+  expect_identical(row$n_variables, 1L)
+  expect_identical(row$backend, "cmdstanr")
+  expect_identical(row$chains, 2L)
+  expect_identical(row$iter, 200L)
+  expect_identical(row$warmup, 100L)
+  expect_identical(row$thin, 1L)
+  expect_identical(row$seed, 3)
+  expect_identical(row$fit_threads, NA_integer_)
+  expect_identical(row$error, "")
+})
+
+test_that("a CmdStan fit's thinning, warmup and threads follow the rules", {
+  thinned <- benchmark_metrics(fake_cmdstan_fit(thin = 2L))
+  expect_true(is.na(thinned$us_per_gradient))
+  expect_equal(thinned$leapfrog_sampling, 2000)
+
+  # cmdstanr stores the setting as 1L or 0L; a fit without it reads as unsaved.
+  # Saved: 100 warmup iterations x 20 steps x 2 chains, 3 and 4 seconds
+  warmup_cases <- list(
+    saved = list(save_warmup = TRUE, leapfrog = 4000, cost = 1750),
+    unsaved = list(save_warmup = FALSE, leapfrog = NA_real_, cost = NA_real_),
+    absent = list(save_warmup = NULL, leapfrog = NA_real_, cost = NA_real_)
+  )
+  for (case in names(warmup_cases)) {
+    expected <- warmup_cases[[case]]
+    row <- benchmark_metrics(
+      fake_cmdstan_fit(save_warmup = expected$save_warmup)
+    )
+    expect_equal(row$leapfrog_warmup, expected$leapfrog, info = case)
+    expect_equal(row$us_per_gradient_warmup, expected$cost, info = case)
+    expect_equal(row$us_per_gradient, 1500, info = case)
+  }
+
+  threaded <- benchmark_metrics(fake_cmdstan_fit(threads_per_chain = 2L))
+  expect_identical(threaded$fit_threads, 2L)
+})
+
+test_that("benchmark_metrics() names the fits it measures when refusing one", {
+  expect_error(benchmark_metrics(1), "CmdStanMCMC")
+})
