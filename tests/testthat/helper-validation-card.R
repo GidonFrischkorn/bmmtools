@@ -122,6 +122,7 @@ card_unexplained_numbers <- function(file, result) {
     card_strings(result$stages[c("title", "status", "reason", "message")]),
     card_strings(result$verdicts[c("title", "criterion", "note")]),
     result$headline$text,
+    result$judged_by,
     card_strings(result$numbers[c("condition", "level", "term", "metric")]),
     if (!is.null(changes)) {
       c(attr(changes, "old_bmm"), attr(changes, "new_bmm"))

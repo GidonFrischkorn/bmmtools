@@ -895,3 +895,80 @@ test_that("the posterior checks name only the designs with a stored fit", {
   )
   expect_identical(card_unexplained_numbers(out, result), character())
 })
+
+test_that("the card names a judging bmmtools other than the run's", {
+  skip_card_render()
+  dir <- withr::local_tempdir()
+  result <- mock_validation(
+    small_validation_plan(), dir, validation_mock_fitter()
+  )
+  run <- result$run_info$bmmtools_version[[1L]]
+  cases <- list(
+    absent = list(judged_by = NULL, shown = FALSE),
+    same = list(judged_by = run, shown = FALSE),
+    other = list(judged_by = "99.0.0", shown = TRUE)
+  )
+  for (case in names(cases)) {
+    judged <- result
+    judged["judged_by"] <- list(cases[[case]]$judged_by)
+    out <- file.path(dir, paste0(case, ".html"))
+    render_card(judged, out)
+    text <- card_visible_text(out)
+    section <- card_section(text, "Run and plan", "Verdicts")
+    expect_identical(
+      grepl("Judged by bmmtools 99.0.0", section, fixed = TRUE),
+      cases[[case]]$shown,
+      info = case
+    )
+    expect_identical(
+      grepl("Judged by", text, fixed = TRUE), cases[[case]]$shown,
+      info = case
+    )
+    # the run's own version is printed whatever judged it
+    expect_match(section, paste("bmmtools", run), fixed = TRUE, info = case)
+    expect_identical(
+      card_unexplained_numbers(out, judged), character(),
+      info = case
+    )
+  }
+})
+
+test_that("a re-judged stored card prints the reference design and guidance", {
+  skip_card_render()
+  path <- test_path("..", "..", "vignettes", "articles", "assets", "cards")
+  path <- file.path(path, "mixture2p.rds")
+  skip_if_not(file.exists(path), "the stored cards are not in this checkout")
+  result <- rejudge_validation(readRDS(path))
+  run <- result$run_info$bmmtools_version[[1L]]
+  skip_if(identical(result$judged_by, run), "bmmtools is the run's version")
+  out <- file.path(withr::local_tempdir(), "card.html")
+  render_card(result, out)
+  text <- card_visible_text(out)
+
+  expect_match(
+    text,
+    paste(
+      "Reference design 100 trials and more",
+      "(the grid's second number of trials)"
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    text, paste("Judged by bmmtools", result$judged_by),
+    fixed = TRUE
+  )
+  expect_match(text, "What each design supports", fixed = TRUE)
+  # the three stages that do not gate the headline unless a plan says so
+  ungated <- c("prior_predictive", "identifiability", "data_requirements")
+  stages <- result$stages
+  titles <- stages$title[stages$stage %in% ungated]
+  expect_match(
+    text,
+    paste0(
+      "Reported without gating the headline, by default: ",
+      paste(titles, collapse = ", "), "."
+    ),
+    fixed = TRUE
+  )
+  expect_identical(card_unexplained_numbers(out, result), character())
+})
