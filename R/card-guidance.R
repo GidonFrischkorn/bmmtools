@@ -41,6 +41,9 @@
 #'   three would cross a cut point: 0.79985 is not printed as 0.8), and
 #'   `NA` for every other row.
 #'
+#'   A result stored before the guidance was recorded gives the items its
+#'   stored numbers hold, with a message that the table is incomplete.
+#'
 #' @section Reading the labels:
 #' A correlation of estimates with true values grows with the spread of
 #' the true values: the same design measures a population that differs
@@ -97,6 +100,22 @@ card_guidance <- function(result) {
     picked$item <- rep(i, nrow(picked))
     picked
   }))
+  # numbers stored before the guidance hold the stages but not its metrics;
+  # numbers computed here, or stored by a run since, hold every metric of
+  # a stage that ran, with NA where the value is not defined
+  if (!is.null(result$numbers)) {
+    keys <- paste(numbers$stage, numbers$level)
+    stored <- unique(keys)
+    recorded <- unique(keys[numbers$metric %in% c("r_median", "power")])
+    expected <- c("recovery subject", "individual_differences model")
+    if (any(expected %in% stored & !expected %in% recorded)) {
+      cli::cli_inform(c(
+        "This result was stored before the guidance was recorded.",
+        "i" = "The table holds only the items its stored numbers hold.",
+        "i" = "Run the validation again for the full table."
+      ))
+    }
+  }
   rows <- rows[order(match(rows$condition, designs), rows$item), ]
   design <- match(rows$condition, designs)
   label <- rep(NA_character_, nrow(rows))
