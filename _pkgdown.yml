@@ -87,6 +87,7 @@ reference:
   - write_plan
   - run_validation
   - card_numbers
+  - card_guidance
   - verdict_table
   - compare_validations
   - render_card

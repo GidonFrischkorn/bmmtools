@@ -75,7 +75,8 @@
 #'   `NULL`; `numbers`, the
 #'   [card_numbers()] tibble; `reference_trials`, the number of trials from
 #'   which bias and computation are judged (the plan's `reference_trials`,
-#'   or the grid's second smallest number of trials); `verdicts`, the
+#'   or the grid's second smallest number of trials); `guidance`, the
+#'   [card_guidance()] tibble; `verdicts`, the
 #'   [verdict_table()];
 #'   `headline`, a list with `state` (`"validated"`, `"not validated"`,
 #'   `"not judged"` or `"incomplete"`), `stages` (the stages the state
@@ -156,8 +157,8 @@
 #' plan is written to `<dir>/plan.rds`; a plan whose hash differs from
 #' the stored one is announced and replaces it.
 #'
-#' @seealso [validation_plan()], [card_numbers()], [verdict_table()],
-#'   [compare_validations()].
+#' @seealso [validation_plan()], [card_numbers()], [card_guidance()],
+#'   [verdict_table()], [compare_validations()].
 #'
 #' @examples
 #' \dontrun{
@@ -289,6 +290,7 @@ run_validation <- function(plan,
       # print it
       out$reference_trials <- resolve_reference_trials(plan)
       out$numbers <- card_numbers(out)
+      out$guidance <- card_guidance(out)
       out$verdicts <- verdict_table(out)
       out$headline <- validation_headline(out)
       out$changes <- if (!is.null(previous)) {
@@ -1307,7 +1309,15 @@ validation_stage_rows <- function(plan, records) {
 #'   design upward, where `n_cells` and `rate_rhat_divergent`, the share of
 #'   cells that pass, are the computation verdict's.
 #'
-#' @seealso [run_validation()], which stores it as `numbers`.
+#'   The numbers [card_guidance()] selects are rows of their own too: in
+#'   recovery, `r_median` of every subject-level parameter by design (see
+#'   [summary()][summary.bmmtools_recovery()]), and in the individual
+#'   differences, `power` and `false_positive_rate` by design. `power` and
+#'   `false_positive_rate` carry a binomial error over the replications;
+#'   `r_median` carries none (`mcse` is `NA`).
+#'
+#' @seealso [run_validation()], which stores it as `numbers`;
+#'   [card_guidance()].
 #' @export
 card_numbers <- function(result) {
   check_validation_result(result)
@@ -1567,7 +1577,10 @@ numbers_recovery <- function(x, plan, trials) {
     ),
     long_numbers(
       "recovery", subject,
-      c("n_replications", "r", "r_low", "r_high", "rmse", "coverage"),
+      c(
+        "n_replications", "r", "r_low", "r_high", "r_median", "rmse",
+        "coverage"
+      ),
       mcse = list(
         coverage = rate_mcse(subject$coverage, subject$n_replications)
       ),
@@ -1644,12 +1657,14 @@ numbers_individual_differences <- function(x) {
     "individual_differences", x,
     c(
       "n_replications", "true_value", "mean_estimate", "bias", "rmse",
-      "coverage", "ci_width", "z_mean"
+      "coverage", "ci_width", "z_mean", "power", "false_positive_rate"
     ),
     mcse = list(
       bias = bias_mcse(x$bias, x$rmse, x$n_replications),
       coverage = rate_mcse(x$coverage, x$n_replications),
-      z_mean = x$z_mean_mcse
+      z_mean = x$z_mean_mcse,
+      power = rate_mcse(x$power, x$n_replications),
+      false_positive_rate = rate_mcse(x$false_positive_rate, x$n_replications)
     ),
     condition = "condition", level = "estimator", term = "term"
   )

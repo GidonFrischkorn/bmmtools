@@ -27,7 +27,7 @@ A \code{bmmtools_recovery_summary} tibble with the columns \code{term},
 \code{estimator}, \code{level}, \code{scale}, \code{n}, \code{n_replications}, \code{n_converged},
 \code{bias}, \code{rmse}, \code{mae}, \code{coverage}, \code{coverage_50}, \code{ci_width},
 \code{ci_width_50}, \code{detected}, \code{sign_recovery}, \code{r},
-\code{r_low}, \code{r_high}, \code{rank_r},
+\code{r_low}, \code{r_high}, \code{r_median}, \code{rank_r},
 \code{ccc}, \code{ccc_low}, \code{ccc_high}, \code{ccc_accuracy}, \code{ccc_scale_shift},
 \code{ccc_location_shift}, \code{calibration_slope}, \code{calibration_intercept},
 \code{truth_sd}, \code{z_mean}, \code{z_sd}, \code{contraction}, \code{z_mean_mcse},
@@ -157,7 +157,11 @@ Population and SD rows are summarised across replications, one pair
 per replication. Subject-level objects are summarised \strong{within
 replication and then combined}. Pooling subjects across replications
 would mix between-subject with between-replication variance. \code{r} and \code{rank_r}
-are combined on Fisher's z scale with weights \code{n - 3}; \code{ccc} on Lin's
+are combined on Fisher's z scale with weights \code{n - 3}. \code{r_median} is
+the median over replications of each replication's \code{r}, the
+correlation a typical single study of the design would see; it is \code{NA}
+with fewer than two replications that have an \code{r}, and on population
+and SD rows. \code{ccc} on Lin's
 Z scale with weights from his asymptotic variance, and without an
 interval if any replication has no variance (three subjects, or a
 coefficient of exactly 0 or 1); \code{ccc_scale_shift} and

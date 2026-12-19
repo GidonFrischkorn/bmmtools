@@ -292,6 +292,67 @@ test_that("the changes section lists the moved rows and the count", {
   )
 })
 
+test_that("the guidance section prints each purpose and labels the median r", {
+  skip_card_render()
+  # the read-off plan's generator gives the subjects a spread, so the mock's
+  # subject estimates have an r to label
+  dir <- withr::local_tempdir()
+  result <- mock_validation(
+    readoff_validation_plan(), dir, validation_mock_fitter()
+  )
+  # median r set by hand at and around the cut points, each with the string
+  # the card must print: three digits, or as many as keep the label
+  shown <- c(
+    "0.7998 (limited)", "0.8996 (adequate)", "0.85 (adequate)", "0.95 (good)"
+  )
+  at <- which(result$numbers$metric == "r_median")
+  expect_true(length(at) >= length(shown))
+  values <- c(0.79985, 0.8996, 0.85, 0.95)
+  result$numbers$value[at] <- rep_len(values, length(at))
+  result$guidance <- card_guidance(result)
+  out <- file.path(dir, "card.html")
+  render_card(result, out)
+  card <- list(result = result, out = out, text = card_visible_text(out))
+  guidance <- result$guidance
+  section <- card_section(card$text, "What each design supports", "Changes")
+  headings <- c(
+    "population means" = "Population means: interval width",
+    "correlations" = "Correlations between parameters",
+    "subject estimates" = "Subject estimates: median r",
+    "sampling" = "Sampling: fits with problems"
+  )
+  expect_setequal(unique(guidance$purpose), names(headings))
+  for (heading in headings) expect_match(section, heading, fixed = TRUE)
+  for (string in shown) {
+    expect_match(section, string, fixed = TRUE, info = string)
+  }
+  expect_no_match(section, "0.8 (limited)", fixed = TRUE)
+  expect_no_match(section, "0.9 (adequate)", fixed = TRUE)
+  # the SDs the labels hold for, as the plan simulates them
+  sds <- card$result$plan$sds
+  expect_match(
+    section,
+    paste(names(sds), format(signif(sds, 3), trim = TRUE), collapse = ", "),
+    fixed = TRUE
+  )
+  for (word in c("not met", "not judged", "validated")) {
+    expect_no_match(section, word, fixed = TRUE)
+  }
+  expect_identical(card_unexplained_numbers(card$out, card$result), character())
+})
+
+test_that("a result stored without guidance renders without its section", {
+  skip_card_render()
+  dir <- withr::local_tempdir()
+  result <- card_result(dir)
+  result$guidance <- NULL
+  out <- file.path(dir, "card.html")
+  render_card(result, out)
+  text <- card_visible_text(out)
+  expect_no_match(text, "What each design supports", fixed = TRUE)
+  expect_match(text, "Mixture weights", fixed = TRUE)
+})
+
 test_that("a model section prints its title and its numbers", {
   skip_card_render()
   card <- rendered()
