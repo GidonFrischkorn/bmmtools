@@ -34,12 +34,12 @@ cg_grid <- function() {
   )
 }
 
-cg_run <- function(dir, mock, grid = cg_grid(), reps = 2L,
+cg_run <- function(dir, mock, grid = cg_grid(), reps = 2L, seed = 11,
                    model = list(cg_a(), cg_b()),
                    covariates = list(G = c(mean = 0, sd = 1)), ...) {
   recovery_grid(
     model, grid,
-    dir = dir, reps = reps, seed = 11, covariates = covariates,
+    dir = dir, reps = reps, seed = seed, covariates = covariates,
     chains = 2, iter = 400, ...,
     .fitter = mock$fitter
   )
@@ -135,6 +135,104 @@ test_that("a component grid scores prefixed terms per cell and component", {
     "key", "bmmtools_version", "levels", "correlations", "cor_scale",
     "estimates", "cor_estimates"
   ))
+})
+
+test_that("changed component cells stop or refit before reusing old fits", {
+  skip_if_no_bmm_model("mixture2p")
+  skip_if_no_bmm_model("sdm")
+  dir <- withr::local_tempdir()
+  original <- list(cg_a(), cg_b())
+  changed <- original
+  changed[[1]]$pars <- c(kappa = 3, thetat = 0)
+  grid <- cg_grid()[1, , drop = FALSE]
+  suppressMessages(cg_run(dir, grid_mock_fitter(), grid = grid,
+                          reps = 1L, model = original))
+  snapshot <- function() {
+    files <- sort(list.files(dir, recursive = TRUE, all.files = TRUE))
+    stats::setNames(lapply(file.path(dir, files), function(path) {
+      readBin(path, "raw", file.size(path))
+    }), files)
+  }
+  before <- snapshot()
+
+  err <- expect_error(
+    suppressMessages(cg_run(dir, grid_mock_fitter(), grid = grid,
+                            reps = 1L, model = changed)),
+    class = "bmmtools_stale_cells"
+  )
+  expect_identical(err$stale$fields, list("pars"))
+  expect_identical(snapshot(), before)
+
+  mock <- grid_mock_fitter()
+  out <- suppressMessages(cg_run(dir, mock, grid = grid, reps = 1L,
+                                 model = changed, refit = "on_change"))
+  expect_identical(mock$calls$n, 4L)
+  expect_equal(
+    unique(out$true_value[out$level == "population" & out$term == "a_kappa"]),
+    exp(3)
+  )
+  expect_true(file.exists(file.path(dir, "cell-1-rep-1-a.key")))
+  expect_true(file.exists(file.path(dir, "cell-1-rep-1-b.key")))
+})
+
+test_that("changing only the subject count identifies the affected row", {
+  skip_if_no_bmm_model("mixture2p")
+  skip_if_no_bmm_model("sdm")
+  grid <- cg_grid()
+  grid$n_subjects[2] <- 8L
+  for (seed in list(11, NULL)) {
+    case <- if (is.null(seed)) "unseeded" else "seeded"
+    dir <- withr::local_tempdir()
+    run <- function(grid) {
+      suppressMessages(cg_run(dir, grid_mock_fitter(), grid = grid,
+        reps = 1L, seed = seed, preflight = FALSE
+      ))
+    }
+    run(cg_grid())
+    err <- expect_error(run(grid), class = "bmmtools_stale_cells")
+    expect_identical(err$stale$condition, "row-2", info = case)
+    expect_identical(err$stale$fields, list("n_subjects"), info = case)
+    expect_match(deparse(conditionCall(err))[[1]], "recovery_grid", info = case)
+  }
+})
+
+test_that("resuming a component grid draws neither data nor unseeded truth", {
+  skip_if_no_bmm_model("mixture2p")
+  skip_if_no_bmm_model("sdm")
+  withr::local_seed(42)
+  a <- cg_a()
+  a$pars <- function() c(kappa = stats::runif(1), thetat = 0)
+  environment(a$pars) <- baseenv()
+  calls <- new.env(parent = baseenv())
+  calls$n <- 0L
+  a$generator <- function(pars, n_trials, model) {
+    n <<- n + 1L
+    data.frame(y = stats::rnorm(n_trials))
+  }
+  environment(a$generator) <- calls
+  for (seed in list(11, NULL)) {
+    case <- if (is.null(seed)) "unseeded" else "seeded"
+    dir <- withr::local_tempdir()
+    run <- function(grid = cg_grid()) {
+      suppressMessages(cg_run(dir, grid_mock_fitter(), grid = grid,
+        model = list(a, cg_b()),
+        reps = 1L, seed = seed, preflight = FALSE
+      ))
+    }
+    run()
+    expect_gt(calls$n, 0L)
+    calls$n <- 0L
+    before <- .Random.seed
+    run()
+    expect_identical(calls$n, 0L, info = case)
+    expect_identical(.Random.seed, before, info = case)
+
+    grid <- cg_grid()
+    grid$a_kappa <- c(NA, 5)
+    err <- expect_error(run(grid), class = "bmmtools_stale_cells")
+    expect_identical(err$stale$condition, "row-2", info = case)
+    expect_identical(err$stale$fields, list("pars"), info = case)
+  }
 })
 
 # resume

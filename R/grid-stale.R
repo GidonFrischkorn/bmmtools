@@ -146,6 +146,10 @@ stale_grid_cells <- function(cells, which, dir, subjects, expected,
     }
     if (length(fields) > 0L) found[[as.character(i)]] <- fields
   }
+  stale_cell_table(cells, found)
+}
+
+stale_cell_table <- function(cells, found) {
   at <- as.integer(names(found))
   tibble::tibble(
     cell = at,
@@ -158,7 +162,8 @@ stale_grid_cells <- function(cells, which, dir, subjects, expected,
 # Removing every file of a stale cell (simulation, fit with its key and meta
 # files, sidecar, ML fit) is what makes it new: nothing of the old cell can be
 # read back.
-handle_stale_cells <- function(stale, cells, dir, refit, run_mode,
+handle_stale_cells <- function(stale, cells, dir, refit, run_mode = "full",
+                               components = NULL,
                                call = rlang::caller_env()) {
   if (nrow(stale) == 0L) {
     return(invisible(stale))
@@ -196,10 +201,15 @@ handle_stale_cells <- function(stale, cells, dir, refit, run_mode,
       "Cell ", labels[[k]], " differ", if (length(stale$fields[[k]]) == 1L) "s",
       " from its stored simulation; simulating and fitting it again."
     ))
-    paths <- cell_paths(dir, cells$row[[i]], cells$rep[[i]])
-    fit <- cache_paths(paths$fit)
-    ml <- cache_paths(paths$ml)
-    unlink(c(paths$sim, paths$est, unlist(fit), unlist(ml)))
+    row <- cells$row[[i]]
+    rep <- cells$rep[[i]]
+    paths <- if (is.null(components)) {
+      cell_paths(dir, row, rep)
+    } else {
+      component_cell_paths(dir, row, rep, components)
+    }
+    fits <- lapply(c(paths$fit, paths$ml), cache_paths)
+    unlink(c(paths$sim, paths$est, paths$cor, unlist(fits)))
   }
   invisible(stale)
 }

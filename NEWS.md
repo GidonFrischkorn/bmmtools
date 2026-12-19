@@ -1,5 +1,9 @@
 # bmmtools (development version)
 
+* `recovery_grid()` checks cached component simulations against their current
+  values and design. It stops when they differ; use `refit = "on_change"` to
+  rerun the changed cells (#70).
+
 * New `write_explorer_data()` writes a recovery grid's fits, cells,
   summary and the design profiles of `plot_design()`, with their bars, to a
   JSON file with a schema version, the run's versions and its run record.

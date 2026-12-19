@@ -371,6 +371,71 @@ component_cell_simulation <- function(path, values, n_subjects, covariates,
   set
 }
 
+# The set records the resolved truth. Only the design belongs in the
+# comparison of individual specifications, whose functions carry environments.
+component_design <- function(spec) {
+  design <- spec[setdiff(names(spec), c("pars", "sds"))]
+  for (field in intersect(c("generator", "trial_design"), names(design))) {
+    design[field] <- list(function_key(design[[field]]))
+  }
+  if ("formula" %in% names(design)) {
+    design["formula"] <- list(formula_key(design$formula))
+  }
+  design
+}
+
+component_stale_cells <- function(cells, dir, rows, grid, cors, covariates,
+                                  call) {
+  found <- list()
+  for (i in seq_len(nrow(cells))) {
+    r <- cells$row[[i]]
+    path <- component_cell_paths(dir, r, cells$rep[[i]], names(rows[[r]]))$sim
+    if (!file.exists(path)) next
+    stored <- readRDS(path)
+    row <- grid[r, , drop = FALSE]
+    specs <- rows[[r]]
+    cell_cors <- cors
+    seed <- cells$seed[[i]]
+
+    # Substitute the unseeded draws before applying the row, so a fixed
+    # column can still override a value supplied by a function.
+    if (is.na(seed)) {
+      for (nm in names(specs)) {
+        for (field in c("pars", "sds")) {
+          if (is.function(specs[[nm]][[field]])) {
+            specs[[nm]][field] <- stored$components[[nm]][field]
+          }
+        }
+      }
+      if (is.function(cell_cors)) cell_cors <- stored$cors
+    }
+    values <- component_row_values(specs, row, cell_cors)
+    specs <- values$specs
+    checked <- component_covariates(specs, covariates, call)
+    truth <- with_seed_if(if (!is.na(seed)) seed, {
+      resolve_component_truth(specs, values$cors, checked, call)
+    })
+    expected <- list(
+      n_subjects = row$n_subjects, seed = as.double(seed),
+      covariates = checked, pars = truth$pars, sds = truth$sds,
+      cors = if (nrow(truth$cors) >= 2L) truth$cors
+    )
+    fields <- simulation_changes(stored, expected)
+    if ("specs" %in% names(stored)) {
+      if (!identical(names(stored$specs), names(specs))) {
+        fields <- c(fields, "name")
+      }
+      for (nm in intersect(names(specs), names(stored$specs))) {
+        fields <- union(fields, simulation_changes(
+          component_design(stored$specs[[nm]]), component_design(specs[[nm]])
+        ))
+      }
+    }
+    if (length(fields) > 0L) found[[as.character(i)]] <- fields
+  }
+  stale_cell_table(cells, found)
+}
+
 #' What a component sidecar keeps from one fit: its estimates and, with the
 #' model estimator requested, its within-fit model correlations
 #' @noRd
@@ -610,6 +675,7 @@ recovery_grid_components <- function(model, first, grid, dir, reps, cors,
                                      covariates, prior, seed, subjects, scale,
                                      levels, correlations, cor_scale, ml,
                                      smoke, preflight, dots, fitter, given,
+                                     refit,
                                      call = rlang::caller_env()) {
   check_component_grid_args(given, subjects, ml, call = call)
   scale <- rlang::arg_match(scale, c("natural", "link"), error_call = call)
@@ -656,6 +722,8 @@ recovery_grid_components <- function(model, first, grid, dir, reps, cors,
     })
   }
   cells <- grid_cell_table(nrow(grid), setup$reps, seed)
+  stale <- component_stale_cells(cells, dir, rows, grid, cors, covariates, call)
+  handle_stale_cells(stale, cells, dir, refit, components = comps, call = call)
   sims <- vector("list", nrow(cells))
   simulate_cell <- function(i) {
     r <- cells$row[[i]]
