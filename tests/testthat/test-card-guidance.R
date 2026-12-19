@@ -57,24 +57,48 @@ test_that("r_median needs two replications with an r", {
   expect_identical(population$r_median, NA_real_)
 })
 
-test_that("a median r is labelled at the cut points 0.90, 0.80 and 0.70", {
-  cases <- tibble::tribble(
-    ~r,        ~label,
-    0.95,      "good",
-    0.9,       "good",
-    0.8999999, "adequate",
-    0.8,       "adequate",
-    0.7,       "limited",
-    0.6999999, "not recommended",
-    -0.2,      "not recommended",
-    NA,        NA
+# A result of the stub plan with one median r per design and parameter, in
+# the order given: three designs by three subject-varying parameters
+median_r_result <- function(values) {
+  plan <- validation_plan(
+    gating_model(),
+    grid = data.frame(n_subjects = 20L, n_trials = c(30L, 100L, 300L)),
+    sds = c(drift = 0.5, bound = 0.2, ndt = 0.1),
+    seed = 1
   )
-  for (i in seq_len(nrow(cases))) {
-    expect_identical(
-      r_label(cases$r[[i]]), cases$label[[i]],
-      info = format(cases$r[[i]], digits = 8)
-    )
-  }
+  slots <- expand.grid(
+    term = c("drift", "bound", "ndt"),
+    condition = c("20 x 30", "20 x 100", "20 x 300"),
+    stringsAsFactors = FALSE
+  )[seq_along(values), ]
+  numbers <- dplyr::bind_rows(empty_card_numbers(), tibble::tibble(
+    stage = "recovery", condition = slots$condition, level = "subject",
+    term = slots$term, metric = "r_median", value = as.double(values),
+    mcse = NA_real_
+  ))
+  structure(list(plan = plan, numbers = numbers), class = "bmmtools_validation")
+}
+
+test_that("a median r is labelled at 0.90, 0.80 and 0.70 and printed so", {
+  # digits: the fewest from three at which the rounded value keeps its label.
+  # 0.8999999 rounds to 0.9 up to six digits; the double nearest 0.79985 lies
+  # just below it, so four digits give 0.7998
+  cases <- tibble::tribble(
+    ~r,        ~label,            ~digits,
+    0.95,      "good",            3L,
+    0.9,       "good",            3L,
+    0.8999999, "adequate",        7L,
+    0.8996,    "adequate",        4L,
+    0.8,       "adequate",        3L,
+    0.79985,   "limited",         4L,
+    0.7,       "limited",         3L,
+    0.6999999, "not recommended", 7L,
+    NA,        NA,                NA
+  )
+  out <- card_guidance(median_r_result(cases$r))
+  expect_identical(out$value, cases$r)
+  expect_identical(out$label, cases$label)
+  expect_identical(attr(out, "digits"), cases$digits)
 })
 
 # A result of the stub plan whose numbers hold the rows the guidance
@@ -110,6 +134,10 @@ guidance_result <- function() {
     row(
       "individual_differences", "20 x 30", "model", "bound__ndt",
       "false_positive_rate", 0.1
+    ),
+    row(
+      "individual_differences", "20 x 30", "draws", "bound__drift", "power",
+      0.6
     ),
     row("computation", "20 x 30", NA, NA, "n_low_ess_only", 2),
     row("computation", "all", NA, NA, "n_low_ess_only", 2),
@@ -154,6 +182,40 @@ test_that("the guidance selects its rows from the numbers, by design", {
     out$label,
     c(NA, NA, NA, "limited", NA, NA, "good", NA)
   )
+  expect_identical(attr(out, "digits"), c(NA, NA, NA, 4L, NA, NA, 3L, NA))
+})
+
+test_that("an older stored result gives a partial guidance, with a message", {
+  result <- guidance_result()
+  numbers <- result$numbers
+  result$numbers <- numbers[
+    !numbers$metric %in% c("r_median", "power", "false_positive_rate"),
+  ]
+  expect_message(
+    out <- card_guidance(result),
+    "stored before the guidance was recorded"
+  )
+  # population means at both designs and the sampling row at 20 x 30
+  expect_identical(
+    out$purpose,
+    c("population means", "sampling", "population means")
+  )
+  expect_identical(out$value, c(0.4, 2, 0.2))
+})
+
+test_that("complete numbers give no message, with or without items to guide", {
+  cases <- list(
+    complete = guidance_result(),
+    none_to_guide = guidance_result()
+  )
+  numbers <- cases$none_to_guide$numbers
+  cases$none_to_guide$numbers <- numbers[numbers$stage == "computation", ]
+  cases$no_rows <- guidance_result()
+  cases$no_rows$numbers <- empty_card_numbers()
+  for (case in names(cases)) {
+    expect_no_message(card_guidance(cases[[case]]))
+  }
+  expect_identical(nrow(card_guidance(cases$no_rows)), 0L)
 })
 
 test_that("a plan without varying parameters has no subject estimates", {
@@ -178,21 +240,48 @@ test_that("a run stores the guidance of its own numbers", {
   result <- mock_validation(
     small_validation_plan(), withr::local_tempdir(), validation_mock_fitter()
   )
-  expect_identical(result$guidance, card_guidance(result))
-  guidance <- result$guidance
+  expect_no_message(guidance <- card_guidance(result))
+  expect_identical(result$guidance, guidance)
   expect_setequal(
     unique(guidance$purpose),
     c("population means", "correlations", "subject estimates", "sampling")
   )
-  # every value is a row of the numbers, under the same design and metric
+  # every value is the one row of the numbers with its stage, level,
+  # design, term and metric
   numbers <- result$numbers
+  source <- tibble::tibble(
+    purpose = c(
+      "population means", "correlations", "subject estimates", "sampling"
+    ),
+    stage = c("recovery", "individual_differences", "recovery", "computation"),
+    level = c("population", "model", "subject", NA)
+  )
   for (i in seq_len(nrow(guidance))) {
-    at <- numbers$condition == guidance$condition[[i]] &
+    from <- source[source$purpose == guidance$purpose[[i]], ]
+    term <- guidance$term[[i]]
+    at <- numbers$stage == from$stage &
+      numbers$condition %in% guidance$condition[[i]] &
       numbers$metric == guidance$metric[[i]] &
-      numbers$term %in% guidance$term[[i]]
-    expect_true(
-      any(numbers$value[at] %in% guidance$value[[i]]),
-      info = paste(guidance$condition[[i]], guidance$metric[[i]])
+      (if (is.na(from$level)) {
+        is.na(numbers$level)
+      } else {
+        numbers$level %in% from$level
+      }) &
+      (if (is.na(term)) is.na(numbers$term) else numbers$term %in% term)
+    info <- paste(guidance$condition[[i]], term, guidance$metric[[i]])
+    expect_identical(sum(at), 1L, info = info)
+    expect_identical(numbers$value[at], guidance$value[[i]], info = info)
+  }
+
+  # every correlation has a power and a false-positive-rate row per design
+  cors <- result$individual_differences
+  expect_true(nrow(cors) > 0L)
+  for (metric in c("power", "false_positive_rate")) {
+    at <- numbers$stage == "individual_differences" & numbers$metric == metric
+    rows <- numbers[at, ]
+    expect_setequal(
+      paste(rows$condition, rows$term),
+      paste(cors$condition, cors$term)
     )
   }
   # the median r of each design and parameter is the summary's
@@ -214,7 +303,7 @@ test_that("a stored card's guidance labels ezdm's bound at 50 x 30 limited", {
   result <- readRDS(path)
   # the stored numbers predate r_median; the numbers of the stored stages
   result$numbers <- card_numbers(result)
-  out <- card_guidance(result)
+  expect_no_message(out <- card_guidance(result))
 
   grid <- result$plan$grid
   designs <- sprintf("%d x %d", grid$n_subjects, grid$n_trials)
@@ -233,4 +322,66 @@ test_that("a stored card's guidance labels ezdm's bound at 50 x 30 limited", {
   bound <- median_r[at, ]
   expect_equal(bound$value, 0.79985, tolerance = 1e-4)
   expect_identical(bound$label, "limited")
+})
+
+test_that("card_numbers() reports the detection rates of the correlations", {
+  plan <- validation_plan(gating_model(), seed = 1)
+  # the individual-differences table as the stage leaves it: one zero and
+  # one non-zero correlation at one design, ten replications
+  table <- empty_cor_recovery_summary()[c(NA_integer_, NA_integer_), ]
+  table <- dplyr::bind_cols(condition = c("20 x 30", "20 x 30"), table)
+  table$term <- c("bound__ndt", "bound__drift")
+  table$estimator <- "model"
+  table$scale <- "link"
+  table$n_replications <- 10L
+  table$true_value <- c(0, 0.4)
+  table$rejection_rate <- c(0.1, 0.3)
+  table$false_positive_rate <- c(0.1, NA)
+  table$power <- c(NA, 0.3)
+  result <- structure(
+    list(
+      plan = plan,
+      stages = tibble::tibble(
+        stage = "individual_differences", seconds = NA_real_
+      ),
+      individual_differences = table
+    ),
+    class = "bmmtools_validation"
+  )
+  numbers <- card_numbers(result)
+  # numbers not stored are computed in full: nothing is missing
+  expect_no_message(card_guidance(result))
+  pick <- function(term, metric) {
+    at <- numbers$stage == "individual_differences" &
+      numbers$term == term & numbers$metric == metric
+    numbers[at, ]
+  }
+  # binomial at (x + 1) / (n + 2), as card_numbers() documents: 3 of 10
+  # gives 4 / 12, 1 of 10 gives 2 / 12
+  want <- list(
+    list(
+      term = "bound__drift", metric = "power", value = 0.3,
+      mcse = sqrt(4 / 12 * 8 / 12 / 10)
+    ),
+    list(
+      term = "bound__ndt", metric = "false_positive_rate", value = 0.1,
+      mcse = sqrt(2 / 12 * 10 / 12 / 10)
+    ),
+    list(
+      term = "bound__ndt", metric = "power", value = NA_real_,
+      mcse = NA_real_
+    ),
+    list(
+      term = "bound__drift", metric = "false_positive_rate",
+      value = NA_real_, mcse = NA_real_
+    )
+  )
+  for (case in want) {
+    row <- pick(case$term, case$metric)
+    info <- paste(case$term, case$metric)
+    expect_identical(nrow(row), 1L, info = info)
+    expect_identical(row$level, "model", info = info)
+    expect_equal(row$value, case$value, info = info)
+    expect_equal(row$mcse, case$mcse, tolerance = 1e-12, info = info)
+  }
 })

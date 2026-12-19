@@ -300,6 +300,16 @@ test_that("the guidance section prints each purpose and labels the median r", {
   result <- mock_validation(
     readoff_validation_plan(), dir, validation_mock_fitter()
   )
+  # median r set by hand at and around the cut points, each with the string
+  # the card must print: three digits, or as many as keep the label
+  shown <- c(
+    "0.7998 (limited)", "0.8996 (adequate)", "0.85 (adequate)", "0.95 (good)"
+  )
+  at <- which(result$numbers$metric == "r_median")
+  expect_true(length(at) >= length(shown))
+  values <- c(0.79985, 0.8996, 0.85, 0.95)
+  result$numbers$value[at] <- rep_len(values, length(at))
+  result$guidance <- card_guidance(result)
   out <- file.path(dir, "card.html")
   render_card(result, out)
   card <- list(result = result, out = out, text = card_visible_text(out))
@@ -313,15 +323,11 @@ test_that("the guidance section prints each purpose and labels the median r", {
   )
   expect_setequal(unique(guidance$purpose), names(headings))
   for (heading in headings) expect_match(section, heading, fixed = TRUE)
-  labelled <- guidance[!is.na(guidance$label), ]
-  expect_true(nrow(labelled) > 0L)
-  for (i in seq_len(nrow(labelled))) {
-    shown <- sprintf(
-      "%s (%s)", format(signif(labelled$value[[i]], 3), trim = TRUE),
-      labelled$label[[i]]
-    )
-    expect_match(section, shown, fixed = TRUE, info = shown)
+  for (string in shown) {
+    expect_match(section, string, fixed = TRUE, info = string)
   }
+  expect_no_match(section, "0.8 (limited)", fixed = TRUE)
+  expect_no_match(section, "0.9 (adequate)", fixed = TRUE)
   # the SDs the labels hold for, as the plan simulates them
   sds <- card$result$plan$sds
   expect_match(

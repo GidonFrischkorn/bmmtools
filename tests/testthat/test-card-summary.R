@@ -162,13 +162,20 @@ test_that("the guidance and the reference design are the stored ones", {
     )
   }
 
-  # a result stored before the guidance has none to write, and its
-  # reference design is resolved from its plan
+  # a guidance with no rows is an empty array
+  result$guidance <- result$guidance[0L, ]
+  json <- summary_of(result)
+  expect_identical(json$guidance, list())
+
+  # a result stored before the guidance and the reference design has
+  # neither: both are null, not derived from the plan
   result$guidance <- NULL
   result$reference_trials <- NULL
   json <- summary_of(result)
-  expect_identical(json$guidance, list())
-  expect_identical(json$plan$reference_trials, 20L)
+  expect_true("guidance" %in% names(json))
+  expect_null(json$guidance)
+  expect_true("reference_trials" %in% names(json$plan))
+  expect_null(json$plan$reference_trials)
 })
 
 test_that("the verdict rows of the summary are the stored verdict table", {
