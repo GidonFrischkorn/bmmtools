@@ -34,10 +34,14 @@
   "limited" or "not recommended", and the fits with sampling problems.
   `run_validation()` stores it as `guidance`, and the card prints it in a
   section "What each design supports". `summary()` of a recovery gains
-  `r_median`; `write_card_summary()` gains `guidance` and the plan's
-  `reference_trials`. A result stored earlier has no guidance, and
-  `card_guidance()` gives it a partial table with a message, until it is
-  run again (#103).
+  `r_median`, and `card_numbers()` gains the rows `r_median`, `power` and
+  `false_positive_rate` (#103).
+
+* `write_card_summary()` gains `guidance` and the plan's `reference_trials`,
+  both `null` for a result stored without them. A result stored earlier has
+  no guidance until it is run again; when its stored numbers lack the
+  guidance items, `card_guidance()` returns the items they hold with a
+  message (#103).
 
 * A validation stage that failed with an error naming a file wrote the local
   path (home or temporary directory, run directory) into the stored result and
