@@ -50,7 +50,8 @@
   keeps its old verdicts and has no guidance until it is re-judged: save
   the returned result, then render its card, which names the judging
   version beside the run's. The message of `card_guidance()` on such a
-  result now names it (#103).
+  result now names it. `write_card_summary()` gains `judged_by`, the judging
+  version, `null` for a result never re-judged (#103).
 
 * A validation stage that failed with an error naming a file wrote the local
   path (home or temporary directory, run directory) into the stored result and
