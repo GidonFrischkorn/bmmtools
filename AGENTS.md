@@ -32,7 +32,7 @@ all of it for one model from a validation plan. One engine (simulate, fit, score
    identifies a fit), a contract (the columns of a result) and a sentence (a verdict's criterion) each have one
    owner. A second place that needs it calls the owner. Before writing a check or a formula, search for it.
 3. **A file is named for what it holds.** A function lives in the file whose name suggests it; a helper used by
-   several files lives in the file of its topic (`metrics.R`, `links.R`, `checks.R`, `utils.R`), not in the file
+   several files lives in the file of its topic (`metrics.R`, `links.R`), not in the file
    of its first caller. A file that holds several topics is split by topic, as moves only.
 4. **Helpers.** A helper is extracted when it has two call sites in `R/`, or when it is one of: an S3 method or
    another dispatch target (a function stored in a table and looked up at run time); a seam a test replaces
