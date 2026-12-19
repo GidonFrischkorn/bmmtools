@@ -31,6 +31,13 @@ without a fit) and \code{n_low_ess_only} (cells that fail on the effective
 sample size alone) by design, over \code{"all"} and from the reference
 design upward, where \code{n_cells} and \code{rate_rhat_divergent}, the share of
 cells that pass, are the computation verdict's.
+
+The numbers \code{\link[=card_guidance]{card_guidance()}} selects are rows of their own too: in
+recovery, \code{r_median} of every subject-level parameter by design (see
+\link[=summary.bmmtools_recovery]{summary()}), and in the individual
+differences, \code{power} and \code{false_positive_rate} by design. \code{power} and
+\code{false_positive_rate} carry a binomial error over the replications;
+\code{r_median} carries none (\code{mcse} is \code{NA}).
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
@@ -41,5 +48,6 @@ can be checked against it and two runs compared with
 \code{\link[=compare_validations]{compare_validations()}}.
 }
 \seealso{
-\code{\link[=run_validation]{run_validation()}}, which stores it as \code{numbers}.
+\code{\link[=run_validation]{run_validation()}}, which stores it as \code{numbers};
+\code{\link[=card_guidance]{card_guidance()}}.
 }

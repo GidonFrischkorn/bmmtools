@@ -79,7 +79,8 @@ holding its result object as the stage function returned it, or
 \code{NULL}; \code{numbers}, the
 \code{\link[=card_numbers]{card_numbers()}} tibble; \code{reference_trials}, the number of trials from
 which bias and computation are judged (the plan's \code{reference_trials},
-or the grid's second smallest number of trials); \code{verdicts}, the
+or the grid's second smallest number of trials); \code{guidance}, the
+\code{\link[=card_guidance]{card_guidance()}} tibble; \code{verdicts}, the
 \code{\link[=verdict_table]{verdict_table()}};
 \code{headline}, a list with \code{state} (\code{"validated"}, \code{"not validated"},
 \code{"not judged"} or \code{"incomplete"}), \code{stages} (the stages the state
@@ -184,6 +185,6 @@ verdict_table(result)
 
 }
 \seealso{
-\code{\link[=validation_plan]{validation_plan()}}, \code{\link[=card_numbers]{card_numbers()}}, \code{\link[=verdict_table]{verdict_table()}},
-\code{\link[=compare_validations]{compare_validations()}}.
+\code{\link[=validation_plan]{validation_plan()}}, \code{\link[=card_numbers]{card_numbers()}}, \code{\link[=card_guidance]{card_guidance()}},
+\code{\link[=verdict_table]{verdict_table()}}, \code{\link[=compare_validations]{compare_validations()}}.
 }
