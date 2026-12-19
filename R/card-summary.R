@@ -34,7 +34,8 @@
 #' (`state`, `stages`, `text`, as [run_validation()] stored them),
 #' `stages`, `data_requirements`, `guidance`, `run_record`, `changes` and
 #' `benchmark`. `reference_trials` is the number of trials from which bias
-#' and computation are judged.
+#' and computation were judged, as the result stored it; `null` for a
+#' result stored before it was recorded.
 #'
 #' `stages` holds every stage of the plan in card order, also those that
 #' did not run. Each has `stage`, `title`, `order`, `required`, `gates`
@@ -222,9 +223,7 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
       seed = json_number(plan$seed),
       defaults = string_or_na(plan$defaults),
       generator = string_or_na(result$generator),
-      reference_trials = json_number(
-        result$reference_trials %||% resolve_reference_trials(plan)
-      )
+      reference_trials = json_number(result$reference_trials)
     ),
     headline = list(
       state = string_or_na(result$headline$state),

@@ -48,7 +48,8 @@ A JSON object with, in this order: \code{schema_version} (\code{"1"}), \code{car
 (\code{state}, \code{stages}, \code{text}, as \code{\link[=run_validation]{run_validation()}} stored them),
 \code{stages}, \code{data_requirements}, \code{guidance}, \code{run_record}, \code{changes} and
 \code{benchmark}. \code{reference_trials} is the number of trials from which bias
-and computation are judged.
+and computation were judged, as the result stored it; \code{null} for a
+result stored before it was recorded.
 
 \code{stages} holds every stage of the plan in card order, also those that
 did not run. Each has \code{stage}, \code{title}, \code{order}, \code{required}, \code{gates}
