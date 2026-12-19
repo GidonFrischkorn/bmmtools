@@ -114,8 +114,44 @@ test_that("a failure while re-judging is an error, not a headline", {
   # a reference design the grid does not have: the grid holds 10 and 20
   broken$plan$reference_trials <- 999L
   error <- expect_error(rejudge_validation(broken), "could not be judged again")
-  expect_no_match(conditionMessage(error), "incomplete")
-  expect_match(conditionMessage(error$parent), "999")
+  # the whole printed condition, every cause in its chain included
+  text <- paste(format(error, backtrace = FALSE), collapse = "\n")
+  cause <- error
+  while (!is.null(cause$parent)) {
+    cause <- cause$parent
+    text <- paste(text, conditionMessage(cause), sep = "\n")
+  }
+  expect_no_match(text, "incomplete")
+  expect_match(text, "`result`", fixed = TRUE)
+  expect_match(text, "999", fixed = TRUE)
+  expect_match(text, "unchanged", fixed = TRUE)
+  # no function a user cannot call is named
+  named <- regmatches(text, gregexpr("`[A-Za-z_.][A-Za-z0-9_.]*\\(\\)`", text))
+  named <- gsub("[`()]", "", named[[1L]])
+  internal <- setdiff(
+    ls(asNamespace("bmmtools"), all.names = TRUE),
+    c(getNamespaceExports("bmmtools"), "rejudge_validation")
+  )
+  expect_identical(intersect(named, internal), character())
+})
+
+test_that("re-judging keeps `changes` and replaces a stale reference design", {
+  skip_validation_run()
+  dir <- withr::local_tempdir()
+  plan <- small_validation_plan()
+  mock_validation(plan, dir, validation_mock_fitter())
+  later <- mock_validation(
+    plan, dir, validation_mock_fitter(),
+    previous = file.path(dir, "result.rds")
+  )
+  expect_false(is.null(later$changes))
+  expect_identical(rejudge_validation(later)$changes, later$changes)
+
+  # the grid's numbers of trials are 10 and 20, and the plan sets none, so
+  # the reference design is 20; a stored 10 is not the plan's
+  stale <- later
+  stale$reference_trials <- 10L
+  expect_identical(rejudge_validation(stale)$reference_trials, 20L)
 })
 
 test_that("the stored cards re-judge to the reading's verdicts", {
