@@ -30,9 +30,16 @@
 #'     without a fit, and `n_low_ess_only`, those that fail on the
 #'     effective sample size alone.
 #'
+#'   A row whose value is not defined is kept with `NA`: the power of a
+#'   correlation that is 0, the false-positive rate of one that is not.
+#'
 #'   `label` is set on the `r_median` rows only: `"good"` from 0.90,
 #'   `"adequate"` from 0.80, `"limited"` from 0.70, `"not recommended"`
-#'   below, and `NA` where `r_median` is `NA`.
+#'   below, and `NA` where `r_median` is `NA`. The attribute `"digits"`
+#'   gives, for each `r_median` row, the significant digits at which the
+#'   value prints with its own label (three, or more where rounding to
+#'   three would cross a cut point: 0.79985 is not printed as 0.8), and
+#'   `NA` for every other row.
 #'
 #' @section Reading the labels:
 #' A correlation of estimates with true values grows with the spread of
@@ -64,8 +71,9 @@ card_guidance <- function(result) {
       "recovery", rep("individual_differences", 3L), "recovery",
       rep("computation", 3L)
     ),
+    # the model's own estimate of a correlation, as in its verdict
     level = c(
-      "population", NA, NA, NA, "subject", NA, NA, NA
+      "population", rep("model", 3L), "subject", NA, NA, NA
     ),
     metric = c(
       "ci_width", "ci_width", "power", "false_positive_rate", "r_median",
@@ -94,7 +102,9 @@ card_guidance <- function(result) {
   label <- rep(NA_character_, nrow(rows))
   median_r <- rows$metric == "r_median"
   label[median_r] <- r_label(rows$value[median_r])
-  tibble::tibble(
+  digits <- rep(NA_integer_, nrow(rows))
+  digits[median_r] <- r_label_digits(rows$value[median_r])
+  out <- tibble::tibble(
     condition = rows$condition,
     n_subjects = as.integer(plan$grid$n_subjects[design]),
     n_trials = as.integer(plan$grid$n_trials[design]),
@@ -104,6 +114,9 @@ card_guidance <- function(result) {
     value = rows$value,
     label = label
   )
+  # an attribute, not a column: how a card prints a value, not a value
+  attr(out, "digits") <- digits
+  out
 }
 
 # The words a card prints beside a median subject-level r. The cut points
@@ -116,4 +129,20 @@ r_label <- function(r) {
     labels = c("not recommended", "limited", "adequate", "good"),
     right = FALSE
   ))
+}
+
+# The significant digits at which a median r prints with its own label:
+# three, or more where the rounded number would fall under another label.
+# signif() at 17 digits returns the double itself, so the loop ends.
+r_label_digits <- function(r) {
+  vapply(r, function(x) {
+    if (is.na(x)) {
+      return(NA_integer_)
+    }
+    digits <- 3L
+    while (!identical(r_label(signif(x, digits)), r_label(x))) {
+      digits <- digits + 1L
+    }
+    digits
+  }, integer(1), USE.NAMES = FALSE)
 }

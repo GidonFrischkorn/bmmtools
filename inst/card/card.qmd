@@ -512,10 +512,17 @@ for (i in seq_len(nrow(stages))) {
 # then has no such section: the card derives nothing
 guidance <- if (!is.null(result$guidance)) as.data.frame(result$guidance)
 if (!is.null(guidance) && nrow(guidance) > 0L) {
+  # a median r prints with as many digits as its label needs, as stored; a
+  # result without them prints every value as the other tables do
+  digits <- attr(result$guidance, "digits")
+  if (length(digits) != nrow(guidance)) digits <- rep(NA, nrow(guidance))
+  guidance$digits <- digits
   cat(
     "\n## What each design supports\n\n",
-    "Per design, the numbers that say what a study of that size can ",
-    "estimate. They are reported; none of them enters the headline.\n",
+    "Per design, the numbers that say what a study of that size supports: ",
+    "how precisely it estimates the parameters and their correlations, how ",
+    "well it orders subjects, and how many of its fits had sampling ",
+    "problems. They are reported; none of them enters the headline.\n",
     sep = ""
   )
   headings <- c(
@@ -527,6 +534,12 @@ if (!is.null(guidance) && nrow(guidance) > 0L) {
   for (purpose in intersect(names(headings), guidance$purpose)) {
     rows <- guidance[guidance$purpose == purpose, , drop = FALSE]
     cell <- fmt(rows$value)
+    wider <- !is.na(rows$digits)
+    cell[wider] <- vapply(which(wider), function(k) {
+      format(signif(rows$value[[k]], rows$digits[[k]]),
+        digits = rows$digits[[k]], trim = TRUE
+      )
+    }, character(1))
     labelled <- !is.na(rows$label)
     cell[labelled] <- paste0(cell[labelled], " (", rows$label[labelled], ")")
     key <- paste(rows$condition, rows$term, sep = "\r")

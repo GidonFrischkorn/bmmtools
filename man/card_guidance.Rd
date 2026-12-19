@@ -31,9 +31,16 @@ without a fit, and \code{n_low_ess_only}, those that fail on the
 effective sample size alone.
 }
 
+A row whose value is not defined is kept with \code{NA}: the power of a
+correlation that is 0, the false-positive rate of one that is not.
+
 \code{label} is set on the \code{r_median} rows only: \code{"good"} from 0.90,
 \code{"adequate"} from 0.80, \code{"limited"} from 0.70, \code{"not recommended"}
-below, and \code{NA} where \code{r_median} is \code{NA}.
+below, and \code{NA} where \code{r_median} is \code{NA}. The attribute \code{"digits"}
+gives, for each \code{r_median} row, the significant digits at which the
+value prints with its own label (three, or more where rounding to
+three would cross a cut point: 0.79985 is not printed as 0.8), and
+\code{NA} for every other row.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
