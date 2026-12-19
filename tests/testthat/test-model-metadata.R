@@ -1014,11 +1014,26 @@ test_that("the reads from the object hold on bmm's own models", {
     c("nt_features", "nt_distances")
   )
   expect_false(model_metadata(models$mixture3p_col)$regex)
-  # two models that differ in `regex` alone have one specification
+  # where bmm's specification flags pattern columns, they are the ones read
+  # from the object; older builds of bmm report no regex columns, and two
+  # models that differ in `regex` alone then have one specification
   plain <- bmm::mixture3p(resp_error = "y", nt_features = "nt", set_size = "ss")
-  expect_identical(
-    bmm::model_spec(plain), bmm::model_spec(models$mixture3p_regex)
-  )
+  spec_regex <- bmm::model_spec(models$mixture3p_regex)$data_columns
+  if (any(spec_regex$regex)) {
+    regex_cases <- c("mixture3p_regex", "imm_full_regex")
+    for (case in regex_cases) {
+      columns <- bmm::model_spec(models[[case]])$data_columns
+      expect_setequal(
+        columns$argument[columns$regex],
+        model_metadata(models[[case]])$regex_vars
+      )
+    }
+    expect_false(any(bmm::model_spec(plain)$data_columns$regex))
+  } else {
+    expect_identical(
+      bmm::model_spec(plain), bmm::model_spec(models$mixture3p_regex)
+    )
+  }
   expect_false(model_metadata(plain)$regex)
 
   # a custom m3 has the parameters its `links =` declares
@@ -1027,10 +1042,23 @@ test_that("the reads from the object hold on bmm's own models", {
     setdiff(names(custom$links), names(custom$fixed)), c("c", "a")
   )
   expect_identical(custom$links[c("c", "a")], list(c = "log", a = "log"))
-  # which the specification alone does not give
-  expect_identical(
-    bmm::model_spec(models$m3_custom)$parameters$parameter, "b"
-  )
+  # where bmm's specification lists the declared parameters, it agrees with
+  # what is read from the object's own fields; older builds of bmm list
+  # only `b`
+  spec_parameters <- bmm::model_spec(models$m3_custom)$parameters
+  if (length(spec_parameters$parameter) > 1) {
+    from_object <- metadata_from_fields(models$m3_custom)
+    expect_setequal(
+      spec_parameters$parameter[!spec_parameters$fixed],
+      setdiff(names(from_object$links), names(from_object$fixed))
+    )
+    expect_setequal(
+      spec_parameters$parameter,
+      union(names(from_object$links), names(from_object$fixed))
+    )
+  } else {
+    expect_identical(spec_parameters$parameter, "b")
+  }
 
   expect_true(is_trial_row(models$sdt_yn_trial))
   expect_false(is_trial_row(models$sdt_yn))

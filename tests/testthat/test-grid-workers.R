@@ -244,12 +244,15 @@ test_that("every cell is fitted once, by one task", {
   skip_if_no_bmm_model("mixture2p")
   local_test_plan(2L)
   dir <- withr::local_tempdir()
-  # the hook every fit calls, here only to log the cell's seed to a file
-  # both workers append to; the preflight passes no seed
-  log <- file.path(withr::local_tempdir(), "fits.log")
+  # the hook every fit calls, here only to log the cell's seed to a file of
+  # its own; the preflight passes no seed
+  log <- withr::local_tempdir()
   fail_on <- function(n, data, dots) {
     if (!is.null(dots$seed)) {
-      cat(dots$seed, "\n", sep = "", file = log, append = TRUE)
+      writeLines(
+        as.character(dots$seed),
+        tempfile(paste0(Sys.getpid(), "-"), tmpdir = log)
+      )
     }
     FALSE
   }
@@ -258,7 +261,9 @@ test_that("every cell is fitted once, by one task", {
     dir, rng_mock_fitter(grid_mock_fitter(fail_on = fail_on)),
     workers = "plan"
   )
-  fitted <- as.numeric(readLines(log))
+  fitted <- as.numeric(unlist(
+    lapply(list.files(log, full.names = TRUE), readLines)
+  ))
   expect_length(fitted, 6L)
   expect_setequal(fitted, attr(out, "cells")$seed)
 })
@@ -326,12 +331,13 @@ test_that("a backend set in the session only keys and fits the cells", {
   local_test_plan(2L)
   # a backend no worker resolves on its own, set where no worker sees it
   withr::local_options(brms.backend = "session_backend")
-  seen <- file.path(withr::local_tempdir(), "backends.log")
+  # every fit writes its own file: appends from two processes interleave
+  seen <- withr::local_tempdir()
   inner <- workers_mock()
   fitter <- function(formula, data, model, prior = NULL, ...) {
-    cat(getOption("brms.backend", "none"), "\n",
-      sep = "", file = seen,
-      append = TRUE
+    writeLines(
+      getOption("brms.backend", "none"),
+      tempfile(paste0(Sys.getpid(), "-"), tmpdir = seen)
     )
     inner$fitter(formula, data, model, prior, ...)
   }
@@ -341,7 +347,8 @@ test_that("a backend set in the session only keys and fits the cells", {
   workers_run(sequential, workers_mock())
   out <- workers_run(parallel, list(fitter = fitter), workers = "plan")
   expect_true(all(attr(out, "cells")$status == "ok"))
-  expect_identical(unique(readLines(seen)), "session_backend")
+  backends <- unlist(lapply(list.files(seen, full.names = TRUE), readLines))
+  expect_identical(unique(backends), "session_backend")
   expect_identical(workers_keys(parallel), workers_keys(sequential))
   # resumed without workers, every cell is read
   again <- attr(workers_run(parallel, workers_mock()), "run_info")

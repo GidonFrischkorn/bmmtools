@@ -36,14 +36,15 @@ test_that("a run gives every stage a status and keeps every result", {
   status <- stage_status_of(result)
   ran <- c(
     "run_record", "prior_predictive", "sbc", "recovery", "computation",
-    "identifiability", "individual_differences"
+    "identifiability", "individual_differences",
+    # the posterior checks need loo and priorsense, even on mock fits
+    if (rlang::is_installed(c("loo", "priorsense"))) "posterior_checks"
   )
   expect_identical(unname(status[ran]), rep("ok", length(ran)))
   # the small plan's grid has no design at 50 subjects
   expect_identical(status[["data_requirements"]], "not applicable")
   expect_identical(status[["agreement"]], "not applicable")
   expect_identical(status[["model_recovery"]], "not built")
-  expect_identical(status[["posterior_checks"]], "not built")
   expect_identical(
     result$stages$message[result$stages$stage == "data_requirements"],
     "the grid has no design with 50 subjects"
@@ -276,6 +277,90 @@ test_that("an error after the stages is reported and the result written", {
   expect_identical(stage_status_of(run$value)[["recovery"]], "ok")
 })
 
+# stored text carries no local path ---------------------------------------
+
+test_that("text a run stores holds no local path and still says what failed", {
+  skip_validation_run()
+  bytes_hold <- function(result, needle) {
+    bytes <- serialize(result, NULL, ascii = TRUE)
+    length(grepRaw(needle, bytes, fixed = TRUE)) > 0L
+  }
+  # one case per place a message is stored; they differ in the mock's
+  # behaviour and in where the message is read back
+  cases <- list(
+    error = list(
+      fitter = function(msg) {
+        validation_mock_fitter(
+          fail_on = function(data, dots, prior) TRUE, fail_message = msg
+        )
+      },
+      read = function(result) result$stages$message,
+      live = TRUE,
+      says = "could not compile model.stan"
+    ),
+    warning = list(
+      fitter = function(msg) validation_mock_fitter(warn_message = msg),
+      read = function(result) unlist(result$stages$warnings),
+      says = "could not compile model.stan"
+    ),
+    derived_numbers = list(
+      fitter = function(msg) validation_mock_fitter(),
+      mocks_numbers = TRUE,
+      live = TRUE,
+      read = function(result) result$headline$text,
+      says = "could not compile model.stan"
+    )
+  )
+  for (name in names(cases)) {
+    case <- cases[[name]]
+    dir <- file.path(withr::local_tempdir(), "run")
+    msg <- paste0("could not compile ", dir, "/model.stan")
+    run_case <- function() {
+      collect_warnings(
+        mock_validation(small_validation_plan(), dir, case$fitter(msg))
+      )
+    }
+    run <- if (isTRUE(case$mocks_numbers)) {
+      testthat::with_mocked_bindings(
+        run_case(),
+        card_numbers = function(result) stop(msg)
+      )
+    } else {
+      run_case()
+    }
+    result <- run$value
+    for (path in c(dir, normalizePath(dir), tempdir(), path.expand("~"))) {
+      expect_false(
+        bytes_hold(list(result$stages, result$headline), path),
+        info = paste(name, path)
+      )
+    }
+    expect_true(any(grepl(case$says, case$read(result), fixed = TRUE)),
+      info = name
+    )
+    # the warning the user sees while the run goes on keeps the full path
+    if (!is.null(case$live)) {
+      expect_true(any(grepl(dir, run$warnings, fixed = TRUE)), info = name)
+    }
+  }
+})
+
+test_that("a failed posterior check leaves no local path in its note", {
+  skip_validation_run()
+  skip_if_not_installed("loo")
+  skip_if_not_installed("priorsense")
+  dir <- file.path(withr::local_tempdir(), "run")
+  msg <- paste0("could not read ", dir, "/fit.rds")
+  local_mocked_bindings(check_loo = function(fit) stop(msg))
+  result <- mock_validation(
+    small_validation_plan(), dir, validation_mock_fitter()
+  )
+  notes <- result$posterior_checks$loo$note
+  expect_true(any(grepl("could not read fit.rds", notes, fixed = TRUE)))
+  expect_false(any(grepl(dir, notes, fixed = TRUE)))
+  expect_false(any(grepl(tempdir(), notes, fixed = TRUE)))
+})
+
 # failures ----------------------------------------------------------------
 
 test_that("a stage that fails is recorded and the others still run", {
@@ -472,7 +557,10 @@ test_that("the SBC criterion counts failed checks and says so", {
   meta$diagnostics[c("n_high_rhat", "n_low_ess_to_rank", "n_missing")] <-
     list(1L, 1L, 0L)
   attr(result$sbc, "bmmtools_sbc") <- meta
-  row <- verdict_sbc(result, result$plan$criteria)[2L, ]
+  # without a tolerance the row counts checks
+  criteria <- plan_criteria(result$plan)
+  criteria$sbc_flagged_fits_max <- 0
+  row <- verdict_sbc(result, criteria)[2L, ]
   expect_identical(row$value, 2)
   expect_false(row$pass)
   expect_match(row$criterion, "counts failed checks, not fits", fixed = TRUE)
@@ -525,9 +613,12 @@ test_that("cells that fail lower the convergence rate and fail computation", {
   expect_identical(computation$pass_rate[computation$condition == "all"], 0.5)
   expect_identical(computation$n_cells[computation$condition == "6 x 20"], 2L)
   expect_identical(computation$n_ok[computation$condition == "6 x 20"], 0L)
+  # the verdict reads the designs from the reference (20 trials) upward:
+  # 6 x 20 alone, whose two cells both failed
   row <- result$verdicts[result$verdicts$stage == "computation", ]
-  expect_identical(row$value, 0.5)
+  expect_identical(row$value, 0)
   expect_false(row$pass)
+  expect_identical(row$note, "0 of 2 fits at 20 trials and above pass")
   expect_identical(result$headline$state, "not validated")
   expect_match(result$headline$text, "Computation")
 })
@@ -749,7 +840,8 @@ test_that("card_numbers is one long tibble over every stage that ran", {
     unique(numbers$stage),
     c(
       "run_record", "prior_predictive", "sbc", "recovery", "computation",
-      "identifiability", "individual_differences"
+      "identifiability", "individual_differences",
+      if (rlang::is_installed(c("loo", "priorsense"))) "posterior_checks"
     )
   )
   keys <- paste(
@@ -762,7 +854,7 @@ test_that("card_numbers is one long tibble over every stage that ran", {
     unique(numbers$condition[
       numbers$stage == "recovery" & numbers$metric != "seconds"
     ]),
-    c("5 x 10", "6 x 20")
+    c("5 x 10", "6 x 20", "from 20 trials", "all")
   )
   contraction <- numbers$value[
     numbers$stage == "identifiability" & numbers$metric == "contraction" &
@@ -797,15 +889,11 @@ test_that("the MCSE helpers follow their closed forms", {
 
 # verdicts and the headline -----------------------------------------------
 
-#' A mock result in which SBC passes, so that the headline can say
-#' "validated" when nothing else fails
+# A mock result that is validated when nothing else fails: its SBC passes
+# and the plan's two replications are judged
 passing_result <- function(dir) {
-  result <- mock_validation(small_validation_plan(), dir, validation_mock_fitter())
-  meta <- attr(result$sbc, "bmmtools_sbc")
-  meta$diagnostics[c("n_high_rhat", "n_low_ess_to_rank", "n_missing")] <- 0L
-  attr(result$sbc, "bmmtools_sbc") <- meta
-  result$verdicts <- verdict_table(result)
-  result
+  plan <- small_validation_plan(criteria = list(reps_min = 2))
+  with_passing_sbc(mock_validation(plan, dir, validation_mock_fitter()))
 }
 
 test_that("a run in which every criterion holds is validated at its plan", {
@@ -834,10 +922,15 @@ test_that("the mock's SBC diagnostics leave it complete, not validated", {
   expect_identical(
     result$headline$text, "complete, not validated (stages Implementation (SBC))"
   )
+  # every one of the 5 mock fits fails its Rhat check, and 0.05 of 5 fits
+  # allows none
   sbc <- result$verdicts[result$verdicts$stage == "sbc", ]
   expect_identical(nrow(sbc), 2L)
-  expect_identical(sbc$value[[2L]], 10)
+  expect_identical(sbc$value[[2L]], 1)
   expect_false(sbc$pass[[2L]])
+  expect_identical(
+    sbc$note[[2L]], "5 of 5 fits flagged; the plan allows up to 0.05 (0 of 5)"
+  )
 })
 
 test_that("each criterion fails on a result that misses it", {
@@ -861,7 +954,7 @@ test_that("each criterion fails on a result that misses it", {
   rec$ci_low[out] <- rec$true_value[out] + 1
   rec$ci_high[out] <- rec$true_value[out] + 2
   low$recovery <- rec
-  row <- verdict_table(low)[verdict_table(low)$stage == "recovery", ]
+  row <- verdict_table(low)[verdict_table(low)$stage == "recovery", ][1L, ]
   # 2 of the 4 kappa intervals (2 designs x 2 replications) cover
   expect_identical(row$value, 0.5)
   expect_false(row$pass)
@@ -871,6 +964,9 @@ test_that("each criterion fails on a result that misses it", {
   flat$identifiability$contraction <- -0.1
   rows <- verdict_table(flat)[verdict_table(flat)$stage == "identifiability", ]
   expect_identical(rows$pass, c(FALSE, TRUE))
+  # identifiability is reported by default, and gates when the plan says so
+  expect_identical(validation_headline(flat)$state, "validated")
+  flat$plan$gating <- c(identifiability = TRUE)
   expect_identical(validation_headline(flat)$state, "not validated")
 })
 
@@ -880,6 +976,8 @@ test_that("a criterion that cannot be evaluated is named, not failed", {
   pc <- result$prior_predictive
   pc$value[pc$statistic %in% c("floor_rate", "ceiling_rate")] <- NA_real_
   result$prior_predictive <- pc
+  # the prior check is reported by default; here it gates
+  result$plan$gating <- c(prior_predictive = TRUE)
   result$verdicts <- verdict_table(result)
   row <- result$verdicts[result$verdicts$stage == "prior_predictive", ]
   expect_true(is.na(row$pass))
@@ -1254,7 +1352,10 @@ test_that("data requirements fails a parameter that never reaches the bar", {
   dir <- withr::local_tempdir()
   # the mock's r_low peaks at 0.93
   result <- mock_validation(
-    readoff_validation_plan(criteria = list(read_off_r_low = 0.95)), dir,
+    readoff_validation_plan(
+      criteria = list(read_off_r_low = 0.95),
+      gating = c(data_requirements = TRUE)
+    ), dir,
     validation_mock_fitter()
   )
   x <- result$data_requirements
@@ -1284,7 +1385,7 @@ test_that("data requirements judges coverage by the pooled test", {
   skip_validation_run()
   dir <- withr::local_tempdir()
   result <- mock_validation(
-    readoff_validation_plan(), dir,
+    readoff_validation_plan(gating = c(data_requirements = TRUE)), dir,
     validation_mock_fitter(population_miss = TRUE)
   )
   verdicts <- result$verdicts[result$verdicts$stage == "data_requirements", ]
@@ -1294,7 +1395,7 @@ test_that("data requirements judges coverage by the pooled test", {
   expect_false(verdicts$pass[[2L]])
   expect_match(verdicts$note[[2L]], "kappa: 0 of 8 covered")
   recovery <- result$verdicts[result$verdicts$stage == "recovery", ]
-  expect_identical(verdicts$value[[2L]], recovery$value)
+  expect_identical(verdicts$value[[2L]], recovery$value[[1L]])
   expect_true("data_requirements" %in% result$headline$stages)
 })
 
@@ -1368,4 +1469,332 @@ test_that("verdicts of a plan stored before a criterion existed", {
   old$plan$criteria[c("coverage_alpha", "read_off_r_low")] <- NULL
   verdicts <- verdict_table(old)
   expect_identical(verdicts, result$verdicts)
+})
+
+# posterior checks ----------------------------------------------------------
+
+test_that("only the posterior checks key on loo and priorsense", {
+  skip_if_not_installed("bmm")
+  plan <- small_validation_plan()
+  stages <- validation_stage_table()$stage
+  others <- setdiff(stages, "posterior_checks")
+  keys <- function(plan) {
+    vapply(stages, function(s) stage_input_hash(plan, s, list()), character(1))
+  }
+  base <- keys(plan)
+  # a plan whose posterior checks are not built, as every plan made before
+  # the stage existed: the other stages' keys do not read the stage table,
+  # the plan's hash does
+  old <- plan
+  at <- old$stages$stage == "posterior_checks"
+  old$stages$status[at] <- "not built"
+  old$stages$reason[at] <- "not run"
+  expect_identical(keys(old)[others], base[others])
+  expect_false(identical(plan_hash(old), plan$hash))
+
+  real <- package_version_string
+  for (pkg in c("loo", "priorsense")) {
+    moved <- with_mocked_bindings(
+      keys(plan),
+      package_version_string = function(p) {
+        if (identical(p, pkg)) "99.0.0" else real(p)
+      }
+    )
+    expect_false(
+      identical(moved[["posterior_checks"]], base[["posterior_checks"]]),
+      label = pkg
+    )
+    expect_identical(moved[others], base[others], label = pkg)
+  }
+  # its seed is an input of its own key only
+  seeded <- plan
+  seeded$seeds[["posterior_checks"]] <- 99
+  reseeded <- keys(seeded)
+  expect_false(identical(
+    reseeded[["posterior_checks"]], base[["posterior_checks"]]
+  ))
+  expect_identical(reseeded[others], base[others])
+})
+
+test_that("the posterior checks run on one stored fit per design", {
+  skip_validation_run()
+  skip_if_not_installed("loo")
+  skip_if_not_installed("priorsense")
+  result <- mock_validation(
+    small_validation_plan(), withr::local_tempdir(), validation_mock_fitter()
+  )
+  expect_identical(stage_status_of(result)[["posterior_checks"]], "ok")
+  x <- result$posterior_checks
+  expect_named(x, c("loo", "sensitivity", "pp"))
+  # the first replication of each design, the smaller design first
+  expect_identical(x$loo$condition, c("5 x 10", "6 x 20"))
+  expect_identical(x$loo$replication, c(1L, 1L))
+  expect_identical(x$loo$n_subjects, c(5L, 6L))
+  # check_loo_valfit(): ten observations per subject
+  expect_identical(x$loo$n_obs, c(50L, 60L))
+  expect_true(all(is.na(x$loo$note)))
+  expect_identical(
+    names(x$loo),
+    c(
+      "condition", "replication", "n_subjects", "elpd", "se_elpd", "p_loo",
+      "looic", "n_obs", "ndraws", "k_threshold", "n_k_high", "share_k_high",
+      "max_k", "note"
+    )
+  )
+  # kappa and thetat at each design
+  expect_identical(nrow(x$sensitivity), 4L)
+  expect_identical(
+    names(x$sensitivity),
+    c(
+      "condition", "replication", "term", "prior_sensitivity",
+      "likelihood_sensitivity", "diagnosis", "note"
+    )
+  )
+  expect_identical(x$pp$observable, c("y", "y"))
+  expect_identical(
+    unique(x$pp$note), "ppp() is not available for this model."
+  )
+  expect_named(attr(x, "software"), c("loo", "priorsense", "bmm"))
+})
+
+test_that("a check that fails on one fit leaves a note, not a failed stage", {
+  skip_validation_run()
+  skip_if_not_installed("loo")
+  skip_if_not_installed("priorsense")
+  local_failing_loo(6L)
+  result <- mock_validation(
+    small_validation_plan(), withr::local_tempdir(), validation_mock_fitter()
+  )
+  expect_identical(stage_status_of(result)[["posterior_checks"]], "ok")
+  loo <- result$posterior_checks$loo
+  failed <- loo$condition == "6 x 20"
+  expect_match(loo$note[failed], "could not find function")
+  expect_true(is.na(loo$share_k_high[failed]))
+  expect_true(is.na(loo$note[!failed]))
+  expect_true(all(is.na(result$posterior_checks$sensitivity$note)))
+  numbers <- result$numbers[result$numbers$stage == "posterior_checks", ]
+  # the failed fit gives no loo number; its sensitivity rows still do
+  expect_false(any(
+    numbers$condition == "6 x 20" & numbers$metric == "share_k_high"
+  ))
+  expect_true(any(
+    numbers$condition == "6 x 20" & numbers$metric == "prior_sensitivity"
+  ))
+})
+
+test_that("a new loo reruns the posterior checks, not the grid", {
+  skip_validation_run()
+  skip_if_not_installed("loo")
+  skip_if_not_installed("priorsense")
+  dir <- withr::local_tempdir()
+  plan <- small_validation_plan()
+  first <- mock_validation(plan, dir, validation_mock_fitter())
+  # with every stored fit gone, the rerun stage has nothing to read
+  unlink(attr(first$recovery, "cells")$file)
+  real <- package_version_string
+  local_mocked_bindings(package_version_string = function(pkg) {
+    if (identical(pkg, "loo")) "99.0.0" else real(pkg)
+  })
+  mock <- validation_mock_fitter()
+  run <- collect_warnings(mock_validation(plan, dir, mock))
+  again <- run$value
+  expect_identical(mock$calls$n, 0L)
+  resumed <- stats::setNames(again$stages$resumed, again$stages$stage)
+  expect_true(resumed[["recovery"]])
+  expect_identical(stage_status_of(again)[["posterior_checks"]], "failed")
+  expect_identical(
+    again$stages$message[again$stages$stage == "posterior_checks"],
+    "No fitted cell of the recovery grid could be read."
+  )
+  expect_true(any(grepl("posterior_checks", run$warnings)))
+  # not required, so the headline is the one the other stages give
+  expect_identical(again$headline$state, first$headline$state)
+})
+
+test_that("the posterior checks fail as a stage without loo or priorsense", {
+  skip_validation_run()
+  plan <- small_validation_plan()
+  # stands in for a library without priorsense; other packages pass
+  local_mocked_bindings(
+    check_installed = function(pkg, reason = NULL, ...) {
+      if ("priorsense" %in% pkg) {
+        cli::cli_abort("The package \"priorsense\" is required {reason}")
+      }
+      invisible(NULL)
+    },
+    .package = "rlang"
+  )
+  run <- collect_warnings(
+    mock_validation(plan, withr::local_tempdir(), validation_mock_fitter())
+  )
+  result <- run$value
+  expect_identical(stage_status_of(result)[["posterior_checks"]], "failed")
+  expect_match(
+    result$stages$message[result$stages$stage == "posterior_checks"],
+    "\"priorsense\" is required to run the posterior checks of a validation",
+    fixed = TRUE
+  )
+  expect_identical(stage_status_of(result)[["recovery"]], "ok")
+  expect_null(result$posterior_checks)
+})
+
+#' A posterior-checks result of two replications per design, built by hand
+#' @noRd
+two_replication_checks <- function() {
+  list(
+    loo = tibble::tibble(
+      condition = c("5 x 10", "5 x 10", "6 x 20", "6 x 20"),
+      replication = c(1L, 2L, 1L, 2L), n_subjects = c(5L, 5L, 6L, 6L),
+      elpd = -1, se_elpd = 1, p_loo = 1, looic = 2,
+      n_obs = c(50L, 50L, 60L, 60L), ndraws = 1000L, k_threshold = 0.667,
+      n_k_high = c(5L, 15L, 0L, NA), share_k_high = c(0.1, 0.3, 0, NA),
+      max_k = c(0.9, 0.75, 0.5, NA),
+      note = c(NA, NA, NA, "could not find function")
+    ),
+    sensitivity = structure(
+      tibble::tibble(
+        condition = c("5 x 10", "5 x 10", "6 x 20", "6 x 20"),
+        replication = c(1L, 2L, 1L, 2L),
+        term = "b_kappa_Intercept",
+        prior_sensitivity = c(0.06, 0.07, 0.01, 0.03),
+        likelihood_sensitivity = c(0.2, 0.01, 0.1, 0.1),
+        # both replications of 5 x 10 flag the same parameter
+        diagnosis = c(
+          "potential prior-likelihood conflict",
+          "potential strong prior / weak likelihood", "-", "-"
+        ),
+        note = NA_character_
+      ),
+      threshold = 0.05
+    ),
+    pp = tibble::tibble(
+      condition = c("5 x 10", "5 x 10", "5 x 10", "5 x 10", "6 x 20"),
+      replication = c(1L, 1L, 2L, 2L, 1L),
+      observable = "n",
+      statistic = c("T1", "T2", "T1", "T2", NA),
+      observed = 1, replicated = 1,
+      ppp = c(0.4, 0.6, 0.2, NA, NA),
+      ndraws = 100L, source = "bmm::ppp", note = NA_character_
+    )
+  )
+}
+
+test_that("the posterior checks' numbers and verdicts take the worst fit", {
+  skip_validation_run()
+  result <- mock_validation(
+    small_validation_plan(), withr::local_tempdir(), validation_mock_fitter()
+  )
+  result$posterior_checks <- two_replication_checks()
+  numbers <- card_numbers(result)
+  numbers <- numbers[numbers$stage == "posterior_checks", ]
+  value <- function(condition, term, metric) {
+    at <- numbers$condition == condition & numbers$metric == metric &
+      (if (is.na(term)) is.na(numbers$term) else numbers$term %in% term)
+    numbers$value[at]
+  }
+  # 5 x 10: replication 2 has the larger share, 0.3, and brings its max k
+  expect_identical(value("5 x 10", NA, "share_k_high"), 0.3)
+  expect_identical(value("5 x 10", NA, "max_k"), 0.75)
+  expect_identical(value("5 x 10", NA, "n_k_high"), 15)
+  # 6 x 20: the failed replication adds nothing
+  expect_identical(value("6 x 20", NA, "share_k_high"), 0)
+  # the largest sensitivity of each kind over the replications
+  expect_identical(
+    value("5 x 10", "b_kappa_Intercept", "prior_sensitivity"), 0.07
+  )
+  expect_identical(
+    value("5 x 10", "b_kappa_Intercept", "likelihood_sensitivity"), 0.2
+  )
+  # the smallest p-value, and none where no replication has one
+  expect_identical(value("5 x 10", "n:T1", "ppp"), 0.2)
+  expect_identical(value("5 x 10", "n:T2", "ppp"), 0.6)
+  expect_false(any(numbers$condition == "6 x 20" & numbers$metric == "ppp"))
+  expect_true(all(is.na(numbers$mcse)))
+
+  verdicts <- verdict_table(result)
+  rows <- verdicts[verdicts$stage == "posterior_checks", ]
+  expect_identical(rows$pass, rep(NA, 3L))
+  expect_false(any(rows$gates))
+  # the largest share, one flagged parameter-design though two of its rows
+  # are flagged, the smallest p-value
+  expect_identical(rows$value, c(0.3, 1, 0.2))
+  expect_identical(
+    rows$criterion,
+    c(
+      paste(
+        "reported, not judged: largest share of observations with Pareto k",
+        "above loo's threshold"
+      ),
+      paste(
+        "reported, not judged: number of parameters priorsense flags,",
+        "counted once per design (prior sensitivity at least its threshold",
+        "of 0.05)"
+      ),
+      paste(
+        "reported, not judged: smallest posterior predictive p-value from",
+        "bmm::ppp()"
+      )
+    )
+  )
+})
+
+test_that("posterior checks gate the headline only when the plan says so", {
+  skip_validation_run()
+  result <- passing_result(withr::local_tempdir())
+  expect_identical(validation_headline(result)$state, "validated")
+  gated <- result
+  gated$plan$gating <- c(posterior_checks = TRUE)
+  gated$verdicts <- verdict_table(gated)
+  headline <- validation_headline(gated)
+  expect_identical(headline$state, "not judged")
+  expect_identical(headline$stages, "posterior_checks")
+})
+
+test_that("a stage that did not run states the three posterior checks", {
+  text <- stage_criterion_text(
+    "posterior_checks", NULL, default_validation_criteria()
+  )
+  expect_match(text, "^reported, not judged: largest share of observations")
+  expect_match(text, "priorsense flags", fixed = TRUE)
+  expect_match(text, "bmm::ppp()", fixed = TRUE)
+})
+
+test_that("failed SBC fits do not make uniform ranks leave the ECDF band", {
+  skip_if_not_installed("SBC")
+  withr::local_seed(101)
+  n_sims <- 200L
+  max_rank <- 199L
+  # each variable's ranks are a permutation of 0..max_rank less the ranks of
+  # the failed simulations, within n_failed / N of the uniform ECDF, so no
+  # variable can sit outside a 95% band
+  stats_for <- function(n_failed) {
+    kept <- seq_len(n_sims - n_failed)
+    do.call(rbind, lapply(paste0("v", 1:8), function(v) {
+      data.frame(
+        sim_id = kept, variable = v,
+        rank = sample(0:max_rank)[kept], max_rank = max_rank
+      )
+    }))
+  }
+  for (n_failed in c(0L, 1L, 3L)) {
+    results <- structure(
+      list(stats = stats_for(n_failed)),
+      class = "SBC_results", bmmtools_sbc = list(n_sims = n_sims)
+    )
+    stored <- structure(
+      list(
+        plan = list(criteria = list()),
+        stages = tibble::tibble(
+          stage = "sbc", title = "SBC", required = TRUE, status = "ok",
+          message = NA_character_
+        ),
+        sbc = results
+      ),
+      class = "bmmtools_validation"
+    )
+    band_row <- verdict_table(stored)[1L, ]
+    expect_match(band_row$criterion, "ECDF band", info = n_failed)
+    expect_identical(band_row$value, 0, info = paste(n_failed, "failed"))
+    expect_true(band_row$pass, info = paste(n_failed, "failed"))
+  }
 })

@@ -1,65 +1,16 @@
-# Simulation-based calibration: the naming layer.
-#
-# `sbc()` builds two objects and hands them to `SBC::compute_SBC()`. The
-# risky half is not the pipeline, it is the names. SBC matches the
-# generator's `variables` against the fit's draws matrix; a name that
-# matches nothing is not an error there, it is a variable that never
-# gets ranked, and the run comes back looking like a short one rather
-# than a wrong one. Measured 2026-09-16:
-# `posterior::subset_draws(variable = "^zzz$", regex = TRUE)` returns a
-# zero-column draws object and says nothing.
-#
-# So the names are built here, from the model and the formula, and
-# asserted with `check_variable_names()`, which errors. The generator's
-# `variables` carry the fit's brms draw names (`b_kappa_Intercept`, not
-# `kappa`), because those are what SBC matches against (measured
-# 2026-09-16).
+# Simulation-based calibration. SBC ranks only variables whose names match the
+# fit's draw names (`b_kappa_Intercept`, not `kappa`) and skips the rest without
+# an error, so `check_variable_names()` asserts the names built here.
 
-#' Quote the regex metacharacters a parameter or group name may contain
-#'
-#' bmm's parameter names are syntactic, so they may hold a `.`, which
-#' matches any character unquoted: a pattern for `k.a` would also match
-#' `kXa` and rank the wrong variable.
-#'
-#' @noRd
+# a `.` in a parameter name matches any character unquoted: `k.a` would also
+# match `kXa`
 escape_regex <- function(x) {
   gsub("([][{}()+*^$|\\\\?.])", "\\\\\\1", x)
 }
 
-#' The brms draw-name patterns one level selects
-#'
-#' Over the model's **free** parameters only: a parameter bmm fixes, such
-#' as a circular model's location, has a draw (`b_<par>_Intercept`) but no
-#' prior to rank it against, so the
-#' generator has no truth for it and it is never ranked.
-#'
-#' The four shapes, measured on the committed fixtures:
-#' `b_<par>_Intercept`, `sd_<g>__<par>_Intercept`,
-#' `cor_<g>__<par>_Intercept__<par>_Intercept` and
-#' `r_<g>__<par>[<i>,Intercept]`. A correlation gets a pattern for
-#' **both** orders of the pair, because which one brms writes is not
-#' guaranteed, and the two share one name because exactly one of them
-#' will match.
-#'
-#' @param group The grouping factor, or `NULL` for a formula with no
-#'   group term, which then has no `sd`, `cor` or `subject` patterns.
-#' @param broad `FALSE` builds the exact, intercept-only shapes above,
-#'   for the default generator, whose formulas have no other shape.
-#'   `TRUE` builds the prefixes a user `generator` needs (spec (i),
-#'   decided A): every `b_<par>_*`, every `sd_<g>__<par>_*`, every
-#'   `cor_<g>__*` (one pattern, named after the group) and every
-#'   `r_<g>__<par>[*`, so that a cell-means `b_kappa_task1` or a random
-#'   slope's `sd_id__kappa_cond` is a draw of its level. The trailing
-#'   `_` after the parameter is what keeps `^b_kappa_` off
-#'   `b_kappa2_Intercept`.
-#' @param named The formula's parameter names, which choose the member of
-#'   an alternative group whose draws are looked for (D91); `NULL` looks
-#'   for bmm's default member.
-#' @return A character vector of regexes named `"<level>:<term>"`. The
-#'   name says which variable each pattern is there to find, which is
-#'   what lets `prior_parameter_draws()` report a pattern that found
-#'   nothing instead of quietly returning a narrower matrix.
-#' @noRd
+# patterns over the free parameters only: a fixed parameter has a draw but no
+# prior. A correlation gets both orders of the pair, brms may write either. The
+# `_` after the parameter keeps `^b_kappa_` off `b_kappa2_Intercept`.
 sbc_variables <- function(model, group, level, broad = FALSE,
                           named = NULL, call = rlang::caller_env()) {
   check_model(model, call = call)
@@ -131,24 +82,13 @@ sbc_variables <- function(model, group, level, broad = FALSE,
   out
 }
 
-#' The level each pattern of `sbc_variables()` belongs to
-#' @noRd
 sbc_variable_levels <- function(variables) {
   sub(":.*$", "", names(variables) %||% character(0))
 }
 
-#' Assert that the generated truth names are the names that will be ranked
-#'
-#' The one check that makes an SBC run mean anything. SBC matches
-#' `variables` against the draws matrix by name and ranks what it finds;
-#' a mismatch produces a shorter `results$stats`, not a complaint. This
-#' is therefore an error, never a warning: a warning in a run of a
-#' hundred fits is a line nobody reads, and the ranks it would leave
-#' behind look like a result.
-#'
-#' @param names The names the generator emitted.
-#' @param expected The names `sbc()` resolved and will ask SBC to rank.
-#' @noRd
+# an error, never a warning: SBC matches `variables` to the draws by name and a
+# mismatch gives a shorter `results$stats`, not a complaint; a warning in a run
+# of a hundred fits is a line nobody reads
 check_variable_names <- function(names, expected,
                                  call = rlang::caller_env()) {
   if (setequal(names, expected)) {
@@ -178,22 +118,9 @@ check_variable_names <- function(names, expected,
   )
 }
 
-#' Split one parameter formula into its fixed part and its group terms
-#'
-#' On the parse tree, not on the deparsed text. A regex for the
-#' outermost parentheses cannot be written, and one for the innermost
-#' reads `(1 | gr(id, cor = FALSE))` as the group term `(id, cor =
-#' FALSE)` --- a grouping factor called `id, cor = FALSE`, for which
-#' `sbc_variables()` would then build patterns that match nothing on the
-#' real fit, in silence. That is the failure this whole layer exists to
-#' prevent, so the parsing is structural.
-#'
-#' A top-level term is a group term when it is a parenthesis holding a
-#' `|` or `||` call; everything else at the top level is a fixed term.
-#'
-#' @return A list with `fixed`, the deparsed fixed terms, and `groups`,
-#'   one entry per group term as `sbc_group_term()` reads it.
-#' @noRd
+# works on the parse tree: a regex reads `(1 | gr(id, cor = FALSE))` as the
+# group `(id, cor = FALSE)`, and patterns built from it match nothing on the
+# real fit. A group term is a parenthesis holding `|` or `||`.
 sbc_formula_parts <- function(f, parameter, call = rlang::caller_env()) {
   terms <- flatten_sum(f[[3L]])
   is_group <- vapply(terms, is_group_term, logical(1))
@@ -206,8 +133,6 @@ sbc_formula_parts <- function(f, parameter, call = rlang::caller_env()) {
   )
 }
 
-#' The summands of a `+` tree, in order
-#' @noRd
 flatten_sum <- function(e) {
   if (is.call(e) && identical(e[[1L]], quote(`+`)) && length(e) == 3L) {
     return(c(flatten_sum(e[[2L]]), flatten_sum(e[[3L]])))
@@ -215,8 +140,6 @@ flatten_sum <- function(e) {
   list(e)
 }
 
-#' Is this top-level term a parenthesis holding a bar?
-#' @noRd
 is_group_term <- function(e) {
   if (!is.call(e) || !identical(e[[1L]], quote(`(`))) {
     return(FALSE)
@@ -226,19 +149,9 @@ is_group_term <- function(e) {
     as.character(inner[[1L]]) %in% c("|", "||")
 }
 
-#' Read one group term: its effects, its grouping factor, its correlation
-#'
-#' `(1 | id)`, `(1 | p | id)` and `(1 || id)`. R parses `1 | p | id`
-#' left-associatively as `(1 | p) | id`, so a `|` on the left of a `|`
-#' is brms's correlation id, which is what puts `cor_` draws in the fit.
-#'
-#' The grouping factor must be a bare name. `gr(id, cor = FALSE)`,
-#' `mm(id1, id2)` and `id:session` are all formulas brms accepts and
-#' none of them is a name `sbc_variables()` can build `sd_`, `cor_` and
-#' `r_` patterns from, so each is refused here rather than turned into a
-#' pattern that matches nothing.
-#'
-#' @noRd
+# `1 | p | id` parses as `(1 | p) | id`, so a `|` left of a `|` is brms's
+# correlation id. The group must be a bare name: `gr(id, cor = FALSE)`,
+# `mm(id1, id2)` and `id:session` are refused.
 sbc_group_term <- function(e, parameter, call = rlang::caller_env()) {
   inner <- e[[2L]]
   lhs <- inner[[2L]]
@@ -267,21 +180,9 @@ sbc_group_term <- function(e, parameter, call = rlang::caller_env()) {
   )
 }
 
-#' The grouping factor a formula varies over, and whether it correlates
-#'
-#' Read without checking the fixed part, which is what `sbc(generator =)`
-#' needs: with a user generator bmmtools never interprets the draw row,
-#' so any fixed part is fine, but `level` still needs the group name to
-#' build the `sd_`, `cor_` and `r_` patterns.
-#'
-#' @return A list with `group` (`NULL` when there is no group term),
-#'   `correlated`, and `varying`, the parameters whose own formula
-#'   carries the group term. `varying` is what keeps `sbc()` from asking
-#'   for an `sd_` draw of a parameter that does not vary (spec N5): a
-#'   formula where `kappa` varies and `thetat` does not is one the
-#'   default generator simulates perfectly well, and building the
-#'   patterns over every free parameter would refuse it.
-#' @noRd
+# reads the group without checking the fixed part, as a user `generator` needs;
+# `varying` holds the parameters whose own formula has the group term, so no
+# `sd_` draw is asked for of one that does not vary
 sbc_formula_groups <- function(formula, call = rlang::caller_env()) {
   if (!inherits(formula, "bmmformula")) {
     cli::cli_abort(
@@ -338,17 +239,9 @@ sbc_formula_groups <- function(formula, call = rlang::caller_env()) {
   )
 }
 
-#' Check that every parameter formula is one the default generator can read
-#'
-#' The default generator maps a prior draw row onto
-#' `simulate_recovery()`'s `pars`, `sds` and `cors`. That map is exact
-#' for the shapes `recovery_formula()` writes --- an intercept and at
-#' most one group term --- and is guesswork for a covariate or a task
-#' factor, so those are refused and the message points at `generator`,
-#' which lifts the restriction by taking the draw row whole.
-#'
-#' @return As `sbc_formula_groups()`.
-#' @noRd
+# the default generator's map from a prior draw onto `pars`, `sds` and `cors` is
+# exact for an intercept and at most one group term and guesswork for a
+# covariate or task factor; the message points to `generator`
 check_sbc_formula <- function(formula, call = rlang::caller_env()) {
   out <- sbc_formula_groups(formula, call = call)
   # nolint next: object_usage_linter. Used by cli's glue interpolation.
@@ -383,13 +276,8 @@ check_sbc_formula <- function(formula, call = rlang::caller_env()) {
   out
 }
 
-#' The parameter formulas, without a custom `m3`'s activation formulas
-#'
-#' The activations (`corr ~ b + a + c`) are not parameter formulas: they
-#' define the model and reach its generator whole (D58), so the default
-#' generator's intercept-only check is over the rest.
-#'
-#' @noRd
+# a custom `m3`'s activation formulas define the model and reach its generator
+# whole, so they are left out of the intercept-only check
 sbc_parameter_formulas <- function(formula, model) {
   if (!adapter_reads_formula(model) || !inherits(formula, "bmmformula")) {
     return(formula)
@@ -397,25 +285,9 @@ sbc_parameter_formulas <- function(formula, model) {
   formula[!names(formula) %in% model_resp_vars(model)$resp_cats]
 }
 
-#' The design `data` describes: how many subjects, how many trials each
-#'
-#' Only the layout is read; the response values are ignored, because the
-#' generator replaces them. The design must be balanced, because
-#' `simulate_recovery()` is.
-#'
-#' `ids` are the labels of the grouping column in the order `data` gives
-#' them. They matter for the subject level: the prior fit is fitted to
-#' `data` and names its `r_` draws after these labels, while
-#' `simulate_recovery()` numbers its subjects 1..n, so the generator
-#' relabels the simulated column to these before the two are matched by
-#' name.
-#'
-#' @param balanced `TRUE` refuses a design whose subjects have different
-#'   numbers of rows, because `simulate_recovery()` cannot produce one.
-#'   `FALSE`, for a user `generator` that owns the data, records the
-#'   modal count as `n_trials` and lets the design be.
-#' @return A list with `n_subjects`, `n_trials`, `group` and `ids`.
-#' @noRd
+# `ids` are the group labels in `data`'s order: the prior fit names its `r_`
+# draws after them, `simulate_recovery()` numbers subjects 1..n.
+# `balanced = FALSE` (user generator) records the modal row count.
 sbc_layout <- function(data, group, balanced = TRUE,
                        call = rlang::caller_env()) {
   if (!is.data.frame(data)) {
@@ -466,15 +338,9 @@ sbc_layout <- function(data, group, balanced = TRUE,
   )
 }
 
-#' The `...` arguments `sbc()` refuses, and where each one belongs
-#'
-#' `cores` collides inside `SBC_fit.SBC_backend_function()`, which sets
-#' it from `cores_arg` and then fails in `do.call()` with "formal
-#' argument matched by multiple actual arguments" (measured 2026-09-15).
-#' The rest are set by `sbc()` itself or belong to `fit_cached()`, which
-#' the per-dataset fits do not go through.
-#'
-#' @noRd
+# `cores` collides inside `SBC_fit.SBC_backend_function()`, which sets it from
+# `cores_arg`: `do.call()` fails with "formal argument matched by multiple
+# actual arguments". The rest are set by `sbc()` or belong to `fit_cached()`.
 sbc_refused_dots <- function() {
   c(
     cores = "use {.arg cores_per_fit}, which SBC gives to each fit",
@@ -488,7 +354,6 @@ sbc_refused_dots <- function() {
   )
 }
 
-#' @noRd
 check_sbc_dots <- function(dots, call = rlang::caller_env()) {
   if (length(dots) == 0L) {
     return(invisible(dots))
@@ -523,22 +388,9 @@ check_sbc_dots <- function(dots, call = rlang::caller_env()) {
   )
 }
 
-#' Resolve the patterns to draw names, refusing any that found nothing
-#'
-#' `posterior::subset_draws(regex = TRUE)` returns a zero-column object
-#' rather than erroring when a pattern matches nothing (measured
-#' 2026-09-16), and it does so per pattern: a selection where one of four
-#' patterns is wrong comes back three columns wide, with no error and no
-#' message. Checking only that *something* matched would reproduce that
-#' silence one level up, so the coverage is checked per **variable**.
-#'
-#' Per variable, not per pattern, because a correlation contributes two
-#' patterns --- one per order of the pair --- of which exactly one can
-#' match. `sbc_variables()` gives both the same `"<level>:<term>"` name,
-#' and it is the names that have to be covered.
-#'
-#' @return The matched draw names, in the order the patterns were given.
-#' @noRd
+# `posterior::subset_draws(regex = TRUE)` returns a zero-column object when a
+# pattern matches nothing, per pattern, so coverage is checked per variable: a
+# correlation has two patterns, only one can match, and both carry the same name
 select_variables <- function(variables, available,
                              call = rlang::caller_env()) {
   matched <- lapply(variables, function(p) grep(p, available, value = TRUE))
@@ -569,20 +421,9 @@ select_variables <- function(variables, available,
   unique(unlist(matched, use.names = FALSE))
 }
 
-#' Prior draws of the variables that will be ranked
-#'
-#' An internal generic for the same reason `prior_predict_draws()` is
-#' one: bmm's mock backend returns a `bmmfit` whose `$fit` is a bare
-#' number, so nothing that reads draws runs on it (measured 2026-09-08),
-#' and the suite may not compile Stan. A test registers a `mockfit`
-#' method; the default method is the real path.
-#'
-#' The spec sketches this as `prior_parameter_draws(fit, n_sims, seed)`
-#' while saying in the same paragraph that the patterns come from
-#' `sbc_variables()` and are used here, so `variables` is the third
-#' formal: a generic that subsets has to be told what to subset to.
-#'
-#' @noRd
+# internal generic because bmm's mock backend returns a `bmmfit` whose `$fit` is
+# a bare number, so nothing that reads draws runs on it; a test registers a
+# `mockfit` method
 prior_parameter_draws <- function(fit, n_sims, variables, seed = NULL, ...) {
   UseMethod("prior_parameter_draws")
 }
@@ -600,25 +441,9 @@ prior_parameter_draws.default <- function(fit, n_sims, variables,
   )
 }
 
-#' Subset a draws object to the variables and sample `n_sims` of its rows
-#'
-#' The body of `prior_parameter_draws.default()`, kept apart so that the
-#' `mockfit` method of the test suite runs the same coverage check and
-#' the same draw-count error rather than a second implementation of
-#' them: a mock that is laxer than the real path would hide exactly the
-#' mismatch this layer exists to catch.
-#'
-#' `everything = TRUE` returns every draw, for an `accept` rule that may
-#' refuse some. `posterior::subset_draws()` returns the sampled draws in
-#' index order, not in the order sampled (posterior 1.8.1), so the whole
-#' fit through it would come back in chain order. The pool is therefore
-#' built by hand: first the `n_sims` draws a run without a rule uses, in
-#' its order (R's `sample.int(n, n)` begins with the rows
-#' `sample.int(n, n_sims)` draws under the same seed), then the rest in
-#' the order sampled. A rule that refuses nothing calibrates on the very
-#' draws, in the very order, of a run without one.
-#'
-#' @noRd
+# `posterior::subset_draws()` returns index order, so the pool is built by hand:
+# the `n_sims` draws a run without `accept` uses, in its order
+# (`sample.int(n, n)` begins with `sample.int(n, n_sims)`), then the rest.
 subsample_prior_draws <- function(draws, n_sims, variables, seed = NULL,
                                   everything = FALSE,
                                   call = rlang::caller_env()) {
@@ -664,24 +489,9 @@ subsample_prior_draws <- function(draws, n_sims, variables, seed = NULL,
   )
 }
 
-# Simulation-based calibration: the run.
-#
-# The half above builds and checks names; this half builds the two
-# objects SBC asks for and hands them over. Nothing here computes a
-# rank: `sbc()` returns SBC's own `SBC_results` so that its plots and
-# its tests apply unchanged.
-
-#' The variable names a set of varying parameters can carry
-#'
-#' `sbc_variables()` builds its `sd_`, `cor_` and `r_` patterns over
-#' every free parameter of the model, which is right when the formula
-#' gives every parameter a group term and wrong when it does not: a
-#' formula where `kappa` varies and `thetat` does not would otherwise ask
-#' for `sd_id__thetat_Intercept`, which no fit of it has, and
-#' `select_variables()` would refuse a run the default generator can do
-#' perfectly well (spec N5).
-#'
-#' @noRd
+# `sbc_variables()` patterns over every free parameter are wrong when only some
+# have a group term: they would ask a fit for `sd_id__thetat_Intercept` that it
+# does not have, and a run the default generator can do is refused
 sbc_varying_names <- function(varying) {
   pairs <- character(0)
   if (length(varying) > 1L) {
@@ -699,8 +509,6 @@ sbc_varying_names <- function(varying) {
   )
 }
 
-#' Why a level the user asked for cannot be ranked, or `NA` when it can
-#' @noRd
 sbc_level_obstacle <- function(level, groups) {
   varying <- groups$varying
   if (level == "population" || length(varying) > 0L) {
@@ -722,29 +530,9 @@ sbc_level_obstacle <- function(level, groups) {
    between-subject draws"
 }
 
-#' Which levels are drawn from the prior and which of them are ranked
-#'
-#' Two pattern sets, not one. `level` says what is **ranked**; what is
-#' **drawn** is everything the formula implies, because SBC's uniformity
-#' rests on the data coming from the joint prior. Holding the
-#' between-subject SDs at zero while the fitted model has a prior on them
-#' would break that joint and take the population ranks down with it ---
-#' silently, as a run that looks short rather than wrong (spec N5).
-#'
-#' The subject level is a third case: ranked when asked, never drawn.
-#' The subject values are produced by `simulate_recovery()` from the
-#' drawn SDs and correlations, which is the prior conditional, so taking
-#' them off the prior row as well would simulate from one draw and rank
-#' against another. Their *names* are still taken from the prior fit,
-#' because that is what makes the generator's constructed
-#' `r_<g>__<par>[<label>,Intercept]` names checkable against real ones
-#' before a single data set is fitted.
-#'
-#' @return A list with `draw` (the patterns whose values feed the
-#'   simulation), `rank` (the subset SBC is asked to rank), `take` (every
-#'   pattern to subset from the prior fit, the union of the two) and
-#'   `level` (the levels that survived).
-#' @noRd
+# `level` is what is ranked; what is drawn is all the formula implies, as ranks
+# need the joint prior. The subject level is never drawn (`simulate_recovery()`
+# draws it); its names come from the prior fit.
 sbc_pattern_sets <- function(model, groups, group, level, named = NULL,
                              call = rlang::caller_env()) {
   dropped <- character(0)
@@ -790,28 +578,9 @@ sbc_pattern_sets <- function(model, groups, group, level, named = NULL,
   )
 }
 
-#' The subject truths as brms names them: deviations, under the labels
-#'
-#' brms's `r_<g>__<par>[<label>,Intercept]` draws are deviations from
-#' the intercept --- measured on the fixture 2026-09-16, the eight
-#' `r_id__kappa[i,Intercept]` posterior means average -0.0278 against a
-#' `b_kappa_Intercept` of 1.8692 --- while `simulate_recovery()`'s
-#' `truth$subjects` are absolute. Emitting the absolute values would give
-#' ranks that look like a badly miscalibrated model and are in fact a
-#' units error, which is why this subtraction has its own regression
-#' test.
-#'
-#' Matched on `id` and `term`, never on position. The simulation numbers
-#' its subjects 1..n and the prior fit names its draws after the labels
-#' of the user's grouping column, so the n-th simulated subject is
-#' emitted under the n-th label.
-#'
-#' @param truth A simulation's `truth`, with `population` and `subjects`.
-#' @param group The grouping factor, as it appears in the draw names.
-#' @param ids The labels, in the order the simulated subjects map onto.
-#' @return A named numeric vector, one deviation per subject and varying
-#'   parameter, on the link scale.
-#' @noRd
+# brms's `r_<g>__<par>[<label>,Intercept]` draws are deviations from the
+# intercept, `truth$subjects` are absolute: unchanged they look like
+# miscalibration. Matched on `id` and `term`, not position.
 sbc_subject_truths <- function(truth, group, ids) {
   subjects <- truth$subjects
   if (nrow(subjects) == 0L) {
@@ -829,15 +598,9 @@ sbc_subject_truths <- function(truth, group, ids) {
   )
 }
 
-#' Give the simulated group column the formula's name and the layout's labels
-#'
-#' `simulate_recovery()` always calls the column `id` and numbers the
-#' subjects 1..n. The formula may call it something else, in which case
-#' brms would be the one to notice, and the prior fit names its `r_`
-#' draws after the labels the user's `data` had, which the data set fits
-#' have to reproduce for SBC to match a subject truth to a subject draw.
-#'
-#' @noRd
+# `simulate_recovery()` calls the column `id` and numbers subjects 1..n; the
+# data set fits must carry the formula's name and the labels of the user's
+# `data`, which the prior fit's `r_` draws are named after
 relabel_subjects <- function(data, group, ids) {
   names(data)[names(data) == "id"] <- group
   # the simulated column is a factor with levels 1..n in order, so its
@@ -846,13 +609,9 @@ relabel_subjects <- function(data, group, ids) {
   data
 }
 
-#' The `cor_` draw name of each pair of varying parameters, in either order
-#'
-#' Which order brms writes is not guaranteed, so both are looked for and
-#' the one the fit has is kept. A pair the fit has no draw for is left
-#' out and its correlation stays 0.
-#'
-#' @noRd
+# brms does not guarantee which order of a pair it writes, so both are looked
+# for and the one the fit has is kept; a pair with no draw is left out and its
+# correlation stays 0
 sbc_cor_names <- function(varying, group, available) {
   if (length(varying) < 2L) {
     return(list())
@@ -876,8 +635,6 @@ sbc_cor_names <- function(varying, group, available) {
   out
 }
 
-#' The correlation matrix one prior draw implies, or `NULL` for none
-#' @noRd
 sbc_cor_matrix <- function(row, pairs, varying) {
   if (length(pairs) == 0L) {
     return(NULL)
@@ -891,24 +648,9 @@ sbc_cor_matrix <- function(row, pairs, varying) {
   out
 }
 
-#' Simulate one data set from one prior draw, saying which one if it fails
-#'
-#' A prior draw is not a plausible parameter value, it is whatever the
-#' prior allows, and a wide prior on a link-scale parameter allows a lot.
-#' Measured 2026-09-16 on `bmm::mixture2p()` under the defaults of a
-#' bmm development build, 1.4.1.9000 built 2026-09-04 (bmm 1.4.1 from
-#' CRAN uses an `exponential(1)` SD prior):
-#' the group-level SD of `kappa` has a half-`student_t(3, 0, 2.5)` prior,
-#' whose draws reach 9.5 on the log scale, so a subject's concentration
-#' reaches exp(2 + 2 x 9.5), and `rmixture2p()` dies inside its own
-#' sampler with `node stack overflow` -- a message that names neither the
-#' simulation nor a parameter.
-#'
-#' The failure is real and belongs to the prior, not to bmmtools, so this
-#' does not catch it. It says which draw it was and what that draw held,
-#' because the alternative is an hour of Stan ending in three words.
-#'
-#' @noRd
+# a wide SD prior (brms's default half-`student_t(3, 0, 2.5)` is one) can draw a
+# log-scale SD of `kappa` near 9.5, a concentration near exp(2 + 2 x 9.5), and
+# `rmixture2p()` then fails with `node stack overflow`.
 simulate_from_draw <- function(row, row_number, model, layout, population,
                                free, sds, varying, pairs,
                                call = rlang::caller_env()) {
@@ -927,6 +669,8 @@ simulate_from_draw <- function(row, row_number, model, layout, population,
       seed = NULL
     ),
     error = function(e) {
+      # rethrown naming the draw, not recovered from: the failure belongs to
+      # the prior
       # nolint next: object_usage_linter. Used by cli's glue interpolation.
       shown <- paste0(names(row), " = ", format(row, digits = 4))
       cli::cli_abort(
@@ -945,31 +689,43 @@ simulate_from_draw <- function(row, row_number, model, layout, population,
   )
 }
 
-#' The trial design `data` describes, for the default generator (D55)
-#'
-#' Exactly the columns the model's adapter reads from a design
-#' ([trial_design_columns()], or for a count model
-#' [count_design_columns()]), keyed by subject: `ids[i]` of the layout
-#' becomes `id = i`, the numbering `simulate_recovery()` uses, and
-#' `relabel_subjects()` turns it back. Within a subject the rows keep
-#' `data`'s order. Every other column of `data` is ignored, as the response
-#' values are, so a column an adapter writes itself is never handed back
-#' to it.
-#'
-#' A count model always gets a design, so that every simulated row holds
-#' the trials its row of `data` holds. Before 0.3.0 it got none, and was
-#' simulated with as many trials per row as `data` has rows per subject
-#' (#26). `m3` with numbers of options and `sdt_ranking` have no
-#' trial-count column: their design's `n_trials` is each row's total over
-#' the response columns. The counts are
-#' checked here, before the prior fit, so that a design error is never
-#' reported as a property of a prior draw.
-#'
-#' @return `NULL` when the adapter reads no design, otherwise an
-#'   `id`-keyed data frame.
-#' @noRd
+# the columns the model's adapter reads, keyed by subject (`ids[i]` becomes
+# `id = i`; other columns of `data` are ignored). A count model always gets one,
+# so each simulated row holds the trials of its row of `data`.
 sbc_trial_design <- function(data, model, layout,
                              call = rlang::caller_env()) {
+  if (is.na(adapter_name(model))) {
+    # bmm's `simulate_data()` reads the columns it needs and redraws any
+    # response column it finds, so the design is `data` without its
+    # grouping column and the model's response columns
+    if ("id" %in% names(data) && !identical(layout$group, "id")) {
+      cli::cli_abort(
+        c(
+          "{.arg data} has a column {.val id} besides its grouping column \\
+           {.val {layout$group}}.",
+          i = "Rename it: the default generator numbers the subjects in a \\
+               column of that name."
+        ),
+        call = call
+      )
+    }
+    columns <- setdiff(
+      names(data), c(layout$group, model_response_columns(model))
+    )
+    if (length(columns) == 0L) {
+      return(NULL)
+    }
+    out <- data.frame(
+      id = match(
+        as.character(data[[layout$group]]),
+        layout$ids %||% as.character(seq_len(layout$n_subjects))
+      ),
+      as.data.frame(data)[columns],
+      check.names = FALSE
+    )
+    rownames(out) <- NULL
+    return(out)
+  }
   columns <- design_columns_read(model)
   if (length(columns) == 0L) {
     return(NULL)
@@ -1005,15 +761,9 @@ sbc_trial_design <- function(data, model, layout,
   out
 }
 
-#' An `sdt_yn` stimulus read as bmm reads it
-#'
-#' bmm's data check takes a factor or character stimulus holding "0" and
-#' "1" and reads it as numbers (its internal `.validate_sdt_stimulus()`,
-#' read 2026-10-05 on the installed 1.3.2.9000), so `data` that bmm fits
-#' is `data` `sbc()` can simulate from. Anything else is left for
-#' [check_count_design()] to refuse.
-#'
-#' @noRd
+# bmm's data check reads an `sdt_yn` factor or character stimulus holding "0"
+# and "1" as numbers (`.validate_sdt_stimulus()`); anything else is left for
+# `check_count_design()` to refuse.
 sbc_stimulus_numbers <- function(design, model) {
   columns <- count_design_columns(model)
   if (length(columns) != 2L) {
@@ -1029,11 +779,9 @@ sbc_stimulus_numbers <- function(design, model) {
   design
 }
 
-#' The trials in each row of `data`: its total over the response columns
-#'
-#' For `m3` with numbers of options and for `sdt_ranking`
-#' ([count_total_columns()]); `NA` counts as 0, as bmm reads it.
-#' @noRd
+# the trials in a row of `m3` with numbers of options and of `sdt_ranking` are
+# its total over the response columns (`count_total_columns()`); `NA` counts as
+# 0, as bmm reads it
 sbc_row_totals <- function(data, model, call = rlang::caller_env()) {
   cats <- count_total_columns(model)
   missing <- setdiff(cats, names(data))
@@ -1062,24 +810,9 @@ sbc_row_totals <- function(data, model, call = rlang::caller_env()) {
   unname(rowSums(data[cats], na.rm = TRUE))
 }
 
-#' The SBC generator: one prior draw, one simulated data set
-#'
-#' `SBC::generate_datasets()` calls the function with no arguments, once
-#' per simulation, so the row it is on lives in this closure.
-#' `future.chunk.size = Inf` pins SBC's sequential branch (`replicate()`,
-#' measured 2026-09-16): under the futures branch each worker would get
-#' its own copy of the counter and emit the same rows twice.
-#'
-#' @param draws The prior draws, `n_sims` rows under the fit's own draw
-#'   names --- **every** variable the formula implies, not only the ones
-#'   that will be ranked (spec N5).
-#' @param rank The draw names to emit as `variables`, which is what SBC
-#'   ranks. Any `r_<group>__` name among them is a subject truth and is
-#'   emitted as the simulation's own deviation, never as the prior row's
-#'   value (see `sbc_subject_truths()`).
-#' @param layout `sbc_layout()`'s list. Without `ids` the labels are the
-#'   subject numbers themselves.
-#' @noRd
+# SBC calls the generator without arguments, so the row counter lives in this
+# closure; `future.chunk.size = Inf` pins the sequential branch, as futures
+# workers would each copy the counter and emit the same rows twice.
 sbc_generator <- function(draws, rank, model, layout, correlated, group,
                           named = NULL, call = rlang::caller_env()) {
   # a plain matrix, not `as.matrix()`: that keeps the `draws_matrix`
@@ -1150,8 +883,6 @@ sbc_generator <- function(draws, rank, model, layout, correlated, group,
   SBC::SBC_generator_function(f, future.chunk.size = Inf)
 }
 
-#' Refuse a `generator` that is not a function of `(draws, data)`
-#' @noRd
 check_sbc_generator <- function(generator, call = rlang::caller_env()) {
   if (is.null(generator)) {
     return(invisible(NULL))
@@ -1182,23 +913,9 @@ check_sbc_generator <- function(generator, call = rlang::caller_env()) {
   invisible(NULL)
 }
 
-#' What a user generator receives and what is ranked, from the fit's names
-#'
-#' Generator mode (spec (i), decided A) does not build names from the
-#' formula, because the formula may have any shape: it reads the prior
-#' fit's own variable names and takes every `b_`, `sd_`, `cor_` and
-#' `r_` draw of the model's free parameters. The generator receives all
-#' of them (`take`), because a generator handed less than the fit puts a
-#' prior on would simulate from a point mass where the fit has a prior,
-#' and every rank would be off in silence. `level` then picks which
-#' classes are ranked, and a class the fit has no draw of is dropped
-#' with a message --- the formula can say why when it has no group term,
-#' and otherwise the fit is the reason.
-#'
-#' @param available The prior fit's variable names.
-#' @return As `sbc_pattern_sets()`, but `take` and `rank` are resolved
-#'   draw names rather than patterns.
-#' @noRd
+# a user generator gets every `b_`, `sd_`, `cor_` and `r_` draw of the free
+# parameters (`take`), read from the fit's names since the formula may have any
+# shape; less than the fit has a prior on would give silently wrong ranks.
 sbc_generator_sets <- function(model, groups, group, level, available,
                                named = NULL, call = rlang::caller_env()) {
   has_group <- !is.null(groups$group)
@@ -1263,17 +980,9 @@ sbc_generator_sets <- function(model, groups, group, level, available,
   )
 }
 
-#' Check the data frame a user generator returned, naming the data set
-#'
-#' The model's response columns and, when the formula has a group term,
-#' the grouping column have to be there, or brms would be the one to
-#' say so after the prior fit and a compile. When the subject level is
-#' ranked the grouping column also has to carry the layout's labels:
-#' the truths are named after the prior fit's labels, and a data set
-#' fitted under other labels would give SBC nothing to rank them
-#' against, silently.
-#'
-#' @noRd
+# the response columns and the grouping column must be there, or brms says so
+# only after the prior fit and a compile. At the subject level the column also
+# carries the layout's labels, or SBC cannot match the truths.
 check_generated_data <- function(generated, row_number, model, group,
                                  needs_group, ids, subject_ranked,
                                  call = rlang::caller_env()) {
@@ -1329,18 +1038,9 @@ check_generated_data <- function(generated, row_number, model, group,
   invisible(generated)
 }
 
-#' The SBC generator around a user function: one row in, one data set out
-#'
-#' bmmtools never interprets the row. It hands every `b_`, `sd_`, `cor_`
-#' and `r_` draw of the prior fit to `generator(draws, data)` as a named
-#' numeric vector, checks what comes back, and emits the ranked entries
-#' of the same row as `variables` --- so the truth names equal the fit's
-#' draw names by construction, for any formula.
-#'
-#' @param draws The prior draws, `n_sims` rows, already subset to what
-#'   the generator receives.
-#' @param rank The draw names SBC ranks, a subset of the columns.
-#' @noRd
+# the row goes to `generator(draws, data)` as a named numeric vector and is
+# never interpreted; the ranked entries of the same row are emitted as
+# `variables`, so truth names equal the fit's draw names for any formula
 sbc_user_generator <- function(draws, rank, generator, data, model, layout,
                                group, needs_group,
                                call = rlang::caller_env()) {
@@ -1402,8 +1102,6 @@ sbc_user_generator <- function(draws, rank, generator, data, model, layout,
   SBC::SBC_generator_function(f, future.chunk.size = Inf)
 }
 
-#' Refuse an `accept` that is not a function of one data set
-#' @noRd
 check_sbc_accept <- function(accept, call = rlang::caller_env()) {
   if (is.null(accept)) {
     return(invisible(NULL))
@@ -1435,30 +1133,13 @@ check_sbc_accept <- function(accept, call = rlang::caller_env()) {
   invisible(NULL)
 }
 
-#' The SBC generator that keeps only the data sets `accept` takes
-#'
-#' A refused data set goes **with its prior draw**: the next draw is
-#' taken, never a fresh data set for the same draw. Drawing again until
-#' the data pass would calibrate against p(theta) p(y | theta, accepted),
-#' which is not the joint restricted to the accepted data, and the ranks
-#' would not be uniform even for a correct model. Restricting the joint
-#' to a region of the data space keeps them uniform there (Modrák et al.,
-#' Bayesian Analysis 20(2), 2025, section 3.2, Theorem 5; `sbc()`'s
-#' reference, dated there by its online-first year 2023), which is why
-#' the rule may read the data and nothing else.
-#'
-#' SBC calls the generator `n_sims` times in one process
-#' (`future.chunk.size = Inf` is a plain `replicate()`), so the count in
-#' `record` is the count of the run.
-#'
-#' @param inner The generator object over the whole pool of draws.
-#' @param n_draws How many draws `inner` holds.
-#' @return A list: `generator`, the SBC generator object, and `record`,
-#'   an environment holding `n_generated` and `rejected` (the positions,
-#'   in generation order, of the refused data sets).
-#' @noRd
+# a refused data set goes with its prior draw: ranks stay uniform on the joint
+# restricted to a data region, and redrawing data for the same draw leaves that
+# joint (Modrák et al., Bayesian Analysis 20(2), 2025, section 3.2, Theorem 5).
 sbc_accept_generator <- function(inner, accept, n_draws,
                                  call = rlang::caller_env()) {
+  # 2023 online first, as on the help page; SBC calls the generator `n_sims`
+  # times in one process, so the count in `record` is the count of the run
   record <- rlang::env(n_generated = 0L, rejected = integer())
   f <- function() {
     repeat {
@@ -1511,16 +1192,10 @@ sbc_accept_generator <- function(inner, accept, n_draws,
   )
 }
 
-#' The SBC backend: one data set, one fit
-#'
-#' The lambda takes `cores` because `cores_arg = "cores"` makes
-#' `SBC_fit.SBC_backend_function()` put it into the call, and a function
-#' without the formal cannot receive it. The returned `bmmfit` is read
-#' by SBC's own
-#' `brmsfit` methods, so there is no backend class to write.
-#'
-#' @noRd
-sbc_backend <- function(formula, model, prior, dots, fitter) {
+# the lambda takes `cores` because `cores_arg = "cores"` makes
+# `SBC_fit.SBC_backend_function()` put it into the call; the returned `bmmfit`
+# is read by SBC's own `brmsfit` methods, so no backend class is needed
+sbc_backend <- function(formula, model, prior, dots, fitter, ranked) {
   # SBC fits on the user's future plan, whose workers inherit no option
   state <- session_fit_state(dots$backend)
   fit_one <- function(generated, cores) {
@@ -1533,11 +1208,25 @@ sbc_backend <- function(formula, model, prior, dots, fitter) {
         i = "Give the workers the session's bmm, brms and Stan toolchain."
       ))
     }
-    rlang::exec(
+    fit <- rlang::exec(
       fitter,
       formula = formula, data = generated, model = model, prior = prior,
       cores = cores, !!!dots
     )
+    if (!is.object(fit)) {
+      return(fit)
+    }
+    # SBC drops the fit after reading it, so the per-chain values are
+    # computed here; SBC's diagnostics generic carries them out through
+    # the method of the prepended class, and every other SBC generic
+    # reaches the fitter's own methods through inheritance
+    row <- tryCatch(
+      sbc_chain_row(posterior::as_draws_array(fit), ranked),
+      error = function(e) sbc_chain_row(NULL, ranked)
+    )
+    attr(fit, "bmmtools_chains") <- row
+    class(fit) <- c("bmmtools_sbc_fit", oldClass(fit))
+    fit
   }
   SBC::SBC_backend_function(
     fit_one,
@@ -1545,59 +1234,131 @@ sbc_backend <- function(formula, model, prior, dots, fitter) {
   )
 }
 
-#' Count the fits past each convergence bar, and warn once
-#'
-#' Two bars apply to the same fits: bmmtools' Rhat 1.05 and SBC's own
-#' 1.01. Shipping both silently is worse than either, so this
-#' states bmmtools' and names SBC's. `results$default_diagnostics`
-#' survives `keep_fits = FALSE` (measured 2026-09-16), so nothing has to
-#' be kept to read it.
-#'
-#' `check_convergence()`'s `ess_bulk_min = 400` is deliberately not
-#' applied here:
-#' SBC-length fits are short by design and it would fire on nearly every
-#' run, which is how a warning stops being read.
-#'
-#' @noRd
-sbc_diagnostics <- function(results, rhat_max = 1.05,
-                            ess_to_rank_min = 0.5) {
-  out <- list(
-    n_fits = NA_integer_,
-    rhat_max = rhat_max,
-    ess_to_rank_min = ess_to_rank_min,
-    n_high_rhat = NA_integer_,
-    n_low_ess_to_rank = NA_integer_,
-    n_missing = NA_integer_
+# Rhat and ESS of the ranked variables over each chain of one fit. SBC's own
+# statistic reads the chains joined end to end and misses chains that settle
+# in different places; a variable without a value leaves the fit's value NA.
+sbc_chain_row <- function(draws, variables) {
+  values <- c(rhat = NA_real_, ess_bulk = NA_real_, ess_tail = NA_real_)
+  if (!is.null(draws)) {
+    variables <- intersect(variables, posterior::variables(draws))
+  }
+  if (!is.null(draws) && length(variables) > 0L) {
+    measures <- posterior::summarise_draws(
+      posterior::subset_draws(draws, variable = variables),
+      posterior::default_convergence_measures()
+    )
+    values <- c(
+      rhat = max(measures$rhat), ess_bulk = min(measures$ess_bulk),
+      ess_tail = min(measures$ess_tail)
+    )
+  }
+  data.frame(
+    chains_max_rhat = values[["rhat"]],
+    chains_min_ess_bulk = values[["ess_bulk"]],
+    chains_min_ess_tail = values[["ess_tail"]]
   )
-  diagnostics <- results$default_diagnostics
-  needed <- c("max_rhat", "min_ess_to_rank")
-  if (!is.data.frame(diagnostics) || !all(needed %in% names(diagnostics))) {
+}
+
+# SBC keeps a fit's backend diagnostics when it drops the fit, so the
+# per-chain row rides along there; sbc() moves it out again
+#' @exportS3Method SBC::SBC_fit_to_diagnostics
+SBC_fit_to_diagnostics.bmmtools_sbc_fit <- function(fit, fit_output,
+                                                    fit_messages,
+                                                    fit_warnings) {
+  out <- NextMethod()
+  row <- attr(fit, "bmmtools_chains")
+  if (!is.null(out)) {
+    out[names(row)] <- row
+    row <- out
+  }
+  class(row) <- c("bmmtools_sbc_carried", oldClass(row))
+  row
+}
+
+# compute_SBC() reports every backend diagnostic it has no type for as an
+# unknown one when the run ends, before sbc() can move the carried columns out
+#' @exportS3Method SBC::diagnostic_types
+diagnostic_types.bmmtools_sbc_carried <- function(diags) {
+  types <- NextMethod()
+  carried <- names(sbc_chain_row(NULL, character()))
+  types[carried] <- rep(list(SBC::skip_diagnostic()), length(carried))
+  types
+}
+
+# bmmtools' Rhat 1.05 and SBC's 1.01 apply to the same fits: the warning states
+# one, names the other. `results$default_diagnostics` survives
+# `keep_fits = FALSE`. `check_convergence()`'s `ess_bulk_min = 400` is left out.
+sbc_diagnostics <- function(results, rhat_max = 1.05,
+                            ess_to_rank_min = 0.5, chains = NULL) {
+  # no bulk-ESS bar: SBC-length fits are short and it would fire on nearly
+  # every run
+  out <- sbc_check_counts(
+    results$default_diagnostics, rhat_max, ess_to_rank_min
+  )
+  # The per-chain table is a second reading. A fit without a value there
+  # (draws that could not be read) is left out of its statistic's count,
+  # and the line says over how many fits the count was made.
+  by_chain <- NULL
+  has_values <- is.data.frame(chains) &&
+    !all(is.na(chains$max_rhat) & is.na(chains$min_ess_to_rank))
+  if (isTRUE(has_values) && !is.na(out$n_fits)) {
+    by_chain <- sbc_check_counts(chains, rhat_max, ess_to_rank_min)
+  }
+  chain_failed <- if (!is.null(by_chain)) {
+    by_chain$n_high_rhat + by_chain$n_low_ess_to_rank
+  } else {
+    0L
+  }
+  sbc_failed <- out$n_high_rhat + out$n_low_ess_to_rank + out$n_missing
+  if (is.na(sbc_failed) || (sbc_failed == 0L && chain_failed == 0L)) {
     return(out)
   }
-
-  out$n_fits <- nrow(diagnostics)
-  out$n_high_rhat <- sum(diagnostics$max_rhat > rhat_max, na.rm = TRUE)
-  out$n_low_ess_to_rank <- sum(
-    diagnostics$min_ess_to_rank < ess_to_rank_min,
-    na.rm = TRUE
+  # SBC's own bullets are left out when only the chains failed, so that
+  # the warning does not list zeros beside a failure
+  sbc_flags <- sbc_failed > 0L
+  chain_line <- NULL
+  differs <- !is.null(by_chain) && !identical(
+    c(by_chain$n_high_rhat, by_chain$n_low_ess_to_rank),
+    c(out$n_high_rhat, out$n_low_ess_to_rank)
   )
-  out$n_missing <- sum(
-    is.na(diagnostics$max_rhat) | is.na(diagnostics$min_ess_to_rank)
-  )
-  if (out$n_high_rhat + out$n_low_ess_to_rank + out$n_missing == 0L) {
-    return(out)
+  if (differs) {
+    n_rhat <- sum(!is.na(chains$max_rhat))
+    n_ess <- sum(!is.na(chains$min_ess_to_rank))
+    parts <- c(
+      if (n_rhat > 0L) {
+        paste0(
+          "Rhat above ", rhat_max, " in ", by_chain$n_high_rhat, " of ",
+          n_rhat
+        )
+      },
+      if (n_ess > 0L) {
+        paste0(
+          "tail ESS below ", ess_to_rank_min, " of the maximum rank in ",
+          by_chain$n_low_ess_to_rank, " of ", n_ess
+        )
+      }
+    )
+    chain_line <- paste0(
+      "Read over each fit's own chains instead of the joined draws, among ",
+      "the fits with per-chain values: ", paste(parts, collapse = ", "), "."
+    )
   }
 
   cli::cli_warn(
     c(
       "{out$n_fits} fit{?s} of the calibration, and some did not converge.",
-      x = "{out$n_high_rhat} {?has/have} an Rhat above {rhat_max}.",
-      x = "{out$n_low_ess_to_rank} {?has/have} a tail ESS below \\
-           {ess_to_rank_min} of the maximum rank, which skews the ranks \\
-           themselves.",
+      x = if (sbc_flags) {
+        "{out$n_high_rhat} {?has/have} an Rhat above {rhat_max}."
+      },
+      x = if (sbc_flags) {
+        "{out$n_low_ess_to_rank} {?has/have} a tail ESS below \\
+         {ess_to_rank_min} of the maximum rank, which skews the ranks \\
+         themselves."
+      },
       x = if (out$n_missing > 0L) {
         "{out$n_missing} {?has/have} no Rhat or no ESS at all."
       },
+      x = chain_line,
       i = "{.pkg SBC}'s own {.fn summary} uses the stricter Rhat 1.01; \\
            these counts are against {.pkg bmmtools}' {rhat_max}.",
       i = "Fit with {.code keep_fits = TRUE} and run \\
@@ -1608,14 +1369,34 @@ sbc_diagnostics <- function(results, rhat_max = 1.05,
   out
 }
 
-#' Refuse a grouping column with missing values
-#'
-#' `sbc_layout()` counts with `table()`, which drops `NA` without saying
-#' so: a design with a missing id would be read off the rows that happen
-#' to have one, and the simulation would be of a smaller study than the
-#' user described (6.2's review, deferred to here).
-#'
-#' @noRd
+# The per-fit checks counted over a table with one row per fit and the
+# columns `max_rhat` and `min_ess_to_rank`, SBC's or the chains' alike; a fit
+# failing two checks counts in both, and a missing value is a failed check
+sbc_check_counts <- function(fits, rhat_max, ess_to_rank_min) {
+  out <- list(
+    n_fits = NA_integer_,
+    rhat_max = rhat_max,
+    ess_to_rank_min = ess_to_rank_min,
+    n_high_rhat = NA_integer_,
+    n_low_ess_to_rank = NA_integer_,
+    n_missing = NA_integer_
+  )
+  needed <- c("max_rhat", "min_ess_to_rank")
+  if (!is.data.frame(fits) || !all(needed %in% names(fits))) {
+    return(out)
+  }
+  out$n_fits <- nrow(fits)
+  out$n_high_rhat <- sum(fits$max_rhat > rhat_max, na.rm = TRUE)
+  out$n_low_ess_to_rank <- sum(
+    fits$min_ess_to_rank < ess_to_rank_min,
+    na.rm = TRUE
+  )
+  out$n_missing <- sum(is.na(fits$max_rhat) | is.na(fits$min_ess_to_rank))
+  out
+}
+
+# `sbc_layout()` counts with `table()`, which drops `NA` without saying so: a
+# missing id would shrink the simulated study below the one described
 check_group_ids <- function(data, group, call = rlang::caller_env()) {
   if (!group %in% names(data)) {
     return(invisible(data))
@@ -1637,8 +1418,6 @@ check_group_ids <- function(data, group, call = rlang::caller_env()) {
   invisible(data)
 }
 
-#' Validate the arguments `sbc()` does not hand straight on
-#' @noRd
 check_sbc_args <- function(prior, seed, fitter, cache_mode, cache_location,
                            call = rlang::caller_env()) {
   if (!is.null(prior) && !inherits(prior, "brmsprior")) {
@@ -1834,10 +1613,28 @@ check_sbc_args <- function(prior, seed, fitter, cache_mode, cache_location,
 #'   `variables` (the draw names that were ranked), `seed` (`NA` when
 #'   none was given), `prior` (`brms::prior_summary()` of the prior fit,
 #'   which is what the draws came from), `layout`, `diagnostics`,
-#'   `generator` (`"simulate_recovery"` or `"user"`) and `accept`:
+#'   `chains`,
+#'   `generator` (`"simulate_recovery"` or `"user"`),
+#'   `generator_source` (the default generator's source, `"adapter:<name>"`
+#'   or `"bmm::simulate_data"`; absent for your own generator) and `accept`:
 #'   `NULL` without a rule, otherwise a list of `rule` (the function's
 #'   text), `n_generated`, `n_rejected` and `rejected` (the positions,
 #'   in generation order, of the refused data sets).
+#'
+#'   `chains` is a tibble with one row per fit SBC holds statistics for
+#'   (the rows of `results$default_diagnostics`): `sim_id`, `max_rhat`,
+#'   `min_ess_bulk`, `min_ess_tail` and `min_ess_to_rank`. These are the
+#'   largest Rhat and the smallest bulk and tail ESS over the ranked
+#'   variables, each computed over the fit's chains by
+#'   `posterior::summarise_draws()`, and the tail ESS divided by the
+#'   maximum rank, as SBC divides it. SBC's own `default_diagnostics`
+#'   compute the same quantities on a fit's draws joined into one sequence,
+#'   so chains that settle in different places can pass them; the
+#'   per-chain Rhat shows them. A variable without a value (a constant,
+#'   say) leaves its fit's values `NA`, and so does a fit whose draws
+#'   `posterior::as_draws_array()` cannot read. [validation_plan()]'s
+#'   criterion `sbc_diagnostics_source` chooses which of the two tables
+#'   the SBC verdict counts.
 #'
 #' @details
 #' Two convergence bars apply to the same fits. bmmtools warns once on
@@ -1983,7 +1780,7 @@ sbc <- function(model,
   # before the prior fit, which is a Stan run: found later, inside
   # simulate_from_draw(), a model with no generator would be reported as
   # a prior too wide to simulate from
-  if (is.null(generator) && is.null(generator_for(model))) {
+  if (is.null(generator) && is.null(default_generator(model))) {
     abort_no_generator(model, call = rlang::current_env())
   }
   dots <- rlang::list2(...)
@@ -2000,13 +1797,15 @@ sbc <- function(model,
   group <- groups$group %||% "id"
   check_group_ids(data, group)
   layout <- sbc_layout(data, group, balanced = !user)
+  # checked before the prior fit, so a design error is not blamed on a prior
+  # draw
   if (!user) layout$trial_design <- sbc_trial_design(data, model, layout)
-  # the custom m3's activations are in the formula under check (D58)
+  # the custom m3's activations are in the formula under check
   if (!user && adapter_reads_formula(model)) {
     layout$formula <- check_generator_formula(formula, model, adapter = TRUE)
   }
   # sbc() has no `pars`: the formula's parameters choose the member of an
-  # alternative group, and the draw patterns follow it (D91, D92)
+  # alternative group, and the draw patterns follow it
   named <- names(formula)
   check_alternatives(model, named, "formula")
   sets <- if (!user) sbc_pattern_sets(model, groups, group, level, named)
@@ -2066,7 +1865,7 @@ sbc <- function(model,
 
   options <- list(
     datasets = datasets,
-    backend = sbc_backend(formula, model, prior, dots, fitter),
+    backend = sbc_backend(formula, model, prior, dots, fitter, ranked),
     keep_fits = keep_fits,
     cache_mode = cache_mode
   )
@@ -2075,8 +1874,47 @@ sbc <- function(model,
   options$thin_ranks <- thin_ranks
   options$cache_location <- cache_location
   # SBC's future.seed derives every data set fit's stream from the state
-  # it is called in, so the seed makes the fits reproducible too (D112)
+  # it is called in, so the seed makes the fits reproducible too
   results <- with_seed_if(seed, rlang::exec(SBC::compute_SBC, !!!options))
+
+  # the per-chain values leave SBC's backend diagnostics, whose summary()
+  # would list each column as an unknown diagnostic; a fit that SBC holds
+  # statistics for but whose values did not arrive gets NA
+  carried <- results$backend_diagnostics
+  columns <- names(sbc_chain_row(NULL, character()))
+  fit_ids <- as.integer(results$default_diagnostics$sim_id)
+  values <- matrix(
+    NA_real_, length(fit_ids), length(columns),
+    dimnames = list(NULL, columns)
+  )
+  if (is.data.frame(carried) && all(columns %in% names(carried))) {
+    values[] <- as.matrix(carried[match(fit_ids, carried$sim_id), columns])
+    kept <- carried[setdiff(names(carried), columns)]
+    oldClass(kept) <- setdiff(oldClass(kept), "bmmtools_sbc_carried")
+    # a fitter without diagnostics of its own leaves SBC none;
+    # `[<-` keeps the element, as SBC's own result has it
+    results["backend_diagnostics"] <- list(
+      if (!identical(names(kept), "sim_id")) kept
+    )
+  }
+  # SBC divides by the maximum rank of the thinned draws, as here
+  ranks <- results$stats$max_rank[match(fit_ids, results$stats$sim_id)]
+  per_chain <- tibble::tibble(
+    sim_id = fit_ids,
+    max_rhat = values[, "chains_max_rhat"],
+    min_ess_bulk = values[, "chains_min_ess_bulk"],
+    min_ess_tail = values[, "chains_min_ess_tail"],
+    min_ess_to_rank = values[, "chains_min_ess_tail"] / as.double(ranks)
+  )
+  if (keep_fits) {
+    results$fits <- lapply(results$fits, function(fit) {
+      if (inherits(fit, "bmmtools_sbc_fit")) {
+        oldClass(fit) <- setdiff(oldClass(fit), "bmmtools_sbc_fit")
+        attr(fit, "bmmtools_chains") <- NULL
+      }
+      fit
+    })
+  }
 
   attr(results, "bmmtools_sbc") <- list(
     model = model_label(model),
@@ -2086,7 +1924,8 @@ sbc <- function(model,
     seed = if (is.null(seed)) NA_real_ else as.double(seed),
     prior = tryCatch(brms::prior_summary(fit), error = function(e) NULL),
     layout = layout,
-    diagnostics = sbc_diagnostics(results),
+    diagnostics = sbc_diagnostics(results, chains = per_chain),
+    chains = per_chain,
     generator = if (user) "user" else "simulate_recovery",
     accept = if (!is.null(accepting)) {
       list(
@@ -2097,5 +1936,9 @@ sbc <- function(model,
       )
     }
   )
+  # what the default generator drew from; a user's function has no label
+  if (!user) {
+    attr(results, "bmmtools_sbc")$generator_source <- generator_label(model)
+  }
   results
 }

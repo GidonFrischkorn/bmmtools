@@ -23,9 +23,85 @@ card_result <- function(dir) {
   )
   # one moved row, so the changes section has a table
   later$changes$moved[[1L]] <- TRUE
+  later <- card_fix_timings(later)
   saveRDS(later, file.path(dir, "result.rds"))
   later
 }
+
+# Sets every clock-dependent number the typed-number check reads to a
+# constant (whole seconds, 0.25 s per fit), so no timing rounds to a number
+# a test types.
+card_fix_timings <- function(result) {
+  stages <- result$stages
+  timed <- !is.na(stages$seconds)
+  stages$seconds[timed] <- 2 * stages$order[timed]
+  stages$started[timed] <- card_clock + stages$order[timed]
+  stages$finished[timed] <- stages$started[timed] + stages$seconds[timed]
+  result$stages <- stages
+
+  # the run record's stage time is the end row's time, as in a real run
+  fix_record <- function(info, seconds) {
+    info$timestamp <- card_clock
+    info$cores <- 8L
+    info$memory_gb <- 16
+    info$seconds <- seconds
+    info
+  }
+  result$run_info <- fix_record(result$run_info, c(0, 2))
+  result$run_record <- fix_record(result$run_record, 2)
+
+  # the numbers table repeats the stage times and the median fit time
+  fixed_value <- function(rows) {
+    value <- rep(NA_real_, nrow(rows))
+    is_seconds <- rows$metric == "seconds"
+    at <- match(rows$stage[is_seconds], stages$stage)
+    value[is_seconds] <- 2 * stages$order[at]
+    value[rows$metric == "median_fit_seconds"] <- 0.25
+    value
+  }
+  value <- fixed_value(result$numbers)
+  timing <- !is.na(value)
+  result$numbers$value[timing] <- value[timing]
+  result$computation$median_fit_seconds[] <- 0.25
+
+  # the changes table compares the same metrics with an earlier run; the
+  # row marked as moved is the one whose old value differs
+  changes <- result$changes
+  new <- fixed_value(changes)
+  timing <- !is.na(new)
+  changes$new[timing] <- new[timing]
+  changes$old[timing] <- new[timing]
+  moved <- which(changes$moved %in% TRUE & timing)[[1L]]
+  changes$old[moved] <- new[moved] + 3
+  changes$diff[timing] <- changes$new[timing] - changes$old[timing]
+  result$changes <- changes
+  result
+}
+
+card_clock <- as.POSIXct("2026-01-01 12:00:00", tz = "UTC")
+
+test_that("the card fixture fixes its timings", {
+  skip_validation_run()
+  first <- card_result(withr::local_tempdir())
+  second <- card_result(withr::local_tempdir())
+
+  # a page printing a dense grid of candidate numbers: the numbers the
+  # typed-number check leaves unexplained must not depend on the build
+  page <- withr::local_tempfile(fileext = ".html")
+  grid <- c(
+    format(seq(0.001, 0.999, by = 0.001)), "1", "2", "4", "6", "8", "10",
+    "12", "14", "16", "20", "0.731"
+  )
+  writeLines(paste0("<p>", paste(grid, collapse = " "), "</p>"), page)
+  expect_identical(
+    card_unexplained_numbers(page, first),
+    card_unexplained_numbers(page, second)
+  )
+
+  typed <- withr::local_tempfile(fileext = ".html")
+  writeLines("<p>Coverage was 0.731 in the pilot.</p>", typed)
+  expect_identical(card_unexplained_numbers(typed, first), "0.731")
+})
 
 # rendering once per file: each render costs seconds
 rendered <- local({
@@ -643,4 +719,118 @@ test_that("a calibration without a rule says nothing about one", {
   expect_false(any(
     c("n_generated", "n_rejected") %in% card$result$numbers$metric
   ))
+})
+
+# posterior checks -------------------------------------------------------------
+
+test_that("the posterior checks name their sources and their flags", {
+  skip_card_render()
+  skip_if_not_installed("loo")
+  skip_if_not_installed("priorsense")
+  card <- rendered()
+  section <- card_section(card$text, "Posterior checks", "Model sections")
+  software <- attr(card$result$posterior_checks, "software")
+  expect_match(
+    section,
+    paste0("Pareto k comes from loo ", software[["loo"]]),
+    fixed = TRUE
+  )
+  expect_match(
+    section,
+    paste0(
+      "prior sensitivity comes from priorsense ", software[["priorsense"]]
+    ),
+    fixed = TRUE
+  )
+  expect_match(section, "the ppp() of bmm", fixed = TRUE)
+  # check_prior_sensitivity_valfit() flags the first parameter, kappa
+  expect_match(
+    section,
+    paste(
+      "priorsense flags b_kappa_Intercept at 5 x 10",
+      "(potential prior-likelihood conflict)"
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    section, "observables a posterior predictive check compares are y"
+  )
+  # check_loo_valfit() gives ten observations per subject
+  expect_no_match(section, "Each observation of this model is one subject")
+})
+
+test_that("a model whose rows are subjects says why its Pareto k are high", {
+  skip_card_render()
+  skip_if_not_installed("loo")
+  skip_if_not_installed("priorsense")
+  dir <- withr::local_tempdir()
+  result <- mock_validation(
+    small_validation_plan(), dir, validation_mock_fitter()
+  )
+  loo <- result$posterior_checks$loo
+  loo$n_obs <- loo$n_subjects
+  loo$n_k_high <- loo$n_subjects
+  loo$share_k_high <- 1
+  result$posterior_checks$loo <- loo
+  # the sensitivity of 6 x 20 failed, and 5 x 10 flags nothing
+  sens <- result$posterior_checks$sensitivity
+  sens$diagnosis <- ifelse(sens$condition == "6 x 20", NA, "-")
+  sens$prior_sensitivity[sens$condition == "6 x 20"] <- NA
+  sens$likelihood_sensitivity[sens$condition == "6 x 20"] <- NA
+  result$posterior_checks$sensitivity <- sens
+  result$numbers <- card_numbers(result)
+  result$verdicts <- verdict_table(result)
+  out <- file.path(dir, "card.html")
+  render_card(result, out)
+  text <- card_visible_text(out)
+  section <- card_section(text, "Posterior checks", "Changes")
+  expect_match(
+    section,
+    paste(
+      "Each observation of this model is one subject: leaving one out",
+      "removes a subject"
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    section, "priorsense flags no parameter in the designs it measured.",
+    fixed = TRUE
+  )
+  expect_match(
+    section,
+    paste(
+      "priorsense gives no sensitivity at 6 x 20; the note column of the",
+      "stored sensitivity table of the posterior checks says why."
+    ),
+    fixed = TRUE
+  )
+  expect_identical(card_unexplained_numbers(out, result), character())
+})
+
+test_that("the posterior checks name only the designs with a stored fit", {
+  skip_card_render()
+  skip_if_not_installed("loo")
+  skip_if_not_installed("priorsense")
+  dir <- withr::local_tempdir()
+  result <- mock_validation(
+    small_validation_plan(), dir, validation_mock_fitter()
+  )
+  result$posterior_checks[] <- lapply(
+    result$posterior_checks,
+    function(rows) rows[rows$condition == "5 x 10", , drop = FALSE]
+  )
+  result$numbers <- card_numbers(result)
+  result$verdicts <- verdict_table(result)
+  out <- file.path(dir, "card.html")
+  render_card(result, out)
+  section <- card_section(card_visible_text(out), "Posterior checks", "Changes")
+  expect_match(
+    section,
+    paste(
+      "The checks read one stored fit at each of 5 x 10; the other designs",
+      "have no stored fit, and nothing is judged."
+    ),
+    fixed = TRUE
+  )
+  expect_identical(card_unexplained_numbers(out, result), character())
 })

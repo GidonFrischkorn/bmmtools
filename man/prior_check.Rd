@@ -39,7 +39,9 @@ them, a \code{NULL} element meaning bmm's defaults, so
 at least \code{statistic} and \code{value}, and optionally \code{response}. \code{NULL}
 uses the default: the share of draws at the floor and at the ceiling
 of the response, and the 50th, 90th and 95th percentiles of the
-prior-predicted observable.}
+prior-predicted observable. A function with an argument named
+\code{observables} also receives the observables bmm simulates jointly
+(see Details), as a named list of draws by rows matrices, or \code{NULL}.}
 
 \item{n_draws}{Prior-predictive draws kept per prior set. More than
 the fit holds is reported and capped, not refused.}
@@ -125,6 +127,22 @@ definitions, and its \code{rate_unit} attribute is \code{"subject"} (\code{"cell
 the per-cell rates, \code{NA} for a summary of your own). A trial-row model
 bmmtools has no definition for gets \code{NA} rates beside its per-cell
 quantiles.
+
+\strong{Several observables.} For a model whose observables bmm simulates
+jointly (\code{ddm}, \code{cswald}, \code{ezdm}, and \code{ezcdm} where bmm provides it),
+the draws come from bmm's joint simulator, so the default summary also
+reports the 50th, 90th and 95th percentiles of every simulated
+observable bmm compares with data, each under the observable's name, and
+two rates where the observables exist. \code{rt_sd_small_rate} is the share of
+(draw, row) cells whose response-time SD is below 5 \% of the mean
+(more with many trials, from 30 trials on): such a prior puts mass on
+response times the decision process hardly shapes, where hierarchical
+fits can stop converging. \code{angle_uniform_rate} is the share of cells whose
+circular variance reaches the 5 \% quantile of uniformly random angles,
+so that the angles cannot be told from guessing. The extra draws are the
+result's \code{observables} attribute and the definitions its \code{observable_reason}
+attribute. If bmm's joint simulator fails, the draws are the response
+alone and a message says so.
 
 A circular response error is best read through a summary of your own on
 the absolute error, because the quantiles of a signed error are

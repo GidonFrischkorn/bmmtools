@@ -1,25 +1,10 @@
-# The reference cross-check.
-#
-# recover() asks whether a model gives back the values that generated the
-# data. cross_check() asks the other question a new model has to answer:
-# does it agree with what is already known? The right-hand side is a
-# closed form, another implementation or a published value --- a
-# comparison, not a truth, which is why `?cross_check` says so where the
-# column is called `bias`.
-#
-# Everything the comparison needs already exists: extract_estimates() for
-# both sides, resolve_links() and to_natural_scale() for the scale, and
-# join_truth() for the warn-and-list behaviour when the two sides name
-# different terms.
+# The reference cross-check: does a fit agree with what is known? The right-hand
+# side is a closed form, another implementation or a published value, a
+# comparison and not a truth, though the column keeps `recover()`'s name `bias`.
 
-#' Refuse a list of fits, and anything without an extraction method
-#'
-#' A list against one fixed reference is `recover()`'s shape with the
-#' reference as `true_value`, and the case that would justify a branch
-#' here --- a reference that varies by replication --- a list does not
-#' express.
-#'
-#' @noRd
+# a list against one fixed reference is `recover()`'s shape with the reference
+# as `true_value`; a reference that varies by replication, which would justify a
+# branch here, a list does not express
 check_cross_check_fit <- function(fit, call = rlang::caller_env()) {
   is_fit_list <- is.list(fit) && !is.object(fit) && length(fit) > 0L &&
     all(vapply(fit, is_one_fit, logical(1)))
@@ -44,15 +29,9 @@ check_cross_check_fit <- function(fit, call = rlang::caller_env()) {
   invisible(fit)
 }
 
-#' Which level the comparison is made at
-#'
-#' `extract_estimates()` has had `"sd"` and `"cor"` since Milestone 5.2,
-#' but a correlation reference would need `var1`, `var2` and a
-#' pair-ordering rule of its own, which is a second reference contract
-#' for a rare case. Naming them explicitly beats the
-#' bare "must be one of" that `arg_match()` would give.
-#'
-#' @noRd
+# `extract_estimates()` also has `"sd"` and `"cor"`, but a correlation reference
+# would need `var1`, `var2` and a pair-ordering rule, a second reference
+# contract for a rare case; naming them beats a bare "must be one of".
 check_cross_check_level <- function(level, call = rlang::caller_env()) {
   if (length(level) > 1L) {
     if (!identical(level, c("population", "subject"))) {
@@ -85,13 +64,8 @@ check_cross_check_level <- function(level, call = rlang::caller_env()) {
   )
 }
 
-#' The estimates of one side, at one level, on the comparison scale
-#'
-#' The comparison **scale** is settled once, from `fit`, so the two
-#' columns are always on one scale. The **links** are each side's own:
-#' see `reference_links()`.
-#'
-#' @noRd
+# the comparison scale is settled once, from `fit`, so the two columns are on
+# one scale; the links are each side's own (`reference_links()`)
 cross_check_side <- function(x, arg, level, group, ci_level, resolved, dots,
                              call = rlang::caller_env()) {
   estimates <- rlang::exec(
@@ -118,24 +92,9 @@ cross_check_side <- function(x, arg, level, group, ci_level, resolved, dots,
   estimates
 }
 
-#' Which links invert a fit reference's own draws
-#'
-#' A fit reference is another implementation, and another implementation
-#' may hold the same parameter on a different link: `kappa` on a log
-#' scale in one model and on the identity in another. Each side is
-#' therefore inverted with **its own** table, and only then are the two
-#' natural-scale numbers comparable. Using the left fit's table on the
-#' reference's draws would put a silently mis-scaled number in the
-#' `reference` column, which is the failure this function exists to
-#' prevent.
-#'
-#' `links` given by hand still overrides both sides, as in `recover()`,
-#' and a reference carrying no table of its own (a bare `brmsfit`) falls
-#' back to the fit's. The comparison **scale** is not renegotiated here:
-#' it stays whatever `fit` settled, so the two columns never end up on
-#' different scales.
-#'
-#' @noRd
+# another implementation may hold a parameter on another link, so each side is
+# inverted with its own table: the fit's table on the reference's draws would
+# mis-scale `reference`. `links` by hand overrides both.
 reference_links <- function(reference, resolved, links) {
   if (!identical(resolved$scale, "natural") || !is.null(links)) {
     return(resolved)
@@ -148,14 +107,8 @@ reference_links <- function(reference, resolved, links) {
   resolved
 }
 
-#' A fit as the right-hand side of the comparison
-#'
-#' Extracted at the same level, put on the comparison scale through its
-#' own links, then renamed to the reference columns. Its `source` is
-#' `"fit"`, so a table that mixes a closed form with another
-#' implementation says which row came from where.
-#'
-#' @noRd
+# `source` is `"fit"`, so a table that mixes a closed form with another
+# implementation says which row came from where
 reference_from_fit <- function(reference, level, group, ci_level, resolved,
                                links, dots, call = rlang::caller_env()) {
   estimates <- cross_check_side(
@@ -173,15 +126,9 @@ reference_from_fit <- function(reference, level, group, ci_level, resolved,
   )
 }
 
-#' The reference's interval bounds: both or neither, and both numeric
-#'
-#' A bound that is not numeric would be coerced to `NA` with nothing but
-#' base R's "NAs introduced by coercion" to show for it, and an `NA`
-#' bound is indistinguishable from the documented, valid state of a
-#' reference with no interval at all. A mistyped column has to say so.
-#'
-#' @return `TRUE` when the reference carries an interval.
-#' @noRd
+# a bound that is not numeric would be coerced to `NA` with only base R's "NAs
+# introduced by coercion" to show for it, and an `NA` bound is indistinguishable
+# from a reference with no interval, so a mistyped column has to say so
 check_reference_bounds <- function(reference, call = rlang::caller_env()) {
   bounds <- c("ci_low", "ci_high") %in% names(reference)
   if (xor(bounds[[1L]], bounds[[2L]])) {
@@ -208,8 +155,6 @@ check_reference_bounds <- function(reference, call = rlang::caller_env()) {
   TRUE
 }
 
-#' The reference's subject ids, required and character at that level
-#' @noRd
 check_reference_id <- function(reference, level, call = rlang::caller_env()) {
   id <- reference[["id"]]
   if (!identical(level, "subject")) {
@@ -236,15 +181,9 @@ check_reference_id <- function(reference, level, call = rlang::caller_env()) {
   id
 }
 
-#' A data frame as the right-hand side of the comparison
-#'
-#' `term` and `estimate` are required; the two interval bounds are both
-#' present or both absent, because one of them alone cannot say whether
-#' the intervals overlap. Values are read on the comparison `scale`: a
-#' closed form and a published number are natural-scale quantities, and a
-#' user with a link-scale reference says `scale = "link"`.
-#'
-#' @noRd
+# the interval bounds are both present or both absent, as one alone cannot say
+# whether the intervals overlap. Values are on the comparison `scale`: closed
+# forms are natural-scale, a link-scale reference says `scale = "link"`.
 reference_from_tibble <- function(reference, level,
                                   call = rlang::caller_env()) {
   missing <- setdiff(c("term", "estimate"), names(reference))
@@ -299,8 +238,6 @@ reference_from_tibble <- function(reference, level,
   tibble::as_tibble(out)
 }
 
-#' Normalise whatever was passed as `reference` into the reference columns
-#' @noRd
 check_reference <- function(reference, level, group, ci_level, resolved,
                             links, dots, call = rlang::caller_env()) {
   if (is.data.frame(reference)) {
@@ -323,16 +260,6 @@ check_reference <- function(reference, level, group, ci_level, resolved,
   )
 }
 
-#' Join the two sides and compute the comparison
-#'
-#' `bias` and `covered` are `recover()`'s words for the same two
-#' quantities, and `covered` points the same way in all three scorers:
-#' the fit's interval covers the value it is compared with.
-#' `overlap` is the extra question a reference with an interval can
-#' answer, and is `NA` --- never `FALSE` --- for a row without one, so a
-#' missing interval never reads as a disagreement.
-#'
-#' @noRd
 cross_check_rows <- function(estimates, reference, level, scale,
                              links = NULL, call = rlang::caller_env()) {
   keys <- level_keys(level)

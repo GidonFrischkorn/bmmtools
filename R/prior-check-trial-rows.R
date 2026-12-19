@@ -1,35 +1,17 @@
-# Prior-predictive floor and ceiling rates for models fitted to one row per
-# trial (#62).
-#
-# On one row per trial every cell sits at a bound of its own range, so a
-# per-cell floor or ceiling rate describes the row format, not the prior.
-# The unit here is a simulated subject: one (draw, subject) pair, judged on
-# all of that subject's trials together. The definitions follow bmm's own
-# recovery plans for these models.
+# Prior-predictive rates for models fitted to one row per trial: every cell sits
+# at a bound of its own range, so per-cell rates describe the row format. The
+# unit is a simulated subject; definitions follow bmm's own recovery plans.
 
-#' Is a model fitted to one row per trial?
-#'
-#' bmm's constructor decides and records it in `other_vars$trial_level`;
-#' data are never sniffed, because 0/1 counts with one trial per cell are
-#' legal aggregated data. A model without the field (bmm 1.4.2 and
-#' earlier) is aggregated.
-#'
-#' @noRd
+# bmm's constructor decides and records it in `other_vars$trial_level`; data are
+# never sniffed, because 0/1 counts with one trial per cell are legal aggregated
+# data. A model without the field (bmm 1.4.2 and earlier) is aggregated
 is_trial_row <- function(model) {
   model_metadata(model)$trial_level
 }
 
-#' The per-subject definitions for trial-row models, keyed on the class
-#'
-#' Like [generator_for()]: one entry per base class. Each entry holds
-#' `pairs`, a function `(yrep, data, rows, model)` for one subject's rows
-#' that returns `list(floor, ceiling, index)`, one element per draw, or
-#' `NULL` when the subject lacks the rows the definition needs; `index`,
-#' whether an accuracy index is defined; and `reason`, the definition as
-#' the card prints it.
-#'
-#' @return The entry, or `NULL` for a class with none.
-#' @noRd
+# like `generator_for()`: one entry per base class.
+# `pairs(yrep, data, rows, model)` gives `list(floor, ceiling, index)` per draw,
+# or `NULL` for missing rows; `reason` is printed on the card.
 trial_row_entry <- function(model) {
   entries <- trial_row_entries()
   for (name in names(entries)) {
@@ -40,7 +22,6 @@ trial_row_entry <- function(model) {
   NULL
 }
 
-#' @noRd
 trial_row_entries <- function() {
   list(
     sdt_yn = list(
@@ -93,8 +74,6 @@ trial_row_entries <- function() {
   )
 }
 
-#' The `range_reason` of a trial-row default, naming the unit
-#' @noRd
 trial_row_reason <- function(entry) {
   paste(
     "Rates per simulated subject (draw \u00d7 subject), not per trial:",
@@ -102,21 +81,14 @@ trial_row_reason <- function(entry) {
   )
 }
 
-#' Row means over the non-missing trials, `NA` where none is left
-#' @noRd
 trial_means <- function(x) {
   out <- rowMeans(x, na.rm = TRUE)
   out[is.nan(out)] <- NA_real_
   out
 }
 
-#' The signal and the noise rows of one subject
-#'
-#' bmm codes the stimulus 0 for noise and 1 for signal. A factor is read
-#' through its labels, so a factor of `0`/`1` codes the same way.
-#'
-#' @return `NULL` when the subject has no signal or no noise row.
-#' @noRd
+# bmm codes the stimulus 0 for noise and 1 for signal; a factor is read through
+# its labels, so a factor of `0`/`1` codes the same way
 stimulus_rows <- function(data, rows, model) {
   v <- data[[model_other_vars(model)$stimulus]][rows]
   if (is.factor(v)) v <- as.character(v)
@@ -128,8 +100,6 @@ stimulus_rows <- function(data, rows, model) {
   list(signal = signal, noise = noise)
 }
 
-#' Whether each draw gives one value on every non-missing trial
-#' @noRd
 one_value_throughout <- function(x) {
   apply(x, 1L, function(r) {
     r <- r[!is.na(r)]
@@ -137,8 +107,6 @@ one_value_throughout <- function(x) {
   })
 }
 
-#' The category of each (draw, trial) cell of one-hot draws, 1 to K
-#' @noRd
 one_hot_category <- function(yrep) {
   d <- dim(yrep)
   # a slice of one draw would drop to a vector
@@ -146,7 +114,6 @@ one_hot_category <- function(yrep) {
   Reduce(`+`, lapply(seq_len(d[[3L]]), function(k) slice(k) * k))
 }
 
-#' @noRd
 pairs_sdt_yn <- function(yrep, data, rows, model) {
   sides <- stimulus_rows(data, rows, model)
   if (is.null(sides)) {
@@ -161,13 +128,11 @@ pairs_sdt_yn <- function(yrep, data, rows, model) {
   )
 }
 
-#' @noRd
 pairs_sdt_mafc <- function(yrep, data, rows, model) {
   correct <- trial_means(yrep[, rows, drop = FALSE])
   list(floor = correct == 0, ceiling = correct == 1, index = correct)
 }
 
-#' @noRd
 pairs_sdt_rating <- function(yrep, data, rows, model) {
   sides <- stimulus_rows(data, rows, model)
   if (is.null(sides)) {
@@ -195,7 +160,6 @@ pairs_sdt_rating <- function(yrep, data, rows, model) {
   )
 }
 
-#' @noRd
 pairs_sdt_ranking <- function(yrep, data, rows, model) {
   # the last rank of a trial is its set size: a column of `data` when
   # other_vars$m names one (each trial's rank runs 1 to its own size),
@@ -218,7 +182,6 @@ pairs_sdt_ranking <- function(yrep, data, rows, model) {
   )
 }
 
-#' @noRd
 pairs_sdt_cdp <- function(yrep, data, rows, model) {
   sides <- stimulus_rows(data, rows, model)
   if (is.null(sides)) {
@@ -239,7 +202,6 @@ pairs_sdt_cdp <- function(yrep, data, rows, model) {
   )
 }
 
-#' @noRd
 pairs_mpt <- function(yrep, data, rows, model) {
   category <- one_hot_category(yrep)[, rows, drop = FALSE]
   n <- nrow(category)
@@ -250,13 +212,8 @@ pairs_mpt <- function(yrep, data, rows, model) {
   )
 }
 
-#' The subject column: the formula's single grouping factor
-#'
-#' Collected from every `|` and `||` term of every formula in a
-#' `bmmformula` (or a single formula). `gr(id, ...)` counts as `id`.
-#'
-#' @return A character vector of the distinct grouping factors.
-#' @noRd
+# collected from every `|` and `||` term of every formula in a `bmmformula`;
+# `gr(id, ...)` counts as `id`
 formula_groups <- function(formula) {
   forms <- list()
   collect <- function(x) {
@@ -285,13 +242,6 @@ formula_groups <- function(formula) {
   unique(unlist(lapply(forms, function(f) bars(f[[length(f)]]))))
 }
 
-#' The per-subject rows of one prior set's draws
-#'
-#' @param entry From [trial_row_entry()].
-#' @param subject The subject column, or `NULL` when none is known; the
-#'   statistics are then `NA`.
-#' @param tell A function `(kind, ...)` that informs once per call.
-#' @noRd
 trial_row_summary <- function(yrep, data, model, entry, subject, tell) {
   statistics <- c(
     "floor_rate", "ceiling_rate", "bound_rate_any",
@@ -357,12 +307,8 @@ trial_row_summary <- function(yrep, data, model, entry, subject, tell) {
   )
 }
 
-#' The default summary for a trial-row model without a given range
-#'
-#' Messages are given once per [prior_check()] call, not once per prior
-#' set, so the closure remembers what it has said.
-#'
-#' @noRd
+# the closure remembers what it has said, so messages are given once per
+# `prior_check()` call, not once per prior set
 trial_row_prior_summary <- function(model, formula) {
   entry <- trial_row_entry(model)
   told <- new.env(parent = emptyenv())
@@ -387,13 +333,8 @@ trial_row_prior_summary <- function(model, formula) {
   }
 }
 
-#' Per-cell quantiles and `NA` rates for a trial-row model with no entry
-#'
-#' The response values are real, so their quantiles are reported; no
-#' per-cell rate is, because on one row per trial every cell sits at a
-#' bound of its own range.
-#'
-#' @noRd
+# the response values are real, so their quantiles are reported; no per-cell
+# rate is, as every cell sits at a bound of its own range
 trial_row_unknown_rows <- function(yrep, model) {
   shaped <- yrep_list(yrep, model)
   dplyr::bind_rows(lapply(names(shaped), function(name) {
@@ -409,8 +350,6 @@ trial_row_unknown_rows <- function(yrep, model) {
   }))
 }
 
-#' The informs of the trial-row default, each with its own class
-#' @noRd
 trial_row_inform <- function(kind, detail) {
   hint <- "Give {.arg range}, or a {.arg summary} of your own."
   switch(kind,

@@ -1,0 +1,165 @@
+---
+title: "The EZ diffusion recovery, one design at a time"
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4,
+  out.width = "100%"
+)
+# paths relative to the package root, whether this renders from the
+# package root (pkgdown) or from vignettes/articles
+from_root <- function(path) {
+  if (dir.exists("vignettes")) path else file.path("..", "..", path)
+}
+library(bmmtools)
+```
+
+```{r data, include = FALSE}
+res <- readRDS(from_root("vignettes/articles/assets/recovery-ezdm.rds"))
+out <- res$out
+grid <- attr(out, "grid")
+n_fits <- nrow(attr(out, "cells"))
+stopifnot(identical(n_fits, nrow(res$cells)))
+subjects <- sort(unique(grid$n_subjects))
+trials <- sort(unique(grid$n_trials))
+words <- function(x) {
+  if (length(x) == 1L) {
+    return(as.character(x))
+  }
+  paste(
+    paste(as.character(x[-length(x)]), collapse = ", "), "and",
+    as.character(x[length(x)])
+  )
+}
+
+path <- tempfile(fileext = ".json")
+write_explorer_data(out, path, run_info = res$run_info, model = "ezdm")
+json <- paste(readLines(path, encoding = "UTF-8"), collapse = "\n")
+
+# No string in the data may close the script element it is printed in
+# ("</script>") or open a comment that hides the next one ("<!--<script>").
+# "\u003c" is JSON's escape of "<", so the replacement leaves every value as
+# it is; the guard checks that on both strings.
+protect <- function(text) gsub("<", "\\u003c", text, fixed = TRUE)
+for (probe in c("a</script>b", "<!--<script>")) {
+  text <- protect(as.character(
+    jsonlite::toJSON(list(s = probe), auto_unbox = TRUE)
+  ))
+  stopifnot(
+    !grepl("<", text, fixed = TRUE),
+    identical(jsonlite::fromJSON(text)$s, probe)
+  )
+}
+json <- protect(json)
+stopifnot(!grepl("<", json, fixed = TRUE))
+data <- jsonlite::fromJSON(json, simplifyVector = FALSE)
+stopifnot(identical(length(data$fits$estimate), nrow(out)))
+ci_percent <- 100 * data$ci_level
+stopifnot(length(ci_percent) == 1L)
+
+scripts <- system.file(
+  "explorer", c("explorer-core.mjs", "explorer-page.js"),
+  package = "bmmtools"
+)
+stopifnot(all(nzchar(scripts)))
+module <- paste(unlist(lapply(scripts, readLines)), collapse = "\n")
+stopifnot(
+  !grepl("</script", module, fixed = TRUE),
+  !grepl("<!--", module, fixed = TRUE)
+)
+```
+
+The [ezdm recovery article](recovery-ezdm.html) reads its study
+through figures that span the grid: each point is the mean over a
+design's replications. This page shows one design at a time. Pick a
+number of subjects, a number of trials, a level and a parameter, and it
+draws that design's estimates against the values that generated them,
+lists its numbers, and marks the design on the profiles of the article.
+The study has `r length(subjects)` numbers of subjects
+(`r words(subjects)`), `r length(trials)` numbers of trials per subject
+(`r words(trials)`) and `r n_fits` fits; the data are the same stored
+results the article reads, and nothing is refitted.
+
+**Reading the cell view.** In the scatter, a point is one fit's
+estimate of the chosen parameter against its generating value, with its
+`r ci_percent` % CrI as a vertical line: blue when the interval covered the
+generating value, orange when it missed. The dashed line is the
+identity, where an estimate equals its truth. At the subject level a
+point is one person of one replication. The table gives each profile
+metric of the design with the bar `plot_design()` draws for it, and the
+panels below repeat the profiles of the article with the chosen design
+ringed. The help page of `plot_design()` states the source of every bar.
+
+## The profiles
+
+These are the article's figures, drawn by `plot_design()`; they need no
+JavaScript.
+
+```{r population, fig.height = 6}
+plot_design(out)
+```
+
+```{r subject, fig.height = 5}
+plot_design(out, level = "subject")
+```
+
+## One design
+
+<noscript>The cell view needs JavaScript, which is turned off in this
+browser. The figures above show every design.</noscript>
+
+<style>
+#bmmtools-explorer {
+  --bmmtools-covered: #0072B2;
+  --bmmtools-missed: #D55E00;
+  --bmmtools-reference: #666666;
+  --bmmtools-mark: #000000;
+}
+.bmmtools-explorer-controls { display: flex; flex-wrap: wrap; gap: 1em; margin-bottom: 1em; }
+.bmmtools-explorer-cell { display: flex; flex-wrap: wrap; gap: 1.5em; align-items: flex-start; }
+.bmmtools-explorer-numbers { width: auto; }
+.bmmtools-explorer-profiles { display: flex; flex-wrap: wrap; gap: 0.5em; }
+.bmmtools-explorer-profiles svg text, .bmmtools-explorer-cell svg text { font-size: 11px; }
+</style>
+
+<div id="bmmtools-explorer"></div>
+
+```{r embed, echo = FALSE, results = "asis"}
+cat(
+  '<script type="application/json" id="bmmtools-explorer-data">',
+  json, "</script>\n",
+  '<script type="module">\n', module, "\n</script>\n",
+  sep = ""
+)
+```
+
+## The data
+
+The page carries its data in the HTML, written by
+`write_explorer_data()` from the stored results:
+
+```{r show-write, eval = FALSE}
+res <- readRDS("vignettes/articles/assets/recovery-ezdm.rds")
+write_explorer_data(
+  res$out, "ezdm-explorer.json",
+  run_info = res$run_info, model = "ezdm"
+)
+```
+
+The file is `r format(round(nchar(json, type = "bytes") / 1024), big.mark = ",")`
+KB. Its help page describes every key, so the same file can serve a page
+on another site.
+
+## Session information
+
+The results were produced with bmm `r res$toolchain[["bmm"]]` and
+bmmtools `r res$run_info$bmmtools_version[[1]]`; this page was built
+with:
+
+```{r session}
+sessionInfo()
+```

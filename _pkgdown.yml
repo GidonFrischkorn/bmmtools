@@ -41,6 +41,7 @@ reference:
   - fit_ml
   - check_convergence
   - recovery_grid
+  - design_check
   - grid_tasks
   - grid_processes
   - collect_grid
@@ -89,6 +90,17 @@ reference:
   - verdict_table
   - compare_validations
   - render_card
+  - write_card_summary
+  - write_explorer_data
+
+- title: Posterior checks
+  desc: >
+    PSIS-LOO's Pareto k, power-scaling prior sensitivity and posterior
+    predictive p-values of one fit, as tidy tables.
+  contents:
+  - check_loo
+  - check_prior_sensitivity
+  - check_pp
 
 - title: Benchmark
   desc: What an implementation costs, in units that name their phase.
@@ -134,6 +146,7 @@ articles:
   contents:
   - articles/recovery-grid
   - articles/recovery-ezdm
+  - articles/recovery-ezdm-explorer
   - articles/correlation-recovery
   - articles/prior-check
   - articles/hierarchical-vs-ml

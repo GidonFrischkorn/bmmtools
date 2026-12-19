@@ -701,10 +701,11 @@ test_that("the attribute records what bmmtools decided", {
     info,
     c(
       "model", "n_sims", "level", "variables", "seed", "prior", "layout",
-      "diagnostics", "generator", "accept"
+      "diagnostics", "chains", "generator", "accept", "generator_source"
     )
   )
   expect_identical(info$generator, "simulate_recovery")
+  expect_identical(info$generator_source, "adapter:mixture2p")
   # without a rule there is no record, rather than a record of nothing
   expect_null(info$accept)
   # the model's most specific class: mixture2p on bmm 1.4.1,
@@ -756,11 +757,206 @@ test_that("keep_fits keeps the fits and FALSE keeps none", {
   kept <- sbc_run(sbc_mock_fitter(), n_sims = 3L, keep_fits = TRUE)
   expect_length(kept$fits, 3L)
   expect_s3_class(kept$fits[[1L]], "sbcmockfit")
+  # the fits are the fitter's, with nothing bmmtools attached while fitting
+  for (fit in kept$fits) {
+    expect_identical(class(fit), c("sbcmockfit", "mockfit"))
+    expect_null(attr(fit, "bmmtools_chains"))
+  }
+  expect_identical(nrow(attr(kept, "bmmtools_sbc")$chains), 3L)
 
   dropped <- sbc_run(sbc_mock_fitter(), n_sims = 3L)
   expect_true(all(vapply(dropped$fits, is.null, logical(1))))
   # the diagnostics N2 reads survive keep_fits = FALSE (measured 2026-09-16)
   expect_false(is.null(dropped$default_diagnostics))
+})
+
+# the per-chain diagnostics ------------------------------------------------
+
+# Rhat and ESS of each variable on its iterations x chains matrix, the
+# definition the record states, reduced over the variables
+chains_by_definition <- function(draws, variables) {
+  per_variable <- vapply(variables, function(v) {
+    m <- posterior::extract_variable_matrix(draws, v)
+    c(
+      rhat = posterior::rhat(m), ess_bulk = posterior::ess_bulk(m),
+      ess_tail = posterior::ess_tail(m)
+    )
+  }, numeric(3))
+  list(
+    max_rhat = max(per_variable["rhat", ]),
+    min_ess_bulk = min(per_variable["ess_bulk", ]),
+    min_ess_tail = min(per_variable["ess_tail", ])
+  )
+}
+
+test_that("the per-chain Rhat sees chains that SBC's joined draws hide", {
+  # four chains of iid normals, the first and third shifted by 2 SD: the
+  # chains disagree, and joined end to end the halves still look alike
+  withr::local_seed(63)
+  n <- 200L
+  shift <- c(2, 0, 2, 0)
+  values <- vapply(shift, function(s) stats::rnorm(n, mean = s), numeric(n))
+  draws <- posterior::as_draws_array(
+    array(values, dim = c(n, 4L, 1L), dimnames = list(NULL, NULL, "x"))
+  )
+  joined <- posterior::rhat(as.numeric(values))
+
+  row <- sbc_chain_row(draws, "x")
+
+  expect_gt(row$chains_max_rhat, 1.05)
+  expect_lt(joined, 1.01)
+  # the same matrix SBC reads, a draws_matrix column, gives SBC's value
+  expect_identical(
+    posterior::rhat(posterior::as_draws_matrix(draws)[, "x"]), joined
+  )
+})
+
+test_that("the per-chain row of the fixture fit follows the definition", {
+  skip_if_not_installed("brms")
+  draws <- posterior::as_draws_array(mixture2p_fit())
+  free <- c(
+    "b_kappa_Intercept", "b_thetat_Intercept",
+    "sd_id__kappa_Intercept", "sd_id__thetat_Intercept"
+  )
+  expected <- chains_by_definition(draws, free)
+
+  row <- sbc_chain_row(draws, free)
+
+  expect_equal(row$chains_max_rhat, expected$max_rhat)
+  expect_equal(row$chains_min_ess_bulk, expected$min_ess_bulk)
+  expect_equal(row$chains_min_ess_tail, expected$min_ess_tail)
+  # b_mu1_Intercept is fixed by the model: a constant has no Rhat and no
+  # ESS, and a ranked constant leaves its fit's values missing
+  with_fixed <- sbc_chain_row(draws, c(free, "b_mu1_Intercept"))
+  expect_true(is.na(with_fixed$chains_max_rhat))
+  expect_true(is.na(with_fixed$chains_min_ess_tail))
+  # a ranked name the fit lacks is left out, as SBC leaves it out
+  expect_identical(sbc_chain_row(draws, c(free, "b_absent")), row)
+})
+
+test_that("sbc() records each fit's per-chain values next to SBC's", {
+  skip_if_not_installed("SBC")
+  skip_if_not_installed("bmm")
+  skip_on_cran()
+  mock <- sbc_mock_fitter()
+
+  output <- utils::capture.output(results <- sbc_run(mock, n_sims = 4L))
+
+  chains <- attr(results, "bmmtools_sbc")$chains
+  expect_named(
+    chains,
+    c("sim_id", "max_rhat", "min_ess_bulk", "min_ess_tail", "min_ess_to_rank")
+  )
+  expect_identical(nrow(chains), 4L)
+  expect_setequal(chains$sim_id, results$default_diagnostics$sim_id)
+  # every data set fit carries the mock's draws in two chains
+  variables <- attr(results, "bmmtools_sbc")$variables
+  expected <- chains_by_definition(
+    sbc_mock_chains(environment(mock$fitter)$draws), variables
+  )
+  # SBC's maximum rank of each fit, the denominator SBC divides by
+  max_rank <- results$stats$max_rank[
+    match(chains$sim_id, results$stats$sim_id)
+  ]
+  expect_equal(chains$max_rhat, rep(expected$max_rhat, 4L))
+  expect_equal(chains$min_ess_bulk, rep(expected$min_ess_bulk, 4L))
+  expect_equal(chains$min_ess_tail, rep(expected$min_ess_tail, 4L))
+  expect_equal(chains$min_ess_to_rank, expected$min_ess_tail / max_rank)
+  # the mock has no backend diagnostics of its own, so SBC keeps none, and
+  # SBC's end-of-run report names no column it does not know
+  expect_null(results$backend_diagnostics)
+  expect_true("backend_diagnostics" %in% names(results))
+  expect_false(any(grepl("[???]", output, fixed = TRUE)))
+})
+
+test_that("SBC's backend diagnostics keep their columns and their class", {
+  skip_if_not_installed("SBC")
+  skip_if_not_installed("bmm")
+  skip_on_cran()
+  # SBC's stanfit method returns one row of these, classed
+  registerS3method(
+    "SBC_fit_to_diagnostics", "sbcnutsfit",
+    function(fit, fit_output, fit_messages, fit_warnings) {
+      structure(
+        data.frame(
+          max_chain_time = 1, n_divergent = 0L, n_max_treedepth = 0L,
+          min_bfmi = 1, n_rejects = 0L
+        ),
+        class = c("SBC_nuts_diagnostics", "data.frame")
+      )
+    },
+    envir = asNamespace("SBC")
+  )
+  inner <- sbc_mock_fitter()
+  fitter <- function(formula, data, model, prior = NULL, ...) {
+    fit <- inner$fitter(formula, data, model, prior, ...)
+    if (is.null(list(...)$sample_prior)) {
+      class(fit) <- c("sbcnutsfit", class(fit))
+    }
+    fit
+  }
+  environment(fitter) <- rlang::env(asNamespace("bmmtools"), inner = inner)
+
+  output <- utils::capture.output(
+    results <- sbc_run(list(fitter = fitter), n_sims = 3L)
+  )
+
+  expect_named(
+    results$backend_diagnostics,
+    c(
+      "sim_id", "max_chain_time", "n_divergent", "n_max_treedepth",
+      "min_bfmi", "n_rejects"
+    ),
+    ignore.order = TRUE
+  )
+  expect_identical(
+    class(results$backend_diagnostics),
+    c("SBC_nuts_diagnostics", "data.frame")
+  )
+  expect_false(anyNA(attr(results, "bmmtools_sbc")$chains$max_rhat))
+  expect_false(any(grepl("[???]", output, fixed = TRUE)))
+  expect_false(any(grepl(
+    "[???]", utils::capture.output(print(summary(results))),
+    fixed = TRUE
+  )))
+})
+
+test_that("a fit whose draws cannot be read gets NA, not an error", {
+  skip_if_not_installed("SBC")
+  skip_if_not_installed("bmm")
+  skip_on_cran()
+  # SBC reads these fits through its own generic; posterior cannot
+  registerS3method(
+    "SBC_fit_to_draws_matrix", "sbcopaquefit",
+    function(fit, ...) fit$prior_draws,
+    envir = asNamespace("SBC")
+  )
+  # an environment, because posterior reads a plain list as draws
+  opaque <- function(draws) {
+    structure(rlang::env(prior_draws = draws), class = "sbcopaquefit")
+  }
+  environment(opaque) <- asNamespace("bmmtools")
+  inner <- sbc_mock_fitter()
+  fitter <- function(formula, data, model, prior = NULL, ...) {
+    fit <- inner$fitter(formula, data, model, prior, ...)
+    if (is.null(list(...)$sample_prior)) fit <- opaque(fit$prior_draws)
+    fit
+  }
+  environment(fitter) <- rlang::env(
+    asNamespace("bmmtools"),
+    inner = inner, opaque = opaque
+  )
+  expect_error(posterior::as_draws_array(opaque(sbc_prior_draws(4L))))
+
+  results <- sbc_run(list(fitter = fitter), n_sims = 3L)
+
+  chains <- attr(results, "bmmtools_sbc")$chains
+  expect_identical(nrow(chains), 3L)
+  for (column in setdiff(names(chains), "sim_id")) {
+    expect_true(all(is.na(chains[[column]])), label = column)
+  }
+  expect_true(all(vapply(results$errors, is.null, logical(1))))
+  expect_identical(nrow(results$default_diagnostics), 3L)
 })
 
 # what sbc() refuses ------------------------------------------------------
@@ -1049,7 +1245,8 @@ test_that("the backend lambda takes cores and passes the fit's arguments", {
   }
   backend <- sbc_backend(
     "the formula", "the model", "the prior",
-    dots = list(chains = 2L, iter = 500L), fitter = fitter
+    dots = list(chains = 2L, iter = 500L), fitter = fitter,
+    ranked = "b_kappa_Intercept"
   )
 
   # cores_arg = "cores" makes SBC put cores into the call, so the lambda
@@ -1148,6 +1345,208 @@ test_that("sbc_diagnostics survives a result with no diagnostics table", {
   out <- expect_silent(sbc_diagnostics(list()))
   expect_identical(out$n_high_rhat, NA_integer_)
   expect_identical(out$n_fits, NA_integer_)
+})
+
+# the warning's text, however many warnings arise (one is expected)
+sbc_warning_text <- function(...) {
+  text <- character()
+  withCallingHandlers(
+    sbc_diagnostics(...),
+    warning = function(w) {
+      text <<- c(text, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  text
+}
+
+flat_text <- function(x) gsub("[[:space:]]+", " ", x)
+
+sbc_chain_table <- function(max_rhat, min_ess_to_rank) {
+  data.frame(
+    sim_id = seq_along(max_rhat), max_rhat = max_rhat,
+    min_ess_to_rank = min_ess_to_rank
+  )
+}
+
+test_that("the warning is unchanged when the chains count as SBC's path does", {
+  results <- list(default_diagnostics = sbc_chain_table(
+    c(1.00, 1.08, 1.02, 1.20), c(0.9, 0.8, 0.3, 0.9)
+  ))
+  # other fits fail, but the counts (2 and 1) are the same
+  same <- sbc_chain_table(c(1.20, 1.00, 1.10, 1.01), c(0.9, 0.2, 0.9, 0.9))
+
+  with_chains <- sbc_warning_text(results, chains = same)
+
+  expect_identical(with_chains, sbc_warning_text(results))
+  expect_no_match(with_chains, "own chains")
+})
+
+test_that("the warning adds the per-chain counts when they differ", {
+  results <- list(default_diagnostics = sbc_chain_table(
+    c(1.00, 1.08, 1.02, 1.20), c(0.9, 0.8, 0.3, 0.9)
+  ))
+  # Rhat above 1.05: fits 1, 2, 3 (three); ESS ratio below 0.5: fit 4 (one)
+  chains <- sbc_chain_table(c(1.10, 1.06, 1.30, 1.00), c(0.9, 0.8, 0.9, 0.1))
+
+  with_chains <- sbc_warning_text(results, chains = chains)
+  without <- sbc_warning_text(results)
+
+  expect_match(
+    flat_text(with_chains),
+    paste(
+      "own chains instead of the joined draws, among the fits with",
+      "per-chain values: Rhat above 1.05 in 3 of 4,",
+      "tail ESS below 0.5 of the maximum rank in 1 of 4."
+    ),
+    fixed = TRUE
+  )
+  expect_no_match(with_chains, "\\", fixed = TRUE)
+  # SBC's own lines are untouched
+  expect_match(with_chains, "2 have an Rhat above 1.05", fixed = TRUE)
+  expect_match(without, "2 have an Rhat above 1.05", fixed = TRUE)
+  # the stored counts stay SBC's
+  out <- suppressWarnings(sbc_diagnostics(results, chains = chains))
+  expect_identical(out$n_high_rhat, 2L)
+})
+
+test_that("a failure only the chains show still warns", {
+  results <- list(default_diagnostics = sbc_chain_table(
+    c(1.00, 1.01, 1.02), c(0.9, 0.8, 0.7)
+  ))
+  chains <- sbc_chain_table(c(1.00, 1.40, 1.02), c(0.9, 0.8, 0.7))
+
+  expect_silent(sbc_diagnostics(results))
+  text <- sbc_warning_text(results, chains = chains)
+
+  expect_length(text, 1L)
+  expect_match(
+    flat_text(text),
+    paste(
+      "Rhat above 1.05 in 1 of 3,",
+      "tail ESS below 0.5 of the maximum rank in 0 of 3"
+    ),
+    fixed = TRUE
+  )
+  # SBC found nothing, so its zero counts are not listed beside the failure
+  expect_no_match(text, "have an Rhat")
+  expect_no_match(text, "have a tail ESS")
+  expect_warning(
+    sbc_diagnostics(results, chains = chains),
+    class = "bmmtools_sbc_diagnostics"
+  )
+})
+
+test_that("a fit without a per-chain value is left out of the counts", {
+  results <- list(default_diagnostics = sbc_chain_table(
+    c(1.00, 1.08, 1.02, 1.20), c(0.9, 0.8, 0.3, 0.9)
+  ))
+  # Rhat read for fits 1, 3 and 4: above 1.05 in fits 1 and 3 (two of
+  # three); the ESS ratio read for fits 1 and 2 only, below 0.5 in none
+  chains <- sbc_chain_table(
+    c(1.10, NA, 1.30, 1.00), c(0.9, 0.8, NA, NA)
+  )
+
+  text <- flat_text(sbc_warning_text(results, chains = chains))
+
+  expect_match(
+    text,
+    paste(
+      "Rhat above 1.05 in 2 of 3,",
+      "tail ESS below 0.5 of the maximum rank in 0 of 2."
+    ),
+    fixed = TRUE
+  )
+  # a statistic with no value at all is not reported as a zero
+  only_rhat <- sbc_chain_table(
+    c(1.10, 1.06, 1.30, 1.00), rep(NA_real_, 4L)
+  )
+  text <- flat_text(sbc_warning_text(results, chains = only_rhat))
+  expect_match(text, "in 3 of 4.", fixed = TRUE)
+  expect_no_match(text, "per-chain values: Rhat above 1.05 in 3 of 4, tail")
+})
+
+test_that("a per-chain table with no values adds no line and no warning", {
+  passing <- list(default_diagnostics = sbc_chain_table(
+    c(1.00, 1.01), c(0.9, 0.8)
+  ))
+  unread <- sbc_chain_table(c(NA_real_, NA_real_), c(NA_real_, NA_real_))
+  expect_silent(sbc_diagnostics(passing, chains = unread))
+
+  failing <- list(default_diagnostics = sbc_chain_table(
+    c(1.00, 1.20), c(0.9, 0.8)
+  ))
+  expect_identical(
+    sbc_warning_text(failing, chains = unread), sbc_warning_text(failing)
+  )
+})
+
+test_that("sbc() passes its per-chain table to the warning", {
+  skip_if_not_installed("SBC")
+  skip_if_not_installed("bmm")
+  skip_on_cran()
+  model <- bmm::mixture2p(resp_error = "y")
+  inner <- sbc_mock_fitter()
+  # SBC reads these fits as 100 independent draws, which pass its bars;
+  # the chains of the same fit are four of 25 draws, the first and third
+  # shifted by 3 SD, which fail the per-chain Rhat in every fit
+  registerS3method(
+    "SBC_fit_to_draws_matrix", "sbcsplitfit",
+    function(fit, ...) fit$joined,
+    envir = asNamespace("SBC")
+  )
+  registerS3method(
+    "as_draws_array", "sbcsplitfit",
+    function(x, ...) x$chains,
+    envir = asNamespace("posterior")
+  )
+  split_fit <- function(variables) {
+    values <- matrix(
+      stats::rnorm(100L * length(variables)), 100L, length(variables),
+      dimnames = list(NULL, variables)
+    )
+    shifted <- values
+    shifted[c(1:25, 51:75), ] <- shifted[c(1:25, 51:75), ] + 3
+    chains <- posterior::as_draws_array(array(
+      shifted, dim = c(25L, 4L, length(variables)),
+      dimnames = list(NULL, NULL, variables)
+    ))
+    structure(
+      list(joined = posterior::as_draws_matrix(values), chains = chains),
+      class = "sbcsplitfit"
+    )
+  }
+  environment(split_fit) <- asNamespace("bmmtools")
+  fitter <- function(formula, data, model, prior = NULL, ...) {
+    fit <- inner$fitter(formula, data, model, prior, ...)
+    if (is.null(list(...)$sample_prior)) {
+      fit <- split_fit(posterior::variables(fit$prior_draws))
+    }
+    fit
+  }
+  environment(fitter) <- rlang::env(
+    asNamespace("bmmtools"),
+    inner = inner, split_fit = split_fit
+  )
+
+  withr::local_seed(96)
+  text <- character()
+  results <- withCallingHandlers(
+    suppressMessages(sbc(
+      model, recovery_formula(model), sbc_data(),
+      n_sims = 3L, thin_ranks = 1, cores_per_fit = 1, .fitter = fitter
+    )),
+    bmmtools_sbc_diagnostics = function(w) {
+      text <<- conditionMessage(w)
+      invokeRestart("muffleWarning")
+    }
+  )
+
+  # the shifted chains give an Rhat far above the bar in every fit
+  expect_true(all(attr(results, "bmmtools_sbc")$chains$max_rhat > 1.05))
+  expect_match(
+    flat_text(text), "Rhat above 1.05 in 3 of 3", fixed = TRUE
+  )
 })
 
 test_that("the warning fires from sbc() and the counts reach the attribute", {
@@ -2041,6 +2440,7 @@ test_that("check_sbc_args refuses a seed beyond R's integer range", {
 test_that("a model with no generator is refused before the prior fit", {
   skip_if_not_installed("SBC")
   skip_if_not_installed("bmm")
+  local_simulate_data_export(FALSE)
   # refused late, the no-generator error came out of simulate_from_draw()
   # as a prior too wide to simulate from, after a Stan prior fit
   # bmm 1.4 has no variable-precision model; there the flag is set by hand
@@ -2254,12 +2654,13 @@ test_that("data set fits on workers run under the session's backend option", {
   local_test_plan(2L)
   # a backend no worker resolves on its own, set where no worker sees it
   withr::local_options(brms.backend = "session_backend")
-  seen <- file.path(withr::local_tempdir(), "backends.log")
+  # every fit writes its own file: appends from two processes interleave
+  seen <- withr::local_tempdir()
   inner <- sbc_mock_fitter()
   fitter <- function(formula, data, model, prior = NULL, ...) {
-    cat(getOption("brms.backend", "none"), "\n",
-      sep = "", file = seen,
-      append = TRUE
+    writeLines(
+      getOption("brms.backend", "none"),
+      tempfile(paste0(Sys.getpid(), "-"), tmpdir = seen)
     )
     inner$fitter(formula, data, model, prior, ...)
   }
@@ -2268,8 +2669,19 @@ test_that("data set fits on workers run under the session's backend option", {
     seen = seen, inner = inner
   )
   sbc_run(list(fitter = fitter), n_sims = 4L)
-  backends <- readLines(seen)
+  backends <- unlist(lapply(list.files(seen, full.names = TRUE), readLines))
   # the prior fit in this session, and every data set's on a worker
   expect_length(backends, 5L)
   expect_identical(unique(backends), "session_backend")
+})
+
+test_that("data set fits on workers carry their per-chain values back", {
+  skip_if_not_installed("SBC")
+  skip_if_no_bmm_model("mixture2p")
+  local_test_plan(2L)
+  results <- sbc_run(sbc_mock_fitter(), n_sims = 4L)
+  chains <- attr(results, "bmmtools_sbc")$chains
+  expect_identical(nrow(chains), 4L)
+  expect_false(anyNA(chains$max_rhat))
+  expect_false(anyNA(chains$min_ess_to_rank))
 })

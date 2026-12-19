@@ -49,6 +49,33 @@ test_that("a component stores what it was given and prints one line", {
   expect_match(capture.output(print(tasked)), "tasks: 1, 2", fixed = TRUE)
 })
 
+test_that("a component prints the generator its data come from", {
+  skip_if_not_installed("bmm")
+  cases <- list(
+    adapter = list(component = m2p_component(), label = "adapter:mixture2p"),
+    user = list(
+      component = m2p_component(generator = zero_generator), label = "user"
+    )
+  )
+  if (bmm_exports("simulate_data")) {
+    case <- route_cases()[["psychometric_function"]]
+    cases$route <- list(
+      component = recovery_component(
+        route_case_model(case), case$pars,
+        n_trials = case$n, trial_design = case$design, name = "p"
+      ),
+      label = "bmm::simulate_data"
+    )
+  }
+  for (name in names(cases)) {
+    expect_match(
+      capture.output(print(cases[[name]]$component)),
+      paste0("; generator: ", cases[[name]]$label, ";"),
+      fixed = TRUE, info = name
+    )
+  }
+})
+
 test_that("component names must be syntactic without _ or .", {
   skip_if_not_installed("bmm")
   for (bad in list("a_b", "a.b", "", "1a", c("a", "b"), 1, NA_character_)) {
@@ -60,6 +87,46 @@ test_that("component names must be syntactic without _ or .", {
     "name"
   )
   expect_s3_class(m2p_component(name = "m3"), "bmmtools_component")
+})
+
+test_that("component name validity is ASCII-only and locale-independent", {
+  valid <- c("m3", "imm", "if", "TRUE", "A1b2")
+  invalid <- c("1a", "m3_x", "a.b", "", " a", "a b", "m\u00e9mo", "\u00e91")
+  check_rule <- function() {
+    expect_true(all(vapply(valid, valid_component_name, logical(1))))
+    expect_false(any(vapply(invalid, valid_component_name, logical(1))))
+  }
+  withr::with_locale(c(LC_CTYPE = "C"), check_rule())
+  utf8 <- tryCatch(
+    withr::with_locale(
+      c(LC_CTYPE = "en_US.UTF-8"),
+      Sys.getlocale("LC_CTYPE")
+    ),
+    error = function(e) NA_character_
+  )
+  if (is.na(utf8) || !grepl("UTF-8", utf8, fixed = TRUE)) {
+    skip("no UTF-8 LC_CTYPE available")
+  }
+  withr::with_locale(c(LC_CTYPE = "en_US.UTF-8"), check_rule())
+})
+
+test_that("the suggestion for a refused component name is itself valid", {
+  suggestion_for <- function(name) {
+    msg <- tryCatch(
+      check_component_name(name),
+      error = function(e) conditionMessage(e)
+    )
+    m <- regmatches(msg, regexec("Use \"([^\"]+)\"", msg))[[1]]
+    if (length(m) == 2L) m[[2]] else NA_character_
+  }
+  # parallel vectors, not names: a name is parsed in the native encoding
+  refused <- c("m3_x", "1a", "a.b", "\u00e91", "m\u00e9mo")
+  expected <- c("m3x", "X1a", "ab", "X1", "mmo")
+  got <- vapply(refused, suggestion_for, character(1), USE.NAMES = FALSE)
+  expect_equal(got, expected)
+  expect_true(all(vapply(got, valid_component_name, logical(1))))
+  expect_true(is.na(suggestion_for("\u00e9")))
+  expect_true(is.na(suggestion_for("_")))
 })
 
 test_that("a component validates what needs no draw", {
@@ -79,7 +146,7 @@ test_that("a component validates what needs no draw", {
   )
   expect_error(
     recovery_component(
-      stub_bmmodel("a", list(a = "logit"), class = "mpt"), c(a = 1),
+      stub_bmmodel("a", list(a = "logit"), class = "toy"), c(a = 1),
       n_trials = 2, name = "a"
     ),
     "No generator"

@@ -64,14 +64,23 @@ default. Tests inject a stand-in so that nothing is compiled.}
 \value{
 A \code{bmmtools_validation}: a list with \code{plan}; \code{run_info}, the
 \code{\link[=run_info]{run_info()}} rows written when the run started and ended, with
-\code{when}, the elapsed \code{seconds}, \code{backend}, \code{workers} and
-\code{process_mark} (see \code{workers} and \code{\link[=grid_processes]{grid_processes()}}); \code{stages}, a
+\code{model_version}, \code{contract_version} (of bmm's \code{model_spec()}, \code{NA} for
+a bmm without it) and \code{prior_set_version} (the version of bmm's
+default priors, \code{NA} until bmm records one), as the bmm of the run
+describes the model, and \code{when}, the elapsed \code{seconds}, \code{backend},
+\code{workers} and \code{process_mark} (see \code{workers} and \code{\link[=grid_processes]{grid_processes()}});
+\code{generator},
+where the data came from (\code{"adapter:<name>"},
+\code{"bmm::simulate_data"} or \code{"user"}); \code{stages}, a
 tibble with one row per stage (\code{stage}, \code{order}, \code{title},
 \code{required}, \code{status}, \code{issue}, \code{reason}, \code{started}, \code{finished},
 \code{seconds}, \code{resumed}, \code{message}, \code{warnings}); one element per stage
 holding its result object as the stage function returned it, or
 \code{NULL}; \code{numbers}, the
-\code{\link[=card_numbers]{card_numbers()}} tibble; \code{verdicts}, the \code{\link[=verdict_table]{verdict_table()}};
+\code{\link[=card_numbers]{card_numbers()}} tibble; \code{reference_trials}, the number of trials from
+which bias and computation are judged (the plan's \code{reference_trials},
+or the grid's second smallest number of trials); \code{verdicts}, the
+\code{\link[=verdict_table]{verdict_table()}};
 \code{headline}, a list with \code{state} (\code{"validated"}, \code{"not validated"},
 \code{"not judged"} or \code{"incomplete"}), \code{stages} (the stages the state
 names) and \code{text}; and \code{changes}, the
@@ -103,9 +112,12 @@ that gates the headline failed; \code{"not judged"} when none failed but one
 could not be evaluated (a response without a known range, say); and
 \code{"validated"}, printed with the plan version and hash, only when every
 such criterion was evaluated and met. A stage gates the headline when
-it is required, unless the plan's \code{gating} says otherwise (see
+it is required, except the prior predictive check, identifiability and
+the data requirements, unless the plan's \code{gating} says otherwise (see
 \code{\link[=validation_plan]{validation_plan()}}); a required stage that does not gate must still
-run for the run to be complete, and its verdicts are reported.
+run for the run to be complete, and its verdicts are reported. With
+fewer replications per design than the plan's \code{reps_min} (10), the
+recovery stage is not judged, and the headline is "not judged".
 
 What each stage runs:
 \itemize{
@@ -130,6 +142,15 @@ row per subject-varying parameter and threshold with \code{n_subjects},
 condition of its own (see \code{\link[=verdict_table]{verdict_table()}}).
 \item \code{agreement}: \code{\link[=cross_check]{cross_check()}} of the fit of the largest design's first
 replication against the plan's reference.
+\item \code{posterior_checks}: \code{\link[=check_loo]{check_loo()}}, \code{\link[=check_prior_sensitivity]{check_prior_sensitivity()}} and
+\code{\link[=check_pp]{check_pp()}} on one stored fit of the recovery grid per design (the
+lowest replication whose fit is stored), fitting nothing new; a list
+of three tibbles, \code{loo}, \code{sensitivity} and \code{pp}, each with the design
+as \code{condition}, the \code{replication} and the check's columns
+(\code{loo} also \code{n_subjects}), and \code{note}, the message of a check that
+failed on that fit (or, for \code{pp}, what \code{bmm::ppp()} said). A check
+that fails on one fit does not fail the stage. The draws of
+\code{bmm::ppp()} are taken under the plan's posterior-checks seed.
 }
 }
 
@@ -139,7 +160,8 @@ A stage's inputs are the plan fields it reads, its seed, the \code{...} of
 the call but \code{cores}, \code{refresh} and \code{silent} (which change how a fit
 runs and what it prints, not its draws; \code{threads} is an input), the
 fitter, the versions of bmm, brms, bmmtools, the Stan
-toolchain (and SBC for the calibration) and, for a stage read off the
+toolchain (and SBC for the calibration, loo and priorsense for the
+posterior checks) and, for a stage read off the
 grid, the grid's inputs. They are hashed into the stage's status file,
 and a stage is read rather than rerun while its hash is unchanged and
 its status is \code{"ok"}, so a new bmm release reruns every stage.

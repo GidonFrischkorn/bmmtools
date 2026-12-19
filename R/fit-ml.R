@@ -277,6 +277,19 @@ ml_objective <- function(model, nll = NULL, call = rlang::caller_env()) {
     return(nll)
   }
   density <- density_for(model)
+  counted <- intersect(class(model), density_classes())
+  if (is.null(density) && is_trial_row(model) && length(counted) > 0L) {
+    cli::cli_abort(
+      c(
+        "{.code method = \"optim\"} takes the count layout, one row per \\
+         design cell with counts, and this {.cls {counted[[1L]]}} \\
+         is fitted to one row per trial.",
+        i = "Use {.code method = \"stan\"}, which reads one row per trial.",
+        i = "Otherwise supply {.arg nll}."
+      ),
+      call = call
+    )
+  }
   if (is.null(density)) {
     # nolint next: object_usage_linter. Used by cli's glue interpolation.
     refusal <- circular_refusal(model)

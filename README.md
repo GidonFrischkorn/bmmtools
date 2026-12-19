@@ -148,10 +148,10 @@ grid for the fewest trials, per number of subjects, at which a target
 such as `c(r_low = 0.8)` is met with the grid’s Monte Carlo error taken
 into account, and says when the grid ran too few replications to tell.
 
-One planned addition makes this easier: `design_check()`
-([\#5](https://github.com/GidonFrischkorn/bmmtools/issues/5)) is
-proposed to take a design in subjects, conditions and trials with
-plausible parameter values and run the grid for you.
+`design_check()` does this for you: it takes the numbers of subjects
+and trials, plausible parameter values on the natural scale, per
+condition where an effect is expected, and the between-subject SDs, runs
+the grid and reports each rate with its interval.
 
 ## What bmmtools is not
 

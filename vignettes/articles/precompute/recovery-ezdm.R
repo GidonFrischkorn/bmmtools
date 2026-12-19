@@ -33,7 +33,7 @@ cors <- diag(3)
 dimnames(cors) <- rep(list(names(pars)), 2)
 cors["drift", "bound"] <- cors["bound", "drift"] <- 0.4
 
-# The prior SD of each parameter under bmm's default priors, in closed
+# The prior SD of each parameter under bmm 1.4's default priors, in closed
 # form, for the contraction column: normal(., 0.5) on the bound and ndt
 # intercepts, exponential(1) on sd(drift) and exponential(2) on the other
 # two SDs. drift's intercept prior is cauchy(0, 1), which has no SD, so it

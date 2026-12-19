@@ -4,6 +4,144 @@
   values and design. It stops when they differ; use `refit = "on_change"` to
   rerun the changed cells (#70).
 
+* New `write_explorer_data()` writes a recovery grid's fits, cells,
+  summary and the design profiles of `plot_design()`, with their bars, to a
+  JSON file with a schema version, the run's versions and its run record.
+  The new article "The EZ diffusion recovery, one design at a time" uses it
+  for a cell explorer: pick subjects, trials, level and parameter to see
+  that design's estimates against the truth and its place on the profiles
+  (#43).
+* New defaults judge a validation card. The computation verdict judges Rhat
+  and divergences from the reference design upward. The SBC verdict lets 5%
+  of fits fail a check. The prior check, identifiability and data
+  requirements no longer gate the headline. In `validation_plan()`,
+  `criteria = list(sbc_flagged_fits_max = 0)` brings back the SBC row that
+  counts checks; `gating = c(prior_predictive = TRUE, identifiability = TRUE,
+  data_requirements = TRUE)` makes the three stages gate; `reference_trials`
+  at the smallest number of trials judges every design. No setting brings
+  the effective sample size back into the computation verdict (#103).
+
+* For a plan with a subject-varying parameter, the recovery verdict gains
+  four rows: the coverage test for the between-subject SDs; each population
+  parameter's mean z-score from the reference design upward within
+  `bias_z_max` (0.5); the mean subject-level coverage of at least
+  `subject_coverage_min` (0.90); and at least `reps_min` (10) replications
+  per design, below which the card is "not judged". A plan without one gains
+  the bias and the replications rows. `criteria = list(reps_min = 2,
+  bias_z_max = 1, subject_coverage_min = 0.8)` relaxes the last three.
+  `validation_plan()` gains `reference_trials`, by default the grid's second
+  number of trials, and `reference_trials_reason` (#103).
+
+* A validation stage that failed with an error naming a file wrote the local
+  path (home or temporary directory, run directory) into the stored result and
+  the card. `run_validation()` now replaces the path by the file's name, or by
+  `<path>` for a directory, in stage errors, stage warnings and check notes.
+  Results stored by an earlier version keep their paths; rerun them with
+  `refit = "always"` to replace them (#9).
+
+* New `write_card_summary()` writes what a validation card says to a JSON
+  file for programs: the headline, every stage's verdict, criteria and
+  numbers, the data requirements and the run record. `run_validation()`
+  now records the model's version, bmm's model-contract version and the
+  prior-set version in its `run_info` rows, and `run_info()` gains
+  `bmm_ref`, the commit of a bmm installed from GitHub. A summary of a
+  result stored earlier has `contract_version`, `prior_set_version` and
+  `bmm_ref` as `null`, and the model's version from the stored model (#9).
+
+* A validation card whose SBC calibration lost one or more fits (a fit that
+  stopped on its data) flagged ranked variables as outside the simultaneous
+  ECDF band although their ranks were uniform. The band now uses the bin
+  count of the planned number of simulations, so a failed fit no longer
+  changes it; cards with no failed fit are unchanged. A stored result keeps
+  its verdicts, so re-rendering its card does not change them:
+  `verdict_table()` on the stored result gives the corrected SBC verdict, and
+  running `run_validation()` again updates the card (#101).
+
+* New `check_loo()`, `check_prior_sensitivity()` and `check_pp()` record
+  PSIS-LOO's Pareto k (loo), power-scaling prior sensitivity (priorsense)
+  and bmm's posterior predictive p-values for one fit as tidy tables.
+  `run_validation()` runs them as the `posterior_checks` stage on one stored
+  recovery fit per design, fitting nothing new, and the card reports them
+  without judging them. A plan made with an earlier version keeps the stage
+  "not built"; remake it with `validation_plan()` to run it (#20).
+
+* `sbc()`'s warning about fits that did not converge now adds one line with
+  the per-chain counts (Rhat above the bar, tail ESS below it, among the
+  fits with per-chain values) when they differ from SBC's, which joins each
+  fit's draws into one chain. It also warns when only the per-chain values
+  fail. When the counts agree, the warning is unchanged. Verdicts are
+  unchanged; `criteria$sbc_diagnostics_source = "chains"` scores on the
+  per-chain values (#96).
+
+* `prior_check()` draws every observable bmm simulates jointly for `ddm`,
+  `cswald` and `ezdm` (and `ezcdm`, where bmm provides it). Its default
+  summary adds their quantiles and two rates: `rt_sd_small_rate`, the share
+  of cells with nearly constant response times, and `angle_uniform_rate`,
+  the share whose angles cannot be told from guessing. A `summary` with an
+  `observables` argument receives the draws. Prior-predictive numbers for
+  these models change under the same seed, and a stored validation card
+  reruns that stage (#62).
+
+* `validation_plan()` takes `criteria$sbc_diagnostics_source`. With
+  `"chains"`, the SBC verdict reads each fit's Rhat and tail ESS computed
+  over its chains instead of SBC's statistics, which join a fit's draws
+  into one chain and can pass chains that settle in different places. The
+  default `"sbc"` keeps every verdict as it was; the criterion and the card
+  now say which source was read. `sbc()` records the per-chain values in
+  `attr(results, "bmmtools_sbc")$chains`. Changing the criterion reruns
+  nothing; a calibration stored by an earlier version is not judged under
+  `"chains"` until its stage reruns (#63).
+
+* `prior_check()` with `n_draws` above the number of draws in the prior fit
+  stopped with a brms error. It now caps `n_draws` at what the fit holds and
+  reports the shortfall, as `n_draws` documents (#88).
+
+* The `ezdm` validation entry's prior reason now says its measurement was
+  made under bmm 1.4's default priors, and that from bmm 1.5.0 bmm's
+  default drift prior equals the calibration's (#86).
+
+* A `recovery_component()` name must be ASCII letters and digits, starting
+  with a letter, so the same name is accepted or refused in every locale. The
+  name the error suggests is always valid (#89).
+
+* New `design_check()` asks whether a planned study is good enough (#5).
+  Give a bmm model, plausible values on the natural scale (per condition
+  where an effect is expected), between-subject SDs on the link scale
+  (with conditions also `effect_sds`), and the numbers of subjects and
+  trials to compare. It runs the matching `recovery_grid()` and prints,
+  per design, how often each effect is detected, the false-positive rate
+  where there is no effect, and how well subject values are recovered,
+  every rate with its Wilson 95 % interval. `plot()` draws it. It takes
+  the models `recovery_grid()` simulates.
+
+* `simulate_recovery()`, `recovery_grid()` and `recovery_component()`
+  refuse a `task_col` that `recovery_formula()` cannot use, such as a
+  reserved word (`"if"`, `"NA"`) or a name with non-ASCII letters, at the
+  first check, and name the value. Before, `recovery_grid()` wrote
+  `grid.rds` and stopped only when it built the first fit's formula. Use a
+  name of ASCII letters and digits, such as `"task"` (#72).
+
+* `fit_ml(method = "optim")` on a model fitted to one row per trial, such as
+  `bmm::sdt_yn()` without `n_trials`, now says that `"optim"` takes the
+  count layout (one row per design cell with counts) and points to
+  `method = "stan"` or `nll`. It used to say it had no density for the
+  model while listing the model among those it has one for (#82).
+
+* Data generated through bmm's `simulate_data()` are now checked for the
+  columns of your `trial_design`: if bmm's result lacks one, generation
+  stops and names the missing column. Before, the data came back without
+  the column while `trial_design_columns` and the printed summary still
+  listed it as a design column (#82).
+
+* With a bmm that exports `simulate_data()`, `simulate_recovery()`,
+  `recovery_grid()`, `sbc()` and `run_validation()` simulate `mpt`,
+  `sdt_cdp`, `sdt_rating`, `psychometric_function`, the `slot` versions
+  of `mixture2p` and `mixture3p`, models with `variable_precision`, and
+  trial-row layouts of the SDT models through it, with no `generator`
+  argument (#22). Results record the source: `sim$generator`, the
+  `generator_source` attribute of `sbc()` and `generator` in a
+  validation. Other models keep their adapters.
+
 * `recovery_grid()` and `run_validation()` take `workers`, to fit on
   several R workers in one session (#19). `workers = 4` starts local
   workers for the call and stops them at its end; `recovery_grid()` starts
@@ -111,6 +249,7 @@
 ## Developer-facing changes
 
 * A bmm model is read through `R/model-metadata.R`; a test fails on a new direct read of a model's field (#47).
+* A weekly `cards` workflow reports which published validation cards are current, stale or missing and opens an issue for a red one; it fits nothing (#56).
 
 # bmmtools 0.3.1
 

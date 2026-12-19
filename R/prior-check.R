@@ -1,17 +1,9 @@
-# Prior predictive checks on the observable scale.
-#
-# A prior on kappa is uninterpretable; the same prior read as "89% of
-# prior draws imply chance-level responding" is not. The draws come from
-# bmm(sample_prior = "only") through fit_cached(), not from an R-side
-# parser of prior strings, so the prior being checked is exactly the
-# prior bmm fits with, for every prior brms accepts.
+# Prior predictive checks on the observable scale. The draws come from
+# `bmm(sample_prior = "only")` through `fit_cached()`, not from an R-side parser
+# of prior strings, so the prior checked is the one bmm fits with.
 
-#' Normalise the `prior` argument into a named list of sets
-#'
-#' A `brmsprior` is a data frame and a data frame is a list, so the class
-#' is tested before the list.
-#'
-#' @noRd
+# a `brmsprior` is a data frame and a data frame is a list, so the class is
+# tested before the list
 prior_sets <- function(prior, call = rlang::caller_env()) {
   if (is.null(prior)) {
     return(list(default = NULL))
@@ -50,33 +42,47 @@ prior_sets <- function(prior, call = rlang::caller_env()) {
   prior
 }
 
-#' Prior-predictive draws from a fit
-#'
-#' An internal generic rather than a direct call to
-#' `brms::posterior_predict()`. bmm's mock backend returns a `bmmfit`
-#' whose `$fit` is a bare number, so `posterior_predict()` cannot run on
-#' it (measured 2026-09-08); without an injection point the prediction
-#' step would either go untested or force the suite to compile Stan.
-#'
-#' @noRd
+# internal generic because bmm's mock backend returns a `bmmfit` whose `$fit` is
+# a bare number, so `posterior_predict()` cannot run on it; without an injection
+# point the prediction step would go untested or force the suite to compile Stan
 prior_predict_draws <- function(fit, ndraws, seed = NULL, ...) {
   UseMethod("prior_predict_draws")
 }
 
 #' @noRd
 #' @export
-prior_predict_draws.default <- function(fit, ndraws, seed = NULL, ...) {
+prior_predict_draws.default <- function(fit, ndraws, seed = NULL,
+                                        model = NULL, ...) {
   rlang::check_installed("brms", "to draw from the prior predictive.")
-  with_seed_if(seed, brms::posterior_predict(fit, ndraws = ndraws))
+  ndraws <- min(ndraws, brms::ndraws(fit))
+  failure <- NULL
+  if (!is.null(model) && draws_observables(model)) {
+    joint <- tryCatch(
+      with_seed_if(seed, {
+        sims <- joint_observables(fit, model, ndraws)
+        spec <- observable_spec(model)
+        y <- names(spec$observed)[spec$observed == "Y"]
+        if (is.null(sims[[y]])) {
+          stop("bmm returned no draws of the response observable.")
+        }
+        yrep <- sims[[y]]
+        attributes(yrep) <- list(dim = dim(yrep), observables = sims)
+        yrep
+      }),
+      error = function(e) e
+    )
+    if (!inherits(joint, "error")) {
+      return(joint)
+    }
+    failure <- conditionMessage(joint)
+  }
+  yrep <- with_seed_if(seed, brms::posterior_predict(fit, ndraws = ndraws))
+  attr(yrep, "pp_simulate_error") <- failure
+  yrep
 }
 
-#' Shape what the prediction step returned into one matrix per response
-#'
-#' The array branch is written from brms's documented multivariate shape,
-#' not from a measurement: no model in the adapter table was observed
-#' returning one.
-#'
-#' @noRd
+# the array branch follows brms's documented multivariate shape; no adapter
+# model was observed returning one
 yrep_list <- function(yrep, model, call = rlang::caller_env()) {
   if (is.matrix(yrep)) {
     name <- model_response_columns(model)[[1L]] %||% "response"
@@ -103,13 +109,9 @@ yrep_list <- function(yrep, model, call = rlang::caller_env()) {
   )
 }
 
-#' Floor and ceiling of a model's response, or `NA` when it has none
-#'
-#' A table keyed on the model class, like [generator_for()]. `ceiling`
-#' may be a vector along the rows of `data`, which is what a count model
-#' needs: the ceiling is that row's number of trials.
-#'
-#' @noRd
+# a table keyed on the model class, like `generator_for()`; `ceiling` may be a
+# vector along the rows of `data`, as a count model's ceiling is that row's
+# number of trials
 response_range <- function(model, data, call = rlang::caller_env()) {
   none <- function(why) {
     cli::cli_inform(c(
@@ -131,10 +133,9 @@ response_range <- function(model, data, call = rlang::caller_env()) {
     return(list(floor = -pi, ceiling = pi))
   }
   key <- adapter_name(model)
-  # The response-time models have no ceiling to give. cswald joined
-  # adapter_classes() in 0.2.0 and has to be named here: without it the
-  # count branch below would run, find no `n_trials` column and report a
-  # missing column rather than an absent range.
+  # The response-time models have no ceiling to give. cswald has to be
+  # named here: without it the count branch below would run, find no `n_trials`
+  # column and report a missing column rather than an absent range.
   if (is.na(key) || key %in% c("ddm", "ezdm", "ezdm_4par", "cswald")) {
     return(none(
       "No response range is known for a model of class {.cls {class(model)}}."
@@ -167,8 +168,6 @@ response_range <- function(model, data, call = rlang::caller_env()) {
   list(floor = 0, ceiling = as.double(data[[column]]))
 }
 
-#' Accept a range as a pair or as a list, and give back a list
-#' @noRd
 as_range <- function(range, call = rlang::caller_env()) {
   if (is.list(range)) {
     return(list(floor = range$floor, ceiling = range$ceiling))
@@ -186,8 +185,6 @@ as_range <- function(range, call = rlang::caller_env()) {
   list(floor = range[[1L]], ceiling = range[[2L]])
 }
 
-#' The share of draws at or beyond a bound that may vary by column
-#' @noRd
 bound_rate <- function(yrep, bound, side) {
   if (is.null(bound) || all(is.na(bound))) {
     return(NA_real_)
@@ -197,26 +194,9 @@ bound_rate <- function(yrep, bound, side) {
   mean(hit, na.rm = TRUE)
 }
 
-#' The rows each rank column of a ranking design predicts
-#'
-#' `sdt_ranking` whose `m` names a column ranks only the first `m` items
-#' of a row, and the rank columns beyond are structural zeros, or `NA`,
-#' which bmm's data check accepts there too (`check_data.sdt_ranking()`).
-#' Read as draws they count as floor performance and pull the quantiles
-#' down: with half the rows at `m = 2` and every prediction a 5, `k3` and
-#' `k4` reported a floor rate of 0.5 and a median of 2.5 (measured
-#' 2026-10-25). A numeric `m` needs no mask, because bmm's constructor
-#' asks for exactly `m` rank columns.
-#'
-#' Without the `m` column nothing tells a prediction from a structural
-#' cell, so no row counts and every statistic of the rank columns is `NA`.
-#' bmm refuses an `NA` set size, so an `NA` here masks nothing.
-#'
-#' @param n_rows The number of rows the draws hold, so that a missing
-#'   column still gives a mask of the right length.
-#' @return `NULL` when nothing is masked, otherwise one logical vector per
-#'   rank column, `TRUE` on the rows that predict that rank.
-#' @noRd
+# rank columns beyond a row's set size `m` are structural zeros or `NA`; as
+# draws they count as floor performance and pull the quantiles down. A numeric
+# `m` needs no mask, as bmm asks for exactly `m` rank columns.
 ranking_rows <- function(model, data, n_rows, quiet = FALSE) {
   column <- model_other_vars(model)$m
   ranking <- identical(adapter_name(model), "sdt_ranking")
@@ -238,32 +218,16 @@ ranking_rows <- function(model, data, n_rows, quiet = FALSE) {
     ))
   }
   m <- as.double(data[[column]])
+  # bmm refuses an `NA` set size, so an `NA` here masks nothing
   stats::setNames(
     lapply(seq_along(ranks), function(k) is.na(m) | k <= m),
     ranks
   )
 }
 
-#' The default prior-predictive summary
-#'
-#' Returns the `function(yrep, data)` the user contract names; the range
-#' and the model reach it through the closure rather than through extra
-#' arguments.
-#'
-#' For a discrete response the two rates are the share of
-#' prior-predictive draws implying floor or ceiling performance. For a
-#' continuous response exact equality to a boundary has probability zero,
-#' so they report the mass outside the support, which is `0` unless the
-#' model is wrong, and the quantiles are what carries the information.
-#' The rows a ranking design does not ask a rank of are left out of that
-#' rank's statistics ([ranking_rows()]).
-#'
-#' A trial-row model (`other_vars$trial_level`) with no range given
-#' (`range = NULL`) takes the per-subject path instead
-#' ([trial_row_prior_summary()]); its subject is the single grouping factor
-#' of `formula`.
-#'
-#' @noRd
+# for a continuous response equality to a bound has probability zero, so the
+# rates report the mass outside the support (0 unless the model is wrong); the
+# quantiles carry the information.
 default_prior_summary <- function(range, model, formula = NULL) {
   if (is.null(range) && is_trial_row(model)) {
     return(trial_row_prior_summary(model, formula))
@@ -272,7 +236,7 @@ default_prior_summary <- function(range, model, formula = NULL) {
   # prior_check() calls the summary once per prior set on the same data,
   # so a missing set-size column is reported once, not once per set
   told <- FALSE
-  function(yrep, data) {
+  function(yrep, data, observables = NULL) {
     shaped <- yrep_list(yrep, model)
     rows <- ranking_rows(model, data, ncol(shaped[[1L]]), quiet = told)
     told <<- TRUE
@@ -300,12 +264,14 @@ default_prior_summary <- function(range, model, formula = NULL) {
         value = c(rates, quantiles)
       )
     })
-    dplyr::bind_rows(pieces)
+    out <- dplyr::bind_rows(pieces)
+    if (is.null(observables)) {
+      return(out)
+    }
+    dplyr::bind_rows(out, observable_rows(observables, model))
   }
 }
 
-#' Check that a summary function returned what the contract asks for
-#' @noRd
 check_summary_result <- function(out, set, call = rlang::caller_env()) {
   if (!is.data.frame(out)) {
     cli::cli_abort(
@@ -328,14 +294,8 @@ check_summary_result <- function(out, set, call = rlang::caller_env()) {
   invisible(out)
 }
 
-#' The class a prior row belongs to, as one string
-#'
-#' A coefficient row and the class-level row that covers it agree on
-#' class, group, parameter and distributional parameter, and differ only
-#' in `coef`. Pasting those four gives a key the two share. Columns brms
-#' did not return count as empty, so a table without `nlpar` still keys.
-#'
-#' @noRd
+# a coefficient row and its class-level row differ only in `coef`; columns brms
+# did not return count as empty, so a table without `nlpar` still keys
 prior_class_key <- function(priors) {
   cols <- c("class", "group", "nlpar", "dpar")
   parts <- lapply(cols, function(col) {
@@ -344,21 +304,9 @@ prior_class_key <- function(priors) {
   do.call(paste, c(parts, list(sep = "\r")))
 }
 
-#' The population-level coefficients of a prior table with no proper prior
-#'
-#' The row logic of `check_improper_priors()`, apart from bmm, so that it
-#' can be tested on a table built by hand: from bmm 1.4.1 every model's
-#' default priors give slopes a proper class-level prior (measured
-#' 2026-10-24: `mixture2p`'s `kappa` effects `normal(0, 1)`), and
-#' `default_prior()` refills an empty user prior, so no real model yields
-#' a flat coefficient any more.
-#'
-#' @param priors A prior table as `bmm::default_prior()` returns it, as a
-#'   data frame; `NULL` or one without `class`, `coef` and `prior` gives
-#'   none.
-#' @return The flat coefficients, each as `"<coef> (<nlpar>)"` when it
-#'   belongs to a non-linear parameter.
-#' @noRd
+# the row logic of `check_improper_priors()`, apart from bmm. From bmm 1.4.1
+# default priors give slopes a proper class prior and `default_prior()` refills
+# an empty user prior, so no real model has a flat coefficient.
 improper_prior_slopes <- function(priors) {
   needed <- c("class", "coef", "prior")
   if (is.null(priors) || !all(needed %in% names(priors))) {
@@ -388,19 +336,9 @@ improper_prior_slopes <- function(priors) {
   )
 }
 
-#' Warn about population-level slopes with no proper prior
-#'
-#' `sample_prior = "only"` samples every parameter, so a flat slope has
-#' nothing to sample from. Whether brms refuses outright was not measured
-#' --- establishing it needs a compile, which no test here may do --- so
-#' this warns and lets the fitter have the last word.
-#'
-#' brms leaves a coefficient row's `prior` empty when the class-level row
-#' of the same class carries the prior, so an empty string alone does not
-#' mean flat. A coefficient is flat only when nothing at its own level and
-#' nothing at its class level is proper.
-#'
-#' @noRd
+# `sample_prior = "only"` samples every parameter, so a flat slope has nothing
+# to sample; it warns because whether brms refuses is unknown (it needs a
+# compile). brms leaves a coefficient's `prior` empty when its class row has it.
 check_improper_priors <- function(formula, data, model, sets) {
   if (!rlang::is_installed("bmm")) {
     return(invisible(NULL))
@@ -425,14 +363,10 @@ check_improper_priors <- function(formula, data, model, sets) {
   invisible(NULL)
 }
 
-#' A file name that survives being a prior set's name
-#' @noRd
 set_path <- function(base, set) {
   paste0(base, "-", gsub("[^A-Za-z0-9._-]+", "_", set))
 }
 
-#' Fit one prior set from the prior alone
-#' @noRd
 prior_fit <- function(set, prior, formula, data, model, base, refit, seed,
                       dots, fitter, call = rlang::caller_env()) {
   args <- c(
@@ -487,7 +421,9 @@ prior_fit <- function(set, prior, formula, data, model, base, refit, seed,
 #'   at least `statistic` and `value`, and optionally `response`. `NULL`
 #'   uses the default: the share of draws at the floor and at the ceiling
 #'   of the response, and the 50th, 90th and 95th percentiles of the
-#'   prior-predicted observable.
+#'   prior-predicted observable. A function with an argument named
+#'   `observables` also receives the observables bmm simulates jointly
+#'   (see Details), as a named list of draws by rows matrices, or `NULL`.
 #' @param n_draws Prior-predictive draws kept per prior set. More than
 #'   the fit holds is reported and capped, not refused.
 #' @param range The floor and the ceiling of the response, as two
@@ -556,6 +492,22 @@ prior_fit <- function(set, prior, formula, data, model, base, refit, seed,
 #' the per-cell rates, `NA` for a summary of your own). A trial-row model
 #' bmmtools has no definition for gets `NA` rates beside its per-cell
 #' quantiles.
+#'
+#' **Several observables.** For a model whose observables bmm simulates
+#' jointly (`ddm`, `cswald`, `ezdm`, and `ezcdm` where bmm provides it),
+#' the draws come from bmm's joint simulator, so the default summary also
+#' reports the 50th, 90th and 95th percentiles of every simulated
+#' observable bmm compares with data, each under the observable's name, and
+#' two rates where the observables exist. `rt_sd_small_rate` is the share of
+#' (draw, row) cells whose response-time SD is below 5 % of the mean
+#' (more with many trials, from 30 trials on): such a prior puts mass on
+#' response times the decision process hardly shapes, where hierarchical
+#' fits can stop converging. `angle_uniform_rate` is the share of cells whose
+#' circular variance reaches the 5 % quantile of uniformly random angles,
+#' so that the angles cannot be told from guessing. The extra draws are the
+#' result's `observables` attribute and the definitions its `observable_reason`
+#' attribute. If bmm's joint simulator fails, the draws are the response
+#' alone and a message says so.
 #'
 #' A circular response error is best read through a summary of your own on
 #' the absolute error, because the quantiles of a signed error are
@@ -651,14 +603,33 @@ prior_check <- function(model,
 
   base <- file %||% tempfile(pattern = "bmmtools-prior-check-")
   draws <- list()
+  observables <- list()
   priors <- list()
   pieces <- list()
+  told_failure <- FALSE
   for (set in names(sets)) {
     fit <- prior_fit(
       set, sets[[set]], formula, data, model, base, refit, seed, dots,
       .fitter
     )
-    yrep <- prior_predict_draws(fit, ndraws = n_draws, seed = seed)
+    yrep <- prior_predict_draws(
+      fit, ndraws = n_draws, seed = seed, model = model
+    )
+    failure <- attr(yrep, "pp_simulate_error")
+    if (!is.null(failure) && !told_failure) {
+      told_failure <- TRUE
+      cli::cli_inform(
+        c(
+          "bmm could not draw the observables of {.cls {class(model)[[1L]]}} \\
+           jointly; the prior-predictive draws are the response alone.",
+          i = "bmm said: {failure}"
+        ),
+        class = "bmmtools_message_pp_simulate_failed"
+      )
+    }
+    drawn <- attr(yrep, "observables")
+    attr(yrep, "pp_simulate_error") <- NULL
+    attr(yrep, "observables") <- NULL
     shaped <- yrep_list(yrep, model)
     kept <- nrow(shaped[[1L]])
     if (kept < n_draws) {
@@ -667,7 +638,12 @@ prior_check <- function(model,
          {n_draws} asked for."
       )
     }
-    rows <- check_summary_result(summarise(yrep, data), set)
+    summarised <- if ("observables" %in% names(formals(summarise))) {
+      summarise(yrep, data, observables = drawn)
+    } else {
+      summarise(yrep, data)
+    }
+    rows <- check_summary_result(summarised, set)
     if (!"response" %in% names(rows)) {
       rows$response <- if (length(shaped) == 1L) {
         names(shaped)[[1L]]
@@ -677,6 +653,7 @@ prior_check <- function(model,
     }
     rows$prior <- set
     draws[[set]] <- yrep
+    if (!is.null(drawn)) observables[[set]] <- drawn
     priors[[set]] <- tryCatch(
       brms::prior_summary(fit),
       error = function(e) NULL
@@ -697,6 +674,10 @@ prior_check <- function(model,
     range = range,
     rate_unit = rate_unit,
     range_reason = if (!is.null(entry)) trial_row_reason(entry),
+    observables = if (length(observables) > 0L) observables,
+    observable_reason = observable_reasons(
+      unlist(lapply(pieces, `[[`, "statistic"))
+    ),
     files = vapply(names(sets), function(s) set_path(base, s), character(1)),
     call = match.call()
   )

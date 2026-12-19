@@ -34,24 +34,30 @@ validation_stage_table <- function() {
       TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, FALSE, FALSE
     ),
     built = c(
-      TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, FALSE
+      TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, TRUE
     ),
-    issue = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, 6L, 20L),
+    issue = c(NA, NA, NA, NA, NA, NA, NA, NA, NA, 6L, NA),
     reads = c(
       NA, NA, NA, NA, "recovery", "recovery", "recovery", "recovery",
-      "recovery", NA, NA
+      "recovery", NA, "recovery"
+    ),
+    # a stage that reports its numbers without a criterion of its own; read
+    # by name when a result is summarised, never stored in a plan, whose
+    # stage table is hashed
+    judged = c(
+      FALSE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, TRUE, FALSE
     )
   )
 }
 
-#' Which stages gate the headline unless a plan says otherwise (#63)
-#'
-#' The required ones: a stage's verdicts enter the headline when it is
-#' required, as before `gating` existed.
-#' @noRd
+# Which stages gate the headline unless a plan says otherwise: the required
+# ones but the prior check, identifiability and the read-off, whose numbers
+# a card reports and whose bars decide little once bias, coverage and
+# computation are judged from the reference design upward
 validation_gating_default <- function() {
   table <- validation_stage_table()
-  stats::setNames(table$required, table$stage)
+  reported <- c("prior_predictive", "identifiability", "data_requirements")
+  stats::setNames(table$required & !table$stage %in% reported, table$stage)
 }
 
 #' The stage names, in card order
@@ -69,17 +75,9 @@ standard_validation_grid <- function() {
   )
 }
 
-#' The criteria a plan judges its stages by, unless it is given others
-#'
-#' The defaults of spec 26 § Q2 (D80). `tolerance` is what
-#' [compare_validations()] uses for a number without a Monte Carlo
-#' standard error: by metric, with `default` for the rest. A tolerance of
-#' 0 flags every change, so a comparison over-reports rather than hides;
-#' timings never count as moved. `sbc_flagged_fits_max` (#63) is not
-#' here: a plan stores it only above 0, and absent means 0, so a plan that
-#' never set it keeps its hash.
-#'
-#' @noRd
+# The criteria a plan stores. `tolerance` is compare_validations()'s for a
+# number without a Monte Carlo error, by metric; 0 flags every change, and
+# timings never count as moved.
 default_validation_criteria <- function() {
   list(
     prior_bound_rate_max = 0.10,
@@ -93,6 +91,27 @@ default_validation_criteria <- function() {
     read_off_n_subjects = 50,
     tolerance = c(default = 0, seconds = Inf, median_fit_seconds = Inf)
   )
+}
+
+# The criteria a plan stores only when it sets another value: each was added
+# after plans had been stored, and an entry in every plan would change every
+# plan's hash. Only verdicts read them, so changing one reruns no stage.
+unstored_criteria_defaults <- function() {
+  list(
+    sbc_flagged_fits_max = 0.05,
+    sbc_diagnostics_source = "sbc",
+    bias_z_max = 0.5,
+    subject_coverage_min = 0.90,
+    reps_min = 10
+  )
+}
+
+# The criteria a stored result is judged by: its plan's, over the defaults
+# for a criterion the plan does not store
+plan_criteria <- function(plan) {
+  criteria <- c(default_validation_criteria(), unstored_criteria_defaults())
+  criteria[names(plan$criteria)] <- plan$criteria
+  criteria
 }
 
 #' The entry a model without one of its own is planned with
@@ -245,22 +264,23 @@ validation_entries <- function() {
     dpar = c("drift", "drift", "bound", "ndt")
   )
   ezdm$sbc$prior_reason <- paste(
-    "Under bmm's default priors, a cauchy(0, 1) drift intercept and",
+    "Under bmm 1.4's default priors, a cauchy(0, 1) drift intercept and",
     "exponential SD priors, 2 of 8 calibration fits failed the card's",
     "convergence criterion (Rhat up to 2.13) and 4 had divergences (up to",
     "109), at parameter draws such as a drift of -31 and an SD of 2.03 on",
-    "log bound (measured 2026-10-27). The calibration runs under a normal",
+    "log bound. The calibration runs under a normal",
     "drift intercept and half-normal SDs, scaled so that the entry's SDs",
     "sit near the prior medians and those values get negligible prior",
-    "mass; the bound and non-decision time intercepts keep bmm's priors."
+    "mass; the bound and non-decision time intercepts keep bmm's priors.",
+    "From bmm 1.5.0, bmm's default drift intercept prior is normal(0, 2),",
+    "the calibration's own, so from then on the calibration differs from",
+    "bmm's defaults in the SD priors only."
   )
-  # bmm 1.4.1's posterior_predict() gives mean RT only, and prior_check()
-  # knows no range for ezdm (ARCHITECTURE § 26.0, amendment 4)
+  # prior_check() knows no range for ezdm
   ezdm$prior_check$range <- c(0.15, 5)
   ezdm$prior_check$range_reason <- paste(
     "Mean RT is judged against a plausibility range of 0.15 to 5 s, the",
-    "owner's convention and not a bound of the response: bmm's predictions",
-    "for ezdm give mean RT only, not accuracy."
+    "owner's convention and not a bound of the response."
   )
   ezdm$owner <- "Gidon Frischkorn"
   # 0.2.0: the narrowed SBC prior (0.1.0 shipped with 0.3.0 without one)
@@ -315,10 +335,11 @@ validation_entries <- function() {
 #' * `ezdm` (three parameters): `drift = 1.5`, `bound = 0`,
 #'   `ndt = log(0.3)`, SDs 0.3, 0.2 and 0.2, a correlation of 0.4 between
 #'   drift and bound. Its calibration also runs under a narrower prior
-#'   than bmm's, because bmm's `cauchy(0, 1)` drift intercept and
+#'   than bmm's, because bmm 1.4's `cauchy(0, 1)` drift intercept and
 #'   exponential SD priors draw parameter values (a drift of -31, an SD
 #'   of 2 on log bound) at which some fits fail the card's convergence
-#'   criterion.
+#'   criterion. From bmm 1.5.0 the default drift intercept prior is the
+#'   calibration's `normal(0, 2)`; the SD priors still differ.
 #'
 #' Each entry names its `owner`, who changes its values by pull request;
 #' the card prints the owner and the plan version.

@@ -54,10 +54,11 @@ the 1.4 form without bmm.
 \item \code{ezdm} (three parameters): \code{drift = 1.5}, \code{bound = 0},
 \code{ndt = log(0.3)}, SDs 0.3, 0.2 and 0.2, a correlation of 0.4 between
 drift and bound. Its calibration also runs under a narrower prior
-than bmm's, because bmm's \code{cauchy(0, 1)} drift intercept and
+than bmm's, because bmm 1.4's \code{cauchy(0, 1)} drift intercept and
 exponential SD priors draw parameter values (a drift of -31, an SD
 of 2 on log bound) at which some fits fail the card's convergence
-criterion.
+criterion. From bmm 1.5.0 the default drift intercept prior is the
+calibration's \code{normal(0, 2)}; the SD priors still differ.
 }
 
 Each entry names its \code{owner}, who changes its values by pull request;

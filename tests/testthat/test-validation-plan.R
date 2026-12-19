@@ -139,9 +139,9 @@ test_that("the ezdm entry carries Milestone 31's generating values", {
 
 test_that("the ezdm entry calibrates under a narrower prior and says why", {
   skip_if_not_installed("bmm")
-  # bmm's cauchy(0, 1) drift intercept and exponential SD priors draw
+  # bmm 1.4's cauchy(0, 1) drift intercept and exponential SD priors draw
   # parameter values at which some fits fail the card's convergence
-  # criterion (26.3, measured on 8 simulations)
+  # criterion (measured on 8 simulations)
   entry <- validation_defaults("ezdm")
   expect_identical(
     entry$sbc$prior$prior,
@@ -393,8 +393,9 @@ test_that("a reason without a prior is an error", {
 })
 
 test_that("the ezdm reason quotes the priors bmm gives the plan's model", {
-  # the reason says what the entry's prior replaced; when bmm changes
-  # these defaults the reason is stale, and this fails
+  # the reason quotes bmm's drift intercept default, which is cauchy(0, 1)
+  # before bmm 1.5.0 and normal(0, 2) from it; any other value means the
+  # default changed again and the reason is stale
   skip_if_not_installed("bmm")
   skip_if_not_installed("brms")
   plan <- validation_plan("ezdm", seed = 1)
@@ -405,8 +406,17 @@ test_that("the ezdm reason quotes the priors bmm gives the plan's model", {
   known <- known[nzchar(known$prior), , drop = FALSE]
   squeeze <- function(x) gsub("[[:space:]]", "", x)
   drift <- known$prior[known$class == "Intercept" & known$dpar == "drift"]
-  expect_identical(squeeze(drift), "cauchy(0,1)")
-  expect_match(squeeze(plan$sbc$prior_reason), "cauchy(0,1)", fixed = TRUE)
+  expect_true(
+    squeeze(drift) %in% c("cauchy(0,1)", "normal(0,2)"),
+    label = paste0(
+      "bmm's drift intercept default changed again (", drift, "); ",
+      "the ezdm prior_reason needs updating"
+    )
+  )
+  expect_match(squeeze(plan$sbc$prior_reason), squeeze(drift), fixed = TRUE)
+  if (squeeze(drift) == "normal(0,2)") {
+    expect_match(plan$sbc$prior_reason, "bmm 1.5.0", fixed = TRUE)
+  }
   sds <- known$prior[known$class == "sd" & known$dpar %in% names(plan$sds)]
   expect_length(sds, length(plan$sds))
   expect_true(all(startsWith(sds, "exponential(")), label = toString(sds))
@@ -639,6 +649,15 @@ test_that("the hint for a name without defaults names a bmm call that exists", {
   expect_match(conditionMessage(err), "bmm::sdt_rating(...)", fixed = TRUE)
 })
 
+test_that("the hint keeps an underscore inside the version", {
+  skip_if_not_installed("bmm")
+  versioned <- "version" %in% names(formals(bmm::mixture2p))
+  expect_identical(
+    plan_constructor_call("mixture2p_slot_averaging"),
+    if (versioned) 'bmm::mixture2p(..., version = "slot_averaging")'
+  )
+})
+
 test_that("the hint names no bmm call for a name bmm cannot build", {
   err <- expect_error(validation_plan("toy", seed = 1))
   expect_match(conditionMessage(err), "has no validation defaults")
@@ -655,6 +674,7 @@ test_that("seed is required and must be one number", {
 })
 
 test_that("a circular version no adapter simulates is refused at plan time", {
+  local_simulate_data_export(FALSE)
   slot <- plan_model(c("mixture2p", "mixture2p_slot"))
   slot$version <- "slot"
   vp <- plan_model_vp()
@@ -816,12 +836,12 @@ test_that("the stage table lists the eleven stages with their status", {
   # #17 has landed (Milestone 24), so data requirements runs
   expect_identical(status[["data_requirements"]], "planned")
   expect_identical(status[["model_recovery"]], "not built")
-  expect_identical(status[["posterior_checks"]], "not built")
+  expect_identical(status[["posterior_checks"]], "planned")
   expect_identical(status[["agreement"]], "not applicable")
   reason <- stats::setNames(stages$reason, stages$stage)
   expect_identical(reason[["data_requirements"]], NA_character_)
   expect_identical(reason[["model_recovery"]], "not run (#6)")
-  expect_identical(reason[["posterior_checks"]], "not run (#20)")
+  expect_identical(reason[["posterior_checks"]], NA_character_)
   expect_identical(reason[["agreement"]], "no reference implementation")
   required <- stats::setNames(stages$required, stages$stage)
   expect_false(any(required[c("agreement", "model_recovery", "posterior_checks")]))
@@ -916,8 +936,25 @@ test_that("every stage derives its seed from the master seed", {
   plan <- validation_plan(plan_model(), seed = 10)
   expect_identical(
     plan$seeds,
-    c(recovery = 10, prior_predictive = 11, sbc = 12)
+    c(recovery = 10, prior_predictive = 11, sbc = 12, posterior_checks = 13)
   )
+})
+
+test_that("the posterior checks read the recovery grid and need it", {
+  table <- validation_stage_table()
+  expect_identical(
+    table$reads[table$stage == "posterior_checks"], "recovery"
+  )
+  expect_error(
+    validation_plan(plan_model(), stages = "posterior_checks", seed = 1),
+    "reads the recovery grid"
+  )
+  plan <- validation_plan(
+    plan_model(),
+    stages = c("recovery", "posterior_checks"), seed = 1
+  )
+  status <- stats::setNames(plan$stages$status, plan$stages$stage)
+  expect_identical(status[["posterior_checks"]], "planned")
 })
 
 test_that("the hash ignores seed, owner and version and nothing else", {

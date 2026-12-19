@@ -10,8 +10,14 @@ okabe_ito <- function() {
   )
 }
 
-# read from the grid's cells rather than from its rows
-design_cell_metrics <- function() c("pass_rate", "fit_seconds")
+# read from the grid's cells rather than from its rows; given the cells, those
+# they can show: cells that record no time have no seconds per fit
+design_cell_metrics <- function(cells = NULL) {
+  if (!is.null(cells) && all(is.na(cells$fit_seconds))) {
+    return("pass_rate")
+  }
+  c("pass_rate", "fit_seconds")
+}
 
 # drawn with a Wilson interval
 design_rate_metrics <- function() {
@@ -265,7 +271,7 @@ design_profile_data <- function(s, metric, level, design, row_mcse,
 }
 
 design_cell_data <- function(cells, metric, design, call) {
-  if ("fit_seconds" %in% metric && all(is.na(cells$fit_seconds))) {
+  if (!all(metric %in% design_cell_metrics(cells))) {
     cli::cli_abort(
       "The grid's cells record no {.field fit_seconds} to draw.",
       call = call
@@ -569,6 +575,23 @@ plot_design.bmmtools_recovery <- function(x,
     return(design_profile_plot(data, x_axis, color_by, 0.95, design, call))
   }
 
+  profile <- design_profile_source(x, level, grid, design, call)
+  s <- profile$summary
+  rows <- profile$rows
+  check_one_estimator(s, call)
+  metric <- metric %||% design_default_metrics(level)
+  data <- design_profile_data(
+    s, metric, level, design, design_row_mcse(rows), unique(rows$term), call
+  )
+  design_profile_plot(
+    data, x_axis, color_by, design_nominal(rows), design, call
+  )
+}
+
+# The summary a profile at `level` reads and the rows behind its bars: for
+# the model correlations the attribute's rows of one estimator and one
+# scale, held by the fits `x` still has
+design_profile_source <- function(x, level, grid, design, call) {
   if (identical(level, "correlation")) {
     cors <- attr(x, "correlations")
     if (is.null(cors) || nrow(cors) == 0L) {
@@ -664,14 +687,7 @@ plot_design.bmmtools_recovery <- function(x,
     s <- s[s$level == level, ]
     rows <- tibble::as_tibble(x)[x$level == level, ]
   }
-  check_one_estimator(s, call)
-  metric <- metric %||% design_default_metrics(level)
-  data <- design_profile_data(
-    s, metric, level, design, design_row_mcse(rows), unique(rows$term), call
-  )
-  design_profile_plot(
-    data, x_axis, color_by, design_nominal(rows), design, call
-  )
+  list(summary = s, rows = rows)
 }
 
 #' @rdname plot_design

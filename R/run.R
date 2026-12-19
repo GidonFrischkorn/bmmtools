@@ -1,15 +1,6 @@
-# The cache.
-#
-# brms's own `file =` cache detects a change to the Stan code, the Stan
-# data and the algorithm, and nothing else (measured on brms 2.23.0). In
-# a recovery grid the cells that share a design row differ in `seed`
-# and sometimes in `iter`, `warmup`, `control` or `init`, none of which
-# it sees. fit_cached() hashes everything that determines the fit and
-# keeps the component hashes in a sidecar so that a mismatch can be
-# reported by name, following miniQmetrics/R/bayes_helpers.R.
-
-#' The arguments of `...` that enter the cache key
-#' @noRd
+# brms's own `file =` cache sees only the Stan code, the Stan data and the algorithm. Cells that
+# share a design row differ in `seed`, and sometimes in `iter`, `warmup`, `control` or `init`,
+# which it misses; these arguments enter the key.
 cache_key_args <- function() {
   c(
     "seed", "chains", "iter", "warmup", "thin", "control", "init",
@@ -17,12 +8,6 @@ cache_key_args <- function() {
   )
 }
 
-#' The two files of one cache entry
-#'
-#' `.rds` is appended when `file` has no extension; the key sits next to
-#' it with `.key`.
-#'
-#' @noRd
 cache_paths <- function(file) {
   bad <- !is.character(file) || length(file) != 1L || is.na(file) ||
     !nzchar(file)
@@ -39,26 +24,9 @@ cache_paths <- function(file) {
   )
 }
 
-#' Write and read the fit's wall time, beside the fit and outside the key
-#'
-#' How long a fit took is a fact about the run, not about the fit, so it
-#' must not enter the cache key: `read_cache_key()` turns every
-#' `name=value` line of a key file into a component and
-#' `changed_components()` unions the names of the stored and the fresh
-#' key, so a `seconds=` line would differ from every key ever written and
-#' refit every cached fit on every run. It goes in its own file, which
-#' nothing compares.
-#'
-#' A fit cached before this file existed has no meta file, and reports
-#' `NA` seconds rather than failing.
-#'
-#' `rng_seeded` says whether the fitter ran under a seed, which since
-#' Milestone 34 also fixes the initial values bmm draws from R's random
-#' number generator (D110). It stays out of the key for the same reason
-#' as the time: the seed is already a component, and a fit cached before
-#' the field existed reads `NA` and is reused as it was.
-#'
-#' @noRd
+# fit time describes the run, not the fit, and `rng_seeded` follows from `seed`, which is already
+# keyed; a new key component would refit every cached fit. NA when the meta file or the field is
+# missing.
 write_cache_meta <- function(path, seconds, rng_seeded) {
   meta <- list(
     seconds = as.double(seconds),
@@ -70,7 +38,6 @@ write_cache_meta <- function(path, seconds, rng_seeded) {
   meta
 }
 
-#' @noRd
 read_cache_meta <- function(path) {
   if (!file.exists(path)) {
     return(NULL)
@@ -78,7 +45,6 @@ read_cache_meta <- function(path) {
   tryCatch(readRDS(path), error = function(e) NULL)
 }
 
-#' @noRd
 read_cache_seconds <- function(meta) {
   seconds <- meta$seconds
   if (!is.numeric(seconds) || length(seconds) != 1L) {
@@ -87,7 +53,6 @@ read_cache_seconds <- function(meta) {
   as.double(seconds)
 }
 
-#' @noRd
 read_cache_rng_seeded <- function(meta) {
   seeded <- meta$rng_seeded
   if (!is.logical(seeded) || length(seeded) != 1L) {
@@ -96,12 +61,7 @@ read_cache_rng_seeded <- function(meta) {
   seeded
 }
 
-#' The seed R's generator runs the fitter under, or `NULL` for none
-#'
-#' `NA` is brms's own default and means "draw one", so it seeds nothing,
-#' as `NULL` does.
-#'
-#' @noRd
+# NA is brms's own default and means "draw one", so it seeds nothing, as NULL does
 fit_rng_seed <- function(seed, call = rlang::caller_env()) {
   if (is.null(seed) || (length(seed) == 1L && is.na(seed))) {
     return(NULL)
@@ -123,15 +83,8 @@ fit_rng_seed <- function(seed, call = rlang::caller_env()) {
   seed
 }
 
-#' Deparse every formula inside an object
-#'
-#' A formula carries its environment, and `rlang::hash()` of a
-#' `bmmformula` differs between two R sessions for that reason alone
-#' (measured 2026-09-07). Deparsing each formula element to one string,
-#' recursively, leaves what the formula says and drops where it was
-#' made.
-#'
-#' @noRd
+# a formula carries its environment, so `rlang::hash()` of a `bmmformula` differs between R
+# sessions; deparsing keeps what the formula says and drops where it was made
 formula_key <- function(x) {
   if (inherits(x, "formula")) {
     return(paste(deparse(x, width.cutoff = 500L), collapse = ""))
@@ -145,16 +98,9 @@ formula_key <- function(x) {
   x
 }
 
-#' Reduce a function to its text so its environment does not enter
-#'
-#' `init` is commonly a closure (`init = function() list(kappa = 0)`),
-#' and a closure hashes differently in every environment it is built
-#' in, so a grid loop that builds one per cell would refit every cell.
-#' Its formals and body are what determine the starting values, so they
-#' are what enters the key. Non-functions pass through and are hashed
-#' as they are.
-#'
-#' @noRd
+# `init` is often a closure, which hashes differently in every environment it is built in, so a grid
+# loop that builds one per cell would refit every cell; its formals and body determine the starting
+# values, so they enter the key
 function_key <- function(x) {
   if (is.function(x)) {
     return(paste(deparse(x, width.cutoff = 500L), collapse = "\n"))
@@ -162,8 +108,6 @@ function_key <- function(x) {
   x
 }
 
-#' Package version as a string, or a marker when it is not installed
-#' @noRd
 package_version_string <- function(pkg) {
   if (rlang::is_installed(pkg)) {
     as.character(utils::packageVersion(pkg))
@@ -172,30 +116,13 @@ package_version_string <- function(pkg) {
   }
 }
 
-#' Whether cmdstanr can be loaded, as bmm asks it
-#'
-#' A function of its own so that a test can answer it both ways without
-#' uninstalling anything.
-#'
-#' @noRd
+# a function of its own so that a test can answer both ways without uninstalling anything
 cmdstanr_available <- function() {
   requireNamespace("cmdstanr", quietly = TRUE)
 }
 
-#' The backend a fit runs on, resolved as bmm resolves it
-#'
-#' The fitter is bmm, not brms. `bmm()`'s `backend` formal defaults to
-#' `getOption("brms.backend", NULL)`, and bmm's internal
-#' `configure_options()` sets `"cmdstanr"` when that is `NULL` and
-#' `requireNamespace("cmdstanr", quietly = TRUE)` succeeds. Otherwise
-#' brms receives `NULL` and uses its own default, rstan. Read on
-#' 2026-10-05 from three builds, and the same in each: CRAN bmm 1.3.2 and
-#' the installed 1.3.2.9000 (built 2026-09-30), by printing the functions,
-#' and popov-lab `develop` at `1625e860`, from its source. Before 0.3.0
-#' `NULL` was taken to mean rstan, so a fit bmm ran with CmdStan was keyed
-#' on the rstan version (#24).
-#'
-#' @noRd
+# resolved as bmm resolves it: `bmm()` takes the `brms.backend` option, else sets "cmdstanr" when
+# cmdstanr is installed, else leaves brms its default, rstan
 resolve_backend <- function(backend) {
   backend <- backend %||% getOption("brms.backend")
   if (!is.null(backend)) {
@@ -204,14 +131,8 @@ resolve_backend <- function(backend) {
   if (cmdstanr_available()) "cmdstanr" else "rstan"
 }
 
-#' The version of the Stan toolchain the backend in use runs on
-#'
-#' bmm and brms generate the code; the backend compiles and samples, and
-#' a new CmdStan can change the draws. Only the backend in use enters
-#' the key, so that upgrading the other one does not invalidate a grid.
-#' `backend = NULL` is resolved as bmm resolves it ([resolve_backend()]).
-#'
-#' @noRd
+# the backend compiles and samples, and a new CmdStan can change the draws; only the backend in use
+# enters the key, so upgrading the other one does not invalidate a grid
 backend_version_string <- function(backend) {
   backend <- resolve_backend(backend)
   if (identical(backend, "cmdstanr")) {
@@ -230,8 +151,6 @@ backend_version_string <- function(backend) {
   backend
 }
 
-# The software a fit's key holds, by component name: bmm, brms and the
-# toolchain of the backend in use
 fit_versions <- function(backend = NULL) {
   c(
     bmm = package_version_string("bmm"),
@@ -240,11 +159,6 @@ fit_versions <- function(backend = NULL) {
   )
 }
 
-#' Hash every component that determines a fit
-#'
-#' @return A list with `components`, a named character vector of hashes,
-#'   and `key`, the hash of that vector.
-#' @noRd
 cache_key <- function(formula, data, model, prior, dots) {
   sampler <- lapply(cache_key_args(), function(arg) dots[[arg]])
   names(sampler) <- cache_key_args()
@@ -269,13 +183,8 @@ cache_key <- function(formula, data, model, prior, dots) {
   list(components = components, key = rlang::hash(components))
 }
 
-#' Write a file atomically: to a temporary name, then rename
-#'
-#' A process killed inside `saveRDS()` would otherwise leave a truncated
-#' `.rds` under the final name, which `refit = "never"` would then try to
-#' read.
-#'
-#' @noRd
+# a process killed inside `saveRDS()` would otherwise leave a truncated `.rds` under the final name,
+# which `refit = "never"` would then try to read
 write_atomic <- function(path, writer) {
   tmp <- tempfile(
     pattern = paste0(".", basename(path), "."),
@@ -289,8 +198,6 @@ write_atomic <- function(path, writer) {
   invisible(path)
 }
 
-#' Write the key file: one `component=hash` line each, then `key=`
-#' @noRd
 write_cache_key <- function(path, key) {
   lines <- c(
     paste0(names(key$components), "=", key$components),
@@ -299,11 +206,6 @@ write_cache_key <- function(path, key) {
   write_atomic(path, function(tmp) writeLines(lines, tmp))
 }
 
-#' Read a key file back into the shape `cache_key()` returns
-#'
-#' A missing or unreadable file gives `NULL`.
-#'
-#' @noRd
 read_cache_key <- function(path) {
   if (!file.exists(path)) {
     return(NULL)
@@ -324,8 +226,6 @@ read_cache_key <- function(path) {
   )
 }
 
-#' Which components differ between two keys
-#' @noRd
 changed_components <- function(old, new) {
   all_names <- union(names(old$components), names(new$components))
   changed <- vapply(all_names, function(name) {
@@ -337,13 +237,8 @@ changed_components <- function(old, new) {
   all_names[changed]
 }
 
-#' Refuse brms's own cache arguments
-#'
-#' brms's `file` cannot reach `...` at all, because `fit_cached()` has a
-#' formal of that name and R refuses two arguments matched to one
-#' formal; the two companions can, and are refused here.
-#'
-#' @noRd
+# brms's `file` cannot reach `...`, because `fit_cached()` has a formal of that name; its two
+# companions can, and are refused here
 check_no_brms_cache_args <- function(dots, call = rlang::caller_env()) {
   clash <- intersect(names(dots), c("file_refit", "file_compress"))
   if (length(clash) > 0L) {
@@ -359,18 +254,10 @@ check_no_brms_cache_args <- function(dots, call = rlang::caller_env()) {
   invisible(NULL)
 }
 
-#' Emit a cache message of a catchable class
-#' @noRd
 cache_inform <- function(..., .envir = rlang::caller_env()) {
   cli::cli_inform(c(...), class = "bmmtools_cache_message", .envir = .envir)
 }
 
-#' Decide whether the cached fit can be reused, and say why not
-#'
-#' @return A list with `reuse` (logical), `cached` (whether the `.rds`
-#'   exists), `old_key` (`NULL` when no key file) and `changed` (the
-#'   components that differ).
-#' @noRd
 cache_lookup <- function(paths, key, refit) {
   cached <- file.exists(paths$rds)
   old_key <- if (cached) read_cache_key(paths$key) else NULL
@@ -387,8 +274,6 @@ cache_lookup <- function(paths, key, refit) {
   list(reuse = reuse, cached = cached, old_key = old_key, changed = changed)
 }
 
-#' Read a cached fit, warning when it is stale
-#' @noRd
 cache_read <- function(paths, key, lookup, call = rlang::caller_env()) {
   if (is.null(lookup$old_key)) {
     cli::cli_warn(c(
@@ -427,8 +312,6 @@ cache_read <- function(paths, key, lookup, call = rlang::caller_env()) {
   fit
 }
 
-#' Say why a fit is being run
-#' @noRd
 cache_announce <- function(paths, lookup, refit) {
   if (lookup$cached && refit == "on_change") {
     if (is.null(lookup$old_key)) {
@@ -575,8 +458,7 @@ fit_cached <- function(formula,
     return(cache_read(paths, key, lookup))
   }
   # checked after the lookup, so a fit cached under a seed R cannot take
-  # (cmdstanr can) is still read back (D110), and before anything is
-  # written
+  # (cmdstanr can) is still read back, and before anything is written
   rng_seed <- fit_rng_seed(dots[["seed"]])
 
   cache_announce(paths, lookup, refit)
@@ -590,8 +472,8 @@ fit_cached <- function(formula,
     fitter <- bmm::bmm
   }
   # only the fitter call runs under the seed: bmm draws the initial values
-  # from R's generator inside it (D111), and the caller's stream is
-  # restored afterwards
+  # from R's generator inside it, and the caller's stream is restored
+  # afterwards
   started <- Sys.time()
   fit <- with_seed_if(rng_seed, rlang::exec(
     fitter,

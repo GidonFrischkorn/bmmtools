@@ -74,6 +74,9 @@ if (!is.null(verdicts$gates)) gates[verdicts$stage] <- verdicts$gates
 # a stage that does not run here is not said to gate or not
 runs <- !stages$status %in% c("not built", "not applicable", "excluded")
 ungated <- names(gates)[runs & stages$required & !gates]
+# a stage the plan names is ungated as the plan says, any other by default
+by_plan <- intersect(ungated, names(plan$gating))
+by_default <- setdiff(ungated, by_plan)
 extra_gated <- names(gates)[runs & !stages$required & gates]
 regated <- length(ungated) + length(extra_gated) > 0L
 scope <- if (regated) {
@@ -93,20 +96,47 @@ it is not a claim about any other plan.
 
 ```{r run}
 #| results: asis
+# the design bias and computation are judged from, upward; a result stored
+# before it was recorded has none, and the card then has no such row
+reference <- if (!is.null(result$reference_trials)) {
+  why <- if (!is.null(plan[["reference_trials_reason"]])) {
+    plan[["reference_trials_reason"]]
+  } else if (!is.null(plan[["reference_trials"]])) {
+    "set by the plan"
+  } else if (length(unique(plan$grid$n_trials)) == 1L) {
+    "the grid's only number of trials"
+  } else {
+    "the grid's second number of trials"
+  }
+  paste0(fmt(result$reference_trials), " trials and more (", why, ")")
+}
 md_table(data.frame(
   field = c(
-    "Model", "Plan version", "Plan hash", "Defaults", "Owner", "bmm",
-    "bmmtools", "brms", "cmdstanr", "CmdStan", "R", "Platform", "CPU",
-    "Started", "Seconds"
+    "Model", "Plan version", "Plan hash", "Defaults",
+    if (!is.null(reference)) "Reference design", "Data generator",
+    "Owner", "bmm", "bmmtools", "brms", "cmdstanr", "CmdStan", "R",
+    "Platform", "CPU", "Started", "Seconds"
   ),
   value = text(c(
-    plan$model_name, plan$version, plan$hash, plan$defaults, plan$owner,
-    start$bmm_version, start$bmmtools_version, start$brms_version,
+    plan$model_name, plan$version, plan$hash, plan$defaults, reference,
+    if (is.null(result$generator)) NA_character_ else result$generator,
+    plan$owner, start$bmm_version, start$bmmtools_version, start$brms_version,
     start$cmdstanr_version, start$cmdstan_version, start$r_version,
     start$platform, start$cpu_model, format(start$timestamp),
     fmt(end$seconds)
   ))
 ))
+```
+
+```{r generator}
+#| results: asis
+if (identical(result$generator, "bmm::simulate_data")) {
+  cat(
+    "The data were simulated with bmm's own `simulate_data()`, which draws",
+    "from the model's `r*()` function. They are not independent of bmm's",
+    "density code: an error the two share would not show here.\n"
+  )
+}
 ```
 
 The plan's designs, each run `r fmt(plan$reps)` times under the seed
@@ -142,12 +172,21 @@ md_table(data.frame(
 titled <- function(s) {
   paste(stages$title[match(s, stages$stage)], collapse = ", ")
 }
+for (how in c("by default", "as the plan says")) {
+  named <- if (how == "by default") by_default else by_plan
+  if (length(named) > 0L) {
+    cat(
+      "\nReported without gating the headline, ", how, ": ", titled(named),
+      ".\n",
+      sep = ""
+    )
+  }
+}
 if (length(ungated) > 0L) {
   cat(
-    "\nReported without gating the headline, as the plan says: ",
-    titled(ungated), ". Their verdicts are listed; a stage that is not met",
-    " here does not withhold *validated*, but it still has to run for the",
-    " card to be complete.\n",
+    "\nThe verdicts of a stage reported without gating are listed; one that",
+    " fails here does not withhold *validated*, but the stage still has",
+    " to run for the card to be complete.\n",
     sep = ""
   )
 }
@@ -268,22 +307,37 @@ sbc_rule_lines <- function(stale = FALSE) {
     )
   }
 }
-# #63: the share of fits the plan lets fail a convergence check, when it
-# sets one, and the count the verdict found
-sbc_tolerated <- plan$criteria$sbc_flagged_fits_max
+# whether the plan lets a share of fits fail a convergence check, read from
+# the verdict, whose criterion names the share and whose note the count; a
+# verdict that allows none counts checks instead
+sbc_tolerant <- verdicts$stage == "sbc" &
+  grepl("^at most a share of ", verdicts$criterion)
 sbc_tolerance_lines <- function() {
-  if (is.null(sbc_tolerated) || !isTRUE(sbc_tolerated > 0)) {
+  if (!any(sbc_tolerant)) {
     return(invisible(NULL))
   }
-  at <- verdicts$stage == "sbc" & grepl(" fits flagged; ", verdicts$note)
+  note <- verdicts$note[sbc_tolerant][[1L]]
   cat(
-    "\nThe plan lets a share of up to ", fmt(sbc_tolerated), " of the",
-    " calibration's fits fail a convergence check (an Rhat or rank ESS",
-    " past its bar, or a missing diagnostic); a fit that fails two checks",
-    " counts once.",
-    if (any(at)) paste0(" Here: ", verdicts$note[at][[1L]], "."),
+    "\nThe plan lets a share of the calibration's fits fail a convergence",
+    " check (an Rhat or rank ESS past its bar, or a missing diagnostic); a",
+    " fit that fails two checks counts once.",
+    if (isTRUE(grepl(" fits flagged; ", note))) paste0(" Here: ", note, "."),
     "\n",
     sep = ""
+  )
+}
+# whose Rhat and ESS the per-fit checks read, under either source
+sbc_source <- plan$criteria$sbc_diagnostics_source
+sbc_source_line <- if (identical(sbc_source, "chains")) {
+  paste(
+    "The per-fit checks read each fit's chains: the largest Rhat and the",
+    "smallest tail ESS over the ranked variables."
+  )
+} else {
+  paste(
+    "The per-fit checks read SBC's statistics, which join a fit's chains",
+    "into one sequence; chains that settle in different places can pass",
+    "them."
   )
 }
 # the set the prior check's verdict is judged under, as
@@ -304,7 +358,91 @@ judged_under <- if (length(pp_pass) == 0L || all(is.na(pp_pass))) {
 } else {
   "The verdict is judged on the draws under bmm's default priors."
 }
+# the posterior checks: where each number comes from, what priorsense
+# flagged, and why a model whose rows are subjects has high Pareto k; in
+# local() so that its names do not replace the chunk's
+checks <- result$posterior_checks
+posterior_lines <- if (!is.null(checks)) local({
+  software <- attr(checks, "software")
+  version <- function(pkg) {
+    v <- software[pkg]
+    if (length(v) == 1L && !is.na(v)) paste0(" ", v) else ""
+  }
+  threshold <- attr(checks$sensitivity, "threshold")
+  bar <- if (length(threshold) == 1L && !is.na(threshold)) {
+    paste0(" of ", fmt(threshold))
+  } else {
+    ""
+  }
+  sens <- as.data.frame(checks$sensitivity)
+  flagged <- sens[!is.na(sens$diagnosis) & sens$diagnosis != "-", ,
+    drop = FALSE
+  ]
+  loo_rows <- as.data.frame(checks$loo)
+  pp_rows <- as.data.frame(checks$pp)
+  observables <- unique(pp_rows$observable[!is.na(pp_rows$observable)])
+  designs <- unique(c(loo_rows$condition, sens$condition, pp_rows$condition))
+  measured <- unique(sens$condition[!is.na(sens$diagnosis)])
+  unmeasured <- setdiff(designs, measured)
+  c(
+    paste0(
+      "The checks read one stored fit at each of ",
+      paste(designs, collapse = ", "),
+      if (length(designs) < nrow(result$plan$grid)) {
+        "; the other designs have no stored fit"
+      },
+      ", and nothing is judged. ",
+      "Pareto k comes from loo", version("loo"), " and is counted above ",
+      "loo's threshold for the fit's number of draws; prior sensitivity ",
+      "comes from priorsense", version("priorsense"), ", which flags a ",
+      "parameter whose prior sensitivity reaches its threshold", bar,
+      "; posterior predictive p-values come from the ppp() of bmm",
+      version("bmm"), "."
+    ),
+    if (nrow(flagged) > 0L) {
+      paste0(
+        "priorsense flags ",
+        paste0(
+          flagged$term, " at ", flagged$condition, " (", flagged$diagnosis,
+          ")",
+          collapse = "; "
+        ),
+        "."
+      )
+    } else if (length(measured) > 0L) {
+      paste0(
+        "priorsense flags no parameter",
+        if (length(unmeasured) > 0L) " in the designs it measured", "."
+      )
+    },
+    if (length(unmeasured) > 0L) {
+      paste0(
+        "priorsense gives no sensitivity at ",
+        paste(unmeasured, collapse = ", "),
+        "; the note column of the stored sensitivity table of the posterior ",
+        "checks says why."
+      )
+    },
+    if (nrow(pp_rows) > 0L && all(is.na(pp_rows$ppp)) &&
+          length(observables) > 0L) {
+      paste0(
+        "bmm's ppp() gives no p-value for this model; the observables a ",
+        "posterior predictive check compares are ",
+        paste(observables, collapse = ", "), "."
+      )
+    },
+    if (any(loo_rows$n_obs == loo_rows$n_subjects, na.rm = TRUE)) {
+      paste(
+        "Each observation of this model is one subject: leaving one out",
+        "removes a subject and its random effect, so a high share of",
+        "Pareto k above the threshold is expected and is not by itself",
+        "misfit."
+      )
+    }
+  )
+})
 reasons <- list(
+  posterior_checks = posterior_lines,
   # base R's %||% needs R 4.4; the card runs on R 4.1
   prior_predictive = c(
     if (!is.null(plan$prior_check[["range_reason"]])) {
@@ -312,6 +450,7 @@ reasons <- list(
     } else {
       attr(result$prior_predictive, "range_reason")
     },
+    attr(result$prior_predictive, "observable_reason"),
     judged_under
   ),
   # D83: the bar is a convention, and the card says so
@@ -328,7 +467,11 @@ for (i in seq_len(nrow(stages))) {
   stage <- stages$stage[[i]]
   cat("\n### ", stages$title[[i]], "\n\n", sep = "")
   if (stage %in% ungated) {
-    cat("Reported without gating the headline, as the plan says.\n\n")
+    cat(
+      "Reported without gating the headline, ",
+      if (stage %in% by_plan) "as the plan says" else "by default", ".\n\n",
+      sep = ""
+    )
   }
   status <- stages$status[[i]]
   if (!identical(status, "ok")) {
@@ -355,6 +498,7 @@ for (i in seq_len(nrow(stages))) {
   }
   if (identical(stage, "sbc")) {
     sbc_tolerance_lines()
+    cat("\n", sbc_source_line, "\n", sep = "")
     sbc_prior_lines()
   }
   table <- wide(numbers[numbers$stage == stage, , drop = FALSE])

@@ -286,6 +286,7 @@ test_that("an adapter takes its own versions and no other", {
 
 test_that("a version the adapter cannot simulate is refused, with the way out", {
   skip_if_not_installed("bmm")
+  local_simulate_data_export(FALSE)
   slot <- as_version(
     mu_named(bmm::mixture2p(resp_error = "y")), "mixture2p", "slot"
   )
@@ -301,12 +302,7 @@ test_that("a version the adapter cannot simulate is refused, with the way out", 
   expect_match(msg, "mixture2p")
   expect_match(msg, "\"slot\"", fixed = TRUE)
   expect_match(msg, "generator")
-  # the way out only where the installed bmm exports it (not CRAN 1.4.1)
-  if (bmm_exports("simulate_data")) {
-    expect_match(msg, "simulate_data()", fixed = TRUE)
-  } else {
-    expect_no_match(msg, "simulate_data", fixed = TRUE)
-  }
+  expect_match(msg, "does not export `simulate_data()`", fixed = TRUE)
 
   # the same refusal from a component
   expect_error(
@@ -437,6 +433,7 @@ test_that("a hand-made simple model without its version class simulates", {
 
 test_that("bmm's own refused versions are refused at plan time (real build)", {
   skip_unless_mu_build()
+  local_simulate_data_export(FALSE)
   model <- bmm::mixture2p(resp_error = "y", variable_precision = TRUE)
   expect_identical(
     validation_model_name(model), "mixture2p_simple_variable_precision"
@@ -531,6 +528,7 @@ test_that("a model that names no version is told so, not version NA", {
 
 test_that("recovery_grid() refuses a refused version before grid.rds", {
   skip_if_not_installed("bmm")
+  local_simulate_data_export(FALSE)
   slot <- as_version(
     mu_named(bmm::mixture2p(resp_error = "y")), "mixture2p", "slot"
   )

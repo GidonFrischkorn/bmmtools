@@ -18,6 +18,19 @@ one follows from the stored results: binomial for a rate, at the rate
 \code{(x + 1) / (n + 2)} so that a rate of 0 or 1 keeps an error above 0,
 \code{sqrt((rmse^2 - bias^2) / (n - 1))} for a bias, and the summary's own
 for a mean z-score and its SD. \code{NA} elsewhere.
+
+The numbers the recovery and computation verdicts judge are rows of
+their own: in recovery, \code{z_mean} of every population and SD parameter
+over the fits from the reference design upward (condition
+\code{"from <trials> trials"}), and \code{coverage} at level \code{"subject"} and
+condition \code{"all"}, the mean over all fits of each fit's share of
+covered subject intervals, with the SD of the shares between fits over
+the root of their number as its error; in computation,
+\code{n_failed_rhat_divergent} (cells over the Rhat or divergence bar, or
+without a fit) and \code{n_low_ess_only} (cells that fail on the effective
+sample size alone) by design, over \code{"all"} and from the reference
+design upward, where \code{n_cells} and \code{rate_rhat_divergent}, the share of
+cells that pass, are the computation verdict's.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}

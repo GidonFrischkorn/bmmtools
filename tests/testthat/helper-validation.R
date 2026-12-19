@@ -52,12 +52,17 @@ validation_prior_draws <- function(n_draws = 60L) {
 #'   default gives 0.921, 0.958 and 0.978 at 10, 20 and 40
 #'   trials, and with 8 subjects and 2 replications an `r_low` of 0.75,
 #'   0.86 and 0.93. A named vector gives each term its own.
+#' @param fail_message The error text of a failing fit, default
+#'   "mock sampler failure".
+#' @param warn_message The text of a warning every fit raises, or `NULL`.
 #' @param population_miss If `TRUE`, every population interval is -2 to -1.
 #' @param flat_terms Terms whose subject estimates are all one value, so
 #'   they have no person-level correlation.
 #' @return A list with `fitter` and `calls` (`n` and the call `log`).
 #' @noRd
-validation_mock_fitter <- function(fail_on = NULL, prior_sd = 10,
+validation_mock_fitter <- function(fail_on = NULL, fail_message = NULL,
+                                   warn_message = NULL,
+                                   prior_sd = 10,
                                    subject_noise = 1.34,
                                    population_miss = FALSE,
                                    flat_terms = character()) {
@@ -85,8 +90,9 @@ validation_mock_fitter <- function(fail_on = NULL, prior_sd = 10,
       dot_names = names(dots)
     )
     if (!is.null(fail_on) && isTRUE(fail_on(data, dots, prior))) {
-      stop("mock sampler failure")
+      stop(fail_message %||% "mock sampler failure")
     }
+    if (!is.null(warn_message)) warning(warn_message, call. = FALSE)
     prior_only <- identical(dots$sample_prior, "only")
     structure(
       list(
@@ -111,6 +117,7 @@ validation_mock_fitter <- function(fail_on = NULL, prior_sd = 10,
   environment(fitter) <- rlang::env(
     asNamespace("bmmtools"),
     calls = calls, draws = draws, yrep = yrep, fail_on = fail_on,
+    fail_message = fail_message, warn_message = warn_message,
     prior_sd = prior_sd, subject_noise = subject_noise,
     population_miss = population_miss, flat_terms = flat_terms,
     # a helper is visible from the namespace under load_all() only; under
@@ -301,4 +308,19 @@ skip_validation_run <- function() {
   skip_if_not_installed("bmm")
   skip_if_not_installed("SBC")
   skip_on_cran() # every run fits through SBC: about 0.5 s each, 40 runs
+}
+
+# A mock result with its SBC made to pass: neither the record nor the
+# per-fit diagnostics flag a fit, so the headline can say "validated" when
+# nothing else fails
+with_passing_sbc <- function(result) {
+  meta <- attr(result$sbc, "bmmtools_sbc")
+  meta$diagnostics[c("n_high_rhat", "n_low_ess_to_rank", "n_missing")] <- 0L
+  attr(result$sbc, "bmmtools_sbc") <- meta
+  fits <- result$sbc$default_diagnostics
+  fits$max_rhat <- rep(1, nrow(fits))
+  fits$min_ess_to_rank <- rep(1, nrow(fits))
+  result$sbc$default_diagnostics <- fits
+  result$verdicts <- verdict_table(result)
+  result
 }

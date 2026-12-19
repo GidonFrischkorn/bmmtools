@@ -268,3 +268,133 @@ if (effect_size_mb > 1) {
 }
 cat("variables:\n")
 print(posterior::variables(posterior::as_draws_array(effect_fit)))
+
+# ezdm3-prior-fit.rds
+#
+# A prior-only fit of the three-parameter EZ diffusion model with twenty
+# draws, for the one test that meets real brms and bmm in the joint
+# prior-predictive draw (prior_predict_draws() through bmm::pp_simulate()).
+# One chain, no group-level terms and six rows keep the file small; the draws
+# are the prior's, so no data value enters them. A separate block with its
+# own seed, so the fixtures above need no rebuild.
+
+library(bmm)
+
+set.seed(20261211)
+
+ezdm_fixture_dir <- "tests/testthat/fixtures"
+stopifnot(dir.exists(ezdm_fixture_dir))
+
+ezdm_data <- as.data.frame(bmm::rezdm(
+  6L, 50L,
+  drift = 1.5, bound = 1.2, ndt = 0.3
+)[c("mean_rt", "var_rt", "n_upper", "n_trials")])
+
+ezdm_backend <- if (
+  requireNamespace("cmdstanr", quietly = TRUE) &&
+    !inherits(try(cmdstanr::cmdstan_version(), silent = TRUE), "try-error")
+) {
+  "cmdstanr"
+} else {
+  "rstan"
+}
+
+ezdm_fit <- bmm::bmm(
+  formula = bmm::bmf(drift ~ 1, bound ~ 1, ndt ~ 1),
+  data = ezdm_data,
+  model = bmm::ezdm(
+    mean_rt = "mean_rt", var_rt = "var_rt", n_upper = "n_upper",
+    n_trials = "n_trials"
+  ),
+  sample_prior = "only",
+  chains = 1,
+  iter = 40,
+  warmup = 20,
+  refresh = 0,
+  backend = ezdm_backend,
+  seed = 20261211
+)
+
+ezdm_fit_path <- file.path(ezdm_fixture_dir, "ezdm3-prior-fit.rds")
+saveRDS(ezdm_fit, ezdm_fit_path, compress = "xz")
+cat(sprintf("backend: %s\n", ezdm_backend))
+cat(sprintf("ezdm3-prior-fit.rds: %d bytes\n", file.size(ezdm_fit_path)))
+
+# mpt-fit.rds
+#
+# A small fit of the two-high-threshold MPT model of recognition memory, for
+# the test where check_pp() reaches bmm::ppp() on a real count-model fit: no
+# other fixture is a model ppp() covers. Twenty participants with random
+# intercepts, so ppp() can tell the participants apart and computes T2 as
+# well as T1. Two short chains keep the file small. A separate block with its
+# own seed, so the fixtures above need no rebuild.
+
+library(bmm)
+
+set.seed(20261214)
+
+mpt_fixture_dir <- "tests/testthat/fixtures"
+stopifnot(dir.exists(mpt_fixture_dir))
+
+mpt_tree_target <- bmm::mpt_tree(
+  "target",
+  old ~ D + (1 - D) * g,
+  new ~ (1 - D) * (1 - g)
+)
+mpt_tree_lure <- bmm::mpt_tree(
+  "lure",
+  old ~ (1 - D) * g,
+  new ~ D + (1 - D) * (1 - g)
+)
+mpt_model <- bmm::mpt(
+  trees = list(mpt_tree_target, mpt_tree_lure),
+  tree_id = "item_type"
+)
+
+mpt_n_subjects <- 20L
+mpt_n_trials <- 50L
+mpt_d <- stats::plogis(
+  stats::qlogis(0.7) + stats::rnorm(mpt_n_subjects, 0, 0.5)
+)
+mpt_g <- stats::plogis(stats::rnorm(mpt_n_subjects, 0, 0.5))
+
+mpt_data <- data.frame(
+  id = rep(seq_len(mpt_n_subjects), each = 2L),
+  item_type = rep(c("target", "lure"), mpt_n_subjects)
+)
+mpt_counts <- do.call(rbind, lapply(seq_len(nrow(mpt_data)), function(i) {
+  s <- mpt_data$id[[i]]
+  bmm::rmpt(
+    n = 1, size = mpt_n_trials, pars = c(D = mpt_d[[s]], g = mpt_g[[s]]),
+    mpt_model = mpt_model, tree = mpt_data$item_type[[i]], unpack = TRUE
+  )
+}))
+mpt_data <- cbind(mpt_data, mpt_counts)
+
+mpt_backend <- if (
+  requireNamespace("cmdstanr", quietly = TRUE) &&
+    !inherits(try(cmdstanr::cmdstan_version(), silent = TRUE), "try-error")
+) {
+  "cmdstanr"
+} else {
+  "rstan"
+}
+
+mpt_fit <- bmm::bmm(
+  formula = bmm::bmf(D ~ 1 + (1 | id), g ~ 1 + (1 | id)),
+  data = mpt_data,
+  model = mpt_model,
+  chains = 2,
+  iter = 1000,
+  warmup = 500,
+  refresh = 0,
+  backend = mpt_backend,
+  cores = 2,
+  seed = 20261214
+)
+
+mpt_fit_path <- file.path(mpt_fixture_dir, "mpt-fit.rds")
+saveRDS(mpt_fit, mpt_fit_path, compress = "xz")
+cat(sprintf("backend: %s\n", mpt_backend))
+cat(sprintf("mpt-fit.rds: %.3f MB\n", file.size(mpt_fit_path) / 1024^2))
+print(bmm::ppp(mpt_fit, ndraws = 100))

@@ -10,13 +10,14 @@
 
 #' Is this a valid component name?
 #'
-#' The rule is bmm's sanitising of response names in its multivariate
-#' branches, so a component name survives a later joint fit unchanged.
+#' ASCII letters and digits, starting with a letter. bmm's sanitising of
+#' response names leaves such a name unchanged in a later joint fit, and the
+#' rule, unlike `make.names()`, does not read letters per locale.
 #'
 #' @noRd
 valid_component_name <- function(name) {
-  is.character(name) && length(name) == 1L && !is.na(name) && nzchar(name) &&
-    identical(gsub("\\.|_", "", make.names(name)), name)
+  is.character(name) && length(name) == 1L && !is.na(name) &&
+    grepl("^[A-Za-z][A-Za-z0-9]*$", name)
 }
 
 #' @noRd
@@ -25,14 +26,16 @@ check_component_name <- function(name, call = rlang::caller_env()) {
     return(name)
   }
   suggestion <- NULL
-  if (is.character(name) && length(name) == 1L && !is.na(name) &&
-        nzchar(name)) {
-    suggestion <- gsub("\\.|_", "", make.names(name))
+  if (is.character(name) && length(name) == 1L && !is.na(name)) {
+    kept <- gsub("[^A-Za-z0-9]", "", name)
+    if (nzchar(kept)) {
+      suggestion <- if (grepl("^[A-Za-z]", kept)) kept else paste0("X", kept)
+    }
   }
   cli::cli_abort(
     c(
-      "{.arg name} must be a single syntactic name without {.code _} or \\
-       {.code .}.",
+      "{.arg name} must be a single syntactic name of ASCII letters and \\
+       digits, without {.code _} or {.code .}.",
       i = "It prefixes the component's terms, as in {.val m3_kappa}.",
       i = if (!is.null(suggestion)) "Use {.val {suggestion}}, for example."
     ),
@@ -96,8 +99,8 @@ check_component_values <- function(pars, sds, model, tasks, task_col,
 #'   generator reads the activation formulas from it (see
 #'   [simulate_recovery()]).
 #' @param name The component's name, which prefixes its terms: `name = "m3"`
-#'   turns `c_task1` into `m3_c_task1`. A single syntactic name without `_`
-#'   or `.`, unique within a set.
+#'   turns `c_task1` into `m3_c_task1`. A single syntactic name of ASCII
+#'   letters and digits, without `_` or `.`, unique within a set.
 #'
 #' @return A list of class `bmmtools_component` with the arguments as
 #'   validated; `tasks` and `task_col` are `NULL` without tasks.
@@ -141,7 +144,7 @@ recovery_component <- function(model,
   design <- check_tasks(tasks, task_col, model)
 
   if (is.null(generator)) {
-    if (is.null(generator_for(model))) {
+    if (is.null(default_generator(model))) {
       abort_no_generator(model, call = rlang::current_env())
     }
   } else if (!is.function(generator)) {
@@ -157,7 +160,7 @@ recovery_component <- function(model,
     task_col = design$task_col
   )
   check_trial_design_generator(
-    trial_design, generator %||% generator_for(model), model,
+    trial_design, generator %||% default_generator(model), model,
     adapter = is.null(generator)
   )
   if (!is.null(formula) && !inherits(formula, "bmmformula")) {
@@ -208,10 +211,11 @@ print.bmmtools_component <- function(x, ...) {
   if (length(x$tasks) > 0L) {
     extra <- paste0("; tasks: ", paste(x$tasks, collapse = ", "))
   }
+  generator <- if (is.null(x$generator)) generator_label(x$model) else "user"
   cat(
     "<bmmtools_component> ", x$name, ": ", model_label(x$model), ", ",
     x$n_trials, " trials", extra,
-    "; generator: ", if (is.null(x$generator)) "adapter" else "user",
+    "; generator: ", if (is.na(generator)) "none" else generator,
     "; formula: ", if (is.null(x$formula)) "default" else "given",
     "\n",
     sep = ""
@@ -426,69 +430,22 @@ simulate_components <- function(components,
   if (!is.null(seed) && (!is.numeric(seed) || length(seed) != 1L)) {
     cli::cli_abort("{.arg seed} must be a single number or {.code NULL}.")
   }
-  checked <- NULL
-  for (spec in specs) {
-    checked <- check_covariates(covariates, spec$model, call = error_call)
-  }
-  covariates <- checked
-  clash <- intersect(names(covariates), names(specs))
-  if (length(clash) > 0L) {
-    cli::cli_abort(
-      "{.arg covariates} name{?s} {.val {clash}} {?is/are} also {?a/} \\
-       component name{?s}.",
-      call = error_call
-    )
-  }
-  for (spec in specs) {
-    check_tasks(spec$tasks, spec$task_col, spec$model, covariates,
-      call = error_call
-    )
-  }
-
+  covariates <- component_covariates(specs, covariates, error_call)
   out <- with_seed_if(seed, {
-    realised <- lapply(specs, function(spec) {
-      in_component(spec$name,
-        {
-          pars <- resolve_truth_arg(spec$pars, "pars")
-          pars <- expand_task_values(
-            pars, spec$model, spec$tasks, spec$task_col, "pars"
-          )
-          pars <- check_pars(pars, spec$model, spec$tasks, spec$task_col)
-          sds <- resolve_truth_arg(spec$sds, "sds")
-          sds <- expand_task_values(
-            sds, spec$model, spec$tasks, spec$task_col, "sds"
-          )
-          sds <- check_sds(sds, pars, spec$model)
-          list(pars = pars, sds = sds)
-        },
-        call = error_call
-      )
-    })
-    all_pars <- unlist(unname(lapply(specs, function(spec) {
-      values <- realised[[spec$name]]$pars
-      stats::setNames(values, prefix_terms(names(values), spec$name))
-    })))
-    all_sds <- unlist(unname(lapply(specs, function(spec) {
-      values <- realised[[spec$name]]$sds
-      stats::setNames(values, prefix_terms(names(values), spec$name))
-    })))
-    cors <- resolve_truth_arg(cors, "cors", want = "matrix", call = error_call)
-    check_component_cors(cors, specs, call = error_call)
-    full <- check_cors(cors, all_pars, all_sds, covariates, call = error_call)
-
-    parts <- draw_parameter_values(all_pars, all_sds, full, n_subjects)
+    truth <- resolve_component_truth(specs, cors, covariates, error_call)
+    parts <- draw_parameter_values(truth$pars, truth$sds, truth$cors, n_subjects)
     sims <- lapply(specs, function(spec) {
-      simulate_component(spec, realised[[spec$name]], parts$values, full,
-        n_subjects,
+      simulate_component(spec, truth$realised[[spec$name]], parts$values,
+        truth$cors, n_subjects,
         call = error_call
       )
     })
     # covariates are drawn after every generator, so their random numbers
     # never shift the ones that produced the responses
-    values <- draw_covariate_values(parts, full, covariates)
+    values <- draw_covariate_values(parts, truth$cors, covariates)
     list(
-      sims = sims, values = values, pars = all_pars, sds = all_sds,
-      cors = full
+      sims = sims, values = values, pars = truth$pars, sds = truth$sds,
+      cors = truth$cors
     )
   })
 
@@ -517,6 +474,63 @@ simulate_components <- function(components,
     ),
     class = "bmmtools_simulation_set"
   )
+}
+
+component_covariates <- function(specs, covariates, error_call) {
+  checked <- NULL
+  for (spec in specs) {
+    checked <- check_covariates(covariates, spec$model, call = error_call)
+  }
+  covariates <- checked
+  clash <- intersect(names(covariates), names(specs))
+  if (length(clash) > 0L) {
+    cli::cli_abort(
+      "{.arg covariates} name{?s} {.val {clash}} {?is/are} also {?a/} \\
+       component name{?s}.",
+      call = error_call
+    )
+  }
+  for (spec in specs) {
+    check_tasks(spec$tasks, spec$task_col, spec$model, covariates,
+      call = error_call
+    )
+  }
+  covariates
+}
+
+# Both a new set and a resumed one need the same truth, resolved in the
+# same order under the cell seed. Only a new set needs subject draws.
+resolve_component_truth <- function(specs, cors, covariates, error_call) {
+  realised <- lapply(specs, function(spec) {
+    in_component(spec$name,
+      {
+        pars <- resolve_truth_arg(spec$pars, "pars")
+        pars <- expand_task_values(
+          pars, spec$model, spec$tasks, spec$task_col, "pars"
+        )
+        pars <- check_pars(pars, spec$model, spec$tasks, spec$task_col)
+        sds <- resolve_truth_arg(spec$sds, "sds")
+        sds <- expand_task_values(
+          sds, spec$model, spec$tasks, spec$task_col, "sds"
+        )
+        sds <- check_sds(sds, pars, spec$model)
+        list(pars = pars, sds = sds)
+      },
+      call = error_call
+    )
+  })
+  all_pars <- unlist(unname(lapply(specs, function(spec) {
+    values <- realised[[spec$name]]$pars
+    stats::setNames(values, prefix_terms(names(values), spec$name))
+  })))
+  all_sds <- unlist(unname(lapply(specs, function(spec) {
+    values <- realised[[spec$name]]$sds
+    stats::setNames(values, prefix_terms(names(values), spec$name))
+  })))
+  cors <- resolve_truth_arg(cors, "cors", want = "matrix", call = error_call)
+  check_component_cors(cors, specs, call = error_call)
+  full <- check_cors(cors, all_pars, all_sds, covariates, call = error_call)
+  list(realised = realised, pars = all_pars, sds = all_sds, cors = full)
 }
 
 #' Every component model's link table under prefixed names
