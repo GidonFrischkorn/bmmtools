@@ -466,6 +466,36 @@ test_that("a plan whose sampler thins is refused", {
   )
 })
 
+test_that("the default fitter needs cmdstanr, asked for before any data", {
+  plan <- mixture2p_plan()
+  local_mocked_bindings(
+    check_installed = function(pkg, reason = NULL, ...) {
+      if ("cmdstanr" %in% pkg) {
+        cli::cli_abort("The package \"{pkg}\" is required {reason}")
+      }
+      invisible(TRUE)
+    },
+    .package = "rlang"
+  )
+  local_mocked_bindings(
+    validation_data = function(...) stop("the data were simulated")
+  )
+  expect_error(
+    benchmark_model(plan, design = small_design),
+    "\"cmdstanr\" is required to fit the benchmark's Stan programs",
+    fixed = TRUE
+  )
+  # a replaced fitter does not need it: the call goes on to the data
+  expect_error(
+    benchmark_model(
+      plan,
+      design = small_design, .fitter = recording_fitter()$fit,
+      .metrics = model_metrics()
+    ),
+    "the data were simulated"
+  )
+})
+
 test_that("a seed that is not whole is refused by its source before any fit", {
   plan <- mixture2p_plan()
   cases <- list(
