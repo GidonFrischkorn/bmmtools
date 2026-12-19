@@ -14,7 +14,8 @@ directory it was run in.}
 The result, with the recomputed parts and \code{judged_by}, the
 version of bmmtools that judged it (a string). The run's own version
 stays in \code{run_info$bmmtools_version}; the card prints "Judged by
-bmmtools" with \code{judged_by} when the two differ. An error while
+bmmtools" with \code{judged_by} when the two differ, and
+\code{\link[=write_card_summary]{write_card_summary()}} writes it as \code{judged_by}. An error while
 judging is an error of \code{rejudge_validation()}: no result is returned,
 so a stored result is never replaced by a half-judged one.
 }

@@ -27,7 +27,8 @@
 #' @return The result, with the recomputed parts and `judged_by`, the
 #'   version of bmmtools that judged it (a string). The run's own version
 #'   stays in `run_info$bmmtools_version`; the card prints "Judged by
-#'   bmmtools" with `judged_by` when the two differ. An error while
+#'   bmmtools" with `judged_by` when the two differ, and
+#'   [write_card_summary()] writes it as `judged_by`. An error while
 #'   judging is an error of `rejudge_validation()`: no result is returned,
 #'   so a stored result is never replaced by a half-judged one.
 #'
