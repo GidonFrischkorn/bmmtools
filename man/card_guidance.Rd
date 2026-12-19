@@ -43,7 +43,9 @@ three would cross a cut point: 0.79985 is not printed as 0.8), and
 \code{NA} for every other row.
 
 A result stored before the guidance was recorded gives the items its
-stored numbers hold, with a message that the table is incomplete.
+stored numbers hold, with a message that the table is incomplete;
+\code{\link[=rejudge_validation]{rejudge_validation()}} computes the full table from its stored stages,
+without a fit.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}

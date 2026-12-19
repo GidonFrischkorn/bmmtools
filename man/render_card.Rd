@@ -39,6 +39,9 @@ result the run was compared with.
 The template prints no number of its own: every figure on the card is
 read off the result (its \code{numbers}, \code{verdicts}, \code{stages}, \code{run_info}
 and \code{plan}), so a card always describes the run it was rendered from.
+A result that \code{\link[=rejudge_validation]{rejudge_validation()}} judged with another bmmtools than
+the one of the run has its \code{judged_by}, and the card names that version
+beside the run's software.
 }
 \section{Requirements}{
 
@@ -56,5 +59,5 @@ render_card(result, "validation/ezdm/card.html")
 }
 \seealso{
 \code{\link[=run_validation]{run_validation()}}, \code{\link[=verdict_table]{verdict_table()}}, \code{\link[=card_numbers]{card_numbers()}},
-\code{\link[=compare_validations]{compare_validations()}}.
+\code{\link[=compare_validations]{compare_validations()}}, \code{\link[=rejudge_validation]{rejudge_validation()}}.
 }

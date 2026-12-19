@@ -82,7 +82,9 @@
 #'   `"not judged"` or `"incomplete"`), `stages` (the stages the state
 #'   names) and `text`; and `changes`, the
 #'   [compare_validations()] of `previous` and this run, or `NULL`. The
-#'   same object is written to `<dir>/result.rds`.
+#'   same object is written to `<dir>/result.rds`. A result has no
+#'   `judged_by` until [rejudge_validation()] recomputes its numbers,
+#'   guidance, verdicts and headline.
 #'
 #' @section Stages:
 #' `status` is `"ok"`; `"failed"`, with the condition message in
@@ -158,7 +160,7 @@
 #' the stored one is announced and replaces it.
 #'
 #' @seealso [validation_plan()], [card_numbers()], [card_guidance()],
-#'   [verdict_table()], [compare_validations()].
+#'   [verdict_table()], [compare_validations()], [rejudge_validation()].
 #'
 #' @examples
 #' \dontrun{
@@ -286,13 +288,7 @@ run_validation <- function(plan,
   # is reported and the result still written, so it can be inspected
   derived <- tryCatch(
     {
-      # stored, so that the card, which calls no bmmtools function, can
-      # print it
-      out$reference_trials <- resolve_reference_trials(plan)
-      out$numbers <- card_numbers(out)
-      out$guidance <- card_guidance(out)
-      out$verdicts <- verdict_table(out)
-      out$headline <- validation_headline(out)
+      out <- derive_validation(out)
       out$changes <- if (!is.null(previous)) {
         compare_validations(previous, out)
       }
@@ -317,6 +313,19 @@ run_validation <- function(plan,
   write_validation_file(file.path(dir, "result.rds"), out)
   completed <- TRUE
   out
+}
+
+# What a result reads off its stages, in one place so that a run and
+# rejudge_validation() compute it alike. It reads the stored stage objects
+# and the plan only: no file, no stage cache, no bmm. `reference_trials` is
+# stored so that the card, which calls no bmmtools function, can print it.
+derive_validation <- function(result) {
+  result$reference_trials <- resolve_reference_trials(result$plan)
+  result$numbers <- card_numbers(result)
+  result$guidance <- card_guidance(result)
+  result$verdicts <- verdict_table(result)
+  result$headline <- validation_headline(result)
+  result
 }
 
 # the runner ---------------------------------------------------------------

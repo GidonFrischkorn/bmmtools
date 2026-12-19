@@ -42,7 +42,9 @@
 #'   `NA` for every other row.
 #'
 #'   A result stored before the guidance was recorded gives the items its
-#'   stored numbers hold, with a message that the table is incomplete.
+#'   stored numbers hold, with a message that the table is incomplete;
+#'   [rejudge_validation()] computes the full table from its stored stages,
+#'   without a fit.
 #'
 #' @section Reading the labels:
 #' A correlation of estimates with true values grows with the spread of
@@ -112,7 +114,8 @@ card_guidance <- function(result) {
       cli::cli_inform(c(
         "This result was stored before the guidance was recorded.",
         "i" = "The table holds only the items its stored numbers hold.",
-        "i" = "Run the validation again for the full table."
+        "i" = "{.fn rejudge_validation} computes the full table from the \\
+               stored stages, without a fit."
       ))
     }
   }
