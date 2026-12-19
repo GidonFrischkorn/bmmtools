@@ -1312,8 +1312,9 @@ validation_stage_rows <- function(plan, records) {
 #'   The numbers [card_guidance()] selects are rows of their own too: in
 #'   recovery, `r_median` of every subject-level parameter by design (see
 #'   [summary()][summary.bmmtools_recovery()]), and in the individual
-#'   differences, `power` and `false_positive_rate` by design, each with a
-#'   binomial error over the replications.
+#'   differences, `power` and `false_positive_rate` by design. `power` and
+#'   `false_positive_rate` carry a binomial error over the replications;
+#'   `r_median` carries none (`mcse` is `NA`).
 #'
 #' @seealso [run_validation()], which stores it as `numbers`;
 #'   [card_guidance()].

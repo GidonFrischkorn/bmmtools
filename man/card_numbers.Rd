@@ -35,8 +35,9 @@ cells that pass, are the computation verdict's.
 The numbers \code{\link[=card_guidance]{card_guidance()}} selects are rows of their own too: in
 recovery, \code{r_median} of every subject-level parameter by design (see
 \link[=summary.bmmtools_recovery]{summary()}), and in the individual
-differences, \code{power} and \code{false_positive_rate} by design, each with a
-binomial error over the replications.
+differences, \code{power} and \code{false_positive_rate} by design. \code{power} and
+\code{false_positive_rate} carry a binomial error over the replications;
+\code{r_median} carries none (\code{mcse} is \code{NA}).
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}

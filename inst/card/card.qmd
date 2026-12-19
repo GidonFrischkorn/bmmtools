@@ -521,8 +521,9 @@ if (!is.null(guidance) && nrow(guidance) > 0L) {
     "\n## What each design supports\n\n",
     "Per design, the numbers that say what a study of that size supports: ",
     "how precisely it estimates the parameters and their correlations, how ",
-    "well it orders subjects, and how many of its fits had sampling ",
-    "problems. They are reported; none of them enters the headline.\n",
+    "closely the subject estimates follow the true values, and how many of ",
+    "its fits had sampling problems. They are reported; none of them ",
+    "enters the headline.\n",
     sep = ""
   )
   headings <- c(
