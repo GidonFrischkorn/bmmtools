@@ -36,10 +36,10 @@ defaults for whatever it does not set. Kept as stored: the plan, the run
 record (\code{run_info}), the stage table, every stage's result and
 \code{changes}, the comparison with the earlier result of the run.
 
-Nothing is fitted, no bmm function is called, and neither the run
-directory nor any file is read beyond \code{result.rds} or written: save the
-returned result yourself, where \code{\link[=render_card]{render_card()}} and
-\code{\link[=write_card_summary]{write_card_summary()}} can read it.
+Nothing is fitted, no bmm function is called, nothing in the run
+directory is read but \code{result.rds} (when you pass its path or the
+directory), and no file is written: save the returned result
+yourself, where \code{\link[=render_card]{render_card()}} and \code{\link[=write_card_summary]{write_card_summary()}} can read it.
 }
 \examples{
 \dontrun{

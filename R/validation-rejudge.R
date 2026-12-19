@@ -16,10 +16,10 @@
 #' record (`run_info`), the stage table, every stage's result and
 #' `changes`, the comparison with the earlier result of the run.
 #'
-#' Nothing is fitted, no bmm function is called, and neither the run
-#' directory nor any file is read beyond `result.rds` or written: save the
-#' returned result yourself, where [render_card()] and
-#' [write_card_summary()] can read it.
+#' Nothing is fitted, no bmm function is called, nothing in the run
+#' directory is read but `result.rds` (when you pass its path or the
+#' directory), and no file is written: save the returned result
+#' yourself, where [render_card()] and [write_card_summary()] can read it.
 #'
 #' @param result A `bmmtools_validation`, its `result.rds`, or the
 #'   directory it was run in.
@@ -43,20 +43,21 @@
 #' @export
 rejudge_validation <- function(result) {
   result <- read_previous_validation(result, "result", allow_null = FALSE)
-  call <- rlang::current_env()
-  out <- tryCatch(
-    derive_validation(result),
-    error = function(e) {
-      cli::cli_abort(
-        c(
-          "The stored stages could not be judged again.",
-          i = "The stored result is unchanged."
-        ),
-        parent = e,
-        call = call
-      )
-    }
-  )
+  derived <- derive_validation(result)
+  if (!is.null(derived$error)) {
+    # the cause keeps its message and drops its call, which names an
+    # internal step
+    cause <- derived$error
+    cause$call <- NULL
+    cli::cli_abort(
+      c(
+        "{.arg result} could not be judged again from its stored stages.",
+        i = "The stored result is unchanged."
+      ),
+      parent = cause
+    )
+  }
+  out <- derived$result
   out$judged_by <- package_version_string("bmmtools")
   out
 }
