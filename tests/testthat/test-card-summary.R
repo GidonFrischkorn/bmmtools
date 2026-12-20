@@ -577,6 +577,60 @@ test_that("changes and benchmark are always keys, null when absent", {
   expect_identical(changes$new_bmm, later$run_info$bmm_version[[1L]])
 })
 
+test_that("a benchmark is copied from its record, the result unchanged", {
+  skip_card_summary()
+  result <- summary_base_result()
+  kept <- result
+  record <- hand_benchmark_record(result)
+  dir <- withr::local_tempdir()
+  path <- file.path(dir, "mock.json")
+  write_card_summary(result, path, benchmark = record)
+  expect_identical(result, kept)
+  json <- jsonlite::read_json(path, simplifyVector = FALSE)
+  benchmark <- json$benchmark
+
+  expect_named(benchmark, c("record", "date", "machine", "implementations"))
+  # where write_benchmark_record() writes the CSV under a site's cards folder
+  expect_identical(
+    benchmark$record,
+    paste0("cards/", record$model, "/benchmark-summary.csv")
+  )
+  expect_identical(benchmark$date, "2026-01-01")
+  machine <- record$machine
+  expect_identical(benchmark$machine, list(
+    cpu_model = machine$cpu_model, cores = machine$cores,
+    cmdstan_version = machine$cmdstan_version,
+    load_start = machine$load_start, publishable = machine$publishable
+  ))
+  columns <- list(
+    implementation = NA_character_, threads = NA_integer_,
+    us_per_gradient_median = NA_real_, us_per_gradient_mad = NA_real_,
+    us_per_gradient_warmup_median = NA_real_,
+    ess_bulk_per_chain_sec_sampling_median = NA_real_,
+    ess_tail_per_chain_sec_sampling_median = NA_real_, speedup = NA_real_
+  )
+  for (implementation in benchmark$implementations) {
+    expect_named(implementation, names(columns))
+  }
+  written <- summary_rows(benchmark$implementations, columns)
+  expected <- as.data.frame(record$summary[names(columns)])
+  for (column in names(columns)) {
+    expect_equal(written[[column]], expected[[column]], info = column)
+  }
+  expect_no_local_bytes(path)
+
+  # a benchmark_model() result writes what its record writes
+  again <- file.path(dir, "again", "mock.json")
+  from_result <- structure(
+    tibble::tibble(implementation = "current:1"),
+    class = c("bmmtools_benchmark", "tbl_df", "tbl", "data.frame"),
+    record = record
+  )
+  write_card_summary(result, again, benchmark = from_result)
+  expect_identical(readLines(again), readLines(path))
+  expect_identical(result, kept)
+})
+
 test_that("an array of one element stays an array", {
   skip_card_summary()
   result <- summary_base_result()

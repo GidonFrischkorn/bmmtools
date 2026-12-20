@@ -83,12 +83,24 @@ card_strings <- function(x) {
 #' A number is explained when it rounds a stored value (the numbers, the
 #' verdicts, the stage times, the run record and the plan's scalar
 #' fields) or appears in a string the result stores (versions, dates,
-#' criteria, notes, design labels, the calibration's prior rows).
+#' criteria, notes, design labels, the calibration's prior rows). With a
+#' benchmark record, its numbers explain the Performance section: the
+#' summary, its times in milliseconds, the design and the machine.
 #' @noRd
-card_unexplained_numbers <- function(file, result) {
+card_unexplained_numbers <- function(file, result, benchmark = NULL) {
   plan <- result$plan
   changes <- result$changes
+  bench_times <- c(
+    "us_per_gradient_median", "us_per_gradient_warmup_median"
+  )
   values <- c(
+    if (!is.null(benchmark)) {
+      c(
+        card_numeric_values(benchmark[c("design", "rows", "summary")]),
+        card_numeric_values(benchmark$summary[bench_times]) / 1000,
+        card_numeric_values(benchmark$machine)
+      )
+    },
     card_numeric_values(result$numbers[c("value", "mcse")]),
     card_numeric_values(result$verdicts["value"]),
     card_numeric_values(result$stages[c("seconds", "issue")]),
@@ -107,6 +119,15 @@ card_unexplained_numbers <- function(file, result) {
     }
   )
   strings <- c(
+    if (!is.null(benchmark)) {
+      c(
+        card_strings(benchmark$summary["implementation"]),
+        card_strings(benchmark$machine[c(
+          "cpu_model", "cmdstan_version", "unpublishable_reason"
+        )]),
+        format(benchmark$machine$timestamp, "%Y-%m-%d", tz = "UTC")
+      )
+    },
     card_strings(result$run_info),
     card_strings(plan[c(
       "model_name", "defaults", "owner", "version", "hash",
