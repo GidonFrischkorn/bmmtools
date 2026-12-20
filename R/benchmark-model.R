@@ -681,7 +681,9 @@ benchmark_gate <- function(x, bar = 1.2, metric = "us_per_gradient",
 #' Writes `<dir>/<model>/benchmark.rds`, the full record of a
 #' [benchmark_model()] call, and `<dir>/<model>/benchmark-summary.csv`, one
 #' row per implementation from the record's summary with the design, the
-#' machine and the package versions.
+#' machine and the package versions. The same result or record, or the
+#' record read back with `readRDS()`, puts the benchmark on the model's card
+#' with [render_card()] and into its summary with [write_card_summary()].
 #'
 #' @param x A [benchmark_model()] result, or its `record`.
 #' @param dir The directory the model's folder is made in.
@@ -696,16 +698,10 @@ benchmark_gate <- function(x, bar = 1.2, metric = "us_per_gradient",
 #' write_benchmark_record(benchmark_model(plan), "cards")
 #' }
 #'
-#' @seealso [benchmark_model()]
+#' @seealso [benchmark_model()], [render_card()], [write_card_summary()]
 #' @export
 write_benchmark_record <- function(x, dir, force = FALSE) {
-  record <- if (inherits(x, "bmmtools_benchmark")) attr(x, "record") else x
-  if (!is.list(record) || is.null(record$machine) || is.null(record$model)) {
-    cli::cli_abort(
-      "{.arg x} must be a {.fn benchmark_model} result or its record, \\
-       not {.obj_type_friendly {x}}."
-    )
-  }
+  record <- check_published_benchmark(x, arg = "x")
   if (!is.character(dir) || length(dir) != 1L || is.na(dir)) {
     cli::cli_abort(
       "{.arg dir} must be a single path, not {.obj_type_friendly {dir}}."
@@ -740,4 +736,83 @@ write_benchmark_record <- function(x, dir, force = FALSE) {
   )
   utils::write.csv(table, csv, row.names = FALSE)
   invisible(c(rds = rds, csv = csv))
+}
+
+# The record a benchmark is published from: a benchmark_model() result or its
+# record, as readRDS() gives it back. Every field the card, the card summary
+# and the CSV print is named when it is missing, never filled with a default.
+# With a validation result, the record must be of the result's model and bmm
+# build, so a card never shows the timing of another program.
+check_published_benchmark <- function(x, result = NULL, arg = "benchmark",
+                                      call = rlang::caller_env()) {
+  record <- if (inherits(x, "bmmtools_benchmark")) attr(x, "record") else x
+  if (!is.list(record) || is.data.frame(record)) {
+    cli::cli_abort(
+      "{.arg {arg}} must be a {.fn benchmark_model} result or its record, \\
+       not {.obj_type_friendly {x}}.",
+      call = call
+    )
+  }
+  missing <- setdiff(
+    c("model", "design", "rows", "machine", "summary"), names(record)
+  )
+  needed <- list(
+    design = c("n_subjects", "n_trials"),
+    machine = c(
+      "cpu_model", "cores", "cmdstan_version", "timestamp", "load_start",
+      "publishable", "unpublishable_reason", "bmm_version", "bmm_ref"
+    ),
+    summary = c(
+      "implementation", "threads", "n_runs", "n_converged",
+      "us_per_gradient_median", "us_per_gradient_mad",
+      "us_per_gradient_warmup_median",
+      "ess_bulk_per_chain_sec_sampling_median",
+      "ess_tail_per_chain_sec_sampling_median", "speedup"
+    )
+  )
+  for (part in intersect(names(needed), names(record))) {
+    absent <- setdiff(needed[[part]], names(record[[part]]))
+    if (length(absent) > 0L) missing <- c(missing, paste0(part, "$", absent))
+  }
+  if (length(missing) > 0L) {
+    cli::cli_abort(
+      "{.arg {arg}} lacks the field{?s} {.field {missing}}.",
+      call = call
+    )
+  }
+  if (is.null(result)) {
+    return(record)
+  }
+  model <- result$plan$model_name
+  if (!identical(record$model, model)) {
+    cli::cli_abort(
+      "{.arg {arg}} is a record of {.val {record$model}}, and the result is \\
+       of {.val {model}}.",
+      call = call
+    )
+  }
+  ran <- run_versions(result$run_info)[c("bmm_version", "bmm_ref")]
+  benchmarked <- c(
+    bmm_version = string_or_na(record$machine$bmm_version),
+    bmm_ref = string_or_na(record$machine$bmm_ref)
+  )
+  if (!identical(ran, benchmarked)) {
+    # nolint next: object_usage_linter. Used by cli's glue interpolation.
+    builds <- vapply(list(benchmarked, ran), function(v) {
+      if (is.na(v[["bmm_ref"]])) {
+        v[["bmm_version"]]
+      } else {
+        paste0(v[["bmm_version"]], " at ", v[["bmm_ref"]])
+      }
+    }, character(1))
+    cli::cli_abort(
+      c(
+        "{.arg {arg}} was run with bmm {builds[[1]]}, and the result \\
+         with bmm {builds[[2]]}.",
+        i = "A card shows the timing of the build it validates."
+      ),
+      call = call
+    )
+  }
+  record
 }

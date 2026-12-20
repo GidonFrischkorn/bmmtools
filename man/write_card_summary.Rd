@@ -17,8 +17,11 @@ missing, and an existing file is replaced.}
 underscores, starting with a letter. \code{NULL} takes the file name of
 \code{path} without \code{.json}.}
 
-\item{benchmark}{\code{NULL}, the only value so far. The key \code{benchmark} is
-written as \code{null}.}
+\item{benchmark}{\code{NULL}, or a \code{\link[=benchmark_model]{benchmark_model()}} result or its record
+(as \code{readRDS()} gives back the \code{benchmark.rds} of
+\code{\link[=write_benchmark_record]{write_benchmark_record()}}) of the same model, run with the same bmm
+version and commit as \code{result}. It fills the key \code{benchmark}, which is
+\code{null} without one. The record is not stored in \code{result}.}
 }
 \value{
 \code{path}, invisibly.
@@ -85,6 +88,22 @@ run is not what the card cost; the stages' \code{seconds} are. \code{changes} is
 the numbers compared and the numbers that moved (see
 \code{\link[=compare_validations]{compare_validations()}}).
 
+\code{benchmark} is \code{null} unless a benchmark was given; then it has \code{record},
+the path of the benchmark's summary CSV under the site's root
+(\verb{cards/<model>/benchmark-summary.csv}, where \code{\link[=write_benchmark_record]{write_benchmark_record()}}
+writes it when its \code{dir} is the site's \code{cards} folder), \code{date} (the day
+the benchmark started, in UTC), \code{machine} (\code{cpu_model}, \code{cores},
+\code{cmdstan_version}, \code{load_start}, the 1-minute load at the start, and
+\code{publishable}) and \code{implementations}, one object per implementation with
+\code{implementation}, \code{threads}, \code{us_per_gradient_median},
+\code{us_per_gradient_mad}, \code{us_per_gradient_warmup_median},
+\code{ess_bulk_per_chain_sec_sampling_median},
+\code{ess_tail_per_chain_sec_sampling_median} and \code{speedup}, copied from the
+record's summary (see \code{\link[=benchmark_model]{benchmark_model()}}): times in microseconds per
+gradient, rates in effective draws per chain and second of sampling, and
+the speed-up as the cost per gradient at one thread over this
+implementation's.
+
 Missing values and non-finite numbers are \code{null}, numbers have 15
 significant digits, and arrays stay arrays when they hold one element.
 A reader should ignore keys it does not know: a new key does not change
@@ -106,5 +125,6 @@ write_card_summary(result, "site/cards/ezdm.json")
 
 }
 \seealso{
-\code{\link[=render_card]{render_card()}}, \code{\link[=verdict_table]{verdict_table()}}, \code{\link[=card_numbers]{card_numbers()}}.
+\code{\link[=render_card]{render_card()}}, \code{\link[=verdict_table]{verdict_table()}}, \code{\link[=card_numbers]{card_numbers()}},
+\code{\link[=benchmark_model]{benchmark_model()}}.
 }
