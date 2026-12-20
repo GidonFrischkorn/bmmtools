@@ -3,7 +3,7 @@
 * `render_card()` gains `benchmark`: given a `benchmark_model()` result or
   its record, the card gets a "Performance" section after "Computation"
   with the milliseconds per gradient, the ESS per chain-second, the speed-up
-  over one thread, the converged runs and the machine.
+  over one thread, the converged and failed runs and the machine.
   `write_card_summary(benchmark =)` now takes the same record and fills the
   `benchmark` key, which stays `null` without one. Both refuse a record of
   another model or bmm build. The record is not stored in the result (#57).
