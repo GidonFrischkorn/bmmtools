@@ -622,6 +622,12 @@ test_that("a benchmark is refused where it is not of the card's run", {
     number = list(
       benchmark = 1, message = "result or its record, not a number"
     ),
+    empty_list = list(
+      benchmark = list(), message = "result or its record, not an empty list"
+    ),
+    other_list = list(
+      benchmark = list(a = 1), message = "result or its record, not a list"
+    ),
     plain_benchmark = list(
       benchmark = plain, message = "result or its record, not a"
     ),
@@ -651,6 +657,18 @@ test_that("a benchmark is refused where it is not of the card's run", {
     no_trials = list(
       benchmark = without("design", "n_trials"),
       message = "lacks the field design$n_trials"
+    ),
+    no_cpu_no_speedup = list(
+      benchmark = local({
+        record$machine$cpu_model <- NULL
+        record$summary$speedup <- NULL
+        record
+      }),
+      message = "lacks the fields machine$cpu_model and summary$speedup"
+    ),
+    only_a_model = list(
+      benchmark = list(model = "mixture2p"),
+      message = "lacks the fields design, rows, machine, and summary"
     )
   )
   path <- file.path(withr::local_tempdir(), "s.json")
@@ -677,6 +695,13 @@ test_that("a benchmark is refused where it is not of the card's run", {
       })
       expect_match(message, "`benchmark`", fixed = TRUE, info = case)
       expect_match(message, expected, fixed = TRUE, info = paste(call, case))
+      # a record that lacks fields is told what is accepted
+      if (grepl("lacks", expected, fixed = TRUE)) {
+        expect_match(
+          message, "It must be a `benchmark_model()` result or its record",
+          fixed = TRUE, info = paste(call, case)
+        )
+      }
     }
     # the record alone, without a result: only what is not a record or
     # lacks a field is refused

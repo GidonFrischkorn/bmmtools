@@ -1032,6 +1032,41 @@ test_that("a benchmark gets a Performance section after Computation", {
     fixed = TRUE
   )
   expect_no_match(section, "not publishable", fixed = TRUE)
+  expect_match(
+    section, "(2000 data rows) with each implementation.",
+    fixed = TRUE
+  )
+  expect_match(section, "so above one the threads are faster.", fixed = TRUE)
+  expect_identical(
+    card_unexplained_numbers(out, card$result, record), character()
+  )
+})
+
+test_that("failed runs are counted beside the converged ones", {
+  skip_card_render()
+  card <- rendered()
+  record <- hand_benchmark_record(card$result)
+  # one run of five failed at one thread; both runs failed at two, so that
+  # implementation has no times
+  record$summary$n_error <- c(1L, 2L)
+  record$summary$n_runs <- c(5L, 2L)
+  record$summary$n_converged <- c(3L, 0L)
+  timed <- c(
+    "us_per_gradient_median", "us_per_gradient_mad",
+    "us_per_gradient_warmup_median", "ess_bulk_per_chain_sec_sampling_median",
+    "ess_tail_per_chain_sec_sampling_median", "speedup"
+  )
+  record$summary[2L, timed] <- NA
+  out <- file.path(withr::local_tempdir(), "card.html")
+  render_card(file.path(card$dir, "result.rds"), out, benchmark = record)
+  section <- card_section(
+    card_visible_text(out), "Performance", "Identifiability"
+  )
+  expect_match(section, "3 of 5 runs; 1 run failed", fixed = TRUE)
+  expect_match(
+    section, "current:2 2 – – – – – 0 of 2 runs; 2 runs failed",
+    fixed = TRUE
+  )
   expect_identical(
     card_unexplained_numbers(out, card$result, record), character()
   )
@@ -1070,6 +1105,10 @@ test_that("an unpublishable benchmark says why, in the singular where one", {
   expect_match(section, "1 of 1 run ", fixed = TRUE)
   expect_match(section, "Machine: Test CPU, 1 core, load 3 ", fixed = TRUE)
   expect_no_match(section, "current:2", fixed = TRUE)
+  expect_no_match(section, "failed", fixed = TRUE)
+  # one serial implementation: no speed-up to explain or to show
+  expect_match(section, "(1 data row) with one implementation.", fixed = TRUE)
+  expect_no_match(section, "speed-up", fixed = TRUE)
   expect_identical(
     card_unexplained_numbers(out, card$result, record), character()
   )
@@ -1100,4 +1139,36 @@ test_that("without a benchmark the card has no Performance section", {
   render_card(file.path(card$dir, "result.rds"), out, template = template)
   bytes <- function(file) readBin(file, "raw", file.size(file))
   expect_identical(bytes(out), bytes(card$out))
+})
+
+test_that("the Performance section reads only fields the check requires", {
+  # the template cannot call bmmtools, so it names the record's fields
+  # itself; a record that passes the check must hold every one of them
+  lines <- readLines(system.file("card", "card.qmd", package = "bmmtools"))
+  first <- grep("^# the benchmark passed beside the result", lines)
+  loop <- grep("^for \\(i in seq_len\\(nrow\\(stages\\)\\)\\) \\{$", lines)
+  code <- paste(lines[first:(loop - 1L)], collapse = "\n")
+  read <- function(pattern) {
+    unique(sub(".*\\$", "", regmatches(code, gregexpr(pattern, code))[[1L]]))
+  }
+  fields <- published_benchmark_fields()
+  reads <- list(
+    summary = read("runs\\$[a-z_]+"),
+    machine = read("machine\\$[a-z_]+"),
+    design = read("bench\\$design\\$[a-z_]+"),
+    record = read("bench\\$[a-z_]+")
+  )
+  checked <- list(
+    summary = c(fields$summary, fields$summary_counts),
+    machine = fields$machine,
+    design = fields$design,
+    record = fields$record
+  )
+  for (part in names(reads)) {
+    expect_true(length(reads[[part]]) > 0L, info = part)
+    expect_identical(
+      setdiff(reads[[part]], checked[[part]]), character(),
+      info = part
+    )
+  }
 })
