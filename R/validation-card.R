@@ -19,6 +19,9 @@
 #' The template prints no number of its own: every figure on the card is
 #' read off the result (its `numbers`, `verdicts`, `stages`, `run_info`
 #' and `plan`), so a card always describes the run it was rendered from.
+#' A result that [rejudge_validation()] judged with another bmmtools than
+#' the one of the run has its `judged_by`, and the card names that version
+#' beside the run's software.
 #'
 #' @param result A `bmmtools_validation`, its `result.rds`, or the
 #'   directory it was run in.
@@ -52,7 +55,8 @@
 #' are checked before anything is rendered.
 #'
 #' @seealso [run_validation()], [verdict_table()], [card_numbers()],
-#'   [compare_validations()], [benchmark_model()].
+#'   [compare_validations()], [rejudge_validation()],
+#'   [benchmark_model()].
 #'
 #' @examples
 #' \dontrun{

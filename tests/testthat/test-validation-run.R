@@ -277,6 +277,24 @@ test_that("an error after the stages is reported and the result written", {
   expect_identical(stage_status_of(run$value)[["recovery"]], "ok")
 })
 
+test_that("a late error after the stages keeps what was computed before it", {
+  skip_validation_run()
+  dir <- withr::local_tempdir()
+  local_mocked_bindings(validation_headline = function(result) stop("boom"))
+  run <- collect_warnings(
+    mock_validation(small_validation_plan(), dir, validation_mock_fitter())
+  )
+  expect_true(any(grepl("could not be computed", run$warnings)))
+  stored <- readRDS(file.path(dir, "result.rds"))
+  # the grid's numbers of trials are 10 and 20; the second is the default
+  expect_identical(stored$reference_trials, 20L)
+  for (field in c("numbers", "guidance", "verdicts")) {
+    expect_true(nrow(stored[[field]]) > 0L, info = field)
+  }
+  expect_identical(stored$headline$state, "incomplete")
+  expect_match(stored$headline$text, "boom")
+})
+
 # stored text carries no local path ---------------------------------------
 
 test_that("text a run stores holds no local path and still says what failed", {

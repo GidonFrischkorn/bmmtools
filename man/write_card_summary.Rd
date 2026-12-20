@@ -46,8 +46,11 @@ A JSON object with, in this order: \code{schema_version} (\code{"1"}), \code{car
 \code{bmm_ref} (the commit of a bmm installed from GitHub), \code{bmmtools_version}
 (the bmmtools of the run), \code{contract_version} (of bmm's \code{model_spec()}),
 \code{prior_set_version}, \code{generated} (the date the file was written),
-\code{written_by} (the bmmtools that wrote it), \code{plan} (\code{version}, \code{hash},
-\code{seed}, \code{defaults}, \code{generator}, \code{reference_trials}), \code{headline}
+\code{written_by} (the bmmtools that wrote it), \code{judged_by} (the bmmtools
+that computed the numbers and verdicts again with \code{\link[=rejudge_validation]{rejudge_validation()}},
+as the result stored it; \code{null} for a result never re-judged), \code{plan}
+(\code{version}, \code{hash}, \code{seed}, \code{defaults}, \code{generator},
+\code{reference_trials}), \code{headline}
 (\code{state}, \code{stages}, \code{text}, as \code{\link[=run_validation]{run_validation()}} stored them),
 \code{stages}, \code{data_requirements}, \code{guidance}, \code{run_record}, \code{changes} and
 \code{benchmark}. \code{reference_trials} is the number of trials from which bias

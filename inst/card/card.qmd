@@ -111,17 +111,25 @@ reference <- if (!is.null(result$reference_trials)) {
   }
   paste0(fmt(result$reference_trials), " trials and more (", why, ")")
 }
+# a result judged again after the run by another bmmtools says which one
+# made its numbers and verdicts; the run's own version stays beside it
+judged_by <- result$judged_by
+if (identical(as.character(judged_by), as.character(start$bmmtools_version))) {
+  judged_by <- NULL
+}
 md_table(data.frame(
   field = c(
     "Model", "Plan version", "Plan hash", "Defaults",
     if (!is.null(reference)) "Reference design", "Data generator",
-    "Owner", "bmm", "bmmtools", "brms", "cmdstanr", "CmdStan", "R",
+    "Owner", "bmm", "bmmtools", if (!is.null(judged_by)) "Judged by",
+    "brms", "cmdstanr", "CmdStan", "R",
     "Platform", "CPU", "Started", "Seconds"
   ),
   value = text(c(
     plan$model_name, plan$version, plan$hash, plan$defaults, reference,
     if (is.null(result$generator)) NA_character_ else result$generator,
-    plan$owner, start$bmm_version, start$bmmtools_version, start$brms_version,
+    plan$owner, start$bmm_version, start$bmmtools_version,
+    if (!is.null(judged_by)) paste("bmmtools", judged_by), start$brms_version,
     start$cmdstanr_version, start$cmdstan_version, start$r_version,
     start$platform, start$cpu_model, format(start$timestamp),
     fmt(end$seconds)

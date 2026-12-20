@@ -191,10 +191,17 @@ test_that("an older stored result gives a partial guidance, with a message", {
   result$numbers <- numbers[
     !numbers$metric %in% c("r_median", "power", "false_positive_rate"),
   ]
-  expect_message(
-    out <- card_guidance(result),
-    "stored before the guidance was recorded"
+  messages <- character()
+  out <- withCallingHandlers(
+    card_guidance(result),
+    message = function(m) {
+      messages <<- c(messages, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
   )
+  expect_match(messages, "stored before the guidance was recorded", all = FALSE)
+  # the way to the full table without a fit
+  expect_match(messages, "rejudge_validation()", fixed = TRUE, all = FALSE)
   # population means at both designs and the sampling row at 20 x 30
   expect_identical(
     out$purpose,

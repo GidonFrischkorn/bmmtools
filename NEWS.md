@@ -63,6 +63,16 @@
   guidance items, `card_guidance()` returns the items they hold with a
   message (#103).
 
+* New `rejudge_validation()` judges a stored validation result again with
+  the installed bmmtools, without a fit: it recomputes the numbers,
+  guidance, verdicts and headline from the stored stages and records the
+  judging version as `judged_by`. A result stored by an earlier bmmtools
+  keeps its old verdicts and has no guidance until it is re-judged: save
+  the returned result, then render its card, which names the judging
+  version beside the run's. The message of `card_guidance()` on such a
+  result now names it. `write_card_summary()` gains `judged_by`, the judging
+  version, `null` for a result never re-judged (#103).
+
 * A validation stage that failed with an error naming a file wrote the local
   path (home or temporary directory, run directory) into the stored result and
   the card. `run_validation()` now replaces the path by the file's name, or by
