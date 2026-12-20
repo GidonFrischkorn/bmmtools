@@ -29,8 +29,11 @@
 #' `bmm_ref` (the commit of a bmm installed from GitHub), `bmmtools_version`
 #' (the bmmtools of the run), `contract_version` (of bmm's `model_spec()`),
 #' `prior_set_version`, `generated` (the date the file was written),
-#' `written_by` (the bmmtools that wrote it), `plan` (`version`, `hash`,
-#' `seed`, `defaults`, `generator`, `reference_trials`), `headline`
+#' `written_by` (the bmmtools that wrote it), `judged_by` (the bmmtools
+#' that computed the numbers and verdicts again with [rejudge_validation()],
+#' as the result stored it; `null` for a result never re-judged), `plan`
+#' (`version`, `hash`, `seed`, `defaults`, `generator`,
+#' `reference_trials`), `headline`
 #' (`state`, `stages`, `text`, as [run_validation()] stored them),
 #' `stages`, `data_requirements`, `guidance`, `run_record`, `changes` and
 #' `benchmark`. `reference_trials` is the number of trials from which bias
@@ -218,6 +221,7 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
     prior_set_version = recorded[["prior_set_version"]],
     generated = format(Sys.Date()),
     written_by = as.character(utils::packageVersion("bmmtools")),
+    judged_by = string_or_na(result$judged_by),
     plan = list(
       version = format_plan_version(plan$version),
       hash = string_or_na(plan$hash),

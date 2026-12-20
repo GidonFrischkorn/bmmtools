@@ -51,6 +51,25 @@ summary_reference <- function() {
   )
 }
 
+test_that("judged_by is the judge the result stored, or null", {
+  skip_card_summary()
+  fresh <- summary_base_result()
+  expect_false("judged_by" %in% names(fresh))
+  json <- summary_of(fresh)
+  expect_true("judged_by" %in% names(json))
+  expect_null(json$judged_by)
+
+  rejudged <- rejudge_validation(fresh)
+  expect_identical(
+    summary_of(rejudged)$judged_by,
+    as.character(utils::packageVersion("bmmtools"))
+  )
+  # read from the result, not from the bmmtools that writes the file
+  stored <- fresh
+  stored$judged_by <- "99.0.0"
+  expect_identical(summary_of(stored)$judged_by, "99.0.0")
+})
+
 test_that("the summary has the schema's keys, in order, with their types", {
   skip_card_summary()
   result <- summary_base_result()
@@ -59,7 +78,7 @@ test_that("the summary has the schema's keys, in order, with their types", {
   expect_named(json, c(
     "schema_version", "card", "model", "model_version", "bmm_version",
     "bmm_ref", "bmmtools_version", "contract_version", "prior_set_version",
-    "generated", "written_by", "plan", "headline", "stages",
+    "generated", "written_by", "judged_by", "plan", "headline", "stages",
     "data_requirements", "guidance", "run_record", "changes", "benchmark"
   ))
   expect_identical(json$schema_version, "1")

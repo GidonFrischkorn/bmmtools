@@ -82,7 +82,9 @@
 #'   `"not judged"` or `"incomplete"`), `stages` (the stages the state
 #'   names) and `text`; and `changes`, the
 #'   [compare_validations()] of `previous` and this run, or `NULL`. The
-#'   same object is written to `<dir>/result.rds`.
+#'   same object is written to `<dir>/result.rds`. A result has no
+#'   `judged_by` until [rejudge_validation()] recomputes its numbers,
+#'   guidance, verdicts and headline.
 #'
 #' @section Stages:
 #' `status` is `"ok"`; `"failed"`, with the condition message in
@@ -158,7 +160,7 @@
 #' the stored one is announced and replaces it.
 #'
 #' @seealso [validation_plan()], [card_numbers()], [card_guidance()],
-#'   [verdict_table()], [compare_validations()].
+#'   [verdict_table()], [compare_validations()], [rejudge_validation()].
 #'
 #' @examples
 #' \dontrun{
@@ -284,24 +286,19 @@ run_validation <- function(plan,
   out <- structure(out, class = "bmmtools_validation")
   # every stage has run and is cached; an error in what is read off them
   # is reported and the result still written, so it can be inspected
-  derived <- tryCatch(
-    {
-      # stored, so that the card, which calls no bmmtools function, can
-      # print it
-      out$reference_trials <- resolve_reference_trials(plan)
-      out$numbers <- card_numbers(out)
-      out$guidance <- card_guidance(out)
-      out$verdicts <- verdict_table(out)
-      out$headline <- validation_headline(out)
-      out$changes <- if (!is.null(previous)) {
-        compare_validations(previous, out)
-      }
-      out
-    },
-    error = function(e) e
-  )
-  if (inherits(derived, "error")) {
-    message <- conditionMessage(derived)
+  derived <- derive_validation(out)
+  out <- derived$result
+  failure <- derived$error
+  if (is.null(failure) && !is.null(previous)) {
+    changes <- tryCatch(compare_validations(previous, out), error = identity)
+    if (inherits(changes, "error")) {
+      failure <- changes
+    } else {
+      out$changes <- changes
+    }
+  }
+  if (!is.null(failure)) {
+    message <- conditionMessage(failure)
     cli::cli_warn(c(
       "The numbers and verdicts could not be computed from the stages.",
       x = "{message}"
@@ -311,12 +308,35 @@ run_validation <- function(plan,
       state = "incomplete", stages = character(),
       text = paste("incomplete (no verdicts:", message, ")")
     )
-  } else {
-    out <- derived
   }
   write_validation_file(file.path(dir, "result.rds"), out)
   completed <- TRUE
   out
+}
+
+# What a result reads off its stages, in one place so that a run and
+# rejudge_validation() compute it alike. It reads the stored stage objects
+# and the plan only: nothing in the run directory, no stage cache, no bmm.
+# `reference_trials` is stored so that the card, which calls no bmmtools
+# function, can print it.
+# An error stops the steps and is returned with the fields computed before
+# it: a run keeps those in an incomplete result, a re-judging discards them.
+derive_validation <- function(result) {
+  steps <- list(
+    reference_trials = function(x) resolve_reference_trials(x$plan),
+    numbers = card_numbers,
+    guidance = card_guidance,
+    verdicts = verdict_table,
+    headline = validation_headline
+  )
+  for (field in names(steps)) {
+    value <- tryCatch(steps[[field]](result), error = identity)
+    if (inherits(value, "error")) {
+      return(list(result = result, error = value))
+    }
+    result[[field]] <- value
+  }
+  list(result = result, error = NULL)
 }
 
 # the runner ---------------------------------------------------------------

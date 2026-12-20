@@ -86,7 +86,9 @@ or the grid's second smallest number of trials); \code{guidance}, the
 \code{"not judged"} or \code{"incomplete"}), \code{stages} (the stages the state
 names) and \code{text}; and \code{changes}, the
 \code{\link[=compare_validations]{compare_validations()}} of \code{previous} and this run, or \code{NULL}. The
-same object is written to \verb{<dir>/result.rds}.
+same object is written to \verb{<dir>/result.rds}. A result has no
+\code{judged_by} until \code{\link[=rejudge_validation]{rejudge_validation()}} recomputes its numbers,
+guidance, verdicts and headline.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
@@ -186,5 +188,5 @@ verdict_table(result)
 }
 \seealso{
 \code{\link[=validation_plan]{validation_plan()}}, \code{\link[=card_numbers]{card_numbers()}}, \code{\link[=card_guidance]{card_guidance()}},
-\code{\link[=verdict_table]{verdict_table()}}, \code{\link[=compare_validations]{compare_validations()}}.
+\code{\link[=verdict_table]{verdict_table()}}, \code{\link[=compare_validations]{compare_validations()}}, \code{\link[=rejudge_validation]{rejudge_validation()}}.
 }

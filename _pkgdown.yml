@@ -88,6 +88,7 @@ reference:
   - run_validation
   - card_numbers
   - card_guidance
+  - rejudge_validation
   - verdict_table
   - compare_validations
   - render_card
