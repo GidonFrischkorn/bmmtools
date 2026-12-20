@@ -239,12 +239,9 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
         load_start = json_number(machine$load_start),
         publishable = as.logical(machine$publishable[[1L]])
       ),
-      implementations = json_rows(benchmark$summary[c(
-        "implementation", "threads", "us_per_gradient_median",
-        "us_per_gradient_mad", "us_per_gradient_warmup_median",
-        "ess_bulk_per_chain_sec_sampling_median",
-        "ess_tail_per_chain_sec_sampling_median", "speedup"
-      )])
+      implementations = json_rows(
+        benchmark$summary[published_benchmark_fields()$summary]
+      )
     )
   }
 

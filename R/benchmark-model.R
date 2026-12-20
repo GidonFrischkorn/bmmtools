@@ -738,37 +738,53 @@ write_benchmark_record <- function(x, dir, force = FALSE) {
   invisible(c(rds = rds, csv = csv))
 }
 
-# The record a benchmark is published from: a benchmark_model() result or its
-# record, as readRDS() gives it back. Every field the card, the card summary
-# and the CSV print is named when it is missing, never filled with a default.
-# With a validation result, the record must be of the result's model and bmm
-# build, so a card never shows the timing of another program.
-check_published_benchmark <- function(x, result = NULL, arg = "benchmark",
-                                      call = rlang::caller_env()) {
-  record <- if (inherits(x, "bmmtools_benchmark")) attr(x, "record") else x
-  if (!is.list(record) || is.data.frame(record)) {
-    cli::cli_abort(
-      "{.arg {arg}} must be a {.fn benchmark_model} result or its record, \\
-       not {.obj_type_friendly {x}}.",
-      call = call
-    )
-  }
-  missing <- setdiff(
-    c("model", "design", "rows", "machine", "summary"), names(record)
-  )
-  needed <- list(
+# The fields of a benchmark record that the card, the card summary and the
+# CSV read, by part of the record. `summary` is what the card summary
+# publishes per implementation; the card also prints `summary_counts`
+published_benchmark_fields <- function() {
+  list(
+    record = c("model", "design", "rows", "machine", "summary"),
     design = c("n_subjects", "n_trials"),
     machine = c(
       "cpu_model", "cores", "cmdstan_version", "timestamp", "load_start",
       "publishable", "unpublishable_reason", "bmm_version", "bmm_ref"
     ),
     summary = c(
-      "implementation", "threads", "n_runs", "n_converged",
-      "us_per_gradient_median", "us_per_gradient_mad",
-      "us_per_gradient_warmup_median",
+      "implementation", "threads", "us_per_gradient_median",
+      "us_per_gradient_mad", "us_per_gradient_warmup_median",
       "ess_bulk_per_chain_sec_sampling_median",
       "ess_tail_per_chain_sec_sampling_median", "speedup"
+    ),
+    summary_counts = c("n_runs", "n_converged", "n_error")
+  )
+}
+
+# The record a benchmark is published from: a benchmark_model() result or its
+# record, as readRDS() gives it back. An object with none of a record's fields
+# is not a record; a record that lacks some has every missing one named, never
+# filled with a default. With a validation result, the record must be of the
+# result's model and bmm build, so a card never shows the timing of another
+# program.
+check_published_benchmark <- function(x, result = NULL, arg = "benchmark",
+                                      call = rlang::caller_env()) {
+  accepted <- "a {.fn benchmark_model} result or its record"
+  fields <- published_benchmark_fields()
+  record <- if (inherits(x, "bmmtools_benchmark")) attr(x, "record") else x
+  is_record <- is.list(record) && !is.data.frame(record) &&
+    any(fields$record %in% names(record))
+  if (!is_record) {
+    cli::cli_abort(
+      paste0(
+        "{.arg {arg}} must be ", accepted, ", not {.obj_type_friendly {x}}."
+      ),
+      call = call
     )
+  }
+  missing <- setdiff(fields$record, names(record))
+  needed <- list(
+    design = fields$design,
+    machine = fields$machine,
+    summary = c(fields$summary, fields$summary_counts)
   )
   for (part in intersect(names(needed), names(record))) {
     absent <- setdiff(needed[[part]], names(record[[part]]))
@@ -776,7 +792,14 @@ check_published_benchmark <- function(x, result = NULL, arg = "benchmark",
   }
   if (length(missing) > 0L) {
     cli::cli_abort(
-      "{.arg {arg}} lacks the field{?s} {.field {missing}}.",
+      c(
+        "{.arg {arg}} lacks the {cli::qty(length(missing))}field{?s} \\
+         {.field {missing}}.",
+        i = paste0(
+          "It must be ", accepted, ", as {.fn readRDS} gives back the \\
+           {.file benchmark.rds} of {.fn write_benchmark_record}."
+        )
+      ),
       call = call
     )
   }

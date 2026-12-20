@@ -41,7 +41,8 @@
 #'   implementation its threads per chain, the median milliseconds per
 #'   gradient in sampling and in warmup, the median bulk and tail effective
 #'   draws per chain and second of sampling, the speed-up over one thread
-#'   and how many of its runs converged; then the machine (CPU, cores, the
+#'   (when an implementation is threaded), how many of its runs converged
+#'   and how many failed; then the machine (CPU, cores, the
 #'   load at the start, CmdStan) and the day it ran. A record that is not
 #'   publishable says so and why. Every number is read off the record. The
 #'   record is passed to the template beside the result, and `result` is

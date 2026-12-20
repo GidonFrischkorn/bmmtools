@@ -485,17 +485,26 @@ performance_section <- function() {
   }
   runs <- as.data.frame(bench$summary)
   machine <- as.data.frame(bench$machine)
+  # the speed-up is said and shown only where a threaded run defines it
+  threaded <- any(runs$threads > 1, na.rm = TRUE)
   cat(
     "\n### Performance\n\n",
     "A benchmark separate from this run fitted one data set of ",
     plural(bench$design$n_subjects, "subject"), " by ",
     plural(bench$design$n_trials, "trial"), " (",
-    plural(bench$rows, "data row"), ") with each implementation. Times are ",
-    "medians over its recorded runs, in milliseconds per gradient; the ",
-    "effective draws are per chain and second of sampling, so more is ",
-    "better; the speed-up is the time per gradient at one thread over the ",
-    "time at this implementation's threads, so above one the threads are ",
-    "faster.\n",
+    plural(bench$rows, "data row"), ") with ",
+    if (nrow(runs) == 1L) "one implementation" else "each implementation",
+    ". Times are medians over its recorded runs, in milliseconds per ",
+    "gradient; the effective draws are per chain and second of sampling, ",
+    "so more is better",
+    if (threaded) {
+      paste0(
+        "; the speed-up is the time per gradient at one thread over the ",
+        "time at this implementation's threads, so above one the threads ",
+        "are faster"
+      )
+    },
+    ".\n",
     sep = ""
   )
   if (!isTRUE(machine$publishable[[1L]])) {
@@ -506,7 +515,14 @@ performance_section <- function() {
       sep = ""
     )
   }
-  md_table(data.frame(
+  # a run that failed has no times, so the count of failures stands beside
+  # the converged runs
+  failed <- ifelse(
+    !is.na(runs$n_error) & runs$n_error > 0,
+    paste0("; ", plural(runs$n_error, "run"), " failed"),
+    ""
+  )
+  table <- data.frame(
     implementation = runs$implementation,
     "threads per chain" = text(runs$threads),
     "ms per gradient, sampling" = fmt(runs$us_per_gradient_median / 1000),
@@ -517,10 +533,12 @@ performance_section <- function() {
       fmt(runs$ess_tail_per_chain_sec_sampling_median),
     "speed-up over one thread" = fmt(runs$speedup),
     converged = paste0(
-      text(runs$n_converged), " of ", plural(runs$n_runs, "run")
+      text(runs$n_converged), " of ", plural(runs$n_runs, "run"), failed
     ),
     check.names = FALSE
-  ))
+  )
+  if (!threaded) table[["speed-up over one thread"]] <- NULL
+  md_table(table)
   load <- machine$load_start[[1L]]
   cat(
     "\nMachine: ", text(machine$cpu_model[[1L]]), ", ",
