@@ -25,7 +25,9 @@ The two paths, invisibly.
 Writes \verb{<dir>/<model>/benchmark.rds}, the full record of a
 \code{\link[=benchmark_model]{benchmark_model()}} call, and \verb{<dir>/<model>/benchmark-summary.csv}, one
 row per implementation from the record's summary with the design, the
-machine and the package versions.
+machine and the package versions. The same result or record, or the
+record read back with \code{readRDS()}, puts the benchmark on the model's card
+with \code{\link[=render_card]{render_card()}} and into its summary with \code{\link[=write_card_summary]{write_card_summary()}}.
 }
 \examples{
 \dontrun{
@@ -34,5 +36,5 @@ write_benchmark_record(benchmark_model(plan), "cards")
 
 }
 \seealso{
-\code{\link[=benchmark_model]{benchmark_model()}}
+\code{\link[=benchmark_model]{benchmark_model()}}, \code{\link[=render_card]{render_card()}}, \code{\link[=write_card_summary]{write_card_summary()}}
 }

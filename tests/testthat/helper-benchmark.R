@@ -203,3 +203,46 @@ model_metrics <- function(ess_bulk = c(800, 600), iter_by_threads = FALSE) {
     )
   }
 }
+
+# A published benchmark record built by hand, of the model and bmm build of
+# `result`, with the fields the card and the card summary read. One and two
+# threads; the two-thread cost is half the serial one, so the speed-up is 2 by
+# its definition (serial cost over threaded cost). `...` replaces fields of the
+# machine row.
+hand_benchmark_record <- function(result, ...) {
+  start <- as.data.frame(result$run_info)[1L, , drop = FALSE]
+  ref <- if ("bmm_ref" %in% names(start)) start$bmm_ref else NA_character_
+  machine <- tibble::tibble(
+    cores = 8L, cpu_model = "Test CPU", bmm_version = start$bmm_version,
+    bmm_ref = ref, cmdstan_version = "2.40.0",
+    timestamp = as.POSIXct("2026-01-01 12:00:00", tz = "UTC"),
+    load_start = 1.5, publishable = TRUE,
+    unpublishable_reason = NA_character_
+  )
+  changed <- list(...)
+  for (field in names(changed)) machine[[field]] <- changed[[field]]
+  list(
+    format = 1L,
+    model = result$plan$model_name,
+    design = list(n_subjects = 20L, n_trials = 100L),
+    rows = 2000L,
+    machine = machine,
+    summary = tibble::tibble(
+      implementation = c("current:1", "current:2"),
+      role = "current",
+      threads = c(1L, 2L),
+      n_runs = c(5L, 4L),
+      n_converged = c(3L, 4L),
+      n_not_converged = c(2L, 0L),
+      n_error = 0L,
+      us_per_gradient_median = c(1234, 617),
+      us_per_gradient_mad = c(12.5, 8.25),
+      us_per_gradient_warmup_median = c(1850, 951),
+      ess_bulk_per_chain_sec_sampling_median = c(87.6, 165),
+      ess_tail_per_chain_sec_sampling_median = c(70.1, 133),
+      speedup = c(NA, 2),
+      speedup_low = c(NA, 1.9),
+      speedup_high = c(NA, 2.1)
+    )
+  )
+}

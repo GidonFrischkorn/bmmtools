@@ -4,7 +4,14 @@
 \alias{render_card}
 \title{Render the validation card of a result}
 \usage{
-render_card(result, output, format = "html", template = NULL, quiet = TRUE)
+render_card(
+  result,
+  output,
+  format = "html",
+  template = NULL,
+  quiet = TRUE,
+  benchmark = NULL
+)
 }
 \arguments{
 \item{result}{A \code{bmmtools_validation}, its \code{result.rds}, or the
@@ -21,6 +28,22 @@ path to a Quarto document of your own that takes the parameter
 \code{result}, the path to a \code{result.rds}.}
 
 \item{quiet}{Passed to \code{\link[quarto:quarto_render]{quarto::quarto_render()}}.}
+
+\item{benchmark}{\code{NULL}, or a \code{\link[=benchmark_model]{benchmark_model()}} result or its record
+(as \code{readRDS()} gives back the \code{benchmark.rds} of
+\code{\link[=write_benchmark_record]{write_benchmark_record()}}) of the same model, run with the same bmm
+version and commit as \code{result}. The card then gets a section
+"Performance": the benchmark's design and data rows, and per
+implementation its threads per chain, the median milliseconds per
+gradient in sampling and in warmup, the median bulk and tail effective
+draws per chain and second of sampling, the speed-up over one thread
+(when an implementation is threaded), how many of its runs converged
+and how many failed; then the machine (CPU, cores, the
+load at the start, CmdStan) and the day it ran. A record that is not
+publishable says so and why. Every number is read off the record. The
+record is passed to the template beside the result, and \code{result} is
+not changed; a template of your own then also takes the parameter
+\code{benchmark}, the path to the record's \code{.rds}.}
 }
 \value{
 \code{output}, invisibly.
@@ -34,7 +57,8 @@ HTML file: the headline verdict, the run record and the plan, the
 verdict of every stage beside its criterion, a section per stage in
 the order of the workflow (results, or why the stage did not run), the
 model's own sections, and the numbers that moved since the earlier
-result the run was compared with.
+result the run was compared with. With a \code{benchmark}, a section
+"Performance" follows the computation stage.
 
 The template prints no number of its own: every figure on the card is
 read off the result (its \code{numbers}, \code{verdicts}, \code{stages}, \code{run_info}
@@ -59,5 +83,6 @@ render_card(result, "validation/ezdm/card.html")
 }
 \seealso{
 \code{\link[=run_validation]{run_validation()}}, \code{\link[=verdict_table]{verdict_table()}}, \code{\link[=card_numbers]{card_numbers()}},
-\code{\link[=compare_validations]{compare_validations()}}, \code{\link[=rejudge_validation]{rejudge_validation()}}.
+\code{\link[=compare_validations]{compare_validations()}}, \code{\link[=rejudge_validation]{rejudge_validation()}},
+\code{\link[=benchmark_model]{benchmark_model()}}.
 }

@@ -18,8 +18,11 @@
 #' @param card The card's name: lower-case letters, digits and
 #'   underscores, starting with a letter. `NULL` takes the file name of
 #'   `path` without `.json`.
-#' @param benchmark `NULL`, the only value so far. The key `benchmark` is
-#'   written as `null`.
+#' @param benchmark `NULL`, or a [benchmark_model()] result or its record
+#'   (as `readRDS()` gives back the `benchmark.rds` of
+#'   [write_benchmark_record()]) of the same model, run with the same bmm
+#'   version and commit as `result`. It fills the key `benchmark`, which is
+#'   `null` without one. The record is not stored in `result`.
 #'
 #' @return `path`, invisibly.
 #'
@@ -74,6 +77,22 @@
 #' the numbers compared and the numbers that moved (see
 #' [compare_validations()]).
 #'
+#' `benchmark` is `null` unless a benchmark was given; then it has `record`,
+#' the path of the benchmark's summary CSV under the site's root
+#' (`cards/<model>/benchmark-summary.csv`, where [write_benchmark_record()]
+#' writes it when its `dir` is the site's `cards` folder), `date` (the day
+#' the benchmark started, in UTC), `machine` (`cpu_model`, `cores`,
+#' `cmdstan_version`, `load_start`, the 1-minute load at the start, and
+#' `publishable`) and `implementations`, one object per implementation with
+#' `implementation`, `threads`, `us_per_gradient_median`,
+#' `us_per_gradient_mad`, `us_per_gradient_warmup_median`,
+#' `ess_bulk_per_chain_sec_sampling_median`,
+#' `ess_tail_per_chain_sec_sampling_median` and `speedup`, copied from the
+#' record's summary (see [benchmark_model()]): times in microseconds per
+#' gradient, rates in effective draws per chain and second of sampling, and
+#' the speed-up as the cost per gradient at one thread over this
+#' implementation's.
+#'
 #' Missing values and non-finite numbers are `null`, numbers have 15
 #' significant digits, and arrays stay arrays when they hold one element.
 #' A reader should ignore keys it does not know: a new key does not change
@@ -83,7 +102,8 @@
 #' @section Requirements:
 #' The jsonlite package.
 #'
-#' @seealso [render_card()], [verdict_table()], [card_numbers()].
+#' @seealso [render_card()], [verdict_table()], [card_numbers()],
+#'   [benchmark_model()].
 #'
 #' @examples
 #' \dontrun{
@@ -111,11 +131,7 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
     ))
   }
   if (!is.null(benchmark)) {
-    cli::cli_abort(c(
-      "{.arg benchmark} must be {.code NULL}, not \\
-       {.obj_type_friendly {benchmark}}.",
-      i = "A benchmark cannot be written into a card summary yet."
-    ))
+    benchmark <- check_published_benchmark(benchmark, result)
   }
   rlang::check_installed("jsonlite", reason = "to write a card summary.")
 
@@ -209,6 +225,26 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
     )
   }
 
+  # copied from the record as it was published, without recomputing; the CSV
+  # lies where write_benchmark_record() puts it under the site's cards folder
+  summary_benchmark <- if (!is.null(benchmark)) {
+    machine <- benchmark$machine
+    list(
+      record = paste0("cards/", benchmark$model, "/benchmark-summary.csv"),
+      date = format(machine$timestamp[[1L]], "%Y-%m-%d", tz = "UTC"),
+      machine = list(
+        cpu_model = string_or_na(machine$cpu_model),
+        cores = json_number(machine$cores),
+        cmdstan_version = string_or_na(machine$cmdstan_version),
+        load_start = json_number(machine$load_start),
+        publishable = as.logical(machine$publishable[[1L]])
+      ),
+      implementations = json_rows(
+        benchmark$summary[published_benchmark_fields()$summary]
+      )
+    )
+  }
+
   summary <- list(
     schema_version = "1",
     card = card,
@@ -252,7 +288,7 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
     },
     run_record = run_record_rows(info),
     changes = summary_changes,
-    benchmark = NULL
+    benchmark = summary_benchmark
   )
   write_json_file(summary, path, digits = NA, pretty = TRUE)
   invisible(path)

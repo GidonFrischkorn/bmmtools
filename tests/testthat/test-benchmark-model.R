@@ -593,3 +593,125 @@ test_that("an unpublishable record is written only when forced", {
   columns <- c("model", "n_subjects", "cpu_model", "cmdstan_version")
   expect_true(all(columns %in% names(table)))
 })
+
+test_that("a benchmark is refused where it is not of the card's run", {
+  # a result as the card and the card summary read it, without a run
+  result <- structure(
+    list(
+      plan = list(model_name = "mixture2p"),
+      run_info = data.frame(
+        when = "start", bmm_version = "1.4.2", bmm_ref = NA_character_
+      )
+    ),
+    class = "bmmtools_validation"
+  )
+  record <- hand_benchmark_record(result)
+  without <- function(part, field) {
+    if (is.null(field)) {
+      record[[part]] <- NULL
+    } else {
+      record[[part]][[field]] <- NULL
+    }
+    record
+  }
+  plain <- structure(
+    tibble::tibble(implementation = "a"),
+    class = c("bmmtools_benchmark", "tbl_df", "tbl", "data.frame")
+  )
+  cases <- list(
+    number = list(
+      benchmark = 1, message = "result or its record, not a number"
+    ),
+    empty_list = list(
+      benchmark = list(), message = "result or its record, not an empty list"
+    ),
+    other_list = list(
+      benchmark = list(a = 1), message = "result or its record, not a list"
+    ),
+    plain_benchmark = list(
+      benchmark = plain, message = "result or its record, not a"
+    ),
+    other_model = list(
+      benchmark = utils::modifyList(record, list(model = "ezdm")),
+      message = "record of \"ezdm\", and the result is of \"mixture2p\""
+    ),
+    other_version = list(
+      benchmark = hand_benchmark_record(result, bmm_version = "1.5.0"),
+      message = "run with bmm 1.5.0, and the result with bmm 1.4.2"
+    ),
+    other_commit = list(
+      benchmark = hand_benchmark_record(result, bmm_ref = "0123abc"),
+      message = "run with bmm 1.4.2 at 0123abc, and the result with bmm 1.4.2"
+    ),
+    no_summary = list(
+      benchmark = without("summary", NULL), message = "lacks the field summary"
+    ),
+    no_speedup = list(
+      benchmark = without("summary", "speedup"),
+      message = "lacks the field summary$speedup"
+    ),
+    no_cpu = list(
+      benchmark = without("machine", "cpu_model"),
+      message = "lacks the field machine$cpu_model"
+    ),
+    no_trials = list(
+      benchmark = without("design", "n_trials"),
+      message = "lacks the field design$n_trials"
+    ),
+    no_cpu_no_speedup = list(
+      benchmark = local({
+        record$machine$cpu_model <- NULL
+        record$summary$speedup <- NULL
+        record
+      }),
+      message = "lacks the fields machine$cpu_model and summary$speedup"
+    ),
+    only_a_model = list(
+      benchmark = list(model = "mixture2p"),
+      message = "lacks the fields design, rows, machine, and summary"
+    )
+  )
+  path <- file.path(withr::local_tempdir(), "s.json")
+  # the message on one line, as a reader sees it
+  refusal <- function(expr) {
+    tryCatch(
+      {
+        expr
+        ""
+      },
+      error = function(e) {
+        gsub("\\s+", " ", cli::ansi_strip(conditionMessage(e)))
+      }
+    )
+  }
+  for (case in names(cases)) {
+    benchmark <- cases[[case]]$benchmark
+    expected <- cases[[case]]$message
+    for (call in c("render_card", "write_card_summary")) {
+      message <- refusal(if (call == "render_card") {
+        render_card(result, tempfile(), benchmark = benchmark)
+      } else {
+        write_card_summary(result, path, benchmark = benchmark)
+      })
+      expect_match(message, "`benchmark`", fixed = TRUE, info = case)
+      expect_match(message, expected, fixed = TRUE, info = paste(call, case))
+      # a record that lacks fields is told what is accepted
+      if (grepl("lacks", expected, fixed = TRUE)) {
+        expect_match(
+          message, "It must be a `benchmark_model()` result or its record",
+          fixed = TRUE, info = paste(call, case)
+        )
+      }
+    }
+    # the record alone, without a result: only what is not a record or
+    # lacks a field is refused
+    if (!case %in% c("other_model", "other_version", "other_commit")) {
+      message <- refusal(
+        write_benchmark_record(benchmark, withr::local_tempdir())
+      )
+      expect_match(message, "`x`", fixed = TRUE, info = case)
+      expect_match(message, expected, fixed = TRUE, info = case)
+    }
+  }
+  expect_false(file.exists(path))
+})

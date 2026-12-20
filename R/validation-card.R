@@ -13,7 +13,8 @@
 #' verdict of every stage beside its criterion, a section per stage in
 #' the order of the workflow (results, or why the stage did not run), the
 #' model's own sections, and the numbers that moved since the earlier
-#' result the run was compared with.
+#' result the run was compared with. With a `benchmark`, a section
+#' "Performance" follows the computation stage.
 #'
 #' The template prints no number of its own: every figure on the card is
 #' read off the result (its `numbers`, `verdicts`, `stages`, `run_info`
@@ -32,6 +33,21 @@
 #'   path to a Quarto document of your own that takes the parameter
 #'   `result`, the path to a `result.rds`.
 #' @param quiet Passed to [quarto::quarto_render()].
+#' @param benchmark `NULL`, or a [benchmark_model()] result or its record
+#'   (as `readRDS()` gives back the `benchmark.rds` of
+#'   [write_benchmark_record()]) of the same model, run with the same bmm
+#'   version and commit as `result`. The card then gets a section
+#'   "Performance": the benchmark's design and data rows, and per
+#'   implementation its threads per chain, the median milliseconds per
+#'   gradient in sampling and in warmup, the median bulk and tail effective
+#'   draws per chain and second of sampling, the speed-up over one thread
+#'   (when an implementation is threaded), how many of its runs converged
+#'   and how many failed; then the machine (CPU, cores, the
+#'   load at the start, CmdStan) and the day it ran. A record that is not
+#'   publishable says so and why. Every number is read off the record. The
+#'   record is passed to the template beside the result, and `result` is
+#'   not changed; a template of your own then also takes the parameter
+#'   `benchmark`, the path to the record's `.rds`.
 #'
 #' @return `output`, invisibly.
 #'
@@ -40,7 +56,8 @@
 #' are checked before anything is rendered.
 #'
 #' @seealso [run_validation()], [verdict_table()], [card_numbers()],
-#'   [compare_validations()], [rejudge_validation()].
+#'   [compare_validations()], [rejudge_validation()],
+#'   [benchmark_model()].
 #'
 #' @examples
 #' \dontrun{
@@ -51,8 +68,11 @@
 #'
 #' @export
 render_card <- function(result, output, format = "html", template = NULL,
-                        quiet = TRUE) {
+                        quiet = TRUE, benchmark = NULL) {
   result <- read_previous_validation(result, "result", allow_null = FALSE)
+  if (!is.null(benchmark)) {
+    benchmark <- check_published_benchmark(benchmark, result)
+  }
   single <- is.character(output) && length(output) == 1L
   if (!single || is.na(output) || !nzchar(output)) {
     cli::cli_abort(
@@ -86,9 +106,14 @@ render_card <- function(result, output, format = "html", template = NULL,
   file.copy(template, input)
   path <- file.path(work, "result.rds")
   saveRDS(result, path)
+  params <- list(result = path)
+  if (!is.null(benchmark)) {
+    params$benchmark <- file.path(work, "benchmark.rds")
+    saveRDS(benchmark, params$benchmark)
+  }
   quarto::quarto_render(
     input,
-    execute_params = list(result = path), quiet = quiet, as_job = FALSE
+    execute_params = params, quiet = quiet, as_job = FALSE
   )
   rendered <- file.path(work, "card.html")
   if (!file.exists(rendered)) {
