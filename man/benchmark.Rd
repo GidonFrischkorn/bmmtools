@@ -12,6 +12,8 @@ benchmark(
   warmup_runs = 1L,
   compile = TRUE,
   on_error = c("record", "stop"),
+  order = c("fixed", "rotate"),
+  seeds = NULL,
   .metrics = NULL,
   .compiler = NULL
 )
@@ -51,6 +53,18 @@ those that supply a \code{compile} hook.}
 \item{on_error}{\code{"record"} keeps a row whose measurements are \code{NA},
 puts the message in \code{error} and goes on; \code{"stop"} aborts.}
 
+\item{order}{\code{"fixed"} runs the implementations in the order given in
+every round. \code{"rotate"} shifts the start by one each round: with K
+implementations, round r starts at the implementation in position
+((r - 1) mod K) + 1 and wraps around, so that over K rounds each
+implementation runs in each position once and a slow-down that grows
+over the call reaches all of them alike.}
+
+\item{seeds}{\code{NULL}, or one seed per round (\code{runs + warmup_runs} of
+them), used by every implementation in that round in place of a
+\code{seed} in \code{...}. Seeds are not recycled. Give either \code{seeds} or a
+\code{seed}, not both.}
+
 \item{.metrics}{The measuring function, \code{\link[=benchmark_metrics]{benchmark_metrics()}} by
 default. Tests inject a stand-in so that no model is fitted.}
 
@@ -63,8 +77,10 @@ A tibble of class \code{bmmtools_benchmark}, one row per run:
 \code{run}, \code{warmup_run}, \code{data_id}, \code{data_rows};
 \item settings as run --- \code{backend}, \code{chains}, \code{iter}, \code{warmup},
 \code{thin}, \code{fit_cores}, \code{fit_threads}, \code{seed};
-\item time in seconds --- \code{wall_seconds} (the fitting call),
-\code{compile_seconds} with \code{compile_source},
+\item time in seconds --- \code{wall_seconds} (the fitting call), then
+\code{load_start} and \code{load_end}, the machine's 1-minute load average
+just before and just after the fit (\code{NA} where the system does not
+report it), \code{compile_seconds} with \code{compile_source},
 \code{warmup_chain_seconds}, \code{sampling_chain_seconds},
 \code{total_chain_seconds} (each summed over chains),
 \code{max_chain_seconds} and \code{overhead_seconds}
