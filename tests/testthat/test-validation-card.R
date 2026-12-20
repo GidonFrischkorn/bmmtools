@@ -1172,3 +1172,183 @@ test_that("the Performance section reads only fields the check requires", {
     )
   }
 })
+
+# figures --------------------------------------------------------------------
+
+# The execute_params render_card() hands to Quarto, with Quarto itself
+# replaced by a function that records them and writes an empty card. Needs
+# the quarto package for the binding, not the CLI.
+card_params_given <- function(result, ...) {
+  seen <- new.env(parent = emptyenv())
+  local_mocked_bindings(quarto_cli_path = function() "quarto")
+  local_mocked_bindings(
+    quarto_render = function(input, execute_params, ...) {
+      seen$params <- execute_params
+      file.create(file.path(dirname(input), "card.html"))
+    },
+    .package = "quarto"
+  )
+  render_card(result, withr::local_tempfile(fileext = ".html"), ...)
+  seen$params
+}
+
+card_with_recovery <- function() {
+  structure(list(recovery = "a recovery"), class = "bmmtools_validation")
+}
+
+test_that("the template receives the files the figure step wrote", {
+  skip_if_not_installed("quarto")
+  skip_if_not_installed("ggplot2")
+  local_mocked_bindings(ggplot2_installed = function() TRUE)
+  # the step's return is the contract: one file per figure it drew
+  drawn <- list(
+    three = c(population = "a.png", subject = "b.png", convergence = "c.png"),
+    two = c(population = "a.png", convergence = "c.png")
+  )
+  for (case in names(drawn)) {
+    local_mocked_bindings(draw_card_figures = function(result, dir) {
+      drawn[[case]]
+    })
+    params <- card_params_given(card_with_recovery())
+    expect_identical(
+      names(params$figures$files), names(drawn[[case]]),
+      info = case
+    )
+    expect_identical(params$figures$needs, "", info = case)
+  }
+})
+
+test_that("the figure step gets a directory that render_card removes", {
+  skip_if_not_installed("quarto")
+  dir <- NULL
+  local_mocked_bindings(
+    ggplot2_installed = function() TRUE,
+    draw_card_figures = function(result, dir) {
+      dir <<- dir
+      expect_true(dir.exists(dir))
+      character()
+    }
+  )
+  card_params_given(card_with_recovery())
+  expect_false(dir.exists(dir))
+})
+
+test_that("without ggplot2 the template is told which package is missing", {
+  skip_if_not_installed("quarto")
+  local_mocked_bindings(
+    ggplot2_installed = function() FALSE,
+    draw_card_figures = function(result, dir) stop("must not be called")
+  )
+  params <- card_params_given(card_with_recovery())
+  expect_identical(params$figures$needs, "ggplot2")
+  expect_length(params$figures$files, 0L)
+})
+
+test_that("a failing figure step warns once and costs no figures only", {
+  skip_if_not_installed("quarto")
+  local_mocked_bindings(
+    ggplot2_installed = function() TRUE,
+    draw_card_figures = function(result, dir) stop("the device is gone")
+  )
+  warnings <- list()
+  params <- withCallingHandlers(
+    card_params_given(card_with_recovery()),
+    warning = function(w) {
+      warnings[[length(warnings) + 1L]] <<- w
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_length(warnings, 1L)
+  expect_match(conditionMessage(warnings[[1L]]), "the device is gone")
+  expect_match(conditionMessage(warnings[[1L]]), "without them")
+  expect_false("figures" %in% names(params))
+})
+
+test_that("a result without a recovery stage has no figures and no sentence", {
+  skip_if_not_installed("quarto")
+  local_mocked_bindings(
+    ggplot2_installed = function() FALSE,
+    draw_card_figures = function(result, dir) stop("must not be called")
+  )
+  params <- card_params_given(structure(list(), class = "bmmtools_validation"))
+  expect_false("figures" %in% names(params))
+})
+
+test_that("the figure step draws a PNG per figure the plan has", {
+  skip_validation_run()
+  skip_if_not_installed("ggplot2")
+  is_png <- function(file) {
+    signature <- as.raw(c(137, 80, 78, 71, 13, 10, 26, 10))
+    identical(readBin(file, "raw", 8L), signature)
+  }
+  # a plan whose parameters do not vary between subjects has no subject level
+  plans <- list(
+    varying = small_validation_plan(),
+    fixed = small_validation_plan(sds = c(kappa = 0, thetat = 0))
+  )
+  expected <- list(
+    varying = c("population", "subject", "convergence"),
+    fixed = c("population", "convergence")
+  )
+  for (case in names(plans)) {
+    result <- mock_validation(
+      plans[[case]], withr::local_tempdir(), validation_mock_fitter()
+    )
+    dir <- withr::local_tempdir()
+    files <- draw_card_figures(result, dir)
+    expect_identical(names(files), expected[[case]], info = case)
+    expect_true(all(file.exists(files)), info = case)
+    expect_true(all(vapply(files, is_png, logical(1))), info = case)
+  }
+})
+
+test_that("the card shows its figures, with alt text that carries no number", {
+  skip_card_render()
+  skip_if_not_installed("ggplot2")
+  card <- rendered()
+  images <- regmatches(card$html, gregexpr("<img [^>]*>", card$html))[[1L]]
+  expect_length(images, 3L)
+  expect_true(all(grepl(" alt=\"[^\"]+\"", images)))
+  alt <- sub(".* alt=\"([^\"]*)\".*", "\\1", images)
+  expect_false(any(grepl("[0-9]", alt)))
+  # the images are inside the file, which stands alone
+  expect_true(all(grepl("src=\"data:image/png;base64,", images, fixed = TRUE)))
+  beside <- list.files(card$dir, pattern = "\\.(png|html)$")
+  expect_identical(beside, "card.html")
+  # the profiles sit in the recovery section, the tile in the computation's
+  parts <- strsplit(card$html, "<h[1-6][ >]")[[1L]]
+  images_in <- function(stage) {
+    title <- card$result$stages$title[card$result$stages$stage == stage]
+    part <- parts[startsWith(sub("^[^>]*>", "", parts), title)]
+    lengths(regmatches(part, gregexpr("<img ", part, fixed = TRUE)))
+  }
+  expect_identical(images_in("recovery"), 2L)
+  expect_identical(images_in("computation"), 1L)
+  expect_identical(card_unexplained_numbers(card$out, card$result), character())
+})
+
+test_that("a card rendered without ggplot2 says so in place of the figures", {
+  skip_card_render()
+  card <- rendered()
+  local_mocked_bindings(ggplot2_installed = function() FALSE)
+  out <- file.path(withr::local_tempdir(), "card.html")
+  render_card(file.path(card$dir, "result.rds"), out)
+  html <- paste(readLines(out, warn = FALSE), collapse = "\n")
+  expect_false(grepl("<img ", html, fixed = TRUE))
+  text <- card_visible_text(out)
+  sentence <- gregexpr("which is not installed", text, fixed = TRUE)[[1L]]
+  expect_length(sentence, 1L)
+  expect_match(text, "need the ggplot2 package", fixed = TRUE)
+  expect_identical(card_unexplained_numbers(out, card$result), character())
+})
+
+test_that("a card whose figures could not be drawn has none and no sentence", {
+  skip_card_render()
+  card <- rendered()
+  local_mocked_bindings(draw_card_figures = function(result, dir) character())
+  out <- file.path(withr::local_tempdir(), "card.html")
+  render_card(file.path(card$dir, "result.rds"), out)
+  html <- paste(readLines(out, warn = FALSE), collapse = "\n")
+  expect_false(grepl("<img ", html, fixed = TRUE))
+  expect_no_match(card_visible_text(out), "ggplot2", fixed = TRUE)
+})
