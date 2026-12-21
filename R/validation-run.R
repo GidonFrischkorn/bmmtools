@@ -1,5 +1,5 @@
 # run_validation(): execute a validation plan, stage by stage, into one
-# directory (Milestone 26, D79-D84).
+# directory.
 #
 # Every stage caches under dir/<stage>/: its result (result.rds), its
 # status (status.rds), and whatever the stage function caches itself
@@ -339,9 +339,6 @@ derive_validation <- function(result) {
   list(result = result, error = NULL)
 }
 
-# the runner ---------------------------------------------------------------
-
-#' @noRd
 check_validation_dir <- function(dir, call = rlang::caller_env()) {
   bad <- !is.character(dir) || length(dir) != 1L || is.na(dir) ||
     !nzchar(dir)
@@ -358,8 +355,7 @@ check_validation_dir <- function(dir, call = rlang::caller_env()) {
   normalizePath(dir, mustWork = TRUE)
 }
 
-#' Read the `previous` argument (or render_card()'s `result`) into a result
-#' @noRd
+# reads `previous`, and render_card()'s `result`, into a result
 read_previous_validation <- function(previous, arg = "previous",
                                      allow_null = TRUE,
                                      call = rlang::caller_env()) {
@@ -405,8 +401,7 @@ read_previous_validation <- function(previous, arg = "previous",
   out
 }
 
-#' Write the plan to dir/plan.rds, saying so when it replaces another
-#' @noRd
+# writes dir/plan.rds, saying so when it replaces another plan
 record_plan <- function(dir, plan, refit) {
   path <- file.path(dir, "plan.rds")
   if (file.exists(path)) {
@@ -436,14 +431,12 @@ record_plan <- function(dir, plan, refit) {
   write_validation_file(path, plan)
 }
 
-#' @noRd
 write_validation_file <- function(path, object) {
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   write_atomic(path, function(tmp) saveRDS(object, tmp))
   invisible(path)
 }
 
-#' @noRd
 validation_stage_paths <- function(dir, stage) {
   stage_dir <- file.path(dir, gsub("_", "-", stage, fixed = TRUE))
   list(
@@ -453,7 +446,6 @@ validation_stage_paths <- function(dir, stage) {
   )
 }
 
-#' @noRd
 read_stage_status <- function(paths) {
   if (!file.exists(paths$status)) {
     return(NULL)
@@ -461,13 +453,10 @@ read_stage_status <- function(paths) {
   tryCatch(readRDS(paths$status), error = function(e) NULL)
 }
 
-#' @noRd
 write_stage_status <- function(paths, status) {
   write_validation_file(paths$status, status)
 }
 
-#' One stage's status record
-#' @noRd
 stage_status <- function(stage, status, message = NA_character_,
                          started = as.POSIXct(NA), finished = as.POSIXct(NA),
                          seconds = NA_real_, warnings = character(),
@@ -480,13 +469,9 @@ stage_status <- function(stage, status, message = NA_character_,
   )
 }
 
-#' Whether a stage that ran has parts worth trying again
-#'
-#' A grid whose cells failed is stored, so its other cells are read on a
-#' rerun, but it is not reused as it is: rerunning the stage retries the
-#' failed cells and reads the rest from their cache.
-#'
-#' @noRd
+# A grid whose cells failed is stored, so its other cells are read on a rerun,
+# but it is not reused as it is: rerunning the stage retries the failed cells
+# and reads the rest from their cache.
 stage_needs_retry <- function(stage, result) {
   if (!identical(stage, "recovery")) {
     return(FALSE)
@@ -495,10 +480,7 @@ stage_needs_retry <- function(stage, result) {
   !is.null(cells) && any(cells$status != "ok")
 }
 
-#' Run, read or skip one stage
-#'
-#' @return A list with `status` (a [stage_status()] record) and `result`.
-#' @noRd
+# Runs, reads or skips one stage; returns a list with `status` and `result`.
 run_validation_stage <- function(stage, row, reads, plan, dir, dots, fitter,
                                  refit, results, records, info,
                                  pool = validation_pool(NULL)) {
@@ -621,16 +603,9 @@ run_validation_stage <- function(stage, row, reads, plan, dir, dots, fitter,
   list(status = status, result = result)
 }
 
-#' Arguments `run_validation()` refuses in its `...`
-#'
-#' A `prior` would reach the recovery fits only, which the card says fit
-#' under bmm's default priors, and the prior check and the calibration
-#' pass a prior of their own, so it would collide there ("formal argument
-#' 'prior' matched by multiple actual arguments"). An abbreviation such
-#' as `pri` is refused too: `bmm::bmm()` takes `prior` before `...`, so R
-#' matches it there partially.
-#'
-#' @noRd
+# A `prior` would reach the recovery fits only, which the card says fit under
+# bmm's default priors, and the prior check and the calibration pass a prior of
+# their own, so it would collide there.
 validation_refused_dots <- function() {
   c(
     prior = "the calibration's prior belongs in the plan, as \\
@@ -639,14 +614,13 @@ validation_refused_dots <- function() {
   )
 }
 
-#' The names among `x` that are `prior` or an abbreviation of it
-#' @noRd
+# `pri` is refused like `prior`: `bmm::bmm()` takes `prior` before `...`, so R
+# matches an abbreviation of it there partially.
 prior_abbreviations <- function(x) {
   x <- x %||% character()
   x[!is.na(x) & nzchar(x) & startsWith("prior", x)]
 }
 
-#' @noRd
 check_validation_dots <- function(dots, call = rlang::caller_env()) {
   refused <- validation_refused_dots()
   given <- names(dots)
@@ -672,8 +646,6 @@ check_validation_dots <- function(dots, call = rlang::caller_env()) {
   )
 }
 
-#' The fields of a plan each stage reads
-#' @noRd
 stage_input_fields <- function(stage) {
   truth <- c(
     "model", "pars", "sds", "cors", "formula", "re_cor", "trial_design",
@@ -692,8 +664,6 @@ stage_input_fields <- function(stage) {
   )
 }
 
-#' The hash of what a stage's result was made from
-#' @noRd
 stage_input_hash <- function(plan, stage, dots, fitter = NULL) {
   table <- validation_stage_table()
   reads <- table$reads[table$stage == stage]
@@ -731,7 +701,7 @@ stage_input_hash <- function(plan, stage, dots, fitter = NULL) {
       plan_key(plan$sbc[["prior"]])
     },
     # a new bmm, brms, Stan toolchain or bmmtools reruns the stage: the
-    # card is regenerated on each release (D81), and a stage read from
+    # card is regenerated on each release, and a stage read from
     # its result file never reaches the fit caches that key on them
     software = stage_software(stage, plan, dots),
     fitter = if (is.null(fitter)) "bmm::bmm" else function_key(fitter),
@@ -739,15 +709,13 @@ stage_input_hash <- function(plan, stage, dots, fitter = NULL) {
   )
   # added only where it applies, so that no other model's key moves
   if (identical(stage, "prior_predictive") &&
-        is.null(plan$prior_check[["summary"]]) &&
-        draws_observables(plan$model)) {
+    is.null(plan$prior_check[["summary"]]) &&
+    draws_observables(plan$model)) {
     parts["observables"] <- list(observable_rules())
   }
   rlang::hash(parts)
 }
 
-#' The software versions a stage's result depends on
-#' @noRd
 stage_software <- function(stage, plan, dots) {
   sampler <- switch(stage,
     prior_predictive = plan$prior_check$sampler,
@@ -796,19 +764,13 @@ run_stage_body <- function(stage, plan, paths, dots, fitter, refit, results,
   )
 }
 
-#' The formula every stage fits
-#' @noRd
 validation_formula <- function(plan) {
   plan$formula %||% recovery_formula(plan$model, re_cor = plan$re_cor)
 }
 
-#' One data set at a design point, simulated from the plan's truth
-#'
-#' The prior check and the calibration fit a data set of the model's own
-#' layout; its responses do not enter a prior-only fit, and SBC replaces
-#' them with its own simulations.
-#'
-#' @noRd
+# The prior check and the calibration fit a data set of the model's own layout;
+# its responses do not enter a prior-only fit, and SBC replaces them with its
+# own simulations.
 validation_data <- function(plan, n_subjects, n_trials, seed) {
   args <- list(
     model = plan$model, pars = plan$pars, n_subjects = n_subjects,
@@ -820,16 +782,12 @@ validation_data <- function(plan, n_subjects, n_trials, seed) {
   rlang::exec(simulate_recovery, !!!args)$data
 }
 
-#' A sampler list with the call's arguments laid over it
-#' @noRd
 merge_sampler <- function(sampler, dots) {
   out <- sampler %||% list()
   for (name in names(dots)) out[name] <- list(dots[[name]])
   out
 }
 
-#' A prior written as a data frame, turned into a brmsprior
-#' @noRd
 as_brms_prior <- function(prior) {
   if (is.null(prior) || inherits(prior, "brmsprior")) {
     return(prior)
@@ -849,7 +807,6 @@ as_brms_prior <- function(prior) {
   Reduce(`+`, rows)
 }
 
-#' @noRd
 stage_prior_predictive <- function(plan, paths, dots, fitter, refit) {
   pc <- plan$prior_check
   data <- validation_data(
@@ -871,7 +828,6 @@ stage_prior_predictive <- function(plan, paths, dots, fitter, refit) {
   rlang::exec(prior_check, !!!args)
 }
 
-#' @noRd
 stage_sbc <- function(plan, paths, dots, fitter, refit) {
   s <- plan$sbc
   data <- validation_data(plan, s$n_subjects, s$n_trials, plan$seeds[["sbc"]])
@@ -896,7 +852,6 @@ stage_sbc <- function(plan, paths, dots, fitter, refit) {
   rlang::exec(sbc, !!!args)
 }
 
-#' @noRd
 stage_recovery <- function(plan, paths, dots, fitter, refit,
                            parallel = FALSE) {
   args <- c(
@@ -921,8 +876,7 @@ stage_recovery <- function(plan, paths, dots, fitter, refit,
   rlang::exec(recovery_grid, !!!args)
 }
 
-#' The design label of each grid row, keyed by the grid's condition
-#' @noRd
+# keyed by the grid's condition
 design_labels <- function(grid) {
   stats::setNames(
     sprintf("%d x %d", grid$n_subjects, grid$n_trials),
@@ -930,16 +884,13 @@ design_labels <- function(grid) {
   )
 }
 
-#' The condition of the largest design: most observations, then most
-#' subjects
-#' @noRd
+# the condition of the largest design: most observations, then most subjects
 largest_condition <- function(grid) {
   size <- grid$n_subjects * grid$n_trials
   i <- order(-size, -grid$n_subjects)[[1L]]
   sprintf("row-%d", i)
 }
 
-#' @noRd
 stage_computation <- function(plan, recovery) {
   cells <- attr(recovery, "cells")
   labels <- design_labels(plan$grid)
@@ -1052,15 +1003,12 @@ subject_fit_coverage <- function(recovery) {
   }))
 }
 
-#' A statistic over the non-missing values, `NA` when there are none
-#' @noRd
+# `NA` when there are no non-missing values
 safe_stat <- function(x, f) {
   x <- x[!is.na(x)]
   if (length(x) == 0L) NA_real_ else as.double(f(x))
 }
 
-#' The recovery summary with a design label and the largest design marked
-#' @noRd
 labelled_summary <- function(plan, recovery) {
   out <- tibble::as_tibble(unclass(summary(recovery)))
   labels <- design_labels(plan$grid)
@@ -1069,7 +1017,6 @@ labelled_summary <- function(plan, recovery) {
   out
 }
 
-#' @noRd
 stage_identifiability <- function(plan, recovery) {
   rows <- labelled_summary(plan, recovery)
   rows <- rows[rows$level %in% c("population", "sd"), ]
@@ -1079,7 +1026,6 @@ stage_identifiability <- function(plan, recovery) {
   )]
 }
 
-#' @noRd
 stage_individual_differences <- function(plan, recovery) {
   cors <- attr(recovery, "correlations")
   if (is.null(cors) || nrow(cors) == 0L) {
@@ -1092,19 +1038,14 @@ stage_individual_differences <- function(plan, recovery) {
   out
 }
 
-#' The thresholds a card reads off at: the plan's, and 0.70 and 0.90
-#' beside it (D83)
-#' @noRd
+# the plan's threshold, and 0.70 and 0.90 beside it
 read_off_thresholds <- function(criteria) {
   sort(unique(c(0.70, criteria$read_off_r_low, 0.90)))
 }
 
-#' The smallest number of trials at each read-off threshold
-#'
-#' D83 as amended 2026-10-25: read off `r_low` alone at the plan's
-#' subjects, with no per-design coverage condition; the coverage leg is
-#' the pooled test of the verdict.
-#' @noRd
+# The smallest number of trials at each read-off threshold: reads off `r_low`
+# alone at the plan's subjects, with no per-design coverage condition; the
+# coverage leg is the pooled test of the verdict.
 stage_data_requirements <- function(plan, recovery) {
   n <- plan$criteria$read_off_n_subjects
   rows <- summary(recovery)
@@ -1120,8 +1061,8 @@ stage_data_requirements <- function(plan, recovery) {
         tibble::as_tibble(unclass(out))[columns]
       }
       # smallest_design() leaves out a term without a correlation at any
-      # design; D83 asks for every subject-varying parameter, so it is
-      # listed, and not judged
+      # design; the data requirements ask for every subject-varying
+      # parameter, so it is listed, and not judged
       missing <- setdiff(varying, found$term)
       dplyr::bind_rows(found, tibble::tibble(
         n_subjects = rep(as.integer(n), length(missing)), term = missing,
@@ -1144,9 +1085,7 @@ read_off_at_bar <- function(rows, bar) {
   as.double(read_off_all_terms(at_bar)$smallest)
 }
 
-#' The read-off for all subject-varying terms at once: the largest, or
-#' `NA` when one term does not reach the threshold
-#' @noRd
+# the largest, or `NA` when one term does not reach the threshold
 read_off_all_terms <- function(x) {
   dplyr::bind_rows(lapply(split(x, x$threshold), function(rows) {
     tibble::tibble(
@@ -1157,7 +1096,6 @@ read_off_all_terms <- function(x) {
   }))
 }
 
-#' @noRd
 stage_agreement <- function(plan, recovery) {
   cells <- attr(recovery, "cells")
   condition <- largest_condition(plan$grid)
@@ -1268,8 +1206,7 @@ stage_posterior_checks <- function(plan, recovery, dir = NULL) {
   out
 }
 
-#' The stage table of a result: the plan's, with what this run did
-#' @noRd
+# the plan's stage table, with what this run did
 validation_stage_rows <- function(plan, records) {
   stages <- plan$stages
   get <- function(field, empty) {
@@ -1293,8 +1230,6 @@ validation_stage_rows <- function(plan, records) {
   stages$warnings <- get("warnings", character())
   stages
 }
-
-# the numbers a card prints ------------------------------------------------
 
 #' The numbers of a validation, one per row
 #'
@@ -1362,7 +1297,6 @@ card_numbers <- function(result) {
   out
 }
 
-#' @noRd
 empty_card_numbers <- function() {
   tibble::tibble(
     stage = character(), condition = character(), level = character(),
@@ -1371,8 +1305,7 @@ empty_card_numbers <- function() {
   )
 }
 
-#' Rows of the numbers tibble from wide columns
-#' @noRd
+# rows of the numbers tibble from wide columns
 long_numbers <- function(stage, rows, metrics, mcse = list(),
                          condition = NULL, level = NULL, term = NULL) {
   if (is.null(rows) || nrow(rows) == 0L) {
@@ -1405,8 +1338,6 @@ long_numbers <- function(stage, rows, metrics, mcse = list(),
   }))
 }
 
-#' Binomial MCSE of a rate
-#' @noRd
 rate_mcse <- function(p, n) {
   p[!is.na(p) & (p < 0 | p > 1)] <- NA_real_
   # the rate of (x + 1) / (n + 2) successes, so that a rate of 0 or 1,
@@ -1417,15 +1348,13 @@ rate_mcse <- function(p, n) {
   out
 }
 
-#' MCSE of a bias from the RMSE and the bias over `n` rows
-#' @noRd
+# MCSE of a bias from the RMSE and the bias over `n` rows
 bias_mcse <- function(bias, rmse, n) {
   out <- sqrt(pmax(rmse^2 - bias^2, 0) / (n - 1))
   out[!is.finite(out) | n <= 1] <- NA_real_
   out
 }
 
-#' @noRd
 numbers_stage_seconds <- function(stages) {
   rows <- stages[!is.na(stages$seconds), ]
   if (nrow(rows) == 0L) {
@@ -1438,7 +1367,6 @@ numbers_stage_seconds <- function(stages) {
   )
 }
 
-#' @noRd
 numbers_prior_predictive <- function(x, plan) {
   if (is.null(x)) {
     return(NULL)
@@ -1459,7 +1387,6 @@ numbers_prior_predictive <- function(x, plan) {
   )
 }
 
-#' @noRd
 numbers_sbc <- function(x, plan) {
   if (is.null(x)) {
     return(NULL)
@@ -1513,15 +1440,9 @@ numbers_sbc <- function(x, plan) {
   out
 }
 
-#' Which ranked variables leave SBC's simultaneous ECDF band
-#'
-#' The band is the one `SBC::plot_ecdf_diff()` draws, read from
-#' `SBC::data_for_ecdf_plots()`: a variable whose ECDF leaves it at any
-#' grid point is rejected as non-uniform at `prob`.
-#'
-#' @return A tibble with `variable` and `outside`, or `NULL` when SBC
-#'   cannot compute the band, with the reason as its `"reason"` attribute.
-#' @noRd
+# The band is the one `SBC::plot_ecdf_diff()` draws, read from
+# `SBC::data_for_ecdf_plots()`: a variable whose ECDF leaves it at any grid
+# point is rejected as non-uniform at `prob`.
 sbc_ecdf_band <- function(results, prob = 0.95) {
   if (!rlang::is_installed("SBC")) {
     return(structure(list(), reason = "SBC is not installed"))
@@ -1542,6 +1463,7 @@ sbc_ecdf_band <- function(results, prob = 0.95) {
       structure(list(), reason = redact_local_paths(conditionMessage(e)))
     }
   )
+  # an empty list with a "reason" attribute stands for a band SBC cannot compute
   if (!is.null(attr(data, "reason"))) {
     return(data)
   }
@@ -1563,7 +1485,6 @@ sbc_ecdf_band <- function(results, prob = 0.95) {
   )
 }
 
-#' @noRd
 numbers_recovery <- function(x, plan, trials) {
   if (is.null(x)) {
     return(NULL)
@@ -1659,7 +1580,6 @@ numbers_computation <- function(x, recovery, plan, trials) {
   )
 }
 
-#' @noRd
 numbers_identifiability <- function(x) {
   long_numbers(
     "identifiability", x, c("z_mean", "z_sd", "contraction"),
@@ -1668,7 +1588,6 @@ numbers_identifiability <- function(x) {
   )
 }
 
-#' @noRd
 numbers_individual_differences <- function(x) {
   if (is.null(x) || nrow(x) == 0L) {
     return(NULL)
@@ -1690,7 +1609,6 @@ numbers_individual_differences <- function(x) {
   )
 }
 
-#' @noRd
 numbers_data_requirements <- function(x) {
   if (is.null(x) || nrow(x) == 0L) {
     return(NULL)
@@ -1713,7 +1631,6 @@ numbers_data_requirements <- function(x) {
   )
 }
 
-#' @noRd
 numbers_agreement <- function(x) {
   if (is.null(x)) {
     return(NULL)
@@ -1787,8 +1704,6 @@ numbers_posterior_checks <- function(x) {
     )
   )
 }
-
-# verdicts and the headline ---------------------------------------------
 
 #' The verdict of every stage against the plan's criteria
 #'
@@ -1921,7 +1836,6 @@ verdict_table <- function(result) {
   )]
 }
 
-#' @noRd
 verdict_row <- function(criterion, value, pass, note = NA_character_) {
   tibble::tibble(
     criterion = criterion, value = as.double(value), pass = as.logical(pass),
@@ -1929,11 +1843,8 @@ verdict_row <- function(criterion, value, pass, note = NA_character_) {
   )
 }
 
-#' @noRd
 fmt <- function(x) format(signif(x, 3), trim = TRUE)
 
-#' The pooled coverage test, in words
-#' @noRd
 pooled_test_text <- function(criteria, of = "parameters") {
   sprintf(
     paste(
@@ -1944,8 +1855,7 @@ pooled_test_text <- function(criteria, of = "parameters") {
   )
 }
 
-#' The criterion of a stage that did not run, in words
-#' @noRd
+# the criterion of a stage that did not run, in words
 stage_criterion_text <- function(stage, result, criteria) {
   level <- fmt(100 * criteria$coverage_level)
   switch(stage,
@@ -2011,8 +1921,7 @@ stage_criterion_text <- function(stage, result, criteria) {
   )
 }
 
-#' The verdict rows of a stage that ran
-#' @noRd
+# the verdict rows of a stage that ran
 stage_verdicts <- function(stage, result, criteria) {
   switch(stage,
     prior_predictive = verdict_prior_predictive(result, criteria),
@@ -2028,7 +1937,6 @@ stage_verdicts <- function(stage, result, criteria) {
   )
 }
 
-#' @noRd
 verdict_prior_predictive <- function(result, criteria) {
   x <- tibble::as_tibble(unclass(result$prior_predictive))
   set <- if ("sbc" %in% x$prior) "sbc" else "default"
@@ -2062,7 +1970,6 @@ verdict_prior_predictive <- function(result, criteria) {
   verdict_row(text, value, value <= criteria$prior_bound_rate_max)
 }
 
-#' @noRd
 verdict_sbc <- function(result, criteria) {
   meta <- attr(result$sbc, "bmmtools_sbc")
   d <- meta$diagnostics
@@ -2143,16 +2050,9 @@ verdict_sbc <- function(result, criteria) {
   )
 }
 
-#' The SBC fits row under a tolerance: the share of fits flagged
-#'
-#' #63: a fit is flagged when it fails any of the checks
-#' `sbc_diagnostics()` counts (Rhat above its bar, rank ESS ratio below
-#' its bar, a missing diagnostic), so a fit that fails two counts once.
-#' The fits are the per-fit table the plan's source names, SBC's or the
-#' chains'; the bars are the ones bmmtools' record states.
-#' The stage passes when at most `floor(tolerated * n)` fits are flagged,
-#' a count, so the comparison does not depend on how the share rounds.
-#' @noRd
+# A fit is flagged when it fails any of the checks `sbc_diagnostics()` counts
+# (Rhat above its bar, rank ESS ratio below its bar, a missing diagnostic), so a
+# fit that fails two counts once.
 verdict_sbc_flagged <- function(fits, d, tolerated, source_text, unread) {
   text <- sprintf(
     paste(
@@ -2172,6 +2072,7 @@ verdict_sbc_flagged <- function(fits, d, tolerated, source_text, unread) {
     fits$max_rhat > d$rhat_max | fits$min_ess_to_rank < d$ess_to_rank_min
   k <- sum(flagged %in% TRUE)
   n <- nrow(fits)
+  # a count, so the comparison does not depend on how the share rounds
   allowed <- floor(tolerated * n + 1e-8)
   verdict_row(
     text, k / n, k <= allowed,
@@ -2182,7 +2083,6 @@ verdict_sbc_flagged <- function(fits, d, tolerated, source_text, unread) {
   )
 }
 
-#' @noRd
 verdict_computation <- function(result, criteria) {
   text <- stage_criterion_text("computation", result, criteria)
   trials <- resolve_reference_trials(result$plan)
@@ -2212,14 +2112,9 @@ verdict_computation <- function(result, criteria) {
   verdict_row(text, value, value >= criteria$convergence_rate_min, note)
 }
 
-#' Coverage pooled across designs, judged by a binomial test per term
-#'
-#' A term fails when `pbinom(covered, n, level)` is below `coverage_alpha`
-#' over the number of terms. The per-design bar of 26.1 failed a
-#' calibrated model's stage two times in three at 10 replications
-#' (ARCHITECTURE § 26.0, amendment 3). `label` names the design column,
-#' which pooling no longer needs; it is kept for the callers.
-#' @noRd
+# A term fails when `pbinom(covered, n, level)` is below `coverage_alpha` over
+# the number of terms: a per-design bar fails a calibrated model's stage two
+# times in three at 10 replications. `label` is unused, kept for the callers.
 coverage_verdict <- function(text, rows, label, criteria, empty_note) {
   if (is.null(rows) || nrow(rows) == 0L || all(is.na(rows$coverage))) {
     return(verdict_row(text, NA_real_, NA, empty_note))
@@ -2248,7 +2143,6 @@ coverage_verdict <- function(text, rows, label, criteria, empty_note) {
   verdict_row(text, unname(min(k / n)), !any(low), note)
 }
 
-#' @noRd
 verdict_recovery <- function(result, criteria) {
   plan <- result$plan
   rows <- labelled_summary(plan, result$recovery)
@@ -2345,7 +2239,6 @@ verdict_recovery <- function(result, criteria) {
   dplyr::bind_rows(population, sds, bias, subject, replications)
 }
 
-#' @noRd
 verdict_identifiability <- function(result, criteria) {
   x <- result$identifiability
   x <- x[x$largest & x$level == "population", ]
@@ -2379,7 +2272,6 @@ verdict_identifiability <- function(result, criteria) {
   dplyr::bind_rows(contraction, z)
 }
 
-#' @noRd
 verdict_individual <- function(result, criteria) {
   x <- result$individual_differences
   if (!is.null(x) && nrow(x) > 0L) x <- x[x$estimator == "model", ]
@@ -2390,9 +2282,8 @@ verdict_individual <- function(result, criteria) {
   )
 }
 
-#' The read-off and, as D83's coverage leg (amended 2026-10-25), the
-#' recovery stage's pooled coverage test
-#' @noRd
+# the read-off and, as its coverage leg, the recovery stage's pooled coverage
+# test
 verdict_data_requirements <- function(result, criteria) {
   x <- result$data_requirements
   x <- x[x$threshold == criteria$read_off_r_low, , drop = FALSE]
@@ -2437,7 +2328,6 @@ verdict_data_requirements <- function(result, criteria) {
   dplyr::bind_rows(read_off, coverage)
 }
 
-#' @noRd
 verdict_agreement <- function(result) {
   x <- result$agreement
   value <- if (nrow(x) > 0L) max(abs(x$bias), na.rm = TRUE) else NA_real_
@@ -2491,14 +2381,9 @@ verdict_posterior_checks <- function(result) {
   )
 }
 
-#' Complete, validated, or neither
-#'
-#' D80: complete when every required stage that exists ran to a stored
-#' result; validated at plan V when, in addition, no criterion of a stage
-#' that gates the headline (#63; by default the required ones) failed.
-#' A criterion that cannot be evaluated is named, not counted.
-#'
-#' @noRd
+# Complete when every required stage that exists ran to a stored result;
+# validated at plan V when, in addition, no criterion of a stage that gates the
+# headline (by default the required ones) failed.
 validation_headline <- function(result) {
   stages <- result$stages
   plan <- result$plan
@@ -2519,7 +2404,7 @@ validation_headline <- function(result) {
   # carry a stale verdict into its headline; a stage that did not run is
   # judged by completeness above, not here
   verdicts <- verdict_table(result)
-  # #63: the stages that gate it; the others are reported only
+  # the stages that gate it; the others are reported only
   verdicts <- verdicts[verdicts$gates & verdicts$status == "ok", ]
   failed <- unique(verdicts$stage[verdicts$pass %in% FALSE])
   if (length(failed) > 0L) {
@@ -2531,7 +2416,7 @@ validation_headline <- function(result) {
       )
     ))
   }
-  # D80: validated means every required criterion was met, so one that
+  # validated means every required criterion was met, so one that
   # could not be evaluated withholds the word
   open <- unique(verdicts$stage[is.na(verdicts$pass)])
   if (length(open) > 0L) {
@@ -2551,8 +2436,6 @@ validation_headline <- function(result) {
     )
   )
 }
-
-# comparing two runs --------------------------------------------------------
 
 #' Compare the numbers of two validations
 #'
@@ -2632,13 +2515,10 @@ compare_validations <- function(old, new) {
   )
 }
 
-#' How many combined Monte Carlo standard errors a number must move by
-#' (D84); stored on the comparison, so the card prints it rather than
-#' typing it
-#' @noRd
+# How many combined Monte Carlo standard errors a number must move by; stored on
+# the comparison, so the card prints it rather than typing it
 moved_mcse_multiplier <- function() 2
 
-#' @noRd
 validation_or_numbers <- function(x, arg, call = rlang::caller_env()) {
   if (is.data.frame(x) && !inherits(x, "bmmtools_validation")) {
     needed <- names(empty_card_numbers())
@@ -2670,7 +2550,6 @@ validation_or_numbers <- function(x, arg, call = rlang::caller_env()) {
   )
 }
 
-#' @noRd
 numbers_of <- function(x) {
   if (inherits(x, "bmmtools_validation")) {
     return(x$numbers %||% card_numbers(x))
@@ -2678,7 +2557,6 @@ numbers_of <- function(x) {
   x
 }
 
-#' @noRd
 bmm_version_of <- function(x) {
   if (!inherits(x, "bmmtools_validation") || is.null(x$run_info)) {
     return(NA_character_)
@@ -2686,7 +2564,6 @@ bmm_version_of <- function(x) {
   as.character(x$run_info$bmm_version[[1L]])
 }
 
-#' @noRd
 check_validation_result <- function(result, call = rlang::caller_env()) {
   if (!inherits(result, "bmmtools_validation")) {
     cli::cli_abort(
@@ -2700,8 +2577,6 @@ check_validation_result <- function(result, call = rlang::caller_env()) {
   }
   invisible(result)
 }
-
-# printing -------------------------------------------------------------------
 
 #' Format and print a validation result
 #'
