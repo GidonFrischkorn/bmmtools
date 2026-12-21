@@ -11,6 +11,7 @@ execute:
 params:
   result: ""
   benchmark: ""
+  figures: ""
 ---
 
 ```{r setup}
@@ -64,6 +65,26 @@ wide <- function(rows) {
   keep[["design"]] <- TRUE
   keep[startsWith(names(out), "n_trials_at_r_low_")] <- TRUE
   out[, keep, drop = FALSE]
+}
+# the figures render_card() drew, a list of the files by name and the
+# package that is missing when they could not be drawn; "" when the result
+# has no recovery stage or the figures could not be drawn
+figures <- if (is.list(params$figures)) params$figures
+figure <- function(name, caption, alt) {
+  file <- figures$files[[name]]
+  if (is.null(file)) {
+    return(invisible())
+  }
+  cat("\n![", caption, "](<", file, ">){fig-alt=\"", alt, "\"}\n", sep = "")
+}
+figures_missing <- function() {
+  if (!is.null(figures) && nzchar(figures$needs)) {
+    cat(
+      "\nThe figures of the recovery and the computation need the ",
+      figures$needs, " package, which is not installed.\n",
+      sep = ""
+    )
+  }
 }
 verdict_word <- function(pass) {
   ifelse(is.na(pass), "not judged", ifelse(pass, "met", "not met"))
@@ -590,6 +611,45 @@ for (i in seq_len(nrow(stages))) {
   }
   table <- wide(numbers[numbers$stage == stage, , drop = FALSE])
   if (!is.null(table)) md_table(table)
+  if (identical(stage, "recovery")) {
+    figures_missing()
+    figure(
+      "population",
+      paste(
+        "The recovery of the population parameters across the designs of",
+        "the grid, with error bars."
+      ),
+      paste(
+        "Line plots of bias, RMSE, coverage and credible interval width of",
+        "the population parameters across the designs of the grid, one row",
+        "of panels per metric and one column per parameter."
+      )
+    )
+    figure(
+      "subject",
+      paste(
+        "The recovery of the subject parameters across the designs of the",
+        "grid, with error bars."
+      ),
+      paste(
+        "Line plots of the correlation of estimated and true subject",
+        "parameters, the model-based reliability and the coverage across",
+        "the designs of the grid, one row of panels per metric and one",
+        "column per parameter."
+      )
+    )
+  }
+  if (identical(stage, "computation")) {
+    figure(
+      "convergence",
+      "The convergence of the fits in each design of the grid.",
+      paste(
+        "Tiles for the designs of the grid, shaded by the share of fits",
+        "that converged, with the count of fits and the failed checks",
+        "written in each tile."
+      )
+    )
+  }
   if (identical(stage, "computation")) performance_section()
 }
 ```

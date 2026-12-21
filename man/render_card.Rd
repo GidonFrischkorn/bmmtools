@@ -25,7 +25,15 @@ missing, and an existing file is replaced.}
 \item{template}{\code{NULL} for the card bmmtools ships
 (\code{system.file("card", "card.qmd", package = "bmmtools")}), or the
 path to a Quarto document of your own that takes the parameter
-\code{result}, the path to a \code{result.rds}.}
+\code{result}, the path to a \code{result.rds}. A template of your own gets the
+figures of the card when it declares \code{figures: ""} among its \code{params};
+otherwise it is rendered without them. When figures were drawn, or
+ggplot2 is missing, \code{figures} is a list: \code{files}, the PNG file of each
+figure by name (\code{population}, \code{subject}, \code{convergence}) as a path
+relative to the document being rendered, and \code{needs}, \code{"ggplot2"} when
+it is missing and \code{""} otherwise. Without a recovery stage in the
+result, or when the figures could not be drawn, \code{figures} keeps the
+value the template declares.}
 
 \item{quiet}{Passed to \code{\link[quarto:quarto_render]{quarto::quarto_render()}}.}
 
@@ -60,6 +68,18 @@ model's own sections, and the numbers that moved since the earlier
 result the run was compared with. With a \code{benchmark}, a section
 "Performance" follows the computation stage.
 
+With ggplot2 installed, the card shows three figures drawn by
+\code{\link[=plot_design]{plot_design()}} from the recovery stage of the result: the population
+and the subject profiles in the recovery section, and the convergence
+tiles in the computation section. A plan with no parameter that varies
+between subjects has no subject profile. Without ggplot2 the card says
+that the figures need it. A result without a recovery stage has no
+figures. If drawing a figure fails, \code{render_card()} warns and renders the
+card without the figures. They are not written beside \code{output}: they are
+inside the HTML file. A template of your own gets the figures when it
+declares the parameter \code{figures} (see \code{template}); otherwise it is
+rendered without them.
+
 The template prints no number of its own: every figure on the card is
 read off the result (its \code{numbers}, \code{verdicts}, \code{stages}, \code{run_info}
 and \code{plan}), so a card always describes the run it was rendered from.
@@ -82,7 +102,8 @@ render_card(result, "validation/ezdm/card.html")
 
 }
 \seealso{
-\code{\link[=run_validation]{run_validation()}}, \code{\link[=verdict_table]{verdict_table()}}, \code{\link[=card_numbers]{card_numbers()}},
+\code{\link[=plot_design]{plot_design()}}, \code{\link[=run_validation]{run_validation()}}, \code{\link[=verdict_table]{verdict_table()}},
+\code{\link[=card_numbers]{card_numbers()}},
 \code{\link[=compare_validations]{compare_validations()}}, \code{\link[=rejudge_validation]{rejudge_validation()}},
 \code{\link[=benchmark_model]{benchmark_model()}}.
 }

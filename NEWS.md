@@ -1,5 +1,13 @@
 # bmmtools (development version)
 
+* `render_card()` now draws the recovery and convergence figures of
+  `plot_design()` on the card: the population and subject profiles in the
+  recovery section and the convergence tiles in the computation section,
+  inside the HTML file. Without ggplot2 the card says the figures need it,
+  and a failed drawing warns and leaves them out. A template of your own
+  gets the figures when it declares `figures: ""` among its `params`, and
+  otherwise renders as before, without them (#43).
+
 * `render_card()` gains `benchmark`: given a `benchmark_model()` result or
   its record, the card gets a "Performance" section after "Computation"
   with the milliseconds per gradient, the ESS per chain-second, the speed-up
