@@ -64,7 +64,8 @@
 #'     later call can fit the same program on the same data from the same
 #'     start without the bmm build that made it;
 #'   * `machine`: the [run_info()] row at the start without the host
-#'     name, `load_start`,
+#'     name, `load_start` and `load_end` (the 1-minute load before the
+#'     first run and after the last, `NA` where it cannot be read),
 #'     `publishable` and `unpublishable_reason`;
 #'   * `summary`: one row per implementation with the recorded runs
 #'     (`n_runs`, `n_converged`, `n_not_converged`, `n_error`), the median
@@ -77,10 +78,11 @@
 #'
 #' @details
 #' A record is publishable when the machine names its CPU and its cores
-#' and its 1-minute load at the start is at most half its cores. Inside a
-#' sandbox that hides the machine, the record is not publishable; the
-#' ratios of [benchmark_gate()] are taken within one call and are still
-#' judged.
+#' and its 1-minute load at the start is at most half its cores. The load
+#' at the end includes the benchmark's own chains and is reported, not
+#' judged. Inside a sandbox that hides the machine, the record is not
+#' publishable; the ratios of [benchmark_gate()] are taken within one call
+#' and are still judged.
 #'
 #' Short runs often fall below the convergence bar on effective sample
 #' size. They are kept and counted, per implementation, in the record's
@@ -286,6 +288,7 @@ benchmark_model <- function(plan,
     runs = runs, warmup_runs = warmup_runs, compile = FALSE,
     on_error = on_error, order = "rotate", seeds = seeds, .metrics = .metrics
   )
+  load_end <- machine_load()
   # the thread count each implementation was asked for, whatever `.metrics`
   # reads off the fit
   out$fit_threads <- implementations$threads[
@@ -353,6 +356,7 @@ benchmark_model <- function(plan,
     }
   )
   machine$load_start <- load_start
+  machine$load_end <- load_end
   machine$publishable <- length(reasons) == 0L
   machine$unpublishable_reason <- if (length(reasons) == 0L) {
     NA_character_
@@ -747,7 +751,7 @@ published_benchmark_fields <- function() {
     design = c("n_subjects", "n_trials"),
     machine = c(
       "cpu_model", "cores", "cmdstan_version", "timestamp", "load_start",
-      "publishable", "unpublishable_reason", "bmm_version", "bmm_ref"
+      "load_end", "publishable", "unpublishable_reason", "bmm_version", "bmm_ref"
     ),
     summary = c(
       "implementation", "threads", "us_per_gradient_median",

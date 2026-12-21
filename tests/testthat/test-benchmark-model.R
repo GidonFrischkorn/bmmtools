@@ -565,6 +565,68 @@ test_that("a record is publishable only from a known machine at low load", {
   }
 })
 
+test_that("the record keeps the load before the first run and after the last", {
+  plan <- mixture2p_plan()
+  machine <- run_info()
+  machine$cpu_model <- "A CPU"
+  machine$cores <- 8L
+  # a reader that counts its calls: the n-th reading is n, so the order of
+  # the readings is read off the values
+  readings <- 0L
+  local_mocked_bindings(
+    run_info = function() machine,
+    machine_load = function(...) {
+      readings <<- readings + 1L
+      as.double(readings)
+    }
+  )
+  out <- benchmark_model(
+    plan,
+    design = small_design, threads = c(1L, 2L), runs = 1L, warmup_runs = 0L,
+    .fitter = recording_fitter()$fit, .metrics = model_metrics()
+  )
+  record <- attr(out, "record")
+  during <- c(out$load_start, out$load_end)
+  expect_identical(record$machine$load_start, 1)
+  expect_identical(record$machine$load_end, max(during) + 1)
+  expect_identical(record$machine$load_end, as.double(readings))
+
+  # an unreadable load at the end is `NA`; only the start decides
+  # publishable, and a busy end does not change it
+  cases <- list(
+    end_unreadable = list(
+      load = function(n) if (n == 1L) 1 else NA_real_,
+      end = NA_real_, publishable = TRUE
+    ),
+    end_busy = list(
+      load = function(n) if (n == 1L) 1 else 100,
+      end = 100, publishable = TRUE
+    ),
+    both_unreadable = list(
+      load = function(n) NA_real_, end = NA_real_, publishable = FALSE
+    )
+  )
+  for (case in names(cases)) {
+    readings <- 0L
+    local_mocked_bindings(
+      machine_load = function(...) {
+        readings <<- readings + 1L
+        cases[[case]]$load(readings)
+      }
+    )
+    out <- benchmark_model(
+      plan,
+      design = small_design, threads = 1L, runs = 1L, warmup_runs = 0L,
+      .fitter = recording_fitter()$fit, .metrics = model_metrics()
+    )
+    record <- attr(out, "record")
+    expect_identical(record$machine$load_end, cases[[case]]$end, info = case)
+    expect_identical(
+      record$machine$publishable, cases[[case]]$publishable, info = case
+    )
+  }
+})
+
 test_that("an unpublishable record is written only when forced", {
   plan <- mixture2p_plan()
   machine <- run_info()
@@ -653,6 +715,10 @@ test_that("a benchmark is refused where it is not of the card's run", {
     no_cpu = list(
       benchmark = without("machine", "cpu_model"),
       message = "lacks the field machine$cpu_model"
+    ),
+    no_load_end = list(
+      benchmark = without("machine", "load_end"),
+      message = "lacks the field machine$load_end"
     ),
     no_trials = list(
       benchmark = without("design", "n_trials"),

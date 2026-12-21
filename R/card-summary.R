@@ -82,8 +82,9 @@
 #' (`cards/<model>/benchmark-summary.csv`, where [write_benchmark_record()]
 #' writes it when its `dir` is the site's `cards` folder), `date` (the day
 #' the benchmark started, in UTC), `machine` (`cpu_model`, `cores`,
-#' `cmdstan_version`, `load_start`, the 1-minute load at the start, and
-#' `publishable`) and `implementations`, one object per implementation with
+#' `cmdstan_version`, `load_start` and `load_end`, the 1-minute load before
+#' the first run and after the last (the end includes the benchmark's own
+#' chains), and `publishable`) and `implementations`, one object per implementation with
 #' `implementation`, `threads`, `us_per_gradient_median`,
 #' `us_per_gradient_mad`, `us_per_gradient_warmup_median`,
 #' `ess_bulk_per_chain_sec_sampling_median`,
@@ -237,6 +238,7 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
         cores = json_number(machine$cores),
         cmdstan_version = string_or_na(machine$cmdstan_version),
         load_start = json_number(machine$load_start),
+        load_end = json_number(machine$load_end),
         publishable = as.logical(machine$publishable[[1L]])
       ),
       implementations = json_rows(

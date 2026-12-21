@@ -1026,8 +1026,8 @@ test_that("a benchmark gets a Performance section after Computation", {
   expect_match(
     section,
     paste(
-      "Machine: Test CPU, 8 cores, load 1.5 at the start; CmdStan 2.40.0;",
-      "2026-01-01."
+      "Machine: Test CPU, 8 cores, load 1.5 at the start and 2.5 at the end,",
+      "which includes the benchmark's own chains; CmdStan 2.40.0; 2026-01-01."
     ),
     fixed = TRUE
   )
@@ -1077,7 +1077,7 @@ test_that("an unpublishable benchmark says why, in the singular where one", {
   card <- rendered()
   record <- hand_benchmark_record(
     card$result,
-    cores = 1L, load_start = 3, publishable = FALSE,
+    cores = 1L, load_start = 3, load_end = 3.5, publishable = FALSE,
     unpublishable_reason = "the load at the start (3) exceeds half the 1 cores"
   )
   record$design <- list(n_subjects = 1L, n_trials = 1L)

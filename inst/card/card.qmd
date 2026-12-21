@@ -560,11 +560,13 @@ performance_section <- function() {
   )
   if (!threaded) table[["speed-up over one thread"]] <- NULL
   md_table(table)
-  load <- machine$load_start[[1L]]
+  load_text <- function(load) if (is.na(load)) "unknown" else fmt(load)
   cat(
     "\nMachine: ", text(machine$cpu_model[[1L]]), ", ",
     plural(machine$cores[[1L]], "core"), ", load ",
-    if (is.na(load)) "unknown" else fmt(load), " at the start; CmdStan ",
+    load_text(machine$load_start[[1L]]), " at the start and ",
+    load_text(machine$load_end[[1L]]), " at the end, which includes the ",
+    "benchmark's own chains; CmdStan ",
     text(machine$cmdstan_version[[1L]]), "; ",
     text(format(machine$timestamp[[1L]], "%Y-%m-%d", tz = "UTC")), ".\n",
     sep = ""

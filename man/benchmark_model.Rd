@@ -85,7 +85,8 @@ threading) and \code{inits} (per round, one list per chain), so that a
 later call can fit the same program on the same data from the same
 start without the bmm build that made it;
 \item \code{machine}: the \code{\link[=run_info]{run_info()}} row at the start without the host
-name, \code{load_start},
+name, \code{load_start} and \code{load_end} (the 1-minute load before the
+first run and after the last, \code{NA} where it cannot be read),
 \code{publishable} and \code{unpublishable_reason};
 \item \code{summary}: one row per implementation with the recorded runs
 (\code{n_runs}, \code{n_converged}, \code{n_not_converged}, \code{n_error}), the median
@@ -111,10 +112,11 @@ ratio between them compares programs. \code{\link[=benchmark_gate]{benchmark_gat
 ratio.
 
 A record is publishable when the machine names its CPU and its cores
-and its 1-minute load at the start is at most half its cores. Inside a
-sandbox that hides the machine, the record is not publishable; the
-ratios of \code{\link[=benchmark_gate]{benchmark_gate()}} are taken within one call and are still
-judged.
+and its 1-minute load at the start is at most half its cores. The load
+at the end includes the benchmark's own chains and is reported, not
+judged. Inside a sandbox that hides the machine, the record is not
+publishable; the ratios of \code{\link[=benchmark_gate]{benchmark_gate()}} are taken within one call
+and are still judged.
 
 Short runs often fall below the convergence bar on effective sample
 size. They are kept and counted, per implementation, in the record's
