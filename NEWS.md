@@ -5,8 +5,8 @@
   recovery section and the convergence tiles in the computation section,
   inside the HTML file. Without ggplot2 the card says the figures need it,
   and a failed drawing warns and leaves them out. A template of your own
-  must declare the parameter `figures` (`figures: ""`), or Quarto refuses
-  the render (#43).
+  gets the figures when it declares `figures: ""` among its `params`, and
+  otherwise renders as before, without them (#43).
 
 * `render_card()` gains `benchmark`: given a `benchmark_model()` result or
   its record, the card gets a "Performance" section after "Computation"
