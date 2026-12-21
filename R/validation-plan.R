@@ -1,11 +1,6 @@
-# validation_plan(): a declarative plan of one model's validation.
-#
-# The plan fits nothing. It names the truth, the grid, the budget, the
-# SBC design point and its prior, the prior-check layout, the reference,
-# the criteria, the seed and the owner, and it lists the stages with the
-# status each has before anything runs. It can be printed, written next
-# to a card and diffed against an earlier version; run_validation()
-# executes it.
+# A plan fits nothing: it names the truth, grid, budget, SBC design point and
+# prior, prior-check layout, reference, criteria, seed and owner, and lists the
+# stages with the status each has before anything runs.
 
 #' Plan the validation of a bmm model
 #'
@@ -490,9 +485,9 @@ resolve_plan_model <- function(model, name, entry,
       call = call
     )
   }
-  # a call to bmm::<name>(), not exec() on the function: bmm's check for
-  # missing arguments reads the function's name off sys.call(), which a
-  # function object does not have (seen in bmm 1.4.1 with `ezdm`)
+  # a call to bmm::<name>(), not exec() on the function: in bmm 1.4.1 a
+  # constructor's check for missing arguments (`ezdm`'s, for one) reads the
+  # function's name off sys.call(), which a function object does not have
   eval(rlang::call2(name, !!!entry$model_args, .ns = "bmm"))
 }
 

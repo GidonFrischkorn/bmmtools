@@ -1,13 +1,6 @@
-# run_validation(): execute a validation plan, stage by stage, into one
-# directory.
-#
-# Every stage caches under dir/<stage>/: its result (result.rds), its
-# status (status.rds), and whatever the stage function caches itself
-# (the prior fits, the grid's cells). A stage whose stored result was
-# made from the same inputs is read, not rerun; a stage that errors is
-# recorded as failed and the runner goes on. The result holds every
-# stage's object unchanged, so the existing print, summary and plot
-# methods apply, plus the numbers, verdicts and headline a card prints.
+# Every stage caches under dir/<stage>/ (result.rds, status.rds, and what the
+# stage function caches itself); a stage whose stored result was made from the
+# same inputs is read, not rerun.
 
 #' Run a validation plan
 #'
@@ -355,7 +348,8 @@ check_validation_dir <- function(dir, call = rlang::caller_env()) {
   normalizePath(dir, mustWork = TRUE)
 }
 
-# reads `previous`, and render_card()'s `result`, into a result
+# reads the argument that holds a result (`previous` here, `result` in
+# render_card(), write_card_summary() and rejudge_validation()) into a result
 read_previous_validation <- function(previous, arg = "previous",
                                      allow_null = TRUE,
                                      call = rlang::caller_env()) {
@@ -480,7 +474,7 @@ stage_needs_retry <- function(stage, result) {
   !is.null(cells) && any(cells$status != "ok")
 }
 
-# Runs, reads or skips one stage; returns a list with `status` and `result`.
+# Runs, reads or skips one stage.
 run_validation_stage <- function(stage, row, reads, plan, dir, dots, fitter,
                                  refit, results, records, info,
                                  pool = validation_pool(NULL)) {
@@ -709,8 +703,8 @@ stage_input_hash <- function(plan, stage, dots, fitter = NULL) {
   )
   # added only where it applies, so that no other model's key moves
   if (identical(stage, "prior_predictive") &&
-    is.null(plan$prior_check[["summary"]]) &&
-    draws_observables(plan$model)) {
+        is.null(plan$prior_check[["summary"]]) &&
+        draws_observables(plan$model)) {
     parts["observables"] <- list(observable_rules())
   }
   rlang::hash(parts)
@@ -876,7 +870,8 @@ stage_recovery <- function(plan, paths, dots, fitter, refit,
   rlang::exec(recovery_grid, !!!args)
 }
 
-# keyed by the grid's condition
+# the label of each grid row ("20 x 50"), named by the row's condition
+# (`row-<i>`)
 design_labels <- function(grid) {
   stats::setNames(
     sprintf("%d x %d", grid$n_subjects, grid$n_trials),
@@ -1003,7 +998,6 @@ subject_fit_coverage <- function(recovery) {
   }))
 }
 
-# `NA` when there are no non-missing values
 safe_stat <- function(x, f) {
   x <- x[!is.na(x)]
   if (length(x) == 0L) NA_real_ else as.double(f(x))
@@ -1085,7 +1079,9 @@ read_off_at_bar <- function(rows, bar) {
   as.double(read_off_all_terms(at_bar)$smallest)
 }
 
-# the largest, or `NA` when one term does not reach the threshold
+# The read-off for all subject-varying terms at once: per threshold, the largest
+# of the terms' smallest numbers of trials, or `NA` when one term does not reach
+# the threshold.
 read_off_all_terms <- function(x) {
   dplyr::bind_rows(lapply(split(x, x$threshold), function(rows) {
     tibble::tibble(
@@ -1348,7 +1344,6 @@ rate_mcse <- function(p, n) {
   out
 }
 
-# MCSE of a bias from the RMSE and the bias over `n` rows
 bias_mcse <- function(bias, rmse, n) {
   out <- sqrt(pmax(rmse^2 - bias^2, 0) / (n - 1))
   out[!is.finite(out) | n <= 1] <- NA_real_
@@ -2113,8 +2108,7 @@ verdict_computation <- function(result, criteria) {
 }
 
 # A term fails when `pbinom(covered, n, level)` is below `coverage_alpha` over
-# the number of terms: a per-design bar fails a calibrated model's stage two
-# times in three at 10 replications. `label` is unused, kept for the callers.
+# the number of terms. `label` is unused, kept for the callers.
 coverage_verdict <- function(text, rows, label, criteria, empty_note) {
   if (is.null(rows) || nrow(rows) == 0L || all(is.na(rows$coverage))) {
     return(verdict_row(text, NA_real_, NA, empty_note))
@@ -2124,6 +2118,9 @@ coverage_verdict <- function(text, rows, label, criteria, empty_note) {
   # n_replications counts it; such a replication is a failed fit, which
   # the runner retries and the computation stage judges
   covered <- round(rows$coverage * rows$n_replications)
+  # pooled over the designs: a bar of nominal minus one MCSE in each design
+  # fails a calibrated model's stage two times in three at 95% and 10
+  # replications over 12 cells
   terms <- unique(rows$term)
   k <- tapply(covered, factor(rows$term, terms), sum)
   n <- tapply(rows$n_replications, factor(rows$term, terms), sum)
@@ -2282,8 +2279,8 @@ verdict_individual <- function(result, criteria) {
   )
 }
 
-# the read-off and, as its coverage leg, the recovery stage's pooled coverage
-# test
+# The read-off verdicts and, as the read-off's coverage leg, the recovery
+# stage's pooled coverage test.
 verdict_data_requirements <- function(result, criteria) {
   x <- result$data_requirements
   x <- x[x$threshold == criteria$read_off_r_low, , drop = FALSE]
@@ -2382,8 +2379,8 @@ verdict_posterior_checks <- function(result) {
 }
 
 # Complete when every required stage that exists ran to a stored result;
-# validated at plan V when, in addition, no criterion of a stage that gates the
-# headline (by default the required ones) failed.
+# validated, with the plan's version and hash, when every criterion of a stage
+# that gates the headline was met.
 validation_headline <- function(result) {
   stages <- result$stages
   plan <- result$plan
@@ -2404,7 +2401,8 @@ validation_headline <- function(result) {
   # carry a stale verdict into its headline; a stage that did not run is
   # judged by completeness above, not here
   verdicts <- verdict_table(result)
-  # the stages that gate it; the others are reported only
+  # the stages that gate it, by default all required stages but the prior check,
+  # identifiability and the data requirements; the others are reported only
   verdicts <- verdicts[verdicts$gates & verdicts$status == "ok", ]
   failed <- unique(verdicts$stage[verdicts$pass %in% FALSE])
   if (length(failed) > 0L) {

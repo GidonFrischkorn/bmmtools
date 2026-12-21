@@ -1,8 +1,6 @@
-# render_card(): the validation card of a stored result. The template,
-# inst/card/card.qmd, reads the stored result and
-# nothing else: Quarto renders it in a fresh R session, which loads the
-# installed bmmtools rather than the one in memory, so the template calls
-# no bmmtools function and every number it prints is read off the result.
+# The template reads the stored result and nothing else: Quarto renders it in a
+# fresh R session, which loads the installed bmmtools rather than the one in
+# memory, so the template calls no bmmtools function.
 
 #' Render the validation card of a result
 #'

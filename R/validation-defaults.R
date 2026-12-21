@@ -1,14 +1,10 @@
-# Validation defaults: the per-model table a validation plan fills from.
-#
-# No adapter carries generating values, so a
-# "default plan per model" needs a table of its own: the truth, the
-# standard grid, the sampler budget, the SBC design point and its prior,
-# the prior-check layout, the reference and the owner. bmmtools ships an
-# entry per card as cards are made; a model without one gets the generic
-# grid and must be given `pars`.
+# No adapter carries generating values, so a default plan per model needs a
+# table of its own: truth, standard grid, sampler budget, SBC design point and
+# prior, prior-check layout, reference and owner.
 
-# One row per stage, in the order a card shows them. `reads` names the stage
-# whose stored result a view stage is computed from.
+# One row per stage, in card order. A card needs a `required` stage to be called
+# complete; `issue` builds a stage not built yet; `reads` names the stage whose
+# stored result a view stage is computed from.
 validation_stage_table <- function() {
   tibble::tibble(
     stage = c(
@@ -57,7 +53,6 @@ validation_stage_names <- function() {
   validation_stage_table()$stage
 }
 
-# 20 and 50 subjects by 30, 100 and 300 trials
 standard_validation_grid <- function() {
   data.frame(
     n_subjects = rep(c(20L, 50L), times = 3L),
@@ -83,9 +78,9 @@ default_validation_criteria <- function() {
   )
 }
 
-# The criteria a plan stores only when it sets another value: each was added
-# after plans had been stored, and an entry in every plan would change every
-# plan's hash. Only verdicts read them, so changing one reruns no stage.
+# The criteria a plan stores only when it sets another value: an entry in every
+# plan would change every plan's hash. Only verdicts read them, so changing one
+# reruns no stage.
 unstored_criteria_defaults <- function() {
   list(
     sbc_flagged_fits_max = 0.05,
@@ -152,9 +147,9 @@ mixture2p_prior_column <- function(model_args) {
   prior_par_column(model)
 }
 
-# The values are the same in both forms (`column` is "nlpar" for bmm 1.4, "dpar"
-# for bmm 1.5.0); under bmm 1.5.0's distributional parameters the intercept is
-# `class = "Intercept"` with no `coef`.
+# The values are the same in both forms (`column`: "nlpar" for bmm 1.4, "dpar"
+# for bmm 1.5.0); under 1.5.0 the intercept is `class = "Intercept"` with no
+# `coef`, as bmm's own translation of the old form writes it.
 mixture2p_sbc_prior <- function(column = c("nlpar", "dpar")) {
   column <- match.arg(column)
   prior <- data.frame(
@@ -183,8 +178,7 @@ validation_entries <- function() {
     mixture2p_prior_column(mixture2p$model_args)
   )
   # P(SD >= 9.5) per draw is 0.032 under the half student_t(3, 0, 2.5) and
-  # 7.5e-5 under exponential(1); 8 calibration fits under bmm 1.4.1's defaults
-  # ran without an overflow, too few to show it is gone (it was 2 of 20)
+  # 7.5e-5 under exponential(1)
   mixture2p$sbc$prior_reason <- paste(
     "On a bmm development build (1.4.1.9000, built 2026-09-04), whose",
     "default SD prior on log kappa is a half student_t(3, 0, 2.5), that",
@@ -211,22 +205,15 @@ validation_entries <- function() {
   ezdm$cors <- diag(3L)
   dimnames(ezdm$cors) <- list(terms, terms)
   ezdm$cors["drift", "bound"] <- ezdm$cors["bound", "drift"] <- 0.4
-  # The calibration's prior. Under bmm 1.4.1's ezdm defaults,
-  # 8 calibration fits at 20 x 50: 2 failed the card's convergence
-  # criterion (Rhat 2.13 and 1.06), 4 had divergences (up to 109) and 5
-  # hit the maximum treedepth (up to 499 of 500), at parameter draws such
-  # as a drift of -31 and an SD of 2.03 on log bound. The scales put the
-  # entry's SDs (0.3, 0.2, 0.2) near the prior medians and give those
-  # tail values negligible prior mass; the bound and ndt intercepts keep
-  # bmm's priors. At 100 simulations (plan seed 2603) the ECDF check
-  # passes but the convergence criterion still fails on 5 fits (4 at Rhat
-  # above 1.05, up to 1.63; 2 at a rank ESS ratio below 0.5; one fit
-  # both): the two worst drew bound intercepts of -1.302 and -1.281
-  # (boundaries 0.27 and 0.28, under bmm's intercept prior) and saturated
-  # the treedepth, and three fail at Rhat 1.06 to 1.07 with no treedepth
-  # hit. The marginal-Rhat failures are probably a budget question (no
-  # larger-budget run has tested it); the small-boundary saturation is
-  # open, and so is the remedy.
+  # The calibration's prior. Under bmm 1.4.1's ezdm defaults, calibration fits
+  # at 20 x 50 can fail the card's convergence criterion (Rhat up to 2.13),
+  # diverge (up to 109 divergences) or hit the maximum treedepth (up to 499 of
+  # 500), at parameter draws such as a drift of -31 and an SD of 2.03 on log
+  # bound. The scales put the entry's SDs (0.3, 0.2, 0.2) near the prior medians
+  # and give those tail values negligible prior mass; the bound and ndt
+  # intercepts keep bmm's priors. Fits with a small boundary (bound intercepts
+  # near -1.3, boundaries 0.27 and 0.28, under bmm's intercept prior) still
+  # saturate the treedepth.
   ezdm$sbc$prior <- data.frame(
     prior = c(
       "normal(0, 2)", "normal(0, 0.5)", "normal(0, 0.3)", "normal(0, 0.3)"
