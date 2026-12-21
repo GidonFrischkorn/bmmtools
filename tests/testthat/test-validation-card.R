@@ -1320,7 +1320,7 @@ test_that("a template that does not declare figures is not given them", {
           invokeRestart("muffleWarning")
         }
       )
-      expect_length(warnings, 0L, info = info)
+      expect_identical(length(warnings), 0L, info = info)
       expect_false("figures" %in% names(params), info = info)
     }
   }
@@ -1379,12 +1379,15 @@ test_that("the figures are PNG files beside the template, drawn quietly", {
         invokeRestart("muffleMessage")
       }
     )
-    expect_length(messages, 0L, info = case)
+    expect_identical(length(messages), 0L, info = case)
     expect_identical(
       names(seen$params$figures$files), expected[[case]],
       info = case
     )
-    expect_length(seen$heads, length(expected[[case]]), info = case)
+    expect_identical(
+      length(seen$heads), length(expected[[case]]),
+      info = case
+    )
     expect_true(
       all(vapply(seen$heads, identical, logical(1), signature)),
       info = case
