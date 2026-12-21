@@ -1173,32 +1173,48 @@ test_that("the Performance section reads only fields the check requires", {
   }
 })
 
-# figures --------------------------------------------------------------------
-
 # The execute_params render_card() hands to Quarto, with Quarto itself
-# replaced by a function that records them and writes an empty card. Needs
-# the quarto package for the binding, not the CLI.
+# replaced by a function that records them and the first bytes of each
+# figure file beside the template, and writes an empty card. Needs the
+# quarto package for the binding, not the CLI.
 card_params_given <- function(result, ...) {
   seen <- new.env(parent = emptyenv())
   local_mocked_bindings(quarto_cli_path = function() "quarto")
   local_mocked_bindings(
     quarto_render = function(input, execute_params, ...) {
       seen$params <- execute_params
+      files <- unlist(execute_params$figures$files)
+      paths <- file.path(dirname(input), files)
+      seen$heads <- lapply(paths[file.exists(paths)], readBin,
+        what = "raw", n = 8L
+      )
       file.create(file.path(dirname(input), "card.html"))
     },
     .package = "quarto"
   )
   render_card(result, withr::local_tempfile(fileext = ".html"), ...)
-  seen$params
+  seen
 }
 
 card_with_recovery <- function() {
   structure(list(recovery = "a recovery"), class = "bmmtools_validation")
 }
 
+# A template of one's own, with the given lines in its params block
+card_own_template <- function(params) {
+  file <- withr::local_tempfile(fileext = ".qmd", .local_envir = parent.frame())
+  writeLines(
+    c(
+      "---", "title: Own card", "params:", params, "---", "",
+      "```{r}", "cat(\"own\")", "```"
+    ),
+    file
+  )
+  file
+}
+
 test_that("the template receives the files the figure step wrote", {
   skip_if_not_installed("quarto")
-  skip_if_not_installed("ggplot2")
   local_mocked_bindings(ggplot2_installed = function() TRUE)
   # the step's return is the contract: one file per figure it drew
   drawn <- list(
@@ -1209,7 +1225,7 @@ test_that("the template receives the files the figure step wrote", {
     local_mocked_bindings(draw_card_figures = function(result, dir) {
       drawn[[case]]
     })
-    params <- card_params_given(card_with_recovery())
+    params <- card_params_given(card_with_recovery())$params
     expect_identical(
       names(params$figures$files), names(drawn[[case]]),
       info = case
@@ -1239,12 +1255,12 @@ test_that("without ggplot2 the template is told which package is missing", {
     ggplot2_installed = function() FALSE,
     draw_card_figures = function(result, dir) stop("must not be called")
   )
-  params <- card_params_given(card_with_recovery())
+  params <- card_params_given(card_with_recovery())$params
   expect_identical(params$figures$needs, "ggplot2")
   expect_length(params$figures$files, 0L)
 })
 
-test_that("a failing figure step warns once and costs no figures only", {
+test_that("a failing figure step warns once and the card has no figures", {
   skip_if_not_installed("quarto")
   local_mocked_bindings(
     ggplot2_installed = function() TRUE,
@@ -1252,7 +1268,7 @@ test_that("a failing figure step warns once and costs no figures only", {
   )
   warnings <- list()
   params <- withCallingHandlers(
-    card_params_given(card_with_recovery()),
+    card_params_given(card_with_recovery())$params,
     warning = function(w) {
       warnings[[length(warnings) + 1L]] <<- w
       invokeRestart("muffleWarning")
@@ -1270,17 +1286,69 @@ test_that("a result without a recovery stage has no figures and no sentence", {
     ggplot2_installed = function() FALSE,
     draw_card_figures = function(result, dir) stop("must not be called")
   )
-  params <- card_params_given(structure(list(), class = "bmmtools_validation"))
+  result <- structure(list(), class = "bmmtools_validation")
+  params <- card_params_given(result)$params
   expect_false("figures" %in% names(params))
 })
 
-test_that("the figure step draws a PNG per figure the plan has", {
-  skip_validation_run()
-  skip_if_not_installed("ggplot2")
-  is_png <- function(file) {
-    signature <- as.raw(c(137, 80, 78, 71, 13, 10, 26, 10))
-    identical(readBin(file, "raw", 8L), signature)
+test_that("a template that does not declare figures is not given them", {
+  skip_if_not_installed("quarto")
+  skip_if_not_installed("knitr")
+  step <- 0L
+  local_mocked_bindings(
+    draw_card_figures = function(result, dir) {
+      step <<- step + 1L
+      stop("must not be called")
+    }
+  )
+  templates <- list(
+    result_only = card_own_template("  result: ''"),
+    similar_name = card_own_template(c("  result: ''", "  figures_x: ''"))
+  )
+  for (installed in c(TRUE, FALSE)) {
+    local_mocked_bindings(ggplot2_installed = function() installed)
+    for (case in names(templates)) {
+      info <- paste(case, installed)
+      expect_no_warning(
+        params <- card_params_given(
+          card_with_recovery(),
+          template = templates[[case]]
+        )$params
+      )
+      expect_false("figures" %in% names(params), info = info)
+    }
   }
+  expect_identical(step, 0L)
+})
+
+test_that("a template that declares figures, in either form, is given them", {
+  skip_if_not_installed("quarto")
+  skip_if_not_installed("knitr")
+  local_mocked_bindings(
+    ggplot2_installed = function() TRUE,
+    draw_card_figures = function(result, dir) c(population = "a.png")
+  )
+  templates <- list(
+    short = card_own_template(c("  result: ''", "  figures: ''")),
+    long = card_own_template(
+      c("  result: ''", "  figures:", "    value: ''")
+    )
+  )
+  for (case in names(templates)) {
+    params <- card_params_given(
+      card_with_recovery(),
+      template = templates[[case]]
+    )$params
+    expect_identical(names(params$figures$files), "population", info = case)
+  }
+})
+
+test_that("the figures are PNG files beside the template, drawn quietly", {
+  skip_validation_run()
+  skip_if_not_installed("quarto")
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("knitr")
+  signature <- as.raw(c(137, 80, 78, 71, 13, 10, 26, 10))
   # a plan whose parameters do not vary between subjects has no subject level
   plans <- list(
     varying = small_validation_plan(),
@@ -1294,11 +1362,16 @@ test_that("the figure step draws a PNG per figure the plan has", {
     result <- mock_validation(
       plans[[case]], withr::local_tempdir(), validation_mock_fitter()
     )
-    dir <- withr::local_tempdir()
-    files <- draw_card_figures(result, dir)
-    expect_identical(names(files), expected[[case]], info = case)
-    expect_true(all(file.exists(files)), info = case)
-    expect_true(all(vapply(files, is_png, logical(1))), info = case)
+    # the mock grid draws lines of one point, about which ggplot2 sends
+    # messages while it renders
+    seen <- NULL
+    expect_no_message(seen <- card_params_given(result))
+    expect_identical(names(seen$params$figures$files), expected[[case]])
+    expect_length(seen$heads, length(expected[[case]]))
+    expect_true(
+      all(vapply(seen$heads, identical, logical(1), signature)),
+      info = case
+    )
   }
 })
 
@@ -1313,8 +1386,6 @@ test_that("the card shows its figures, with alt text that carries no number", {
   expect_false(any(grepl("[0-9]", alt)))
   # the images are inside the file, which stands alone
   expect_true(all(grepl("src=\"data:image/png;base64,", images, fixed = TRUE)))
-  beside <- list.files(card$dir, pattern = "\\.(png|html)$")
-  expect_identical(beside, "card.html")
   # the profiles sit in the recovery section, the tile in the computation's
   parts <- strsplit(card$html, "<h[1-6][ >]")[[1L]]
   images_in <- function(stage) {
@@ -1325,6 +1396,25 @@ test_that("the card shows its figures, with alt text that carries no number", {
   expect_identical(images_in("recovery"), 2L)
   expect_identical(images_in("computation"), 1L)
   expect_identical(card_unexplained_numbers(card$out, card$result), character())
+})
+
+test_that("a card written to a directory is the only file there", {
+  skip_card_render()
+  card <- rendered()
+  out <- file.path(withr::local_tempdir(), "card.html")
+  render_card(file.path(card$dir, "result.rds"), out)
+  expect_identical(list.files(dirname(out)), "card.html")
+})
+
+test_that("a template of your own without figures renders without them", {
+  skip_card_render()
+  card <- rendered()
+  template <- card_own_template("  result: ''")
+  out <- file.path(withr::local_tempdir(), "own.html")
+  render_card(file.path(card$dir, "result.rds"), out, template = template)
+  html <- paste(readLines(out, warn = FALSE), collapse = "\n")
+  expect_match(html, "own", fixed = TRUE)
+  expect_no_match(html, "<img ", fixed = TRUE)
 })
 
 test_that("a card rendered without ggplot2 says so in place of the figures", {
