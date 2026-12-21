@@ -25,13 +25,13 @@ missing, and an existing file is replaced.}
 \item{template}{\code{NULL} for the card bmmtools ships
 (\code{system.file("card", "card.qmd", package = "bmmtools")}), or the
 path to a Quarto document of your own that takes the parameter
-\code{result}, the path to a \code{result.rds}. When the card has figures, the
-template is given them in a parameter \code{figures}, which a template of
-your own then declares (\code{figures: ""}); Quarto refuses a parameter the
-template does not declare. \code{figures} is a list: \code{files}, the name of
-the PNG file of each figure (\code{population}, \code{subject}, \code{convergence}),
-which lies beside the template, and \code{needs}, the name of the package
-that is missing when the figures could not be drawn, otherwise \code{""}.}
+\code{result}, the path to a \code{result.rds}. A template of your own gets the
+figures of the card when it declares \code{figures: ""} among its \code{params},
+and is otherwise rendered as before, without them. \code{figures} is then a
+list: \code{files}, the name of the PNG file of each figure (\code{population},
+\code{subject}, \code{convergence}), which lies beside the template, and
+\code{needs}, the name of the package that is missing when the figures
+could not be drawn, otherwise \code{""}.}
 
 \item{quiet}{Passed to \code{\link[quarto:quarto_render]{quarto::quarto_render()}}.}
 
@@ -74,7 +74,9 @@ between subjects has no subject profile. Without ggplot2 the card says
 that the figures need it. A result without a recovery stage has no
 figures. If drawing a figure fails, \code{render_card()} warns and renders the
 card without the figures. They are not written beside \code{output}: they are
-inside the HTML file.
+inside the HTML file. A template of your own gets the figures when it
+declares the parameter \code{figures} (see \code{template}) and is otherwise
+rendered as before, without them.
 
 The template prints no number of its own: every figure on the card is
 read off the result (its \code{numbers}, \code{verdicts}, \code{stages}, \code{run_info}

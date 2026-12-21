@@ -617,24 +617,25 @@ for (i in seq_len(nrow(stages))) {
       "population",
       paste(
         "The recovery of the population parameters across the designs of",
-        "the grid, with Monte Carlo error bars."
+        "the grid, with error bars."
       ),
       paste(
         "Line plots of bias, RMSE, coverage and credible interval width of",
-        "the population parameters, one panel per metric, across the",
-        "designs of the grid."
+        "the population parameters across the designs of the grid, one row",
+        "of panels per metric and one column per parameter."
       )
     )
     figure(
       "subject",
       paste(
         "The recovery of the subject parameters across the designs of the",
-        "grid, with Monte Carlo error bars."
+        "grid, with error bars."
       ),
       paste(
         "Line plots of the correlation of estimated and true subject",
-        "parameters, the model-based reliability and the coverage, one",
-        "panel per metric, across the designs of the grid."
+        "parameters, the model-based reliability and the coverage across",
+        "the designs of the grid, one row of panels per metric and one",
+        "column per parameter."
       )
     )
   }

@@ -24,7 +24,9 @@
 #' that the figures need it. A result without a recovery stage has no
 #' figures. If drawing a figure fails, `render_card()` warns and renders the
 #' card without the figures. They are not written beside `output`: they are
-#' inside the HTML file.
+#' inside the HTML file. A template of your own gets the figures when it
+#' declares the parameter `figures` (see `template`) and is otherwise
+#' rendered as before, without them.
 #'
 #' The template prints no number of its own: every figure on the card is
 #' read off the result (its `numbers`, `verdicts`, `stages`, `run_info`
@@ -41,13 +43,13 @@
 #' @param template `NULL` for the card bmmtools ships
 #'   (`system.file("card", "card.qmd", package = "bmmtools")`), or the
 #'   path to a Quarto document of your own that takes the parameter
-#'   `result`, the path to a `result.rds`. When the card has figures, the
-#'   template is given them in a parameter `figures`, which a template of
-#'   your own then declares (`figures: ""`); Quarto refuses a parameter the
-#'   template does not declare. `figures` is a list: `files`, the name of
-#'   the PNG file of each figure (`population`, `subject`, `convergence`),
-#'   which lies beside the template, and `needs`, the name of the package
-#'   that is missing when the figures could not be drawn, otherwise `""`.
+#'   `result`, the path to a `result.rds`. A template of your own gets the
+#'   figures of the card when it declares `figures: ""` among its `params`,
+#'   and is otherwise rendered as before, without them. `figures` is then a
+#'   list: `files`, the name of the PNG file of each figure (`population`,
+#'   `subject`, `convergence`), which lies beside the template, and
+#'   `needs`, the name of the package that is missing when the figures
+#'   could not be drawn, otherwise `""`.
 #' @param quiet Passed to [quarto::quarto_render()].
 #' @param benchmark `NULL`, or a [benchmark_model()] result or its record
 #'   (as `readRDS()` gives back the `benchmark.rds` of
@@ -128,9 +130,17 @@ render_card <- function(result, output, format = "html", template = NULL,
     params$benchmark <- file.path(work, "benchmark.rds")
     saveRDS(benchmark, params$benchmark)
   }
-  # The figures need the recovery stage. A figure step that fails costs the
-  # figures, not the card.
-  if (!is.null(result$recovery)) {
+  # A template that does not declare `figures` is rendered as before, since
+  # Quarto refuses a parameter the template does not declare. Without knitr
+  # the declaration cannot be read, and the card is rendered as before too.
+  declares_figures <- rlang::is_installed("knitr") && tryCatch(
+    "figures" %in% names(
+      knitr::knit_params(readLines(template, warn = FALSE), evaluate = FALSE)
+    ),
+    error = function(e) FALSE
+  )
+  # A figure step that fails costs the figures, not the card.
+  if (declares_figures && !is.null(result$recovery)) {
     if (!ggplot2_installed()) {
       params$figures <- list(files = list(), needs = "ggplot2")
     } else {
@@ -199,9 +209,10 @@ draw_card_figures <- function(result, dir) {
   # card's text width, which Quarto scales the image to
   vapply(names(plots), function(name) {
     file <- file.path(dir, paste0(name, ".png"))
-    # a grid with one trial level per line draws lines of one point, which
-    # ggplot2 warns about while it renders; the figure is as it should be
-    suppressWarnings(ggplot2::ggsave(file, plots[[name]],
+    # while it renders, ggplot2 sends a message for every line of one point,
+    # which a grid with one level of the x axis per line draws; the figure
+    # is as intended
+    suppressMessages(ggplot2::ggsave(file, plots[[name]],
       device = "png", width = 7, height = 4.5, dpi = 150
     ))
     file
