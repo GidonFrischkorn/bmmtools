@@ -26,12 +26,14 @@ missing, and an existing file is replaced.}
 (\code{system.file("card", "card.qmd", package = "bmmtools")}), or the
 path to a Quarto document of your own that takes the parameter
 \code{result}, the path to a \code{result.rds}. A template of your own gets the
-figures of the card when it declares \code{figures: ""} among its \code{params},
-and is otherwise rendered as before, without them. \code{figures} is then a
-list: \code{files}, the name of the PNG file of each figure (\code{population},
-\code{subject}, \code{convergence}), which lies beside the template, and
-\code{needs}, the name of the package that is missing when the figures
-could not be drawn, otherwise \code{""}.}
+figures of the card when it declares \code{figures: ""} among its \code{params};
+otherwise it is rendered without them. When figures were drawn, or
+ggplot2 is missing, \code{figures} is a list: \code{files}, the PNG file of each
+figure by name (\code{population}, \code{subject}, \code{convergence}) as a path
+relative to the document being rendered, and \code{needs}, \code{"ggplot2"} when
+it is missing and \code{""} otherwise. Without a recovery stage in the
+result, or when the figures could not be drawn, \code{figures} keeps the
+value the template declares.}
 
 \item{quiet}{Passed to \code{\link[quarto:quarto_render]{quarto::quarto_render()}}.}
 
@@ -75,8 +77,8 @@ that the figures need it. A result without a recovery stage has no
 figures. If drawing a figure fails, \code{render_card()} warns and renders the
 card without the figures. They are not written beside \code{output}: they are
 inside the HTML file. A template of your own gets the figures when it
-declares the parameter \code{figures} (see \code{template}) and is otherwise
-rendered as before, without them.
+declares the parameter \code{figures} (see \code{template}); otherwise it is
+rendered without them.
 
 The template prints no number of its own: every figure on the card is
 read off the result (its \code{numbers}, \code{verdicts}, \code{stages}, \code{run_info}

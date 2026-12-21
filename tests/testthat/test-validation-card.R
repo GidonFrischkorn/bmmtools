@@ -1309,12 +1309,18 @@ test_that("a template that does not declare figures is not given them", {
     local_mocked_bindings(ggplot2_installed = function() installed)
     for (case in names(templates)) {
       info <- paste(case, installed)
-      expect_no_warning(
-        params <- card_params_given(
+      warnings <- list()
+      params <- withCallingHandlers(
+        card_params_given(
           card_with_recovery(),
           template = templates[[case]]
-        )$params
+        )$params,
+        warning = function(w) {
+          warnings[[length(warnings) + 1L]] <<- w
+          invokeRestart("muffleWarning")
+        }
       )
+      expect_length(warnings, 0L, info = info)
       expect_false("figures" %in% names(params), info = info)
     }
   }
@@ -1365,9 +1371,20 @@ test_that("the figures are PNG files beside the template, drawn quietly", {
     # the mock grid draws lines of one point, about which ggplot2 sends
     # messages while it renders
     seen <- NULL
-    expect_no_message(seen <- card_params_given(result))
-    expect_identical(names(seen$params$figures$files), expected[[case]])
-    expect_length(seen$heads, length(expected[[case]]))
+    messages <- list()
+    seen <- withCallingHandlers(
+      card_params_given(result),
+      message = function(m) {
+        messages[[length(messages) + 1L]] <<- m
+        invokeRestart("muffleMessage")
+      }
+    )
+    expect_length(messages, 0L, info = case)
+    expect_identical(
+      names(seen$params$figures$files), expected[[case]],
+      info = case
+    )
+    expect_length(seen$heads, length(expected[[case]]), info = case)
     expect_true(
       all(vapply(seen$heads, identical, logical(1), signature)),
       info = case

@@ -25,8 +25,8 @@
 #' figures. If drawing a figure fails, `render_card()` warns and renders the
 #' card without the figures. They are not written beside `output`: they are
 #' inside the HTML file. A template of your own gets the figures when it
-#' declares the parameter `figures` (see `template`) and is otherwise
-#' rendered as before, without them.
+#' declares the parameter `figures` (see `template`); otherwise it is
+#' rendered without them.
 #'
 #' The template prints no number of its own: every figure on the card is
 #' read off the result (its `numbers`, `verdicts`, `stages`, `run_info`
@@ -44,12 +44,14 @@
 #'   (`system.file("card", "card.qmd", package = "bmmtools")`), or the
 #'   path to a Quarto document of your own that takes the parameter
 #'   `result`, the path to a `result.rds`. A template of your own gets the
-#'   figures of the card when it declares `figures: ""` among its `params`,
-#'   and is otherwise rendered as before, without them. `figures` is then a
-#'   list: `files`, the name of the PNG file of each figure (`population`,
-#'   `subject`, `convergence`), which lies beside the template, and
-#'   `needs`, the name of the package that is missing when the figures
-#'   could not be drawn, otherwise `""`.
+#'   figures of the card when it declares `figures: ""` among its `params`;
+#'   otherwise it is rendered without them. When figures were drawn, or
+#'   ggplot2 is missing, `figures` is a list: `files`, the PNG file of each
+#'   figure by name (`population`, `subject`, `convergence`) as a path
+#'   relative to the document being rendered, and `needs`, `"ggplot2"` when
+#'   it is missing and `""` otherwise. Without a recovery stage in the
+#'   result, or when the figures could not be drawn, `figures` keeps the
+#'   value the template declares.
 #' @param quiet Passed to [quarto::quarto_render()].
 #' @param benchmark `NULL`, or a [benchmark_model()] result or its record
 #'   (as `readRDS()` gives back the `benchmark.rds` of
@@ -130,9 +132,9 @@ render_card <- function(result, output, format = "html", template = NULL,
     params$benchmark <- file.path(work, "benchmark.rds")
     saveRDS(benchmark, params$benchmark)
   }
-  # A template that does not declare `figures` is rendered as before, since
-  # Quarto refuses a parameter the template does not declare. Without knitr
-  # the declaration cannot be read, and the card is rendered as before too.
+  # A template that does not declare `figures` is not given it, because
+  # Quarto refuses an undeclared parameter. Without knitr the declaration
+  # cannot be read, and no figures are sent.
   declares_figures <- rlang::is_installed("knitr") && tryCatch(
     "figures" %in% names(
       knitr::knit_params(readLines(template, warn = FALSE), evaluate = FALSE)
