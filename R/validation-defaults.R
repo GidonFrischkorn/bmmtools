@@ -206,14 +206,13 @@ validation_entries <- function() {
   dimnames(ezdm$cors) <- list(terms, terms)
   ezdm$cors["drift", "bound"] <- ezdm$cors["bound", "drift"] <- 0.4
   # The calibration's prior. Under bmm 1.4.1's ezdm defaults, calibration fits
-  # at 20 x 50 can fail the card's convergence criterion (Rhat up to 2.13),
-  # diverge (up to 109 divergences) or hit the maximum treedepth (up to 499 of
-  # 500), at parameter draws such as a drift of -31 and an SD of 2.03 on log
+  # at 20 x 50 fail the card's convergence criterion, diverge or hit the maximum
+  # treedepth at tail draws such as a drift of -31 and an SD of 2.03 on log
   # bound. The scales put the entry's SDs (0.3, 0.2, 0.2) near the prior medians
   # and give those tail values negligible prior mass; the bound and ndt
-  # intercepts keep bmm's priors. Fits with a small boundary (bound intercepts
-  # near -1.3, boundaries 0.27 and 0.28, under bmm's intercept prior) still
-  # saturate the treedepth.
+  # intercepts keep bmm's priors. Under them, a fit that draws a small boundary
+  # (a bound intercept near -1.3, a boundary of about 0.27) can saturate the
+  # treedepth.
   ezdm$sbc$prior <- data.frame(
     prior = c(
       "normal(0, 2)", "normal(0, 0.5)", "normal(0, 0.3)", "normal(0, 0.3)"

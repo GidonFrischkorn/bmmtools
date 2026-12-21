@@ -2379,8 +2379,8 @@ verdict_posterior_checks <- function(result) {
 }
 
 # Complete when every required stage that exists ran to a stored result;
-# validated, with the plan's version and hash, when every criterion of a stage
-# that gates the headline was met.
+# validated, with the plan's version and hash, when in addition every criterion
+# of a stage that gates the headline was met.
 validation_headline <- function(result) {
   stages <- result$stages
   plan <- result$plan

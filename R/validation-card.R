@@ -1,6 +1,6 @@
-# The template reads the stored result and nothing else: Quarto renders it in a
-# fresh R session, which loads the installed bmmtools rather than the one in
-# memory, so the template calls no bmmtools function.
+# The template calls no bmmtools function and reads only what render_card()
+# hands it (stored result, benchmark record, figure files): Quarto renders it in
+# a fresh R session, which loads the installed bmmtools, not the one in memory.
 
 #' Render the validation card of a result
 #'
