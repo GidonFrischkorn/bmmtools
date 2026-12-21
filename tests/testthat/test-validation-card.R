@@ -1043,7 +1043,7 @@ test_that("a benchmark gets a Performance section after Computation", {
   )
 })
 
-test_that("a threaded record without a speed-up shows neither sentence nor column", {
+test_that("a record without a speed-up shows neither sentence nor column", {
   skip_card_render()
   card <- rendered()
   # two threads only, as when the one-thread implementation was not run: no
@@ -1056,10 +1056,14 @@ test_that("a threaded record without a speed-up shows neither sentence nor colum
   section <- card_section(
     card_visible_text(out), "Performance", "Identifiability"
   )
-  expect_match(section, "(2000 data rows) with one implementation.", fixed = TRUE)
+  expect_match(
+    section, "(2000 data rows) with one implementation.", fixed = TRUE
+  )
   expect_no_match(section, "speed-up", fixed = TRUE)
   expect_no_match(section, "threads are faster", fixed = TRUE)
-  expect_match(section, "current:2 2 0.617 0.951 165 133 4 of 4 runs", fixed = TRUE)
+  expect_match(
+    section, "current:2 2 0.617 0.951 165 133 4 of 4 runs", fixed = TRUE
+  )
   expect_identical(
     card_unexplained_numbers(out, card$result, record), character()
   )

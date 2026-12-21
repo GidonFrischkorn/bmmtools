@@ -99,7 +99,8 @@ is this summary's), \code{date} (the day
 the benchmark started, in UTC), \code{machine} (\code{cpu_model}, \code{cores},
 \code{cmdstan_version}, \code{load_start} and \code{load_end}, the 1-minute load before
 the first run and after the last (the end includes the benchmark's own
-chains), and \code{publishable}) and \code{implementations}, one object per implementation with
+chains), and \code{publishable}) and \code{implementations}, one object per
+implementation with
 \code{implementation}, \code{threads}, \code{us_per_gradient_median},
 \code{us_per_gradient_mad}, \code{us_per_gradient_warmup_median},
 \code{ess_bulk_per_chain_sec_sampling_median},

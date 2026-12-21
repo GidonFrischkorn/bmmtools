@@ -495,7 +495,7 @@ test_that("run_info records the commit bmm was installed from", {
   expect_type(run_info()$bmm_ref, "character")
 })
 
-test_that("a card name that is not lower-case words is refused with what was found", {
+test_that("a card name that is not lower-case words is refused", {
   skip_if_not_installed("jsonlite")
   result <- structure(list(), class = "bmmtools_validation")
   path <- file.path(withr::local_tempdir(), "s.json")
@@ -719,7 +719,8 @@ test_that("the end load follows the start load, a number or null", {
     write_card_summary(
       result, path, benchmark = hand_benchmark_record(result, load_end = end)
     )
-    machine <- jsonlite::read_json(path, simplifyVector = FALSE)$benchmark$machine
+    json <- jsonlite::read_json(path, simplifyVector = FALSE)
+    machine <- json$benchmark$machine
     expect_identical(
       names(machine),
       c("cpu_model", "cores", "cmdstan_version", "load_start", "load_end",

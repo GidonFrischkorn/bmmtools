@@ -767,7 +767,8 @@ published_benchmark_fields <- function() {
     design = c("n_subjects", "n_trials"),
     machine = c(
       "cpu_model", "cores", "cmdstan_version", "timestamp", "load_start",
-      "load_end", "publishable", "unpublishable_reason", "bmm_version", "bmm_ref"
+      "load_end", "publishable", "unpublishable_reason", "bmm_version",
+      "bmm_ref"
     ),
     summary = c(
       "implementation", "threads", "us_per_gradient_median",

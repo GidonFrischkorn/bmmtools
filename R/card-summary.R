@@ -85,7 +85,8 @@
 #' the benchmark started, in UTC), `machine` (`cpu_model`, `cores`,
 #' `cmdstan_version`, `load_start` and `load_end`, the 1-minute load before
 #' the first run and after the last (the end includes the benchmark's own
-#' chains), and `publishable`) and `implementations`, one object per implementation with
+#' chains), and `publishable`) and `implementations`, one object per
+#' implementation with
 #' `implementation`, `threads`, `us_per_gradient_median`,
 #' `us_per_gradient_mad`, `us_per_gradient_warmup_median`,
 #' `ess_bulk_per_chain_sec_sampling_median`,
