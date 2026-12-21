@@ -1,8 +1,6 @@
-# render_card(): the validation card of a stored result (Milestone 26,
-# D82). The template, inst/card/card.qmd, reads the stored result and
-# nothing else: Quarto renders it in a fresh R session, which loads the
-# installed bmmtools rather than the one in memory, so the template calls
-# no bmmtools function and every number it prints is read off the result.
+# The template calls no bmmtools function and reads only what render_card()
+# hands it (stored result, benchmark record, figure files): Quarto renders it in
+# a fresh R session, which loads the installed bmmtools, not the one in memory.
 
 #' Render the validation card of a result
 #'
@@ -226,8 +224,7 @@ ggplot2_installed <- function() {
   rlang::is_installed("ggplot2")
 }
 
-#' The Quarto CLI, or `NULL`; a seam for the tests
-#' @noRd
+# The Quarto CLI, or `NULL`; a seam for the tests
 quarto_cli_path <- function() {
   quarto::quarto_path()
 }

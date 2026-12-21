@@ -1,21 +1,10 @@
-# Validation defaults: the per-model table a validation plan fills from
-# (Milestone 26, D79 and D81, amended 2026-10-24).
-#
-# No adapter carries generating values (measured 2026-10-05), so a
-# "default plan per model" needs a table of its own: the truth, the
-# standard grid, the sampler budget, the SBC design point and its prior,
-# the prior-check layout, the reference and the owner. bmmtools ships an
-# entry per card as cards are made; a model without one gets the generic
-# grid and must be given `pars`.
+# No adapter carries generating values, so a default plan per model needs a
+# table of its own: truth, standard grid, sampler budget, SBC design point and
+# prior, prior-check layout, reference and owner.
 
-#' The stages of a validation, in the order a card shows them
-#'
-#' One row per stage (D80): its name, its title on the card, whether a
-#' card needs it to be called complete, and the issue that builds it
-#' where it does not exist yet. `reads` names the stage whose stored
-#' result a view stage is computed from.
-#'
-#' @noRd
+# One row per stage, in card order. A card needs a `required` stage to be called
+# complete; `issue` builds a stage not built yet; `reads` names the stage whose
+# stored result a view stage is computed from.
 validation_stage_table <- function() {
   tibble::tibble(
     stage = c(
@@ -60,14 +49,10 @@ validation_gating_default <- function() {
   stats::setNames(table$required & !table$stage %in% reported, table$stage)
 }
 
-#' The stage names, in card order
-#' @noRd
 validation_stage_names <- function() {
   validation_stage_table()$stage
 }
 
-#' The standard grid of D81: 20 and 50 subjects by 30, 100 and 300 trials
-#' @noRd
 standard_validation_grid <- function() {
   data.frame(
     n_subjects = rep(c(20L, 50L), times = 3L),
@@ -93,9 +78,9 @@ default_validation_criteria <- function() {
   )
 }
 
-# The criteria a plan stores only when it sets another value: each was added
-# after plans had been stored, and an entry in every plan would change every
-# plan's hash. Only verdicts read them, so changing one reruns no stage.
+# The criteria a plan stores only when it sets another value: an entry in every
+# plan would change every plan's hash. Only verdicts read them, so changing one
+# reruns no stage.
 unstored_criteria_defaults <- function() {
   list(
     sbc_flagged_fits_max = 0.05,
@@ -114,12 +99,9 @@ plan_criteria <- function(plan) {
   criteria
 }
 
-#' The entry a model without one of its own is planned with
-#'
-#' D81's grid, replications and sampler budget, the SBC design point under
-#' bmm's default priors, and no truth: `pars` has to be given.
-#'
-#' @noRd
+# The entry a model without one of its own is planned with: the standard grid,
+# replications and sampler budget, the SBC design point under bmm's default
+# priors, and no truth (`pars` has to be given).
 generic_validation_defaults <- function() {
   list(
     model_args = NULL,
@@ -153,15 +135,9 @@ generic_validation_defaults <- function() {
   )
 }
 
-#' The column the mixture2p entry's prior names its parameters in
-#'
-#' The entry is built from a name, so the installed bmm decides: a model
-#' it marks with `dpar_since` (bmm 1.5.0) takes `dpar`, and bmm 1.4 takes
-#' `nlpar` ([prior_par_column()]). Without bmm the table keeps its 1.4
-#' form. An error from bmm building the model is not caught, so it does not
-#' bring the deprecated form back unseen.
-#'
-#' @noRd
+# The installed bmm decides the column: a model it marks with `dpar_since` (bmm
+# 1.5.0) takes `dpar`, bmm 1.4 takes `nlpar`. An error from bmm building the
+# model is not caught, so it does not bring the deprecated form back unseen.
 mixture2p_prior_column <- function(model_args) {
   if (!requireNamespace("bmm", quietly = TRUE)) {
     return("nlpar")
@@ -171,14 +147,9 @@ mixture2p_prior_column <- function(model_args) {
   prior_par_column(model)
 }
 
-#' The mixture2p entry's SBC prior in the form of the installed bmm
-#'
-#' The values are the same in both forms; under bmm 1.5.0's distributional
-#' parameters the intercept is `class = "Intercept"` with no `coef`, as
-#' bmm's own translation of the old form writes it.
-#'
-#' @param column `"nlpar"` (bmm 1.4) or `"dpar"` (bmm 1.5.0).
-#' @noRd
+# The values are the same in both forms (`column`: "nlpar" for bmm 1.4, "dpar"
+# for bmm 1.5.0); under 1.5.0 the intercept is `class = "Intercept"` with no
+# `coef`, as bmm's own translation of the old form writes it.
 mixture2p_sbc_prior <- function(column = c("nlpar", "dpar")) {
   column <- match.arg(column)
   prior <- data.frame(
@@ -194,14 +165,9 @@ mixture2p_sbc_prior <- function(column = c("nlpar", "dpar")) {
   prior
 }
 
-#' The entries bmmtools ships
-#'
-#' A prior is written as a plain data frame with the columns of
-#' `brms::set_prior()` (`prior`, `class`, `coef`, `nlpar` or `dpar`), so
-#' the table can be read and printed without brms; the runner turns it
-#' into a `brmsprior` when it fits.
-#'
-#' @noRd
+# A prior is a plain data frame with the columns of `brms::set_prior()`
+# (`prior`, `class`, `coef`, `nlpar` or `dpar`), so the table can be read and
+# printed without brms; the runner turns it into a `brmsprior` when it fits.
 validation_entries <- function() {
   generic <- generic_validation_defaults()
   mixture2p <- generic
@@ -211,10 +177,8 @@ validation_entries <- function() {
   mixture2p$sbc$prior <- mixture2p_sbc_prior(
     mixture2p_prior_column(mixture2p$model_args)
   )
-  # P(SD >= 9.5) per draw is 0.032 under the half student_t(3, 0, 2.5)
-  # and 7.5e-5 under exponential(1); 8 calibration fits under bmm 1.4.1's
-  # defaults (2026-10-27) ran without an overflow, too few to show it is
-  # gone (it was 2 of 20)
+  # P(SD >= 9.5) per draw is 0.032 under the half student_t(3, 0, 2.5) and
+  # 7.5e-5 under exponential(1)
   mixture2p$sbc$prior_reason <- paste(
     "On a bmm development build (1.4.1.9000, built 2026-09-04), whose",
     "default SD prior on log kappa is a half student_t(3, 0, 2.5), that",
@@ -228,9 +192,8 @@ validation_entries <- function() {
   mixture2p$owner <- "Gidon Frischkorn"
   mixture2p$version <- "0.1.0"
 
-  # the generating values of Milestone 31's standard grid (eval doc
-  # 2026-10-24 § 3): accuracy 1 / (1 + exp(-1.5)) = 0.82, boundary 1,
-  # non-decision time 0.3 s
+  # the generating values of the standard grid: accuracy 1 / (1 + exp(-1.5)) =
+  # 0.82, boundary 1, non-decision time 0.3 s
   ezdm <- generic
   ezdm$model_args <- list(
     mean_rt = "mean_rt", var_rt = "var_rt", n_upper = "n_upper",
@@ -242,22 +205,14 @@ validation_entries <- function() {
   ezdm$cors <- diag(3L)
   dimnames(ezdm$cors) <- list(terms, terms)
   ezdm$cors["drift", "bound"] <- ezdm$cors["bound", "drift"] <- 0.4
-  # The calibration's prior (26.3, #21). Under bmm 1.4.1's ezdm defaults,
-  # 8 calibration fits at 20 x 50: 2 failed the card's convergence
-  # criterion (Rhat 2.13 and 1.06), 4 had divergences (up to 109) and 5
-  # hit the maximum treedepth (up to 499 of 500), at parameter draws such
-  # as a drift of -31 and an SD of 2.03 on log bound. The scales put the
-  # entry's SDs (0.3, 0.2, 0.2) near the prior medians and give those
-  # tail values negligible prior mass; the bound and ndt intercepts keep
-  # bmm's priors. At 100 simulations (plan seed 2603) the ECDF check
-  # passes but the convergence criterion still fails on 5 fits (4 at Rhat
-  # above 1.05, up to 1.63; 2 at a rank ESS ratio below 0.5; one fit
-  # both): the two worst drew bound intercepts of -1.302 and -1.281
-  # (boundaries 0.27 and 0.28, under bmm's intercept prior) and saturated
-  # the treedepth, and three fail at Rhat 1.06 to 1.07 with no treedepth
-  # hit. The marginal-Rhat failures are probably a budget question (no
-  # larger-budget run has tested it); the small-boundary saturation is
-  # open, and so is the remedy.
+  # The calibration's prior. Under bmm 1.4.1's ezdm defaults, calibration fits
+  # at 20 x 50 fail the card's convergence criterion, diverge or hit the maximum
+  # treedepth at tail draws such as a drift of -31 and an SD of 2.03 on log
+  # bound. The scales put the entry's SDs (0.3, 0.2, 0.2) near the prior medians
+  # and give those tail values negligible prior mass; the bound and ndt
+  # intercepts keep bmm's priors. Under them, a fit that draws a small boundary
+  # (a bound intercept near -1.3, a boundary of about 0.27) can saturate the
+  # treedepth.
   ezdm$sbc$prior <- data.frame(
     prior = c(
       "normal(0, 2)", "normal(0, 0.5)", "normal(0, 0.3)", "normal(0, 0.3)"
@@ -286,7 +241,6 @@ validation_entries <- function() {
     "owner's convention and not a bound of the response."
   )
   ezdm$owner <- "Gidon Frischkorn"
-  # 0.2.0: the narrowed SBC prior (0.1.0 shipped with 0.3.0 without one)
   ezdm$version <- "0.2.0"
 
   list(mixture2p = mixture2p, ezdm = ezdm)
@@ -368,13 +322,8 @@ validation_defaults <- function(model = NULL) {
   entries[[name]]
 }
 
-#' The name a model is planned under
-#'
-#' The adapter's name where there is one; for a circular version no
-#' adapter simulates, `<model>_<version>` ([refused_model_name()]); else
-#' the most specific class.
-#'
-#' @noRd
+# The adapter's name where there is one; for a circular version no adapter
+# simulates, `<model>_<version>`; else the most specific class.
 validation_model_name <- function(model, call = rlang::caller_env()) {
   is_name <- is.character(model) && length(model) == 1L && !is.na(model) &&
     nzchar(model)

@@ -1,12 +1,6 @@
-# validation_plan(): a declarative plan of one model's validation
-# (Milestone 26, D79-D85).
-#
-# The plan fits nothing. It names the truth, the grid, the budget, the
-# SBC design point and its prior, the prior-check layout, the reference,
-# the criteria, the seed and the owner, and it lists the stages with the
-# status each has before anything runs. It can be printed, written next
-# to a card and diffed against an earlier version; run_validation()
-# executes it.
+# A plan fits nothing: it names the truth, grid, budget, SBC design point and
+# prior, prior-check layout, reference, criteria, seed and owner, and lists the
+# stages with the status each has before anything runs.
 
 #' Plan the validation of a bmm model
 #'
@@ -415,7 +409,7 @@ validation_plan <- function(model,
     bmmtools_version = package_version_string("bmmtools")
   )
   # only when it differs from the default: a NULL entry would change the
-  # hash of every plan that never set it (#63)
+  # hash of every plan that never set it
   plan$gating <- gating
   plan$reference_trials <- reference_trials
   plan$reference_trials_reason <- reference_trials_reason
@@ -423,13 +417,9 @@ validation_plan <- function(model,
   structure(plan, class = "bmmtools_validation_plan")
 }
 
-#' The bmm call that builds a model of this name, for a hint
-#'
-#' `bmm::<name>(...)` when bmm exports `name`; for a version class such as
-#' `ezdm_4par`, the constructor with its `version` argument, read from the
-#' constructor's own choices; `NULL` when bmm is not installed or neither
-#' applies.
-#' @noRd
+# `bmm::<name>(...)` when bmm exports `name`; for a version class such as
+# `ezdm_4par`, the constructor with its `version` argument, read from the
+# constructor's own choices; `NULL` otherwise.
 plan_constructor_call <- function(name) {
   if (!requireNamespace("bmm", quietly = TRUE)) {
     return(NULL)
@@ -462,8 +452,6 @@ plan_constructor_call <- function(name) {
   NULL
 }
 
-#' Build a named model from its entry
-#' @noRd
 resolve_plan_model <- function(model, name, entry,
                                call = rlang::caller_env()) {
   if (inherits(model, "bmmodel")) {
@@ -497,13 +485,12 @@ resolve_plan_model <- function(model, name, entry,
       call = call
     )
   }
-  # a call to bmm::<name>(), not exec() on the function: bmm's check for
-  # missing arguments reads the function's name off sys.call(), which a
-  # function object does not have (measured on bmm 1.4.1, `ezdm`)
+  # a call to bmm::<name>(), not exec() on the function: in bmm 1.4.1 a
+  # constructor's check for missing arguments (`ezdm`'s, for one) reads the
+  # function's name off sys.call(), which a function object does not have
   eval(rlang::call2(name, !!!entry$model_args, .ns = "bmm"))
 }
 
-#' @noRd
 check_plan_seed <- function(seed, call = rlang::caller_env()) {
   if (!is.numeric(seed) || length(seed) != 1L || !is.finite(seed)) {
     cli::cli_abort(
@@ -515,7 +502,6 @@ check_plan_seed <- function(seed, call = rlang::caller_env()) {
   as.double(seed)
 }
 
-#' @noRd
 check_plan_numbers <- function(x, arg, call = rlang::caller_env()) {
   bad <- !is.numeric(x) || length(x) == 0L || !rlang::is_named(x) ||
     anyNA(x) || anyDuplicated(names(x)) > 0L
@@ -529,7 +515,6 @@ check_plan_numbers <- function(x, arg, call = rlang::caller_env()) {
   x
 }
 
-#' @noRd
 check_plan_grid <- function(grid, call = rlang::caller_env()) {
   needed <- c("n_subjects", "n_trials")
   bad <- !is.data.frame(grid) || !all(needed %in% names(grid)) ||
@@ -562,12 +547,8 @@ check_plan_grid <- function(grid, call = rlang::caller_env()) {
   )
 }
 
-#' Replace the entries of a defaults list that a caller names
-#'
-#' `[<-` with `list()`, so that an explicit `NULL` (bmm's default prior,
-#' say) replaces the entry rather than deleting it.
-#'
-#' @noRd
+# `[<-` with `list()`, so that an explicit `NULL` (bmm's default prior, say)
+# replaces the entry rather than deleting it.
 merge_plan_list <- function(base, given, arg, call = rlang::caller_env()) {
   if (is.null(given)) {
     return(base)
@@ -586,12 +567,9 @@ merge_plan_list <- function(base, given, arg, call = rlang::caller_env()) {
   out
 }
 
-#' Drop the entry's reason for a field the call changed without one
-#'
-#' `field` is `"prior"` or `"range"`, its reason `<field>_reason`; the
-#' field counts as changed when it is given and differs from the entry's
-#' as `plan_key()` stores it.
-#' @noRd
+# `field` is "prior" or "range", its reason `<field>_reason`; the field counts
+# as changed when it is given and differs from the entry's as `plan_key()`
+# stores it.
 drop_inherited_reason <- function(merged, base, given, field) {
   reason <- paste0(field, "_reason")
   changed <- field %in% given &&
@@ -600,13 +578,9 @@ drop_inherited_reason <- function(merged, base, given, field) {
   merged
 }
 
-#' A sampler list may not carry a prior
-#'
-#' In `sampler` it would reach every recovery fit, which the card says fit
-#' under bmm's defaults; in the calibration's or the prior check's sampler
-#' it collides with the prior the stage passes itself. An abbreviation
-#' (`pri`) reaches `bmm::bmm()`'s `prior` by partial matching.
-#' @noRd
+# A prior in `sampler` would reach every recovery fit, which the card says fit
+# under bmm's defaults; in the calibration's or the prior check's sampler it
+# collides with the prior the stage passes itself.
 check_plan_sampler_prior <- function(x, arg, call = rlang::caller_env()) {
   offending <- prior_abbreviations(names(x))
   if (length(offending) == 0L) {
@@ -622,8 +596,7 @@ check_plan_sampler_prior <- function(x, arg, call = rlang::caller_env()) {
   )
 }
 
-#' A reason printed on the card: `NULL`, or one string with something in it
-#' @noRd
+# a reason is printed on the card: `NULL`, or one string with something in it
 check_plan_reason <- function(x, arg, call = rlang::caller_env()) {
   if (is.null(x)) {
     return(NULL)
@@ -648,7 +621,6 @@ check_plan_reason <- function(x, arg, call = rlang::caller_env()) {
   x
 }
 
-#' @noRd
 check_plan_design <- function(x, arg, call = rlang::caller_env()) {
   for (field in c("n_subjects", "n_trials")) {
     check_count(x[[field]], paste0(arg, "$", field), call = call)
@@ -656,7 +628,6 @@ check_plan_design <- function(x, arg, call = rlang::caller_env()) {
   invisible(x)
 }
 
-#' @noRd
 check_plan_prior <- function(prior, call = rlang::caller_env()) {
   if (is.null(prior) || inherits(prior, "brmsprior")) {
     return(invisible(prior))
@@ -675,13 +646,10 @@ check_plan_prior <- function(prior, call = rlang::caller_env()) {
   invisible(prior)
 }
 
-#' The provenance columns a reference table carries (D85)
-#' @noRd
 reference_provenance_columns <- function() {
   c("package", "version", "call", "data_hash", "date", "source")
 }
 
-#' @noRd
 check_plan_reference <- function(reference, call = rlang::caller_env()) {
   if (is.null(reference)) {
     return(NULL)
@@ -708,7 +676,6 @@ check_plan_reference <- function(reference, call = rlang::caller_env()) {
   tibble::as_tibble(reference)
 }
 
-#' @noRd
 merge_plan_criteria <- function(criteria, call = rlang::caller_env()) {
   out <- default_validation_criteria()
   if (is.null(criteria)) {
@@ -902,7 +869,6 @@ resolve_reference_trials <- function(plan, call = rlang::caller_env()) {
   as.integer(given)
 }
 
-#' @noRd
 check_plan_string <- function(x, arg, call = rlang::caller_env()) {
   if (is.null(x)) {
     return(NA_character_)
@@ -916,12 +882,9 @@ check_plan_string <- function(x, arg, call = rlang::caller_env()) {
   x
 }
 
-#' Why the data requirements stage cannot run on a plan, or `NA`
-#'
-#' D83 reads the smallest `n_trials` off the person-level correlation at
-#' `criteria$read_off_n_subjects`: it needs a subject-varying parameter,
-#' that many subjects in the grid, and two numbers of trials there.
-#' @noRd
+# The stage reads the smallest `n_trials` off the person-level correlation at
+# `criteria$read_off_n_subjects`: it needs a subject-varying parameter, that
+# many subjects in the grid, and two numbers of trials there.
 data_requirements_reason <- function(varying, grid, criteria) {
   n <- criteria$read_off_n_subjects
   trials <- unique(grid$n_trials[grid$n_subjects == n])
@@ -936,8 +899,6 @@ data_requirements_reason <- function(varying, grid, criteria) {
   }
 }
 
-#' The stage table of a plan, before anything runs
-#' @noRd
 plan_stages <- function(stages, individual, reference,
                         requirements = NA_character_,
                         call = rlang::caller_env()) {
@@ -1010,14 +971,8 @@ plan_stages <- function(stages, individual, reference,
   )
 }
 
-#' What a plan's hash is computed over
-#'
-#' Formulas enter deparsed and functions as their text, as in the cache
-#' key, so that an environment never changes the hash. The seeds, the
-#' owner, the version string, the bmmtools version and the reasons are
-#' left out (D84): the hash answers whether what is planned changed.
-#'
-#' @noRd
+# The seeds, the owner, the version string, the bmmtools version and the reasons
+# are left out: the hash answers whether what is planned changed.
 plan_hash_input <- function(plan) {
   excluded <- c(
     "seed", "seeds", "owner", "version", "bmmtools_version", "hash",
@@ -1042,8 +997,9 @@ without_plan_reasons <- function(fields) {
   fields
 }
 
-#' Reduce a plan field to what can be hashed reproducibly
-#' @noRd
+# A plan field reduced to what can be hashed reproducibly: formulas enter
+# deparsed and functions as their text, as in the cache key, so that an
+# environment never changes the hash.
 plan_key <- function(x) {
   if (is.null(x)) {
     return(NULL)
@@ -1065,7 +1021,6 @@ plan_key <- function(x) {
   x
 }
 
-#' @noRd
 plan_hash <- function(plan) {
   rlang::hash(plan_hash_input(plan))
 }
@@ -1147,7 +1102,6 @@ print.bmmtools_validation_plan <- function(x, ...) {
   invisible(x)
 }
 
-#' @noRd
 format_plan_value <- function(v) {
   if (is.null(v)) {
     return("NULL")
@@ -1158,12 +1112,10 @@ format_plan_value <- function(v) {
   paste(format(v), collapse = ", ")
 }
 
-#' @noRd
 format_plan_version <- function(version) {
   if (is.na(version)) "unversioned" else version
 }
 
-#' @noRd
 na_or <- function(x, y) {
   if (is.null(x) || (length(x) == 1L && is.na(x))) y else x
 }
@@ -1208,7 +1160,6 @@ read_plan <- function(file) {
   plan
 }
 
-#' @noRd
 check_plan_file <- function(file, call = rlang::caller_env()) {
   if (!is.character(file) || length(file) != 1L || is.na(file)) {
     cli::cli_abort(
@@ -1219,7 +1170,6 @@ check_plan_file <- function(file, call = rlang::caller_env()) {
   invisible(file)
 }
 
-#' @noRd
 check_validation_plan <- function(plan, arg = "plan",
                                   call = rlang::caller_env()) {
   if (!inherits(plan, "bmmtools_validation_plan")) {
