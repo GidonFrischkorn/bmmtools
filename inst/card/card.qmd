@@ -506,8 +506,9 @@ performance_section <- function() {
   }
   runs <- as.data.frame(bench$summary)
   machine <- as.data.frame(bench$machine)
-  # the speed-up is said and shown only where a threaded run defines it
-  threaded <- any(runs$threads > 1, na.rm = TRUE)
+  # the speed-up is said and shown only where some implementation has one: a
+  # threaded implementation without a finished one-thread run has none
+  threaded <- any(!is.na(runs$speedup))
   cat(
     "\n### Performance\n\n",
     "A benchmark separate from this run fitted one data set of ",
