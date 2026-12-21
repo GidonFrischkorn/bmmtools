@@ -79,8 +79,9 @@
 #'
 #' `benchmark` is `null` unless a benchmark was given; then it has `record`,
 #' the path of the benchmark's summary CSV under the site's root
-#' (`cards/<model>/benchmark-summary.csv`, where [write_benchmark_record()]
-#' writes it when its `dir` is the site's `cards` folder), `date` (the day
+#' (`cards/<card>/benchmark-summary.csv`, where [write_benchmark_record()]
+#' writes it when its `dir` is the site's `cards` folder and its `card`
+#' is this summary's), `date` (the day
 #' the benchmark started, in UTC), `machine` (`cpu_model`, `cores`,
 #' `cmdstan_version`, `load_start` and `load_end`, the 1-minute load before
 #' the first run and after the last (the end includes the benchmark's own
@@ -117,20 +118,10 @@
 write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
   result <- read_previous_validation(result, "result", allow_null = FALSE)
   check_json_path(path)
-  card <- card %||% sub("\\.json$", "", basename(path))
-  if (!rlang::is_string(card) || !grepl("^[a-z][a-z0-9_]*$", card)) {
-    # nolint next: object_usage_linter. Used by cli's glue interpolation.
-    found <- if (rlang::is_string(card)) {
-      cli::format_inline("{.val {card}}")
-    } else {
-      cli::format_inline("{.obj_type_friendly {card}}")
-    }
-    cli::cli_abort(c(
-      "{.arg card} must be lower-case letters, digits and underscores, \\
-       starting with a letter, not {found}.",
-      i = "Without {.arg card}, the name of {.arg path} is used."
-    ))
-  }
+  card <- check_card_name(
+    card %||% sub("\\.json$", "", basename(path)),
+    cli::format_inline("the name of {.arg path}")
+  )
   if (!is.null(benchmark)) {
     benchmark <- check_published_benchmark(benchmark, result)
   }
@@ -227,11 +218,12 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
   }
 
   # copied from the record as it was published, without recomputing; the CSV
-  # lies where write_benchmark_record() puts it under the site's cards folder
+  # lies where write_benchmark_record() puts it under the site's cards
+  # folder, in the folder of the card's name
   summary_benchmark <- if (!is.null(benchmark)) {
     machine <- benchmark$machine
     list(
-      record = paste0("cards/", benchmark$model, "/benchmark-summary.csv"),
+      record = paste0("cards/", card, "/benchmark-summary.csv"),
       date = format(machine$timestamp[[1L]], "%Y-%m-%d", tz = "UTC"),
       machine = list(
         cpu_model = string_or_na(machine$cpu_model),

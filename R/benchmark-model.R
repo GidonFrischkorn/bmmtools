@@ -682,29 +682,40 @@ benchmark_gate <- function(x, bar = 1.2, metric = "us_per_gradient",
 #'
 #' `r lifecycle::badge("experimental")`
 #'
-#' Writes `<dir>/<model>/benchmark.rds`, the full record of a
-#' [benchmark_model()] call, and `<dir>/<model>/benchmark-summary.csv`, one
+#' Writes `<dir>/<card>/benchmark.rds`, the full record of a
+#' [benchmark_model()] call, and `<dir>/<card>/benchmark-summary.csv`, one
 #' row per implementation from the record's summary with the design, the
-#' machine and the package versions. The same result or record, or the
-#' record read back with `readRDS()`, puts the benchmark on the model's card
-#' with [render_card()] and into its summary with [write_card_summary()].
+#' machine and the package versions. The folder is named for the card the
+#' benchmark belongs to, which is the model's name unless `card` says
+#' otherwise: two cards of one model, or a card named differently from its
+#' model, each keep their own benchmark. The same result or record, or the
+#' record read back with `readRDS()`, puts the benchmark on the card with
+#' [render_card()] and into its summary with [write_card_summary()], whose
+#' `card` names the same folder.
 #'
 #' @param x A [benchmark_model()] result, or its `record`.
-#' @param dir The directory the model's folder is made in.
+#' @param dir The directory the card's folder is made in.
 #' @param force Write a record that is not publishable: its CPU model, its
 #'   number of cores or its load at the start is unknown, or that load is
 #'   above half the cores.
+#' @param card The card's name: lower-case letters, digits and
+#'   underscores, starting with a letter. `NULL` takes the record's model
+#'   name. The record itself does not store it.
 #'
 #' @return The two paths, invisibly.
 #'
 #' @examples
 #' \dontrun{
-#' write_benchmark_record(benchmark_model(plan), "cards")
+#' published <- benchmark_model(plan)
+#' write_benchmark_record(published, "cards")
+#' # the benchmark of a card named differently from its model, written to
+#' # cards/sdm_laplace/
+#' write_benchmark_record(published, "cards", card = "sdm_laplace")
 #' }
 #'
 #' @seealso [benchmark_model()], [render_card()], [write_card_summary()]
 #' @export
-write_benchmark_record <- function(x, dir, force = FALSE) {
+write_benchmark_record <- function(x, dir, force = FALSE, card = NULL) {
   record <- check_published_benchmark(x, arg = "x")
   if (!is.character(dir) || length(dir) != 1L || is.na(dir)) {
     cli::cli_abort(
@@ -714,6 +725,11 @@ write_benchmark_record <- function(x, dir, force = FALSE) {
   if (!is.logical(force) || length(force) != 1L || is.na(force)) {
     cli::cli_abort("{.arg force} must be {.code TRUE} or {.code FALSE}.")
   }
+  card <- if (is.null(card)) {
+    record$model
+  } else {
+    check_card_name(card, "the model's name")
+  }
   if (!isTRUE(record$machine$publishable) && !force) {
     cli::cli_abort(c(
       "The record is not publishable: \\
@@ -722,7 +738,7 @@ write_benchmark_record <- function(x, dir, force = FALSE) {
            {.code force = TRUE} writes it anyway."
     ))
   }
-  folder <- file.path(dir, record$model)
+  folder <- file.path(dir, card)
   dir.create(folder, recursive = TRUE, showWarnings = FALSE)
   rds <- file.path(folder, "benchmark.rds")
   csv <- file.path(folder, "benchmark-summary.csv")

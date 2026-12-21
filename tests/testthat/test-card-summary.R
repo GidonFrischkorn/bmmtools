@@ -643,11 +643,9 @@ test_that("a benchmark is copied from its record, the result unchanged", {
   benchmark <- json$benchmark
 
   expect_named(benchmark, c("record", "date", "machine", "implementations"))
-  # where write_benchmark_record() writes the CSV under a site's cards folder
-  expect_identical(
-    benchmark$record,
-    paste0("cards/", record$model, "/benchmark-summary.csv")
-  )
+  # where write_benchmark_record() writes the CSV under a site's cards
+  # folder: the folder is the card's name, here the file's
+  expect_identical(benchmark$record, "cards/mock/benchmark-summary.csv")
   expect_identical(benchmark$date, "2026-01-01")
   machine <- record$machine
   expect_identical(benchmark$machine, list(
@@ -683,6 +681,33 @@ test_that("a benchmark is copied from its record, the result unchanged", {
   write_card_summary(result, again, benchmark = from_result)
   expect_identical(readLines(again), readLines(path))
   expect_identical(result, kept)
+})
+
+test_that("the benchmark's path follows the card's name, not the model's", {
+  skip_card_summary()
+  result <- summary_base_result()
+  record <- hand_benchmark_record(result)
+  dir <- withr::local_tempdir()
+  # the base's path for a card named like its model is cards/<model>/..., and
+  # a card of another name has its own folder
+  cases <- list(
+    like_the_model = list(
+      card = record$model,
+      record = paste0("cards/", record$model, "/benchmark-summary.csv")
+    ),
+    other_name = list(
+      card = "second_card", record = "cards/second_card/benchmark-summary.csv"
+    )
+  )
+  for (case in names(cases)) {
+    path <- file.path(dir, paste0(case, ".json"))
+    write_card_summary(
+      result, path, card = cases[[case]]$card, benchmark = record
+    )
+    json <- jsonlite::read_json(path, simplifyVector = FALSE)
+    expect_identical(json$card, cases[[case]]$card, info = case)
+    expect_identical(json$benchmark$record, cases[[case]]$record, info = case)
+  }
 })
 
 test_that("the end load follows the start load, a number or null", {

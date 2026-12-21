@@ -656,6 +656,78 @@ test_that("an unpublishable record is written only when forced", {
   expect_true(all(columns %in% names(table)))
 })
 
+test_that("the record's folder is the card's name, the model's by default", {
+  result <- structure(
+    list(
+      plan = list(model_name = "sdm"),
+      run_info = data.frame(
+        when = "start", bmm_version = "1.4.2", bmm_ref = NA_character_
+      )
+    ),
+    class = "bmmtools_validation"
+  )
+  record <- hand_benchmark_record(result)
+  dir <- withr::local_tempdir()
+  files <- c("benchmark.rds", "benchmark-summary.csv")
+
+  paths <- write_benchmark_record(record, dir)
+  expect_identical(unname(paths), file.path(dir, "sdm", files))
+  paths <- write_benchmark_record(record, dir, card = "sdm_laplace")
+  expect_identical(unname(paths), file.path(dir, "sdm_laplace", files))
+  # the record is written as it is, the CSV keeps the model
+  expect_identical(readRDS(paths[["rds"]]), record)
+  expect_identical(utils::read.csv(paths[["csv"]])$model, c("sdm", "sdm"))
+  # the CSV has the machine's end load beside its start load
+  columns <- names(utils::read.csv(paths[["csv"]]))
+  expect_identical(
+    columns[match("load_start", columns) + 0:1], c("load_start", "load_end")
+  )
+
+  # `force` still works, by position and by name
+  busy <- hand_benchmark_record(result, publishable = FALSE)
+  expect_error(write_benchmark_record(busy, dir, card = "other"), "publishable")
+  for (written in list(
+    write_benchmark_record(busy, dir, TRUE, card = "by_position"),
+    write_benchmark_record(busy, dir, force = TRUE, card = "by_name")
+  )) {
+    expect_true(file.exists(written[["rds"]]))
+  }
+  expect_identical(
+    basename(dirname(unname(
+      write_benchmark_record(busy, dir, TRUE)[["rds"]]
+    ))),
+    "sdm"
+  )
+
+  invalid <- list(
+    upper_case = list("Sdm", '"Sdm"'),
+    leading_digit = list("1sdm", '"1sdm"'),
+    path_separator = list("a/b", '"a/b"'),
+    not_a_string = list(1, "a number"),
+    several = list(c("a", "b"), "a character vector")
+  )
+  fresh <- withr::local_tempdir()
+  for (case in names(invalid)) {
+    message <- tryCatch(
+      write_benchmark_record(record, fresh, card = invalid[[case]][[1L]]),
+      error = function(e) conditionMessage(e)
+    )
+    one_line <- sub(
+      "\\. [i\u2139] ", ". ", gsub("\\s+", " ", cli::ansi_strip(message))
+    )
+    expect_identical(
+      one_line,
+      paste0(
+        "`card` must be lower-case letters, digits and underscores, ",
+        "starting with a letter, not ", invalid[[case]][[2L]], ". ",
+        "Without `card`, the model's name is used."
+      ),
+      info = case
+    )
+  }
+  expect_length(list.files(fresh), 0L)
+})
+
 test_that("a benchmark is refused where it is not of the card's run", {
   # a result as the card and the card summary read it, without a run
   result <- structure(
