@@ -104,7 +104,7 @@ gradient over this implementation's;
 \details{
 Fits the model a \code{\link[=validation_plan]{validation_plan()}} validates, on one data set of a
 fixed design, in rotated rounds per thread count, and returns every run
-with a record that can be published beside the model's card and used as
+with a record that can be published beside the card and used as
 the reference of a later call. The current code and, with a
 \code{reference}, the published code are fitted by the same route (the Stan
 program, its data and its initial values through cmdstanr), so that a

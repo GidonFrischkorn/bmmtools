@@ -508,7 +508,7 @@ performance_section <- function() {
   machine <- as.data.frame(bench$machine)
   # the speed-up is said and shown only where some implementation has one: a
   # threaded implementation without a finished one-thread run has none
-  threaded <- any(!is.na(runs$speedup))
+  has_speedup <- any(!is.na(runs$speedup))
   cat(
     "\n### Performance\n\n",
     "A benchmark separate from this run fitted one data set of ",
@@ -519,7 +519,7 @@ performance_section <- function() {
     ". Times are medians over its recorded runs, in milliseconds per ",
     "gradient; the effective draws are per chain and second of sampling, ",
     "so more is better",
-    if (threaded) {
+    if (has_speedup) {
       paste0(
         "; the speed-up is the time per gradient at one thread over the ",
         "time at this implementation's threads, so above one the threads ",
@@ -559,7 +559,7 @@ performance_section <- function() {
     ),
     check.names = FALSE
   )
-  if (!threaded) table[["speed-up over one thread"]] <- NULL
+  if (!has_speedup) table[["speed-up over one thread"]] <- NULL
   md_table(table)
   load_text <- function(load) if (is.na(load)) "unknown" else fmt(load)
   cat(
