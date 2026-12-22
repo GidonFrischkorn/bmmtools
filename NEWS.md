@@ -21,12 +21,13 @@
 * New `benchmark_model()` (experimental) measures one model's cost per
   gradient and ESS per second on a fixed design from a `validation_plan()`,
   per thread count, and returns a record to publish with
-  `write_benchmark_record()` into a folder named for the card (the model's
-  name unless you pass `card`). Its machine has the load at the start and
-  end; the start alone decides whether it is publishable. Run again with that record as `reference`,
-  `benchmark_gate()` judges the current code against the published one at a
-  bar of 1.2 and states how likely an unchanged model was to pass. The
-  `validation_defaults()` entries gain `benchmark$design` (#57).
+  `write_benchmark_record()` into the card's folder (the model's name
+  unless you pass `card`). It has the load at the start and end; the start
+  alone decides whether it is publishable. Run again with that record as
+  `reference`, `benchmark_gate()` judges the current code against the
+  published one at a bar of 1.2 and states how likely an unchanged model
+  was to pass. The `validation_defaults()` entries gain `benchmark$design`
+  (#57).
 
 * `benchmark()` gains `order = "rotate"` and `seeds` (one per round); every
   row gains `load_start` and `load_end`, the machine's load around the fit.
