@@ -45,9 +45,9 @@ version and commit as \code{result}. The card then gets a section
 implementation its threads per chain, the median milliseconds per
 gradient in sampling and in warmup, the median bulk and tail effective
 draws per chain and second of sampling, the speed-up over one thread
-(when an implementation is threaded), how many of its runs converged
-and how many failed; then the machine (CPU, cores, the
-load at the start, CmdStan) and the day it ran. A record that is not
+(when a one-thread run defines it), how many of its runs converged and
+how many failed; then the machine (CPU, cores, the load at the start
+and at the end, CmdStan) and the day it ran. A record that is not
 publishable says so and why. Every number is read off the record. The
 record is passed to the template beside the result, and \code{result} is
 not changed; a template of your own then also takes the parameter

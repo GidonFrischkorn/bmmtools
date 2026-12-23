@@ -1026,8 +1026,8 @@ test_that("a benchmark gets a Performance section after Computation", {
   expect_match(
     section,
     paste(
-      "Machine: Test CPU, 8 cores, load 1.5 at the start; CmdStan 2.40.0;",
-      "2026-01-01."
+      "Machine: Test CPU, 8 cores, load 1.5 at the start and 2.5 at the end,",
+      "which includes the benchmark's own chains; CmdStan 2.40.0; 2026-01-01."
     ),
     fixed = TRUE
   )
@@ -1037,6 +1037,33 @@ test_that("a benchmark gets a Performance section after Computation", {
     fixed = TRUE
   )
   expect_match(section, "so above one the threads are faster.", fixed = TRUE)
+  expect_match(section, "speed-up over one thread", fixed = TRUE)
+  expect_identical(
+    card_unexplained_numbers(out, card$result, record), character()
+  )
+})
+
+test_that("a record without a speed-up shows neither sentence nor column", {
+  skip_card_render()
+  card <- rendered()
+  # two threads only, as when the one-thread implementation was not run: no
+  # row has a speed-up to explain
+  record <- hand_benchmark_record(card$result)
+  record$summary <- record$summary[2L, ]
+  record$summary$speedup <- NA_real_
+  out <- file.path(withr::local_tempdir(), "card.html")
+  render_card(file.path(card$dir, "result.rds"), out, benchmark = record)
+  section <- card_section(
+    card_visible_text(out), "Performance", "Identifiability"
+  )
+  expect_match(
+    section, "(2000 data rows) with one implementation.", fixed = TRUE
+  )
+  expect_no_match(section, "speed-up", fixed = TRUE)
+  expect_no_match(section, "threads are faster", fixed = TRUE)
+  expect_match(
+    section, "current:2 2 0.617 0.951 165 133 4 of 4 runs", fixed = TRUE
+  )
   expect_identical(
     card_unexplained_numbers(out, card$result, record), character()
   )
@@ -1063,10 +1090,12 @@ test_that("failed runs are counted beside the converged ones", {
     card_visible_text(out), "Performance", "Identifiability"
   )
   expect_match(section, "3 of 5 runs; 1 run failed", fixed = TRUE)
+  # no implementation has a speed-up, so the column is not shown
   expect_match(
-    section, "current:2 2 – – – – – 0 of 2 runs; 2 runs failed",
+    section, "current:2 2 – – – – 0 of 2 runs; 2 runs failed",
     fixed = TRUE
   )
+  expect_no_match(section, "speed-up", fixed = TRUE)
   expect_identical(
     card_unexplained_numbers(out, card$result, record), character()
   )
@@ -1077,7 +1106,7 @@ test_that("an unpublishable benchmark says why, in the singular where one", {
   card <- rendered()
   record <- hand_benchmark_record(
     card$result,
-    cores = 1L, load_start = 3, publishable = FALSE,
+    cores = 1L, load_start = 3, load_end = 3.5, publishable = FALSE,
     unpublishable_reason = "the load at the start (3) exceeds half the 1 cores"
   )
   record$design <- list(n_subjects = 1L, n_trials = 1L)

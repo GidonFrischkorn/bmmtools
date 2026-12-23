@@ -506,8 +506,9 @@ performance_section <- function() {
   }
   runs <- as.data.frame(bench$summary)
   machine <- as.data.frame(bench$machine)
-  # the speed-up is said and shown only where a threaded run defines it
-  threaded <- any(runs$threads > 1, na.rm = TRUE)
+  # the speed-up is said and shown only where some implementation has one: a
+  # threaded implementation without a finished one-thread run has none
+  has_speedup <- any(!is.na(runs$speedup))
   cat(
     "\n### Performance\n\n",
     "A benchmark separate from this run fitted one data set of ",
@@ -518,7 +519,7 @@ performance_section <- function() {
     ". Times are medians over its recorded runs, in milliseconds per ",
     "gradient; the effective draws are per chain and second of sampling, ",
     "so more is better",
-    if (threaded) {
+    if (has_speedup) {
       paste0(
         "; the speed-up is the time per gradient at one thread over the ",
         "time at this implementation's threads, so above one the threads ",
@@ -558,13 +559,15 @@ performance_section <- function() {
     ),
     check.names = FALSE
   )
-  if (!threaded) table[["speed-up over one thread"]] <- NULL
+  if (!has_speedup) table[["speed-up over one thread"]] <- NULL
   md_table(table)
-  load <- machine$load_start[[1L]]
+  load_text <- function(load) if (is.na(load)) "unknown" else fmt(load)
   cat(
     "\nMachine: ", text(machine$cpu_model[[1L]]), ", ",
     plural(machine$cores[[1L]], "core"), ", load ",
-    if (is.na(load)) "unknown" else fmt(load), " at the start; CmdStan ",
+    load_text(machine$load_start[[1L]]), " at the start and ",
+    load_text(machine$load_end[[1L]]), " at the end, which includes the ",
+    "benchmark's own chains; CmdStan ",
     text(machine$cmdstan_version[[1L]]), "; ",
     text(format(machine$timestamp[[1L]], "%Y-%m-%d", tz = "UTC")), ".\n",
     sep = ""

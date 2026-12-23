@@ -4,16 +4,20 @@
 \alias{write_benchmark_record}
 \title{Write a benchmark record where a card site can publish it}
 \usage{
-write_benchmark_record(x, dir, force = FALSE)
+write_benchmark_record(x, dir, force = FALSE, card = NULL)
 }
 \arguments{
 \item{x}{A \code{\link[=benchmark_model]{benchmark_model()}} result, or its \code{record}.}
 
-\item{dir}{The directory the model's folder is made in.}
+\item{dir}{The directory the card's folder is made in.}
 
 \item{force}{Write a record that is not publishable: its CPU model, its
 number of cores or its load at the start is unknown, or that load is
 above half the cores.}
+
+\item{card}{The card's name: lower-case letters, digits and
+underscores, starting with a letter. \code{NULL} takes the record's model
+name. The record itself does not store it.}
 }
 \value{
 The two paths, invisibly.
@@ -22,16 +26,24 @@ The two paths, invisibly.
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
 }
 \details{
-Writes \verb{<dir>/<model>/benchmark.rds}, the full record of a
-\code{\link[=benchmark_model]{benchmark_model()}} call, and \verb{<dir>/<model>/benchmark-summary.csv}, one
+Writes \verb{<dir>/<card>/benchmark.rds}, the full record of a
+\code{\link[=benchmark_model]{benchmark_model()}} call, and \verb{<dir>/<card>/benchmark-summary.csv}, one
 row per implementation from the record's summary with the design, the
-machine and the package versions. The same result or record, or the
-record read back with \code{readRDS()}, puts the benchmark on the model's card
-with \code{\link[=render_card]{render_card()}} and into its summary with \code{\link[=write_card_summary]{write_card_summary()}}.
+machine and the package versions. The folder is named for the card the
+benchmark belongs to, which is the model's name unless \code{card} says
+otherwise: two cards of one model, or a card named differently from its
+model, each keep their own benchmark. The same result or record, or the
+record read back with \code{readRDS()}, puts the benchmark on the card with
+\code{\link[=render_card]{render_card()}} and into its summary with \code{\link[=write_card_summary]{write_card_summary()}}, whose
+\code{card} names the same folder.
 }
 \examples{
 \dontrun{
-write_benchmark_record(benchmark_model(plan), "cards")
+published <- benchmark_model(plan)
+write_benchmark_record(published, "cards")
+# the benchmark of a card named differently from its model, written to
+# cards/sdm_laplace/
+write_benchmark_record(published, "cards", card = "sdm_laplace")
 }
 
 }

@@ -4,7 +4,7 @@
 #'
 #' Fits the model a [validation_plan()] validates, on one data set of a
 #' fixed design, in rotated rounds per thread count, and returns every run
-#' with a record that can be published beside the model's card and used as
+#' with a record that can be published beside the card and used as
 #' the reference of a later call. The current code and, with a
 #' `reference`, the published code are fitted by the same route (the Stan
 #' program, its data and its initial values through cmdstanr), so that a
@@ -64,7 +64,8 @@
 #'     later call can fit the same program on the same data from the same
 #'     start without the bmm build that made it;
 #'   * `machine`: the [run_info()] row at the start without the host
-#'     name, `load_start`,
+#'     name, `load_start` and `load_end` (the 1-minute load before the
+#'     first run and after the last, `NA` where it cannot be read),
 #'     `publishable` and `unpublishable_reason`;
 #'   * `summary`: one row per implementation with the recorded runs
 #'     (`n_runs`, `n_converged`, `n_not_converged`, `n_error`), the median
@@ -77,10 +78,11 @@
 #'
 #' @details
 #' A record is publishable when the machine names its CPU and its cores
-#' and its 1-minute load at the start is at most half its cores. Inside a
-#' sandbox that hides the machine, the record is not publishable; the
-#' ratios of [benchmark_gate()] are taken within one call and are still
-#' judged.
+#' and its 1-minute load at the start is at most half its cores. The load
+#' at the end includes the benchmark's own chains and is reported, not
+#' judged. Inside a sandbox that hides the machine, the record is not
+#' publishable; the ratios of [benchmark_gate()] are taken within one call
+#' and are still judged.
 #'
 #' Short runs often fall below the convergence bar on effective sample
 #' size. They are kept and counted, per implementation, in the record's
@@ -286,6 +288,7 @@ benchmark_model <- function(plan,
     runs = runs, warmup_runs = warmup_runs, compile = FALSE,
     on_error = on_error, order = "rotate", seeds = seeds, .metrics = .metrics
   )
+  load_end <- machine_load()
   # the thread count each implementation was asked for, whatever `.metrics`
   # reads off the fit
   out$fit_threads <- implementations$threads[
@@ -353,6 +356,7 @@ benchmark_model <- function(plan,
     }
   )
   machine$load_start <- load_start
+  machine$load_end <- load_end
   machine$publishable <- length(reasons) == 0L
   machine$unpublishable_reason <- if (length(reasons) == 0L) {
     NA_character_
@@ -678,29 +682,40 @@ benchmark_gate <- function(x, bar = 1.2, metric = "us_per_gradient",
 #'
 #' `r lifecycle::badge("experimental")`
 #'
-#' Writes `<dir>/<model>/benchmark.rds`, the full record of a
-#' [benchmark_model()] call, and `<dir>/<model>/benchmark-summary.csv`, one
+#' Writes `<dir>/<card>/benchmark.rds`, the full record of a
+#' [benchmark_model()] call, and `<dir>/<card>/benchmark-summary.csv`, one
 #' row per implementation from the record's summary with the design, the
-#' machine and the package versions. The same result or record, or the
-#' record read back with `readRDS()`, puts the benchmark on the model's card
-#' with [render_card()] and into its summary with [write_card_summary()].
+#' machine and the package versions. The folder is named for the card the
+#' benchmark belongs to, which is the model's name unless `card` says
+#' otherwise: two cards of one model, or a card named differently from its
+#' model, each keep their own benchmark. The same result or record, or the
+#' record read back with `readRDS()`, puts the benchmark on the card with
+#' [render_card()] and into its summary with [write_card_summary()], whose
+#' `card` names the same folder.
 #'
 #' @param x A [benchmark_model()] result, or its `record`.
-#' @param dir The directory the model's folder is made in.
+#' @param dir The directory the card's folder is made in.
 #' @param force Write a record that is not publishable: its CPU model, its
 #'   number of cores or its load at the start is unknown, or that load is
 #'   above half the cores.
+#' @param card The card's name: lower-case letters, digits and
+#'   underscores, starting with a letter. `NULL` takes the record's model
+#'   name. The record itself does not store it.
 #'
 #' @return The two paths, invisibly.
 #'
 #' @examples
 #' \dontrun{
-#' write_benchmark_record(benchmark_model(plan), "cards")
+#' published <- benchmark_model(plan)
+#' write_benchmark_record(published, "cards")
+#' # the benchmark of a card named differently from its model, written to
+#' # cards/sdm_laplace/
+#' write_benchmark_record(published, "cards", card = "sdm_laplace")
 #' }
 #'
 #' @seealso [benchmark_model()], [render_card()], [write_card_summary()]
 #' @export
-write_benchmark_record <- function(x, dir, force = FALSE) {
+write_benchmark_record <- function(x, dir, force = FALSE, card = NULL) {
   record <- check_published_benchmark(x, arg = "x")
   if (!is.character(dir) || length(dir) != 1L || is.na(dir)) {
     cli::cli_abort(
@@ -710,6 +725,11 @@ write_benchmark_record <- function(x, dir, force = FALSE) {
   if (!is.logical(force) || length(force) != 1L || is.na(force)) {
     cli::cli_abort("{.arg force} must be {.code TRUE} or {.code FALSE}.")
   }
+  card <- if (is.null(card)) {
+    record$model
+  } else {
+    check_card_name(card, "the model's name")
+  }
   if (!isTRUE(record$machine$publishable) && !force) {
     cli::cli_abort(c(
       "The record is not publishable: \\
@@ -718,7 +738,7 @@ write_benchmark_record <- function(x, dir, force = FALSE) {
            {.code force = TRUE} writes it anyway."
     ))
   }
-  folder <- file.path(dir, record$model)
+  folder <- file.path(dir, card)
   dir.create(folder, recursive = TRUE, showWarnings = FALSE)
   rds <- file.path(folder, "benchmark.rds")
   csv <- file.path(folder, "benchmark-summary.csv")
@@ -747,7 +767,8 @@ published_benchmark_fields <- function() {
     design = c("n_subjects", "n_trials"),
     machine = c(
       "cpu_model", "cores", "cmdstan_version", "timestamp", "load_start",
-      "publishable", "unpublishable_reason", "bmm_version", "bmm_ref"
+      "load_end", "publishable", "unpublishable_reason", "bmm_version",
+      "bmm_ref"
     ),
     summary = c(
       "implementation", "threads", "us_per_gradient_median",

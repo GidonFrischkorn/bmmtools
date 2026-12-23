@@ -59,9 +59,9 @@
 #'   implementation its threads per chain, the median milliseconds per
 #'   gradient in sampling and in warmup, the median bulk and tail effective
 #'   draws per chain and second of sampling, the speed-up over one thread
-#'   (when an implementation is threaded), how many of its runs converged
-#'   and how many failed; then the machine (CPU, cores, the
-#'   load at the start, CmdStan) and the day it ran. A record that is not
+#'   (when a one-thread run defines it), how many of its runs converged and
+#'   how many failed; then the machine (CPU, cores, the load at the start
+#'   and at the end, CmdStan) and the day it ran. A record that is not
 #'   publishable says so and why. Every number is read off the record. The
 #'   record is passed to the template beside the result, and `result` is
 #'   not changed; a template of your own then also takes the parameter
@@ -188,6 +188,29 @@ render_card <- function(result, output, format = "html", template = NULL,
     ))
   }
   invisible(output)
+}
+
+# The one statement of what a card's name is, for the writers that name a
+# card's files. `default` finishes "Without `card`, ... is used": what the
+# calling writer takes when `card` is not given.
+check_card_name <- function(card, default, call = rlang::caller_env()) {
+  if (rlang::is_string(card) && grepl("^[a-z][a-z0-9_]*$", card)) {
+    return(card)
+  }
+  # nolint next: object_usage_linter. Used by cli's glue interpolation.
+  found <- if (rlang::is_string(card)) {
+    cli::format_inline("{.val {card}}")
+  } else {
+    cli::format_inline("{.obj_type_friendly {card}}")
+  }
+  cli::cli_abort(
+    c(
+      "{.arg card} must be lower-case letters, digits and underscores, \\
+       starting with a letter, not {found}.",
+      i = "Without {.arg card}, {default} is used."
+    ),
+    call = call
+  )
 }
 
 # The figure step, a seam for the tests: the population and subject

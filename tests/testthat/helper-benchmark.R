@@ -216,7 +216,7 @@ hand_benchmark_record <- function(result, ...) {
     cores = 8L, cpu_model = "Test CPU", bmm_version = start$bmm_version,
     bmm_ref = ref, cmdstan_version = "2.40.0",
     timestamp = as.POSIXct("2026-01-01 12:00:00", tz = "UTC"),
-    load_start = 1.5, publishable = TRUE,
+    load_start = 1.5, load_end = 2.5, publishable = TRUE,
     unpublishable_reason = NA_character_
   )
   changed <- list(...)

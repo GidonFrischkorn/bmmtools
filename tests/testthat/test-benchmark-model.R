@@ -565,6 +565,68 @@ test_that("a record is publishable only from a known machine at low load", {
   }
 })
 
+test_that("the record keeps the load before the first run and after the last", {
+  plan <- mixture2p_plan()
+  machine <- run_info()
+  machine$cpu_model <- "A CPU"
+  machine$cores <- 8L
+  # a reader that counts its calls: the n-th reading is n, so the order of
+  # the readings is read off the values
+  readings <- 0L
+  local_mocked_bindings(
+    run_info = function() machine,
+    machine_load = function(...) {
+      readings <<- readings + 1L
+      as.double(readings)
+    }
+  )
+  out <- benchmark_model(
+    plan,
+    design = small_design, threads = c(1L, 2L), runs = 1L, warmup_runs = 0L,
+    .fitter = recording_fitter()$fit, .metrics = model_metrics()
+  )
+  record <- attr(out, "record")
+  during <- c(out$load_start, out$load_end)
+  expect_identical(record$machine$load_start, 1)
+  expect_identical(record$machine$load_end, max(during) + 1)
+  expect_identical(record$machine$load_end, as.double(readings))
+
+  # an unreadable load at the end is `NA`; only the start decides
+  # publishable, and a busy end does not change it
+  cases <- list(
+    end_unreadable = list(
+      load = function(n) if (n == 1L) 1 else NA_real_,
+      end = NA_real_, publishable = TRUE
+    ),
+    end_busy = list(
+      load = function(n) if (n == 1L) 1 else 100,
+      end = 100, publishable = TRUE
+    ),
+    both_unreadable = list(
+      load = function(n) NA_real_, end = NA_real_, publishable = FALSE
+    )
+  )
+  for (case in names(cases)) {
+    readings <- 0L
+    local_mocked_bindings(
+      machine_load = function(...) {
+        readings <<- readings + 1L
+        cases[[case]]$load(readings)
+      }
+    )
+    out <- benchmark_model(
+      plan,
+      design = small_design, threads = 1L, runs = 1L, warmup_runs = 0L,
+      .fitter = recording_fitter()$fit, .metrics = model_metrics()
+    )
+    record <- attr(out, "record")
+    expect_identical(record$machine$load_end, cases[[case]]$end, info = case)
+    expect_identical(
+      record$machine$publishable, cases[[case]]$publishable, info = case
+    )
+  }
+})
+
 test_that("an unpublishable record is written only when forced", {
   plan <- mixture2p_plan()
   machine <- run_info()
@@ -592,6 +654,78 @@ test_that("an unpublishable record is written only when forced", {
   expect_identical(table$implementation, c("current:1", "current:2"))
   columns <- c("model", "n_subjects", "cpu_model", "cmdstan_version")
   expect_true(all(columns %in% names(table)))
+})
+
+test_that("the record's folder is the card's name, the model's by default", {
+  result <- structure(
+    list(
+      plan = list(model_name = "sdm"),
+      run_info = data.frame(
+        when = "start", bmm_version = "1.4.2", bmm_ref = NA_character_
+      )
+    ),
+    class = "bmmtools_validation"
+  )
+  record <- hand_benchmark_record(result)
+  dir <- withr::local_tempdir()
+  files <- c("benchmark.rds", "benchmark-summary.csv")
+
+  paths <- write_benchmark_record(record, dir)
+  expect_identical(unname(paths), file.path(dir, "sdm", files))
+  paths <- write_benchmark_record(record, dir, card = "sdm_laplace")
+  expect_identical(unname(paths), file.path(dir, "sdm_laplace", files))
+  # the record is written as it is, the CSV keeps the model
+  expect_identical(readRDS(paths[["rds"]]), record)
+  expect_identical(utils::read.csv(paths[["csv"]])$model, c("sdm", "sdm"))
+  # the CSV has the machine's end load beside its start load
+  columns <- names(utils::read.csv(paths[["csv"]]))
+  expect_identical(
+    columns[match("load_start", columns) + 0:1], c("load_start", "load_end")
+  )
+
+  # `force` still works, by position and by name
+  busy <- hand_benchmark_record(result, publishable = FALSE)
+  expect_error(write_benchmark_record(busy, dir, card = "other"), "publishable")
+  for (written in list(
+    write_benchmark_record(busy, dir, TRUE, card = "by_position"),
+    write_benchmark_record(busy, dir, force = TRUE, card = "by_name")
+  )) {
+    expect_true(file.exists(written[["rds"]]))
+  }
+  expect_identical(
+    basename(dirname(unname(
+      write_benchmark_record(busy, dir, TRUE)[["rds"]]
+    ))),
+    "sdm"
+  )
+
+  invalid <- list(
+    upper_case = list("Sdm", '"Sdm"'),
+    leading_digit = list("1sdm", '"1sdm"'),
+    path_separator = list("a/b", '"a/b"'),
+    not_a_string = list(1, "a number"),
+    several = list(c("a", "b"), "a character vector")
+  )
+  fresh <- withr::local_tempdir()
+  for (case in names(invalid)) {
+    message <- tryCatch(
+      write_benchmark_record(record, fresh, card = invalid[[case]][[1L]]),
+      error = function(e) conditionMessage(e)
+    )
+    one_line <- sub(
+      "\\. [i\u2139] ", ". ", gsub("\\s+", " ", cli::ansi_strip(message))
+    )
+    expect_identical(
+      one_line,
+      paste0(
+        "`card` must be lower-case letters, digits and underscores, ",
+        "starting with a letter, not ", invalid[[case]][[2L]], ". ",
+        "Without `card`, the model's name is used."
+      ),
+      info = case
+    )
+  }
+  expect_length(list.files(fresh), 0L)
 })
 
 test_that("a benchmark is refused where it is not of the card's run", {
@@ -653,6 +787,10 @@ test_that("a benchmark is refused where it is not of the card's run", {
     no_cpu = list(
       benchmark = without("machine", "cpu_model"),
       message = "lacks the field machine$cpu_model"
+    ),
+    no_load_end = list(
+      benchmark = without("machine", "load_end"),
+      message = "lacks the field machine$load_end"
     ),
     no_trials = list(
       benchmark = without("design", "n_trials"),

@@ -93,11 +93,14 @@ the numbers compared and the numbers that moved (see
 
 \code{benchmark} is \code{null} unless a benchmark was given; then it has \code{record},
 the path of the benchmark's summary CSV under the site's root
-(\verb{cards/<model>/benchmark-summary.csv}, where \code{\link[=write_benchmark_record]{write_benchmark_record()}}
-writes it when its \code{dir} is the site's \code{cards} folder), \code{date} (the day
+(\verb{cards/<card>/benchmark-summary.csv}, where \code{\link[=write_benchmark_record]{write_benchmark_record()}}
+writes it when its \code{dir} is the site's \code{cards} folder and its \code{card}
+is this summary's), \code{date} (the day
 the benchmark started, in UTC), \code{machine} (\code{cpu_model}, \code{cores},
-\code{cmdstan_version}, \code{load_start}, the 1-minute load at the start, and
-\code{publishable}) and \code{implementations}, one object per implementation with
+\code{cmdstan_version}, \code{load_start} and \code{load_end}, the 1-minute load before
+the first run and after the last (the end includes the benchmark's own
+chains), and \code{publishable}) and \code{implementations}, one object per
+implementation with
 \code{implementation}, \code{threads}, \code{us_per_gradient_median},
 \code{us_per_gradient_mad}, \code{us_per_gradient_warmup_median},
 \code{ess_bulk_per_chain_sec_sampling_median},

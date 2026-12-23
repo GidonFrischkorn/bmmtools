@@ -11,18 +11,23 @@
 * `render_card()` gains `benchmark`: given a `benchmark_model()` result or
   its record, the card gets a "Performance" section after "Computation"
   with the milliseconds per gradient, the ESS per chain-second, the speed-up
-  over one thread, the converged and failed runs and the machine.
-  `write_card_summary(benchmark =)` now takes the same record and fills the
-  `benchmark` key, which stays `null` without one. Both refuse a record of
-  another model or bmm build. The record is not stored in the result (#57).
+  over one thread (where a one-thread run defines it), the converged and
+  failed runs and the machine, with its load at the start and at the end.
+  `write_card_summary(benchmark =)` takes the same record and fills the
+  `benchmark` key, which stays `null` without one; its `record` path is
+  `cards/<card>/benchmark-summary.csv`. Both refuse a record of another
+  model or bmm build. The record is not stored in the result (#57).
 
 * New `benchmark_model()` (experimental) measures one model's cost per
   gradient and ESS per second on a fixed design from a `validation_plan()`,
   per thread count, and returns a record to publish with
-  `write_benchmark_record()`. Run again with that record as `reference`,
-  `benchmark_gate()` judges the current code against the published one at a
-  bar of 1.2 and states how likely an unchanged model was to pass. The
-  `validation_defaults()` entries gain `benchmark$design` (#57).
+  `write_benchmark_record()` into the card's folder (the model's name
+  unless you pass `card`). It has the load at the start and end; the start
+  alone decides whether it is publishable. Run again with that record as
+  `reference`, `benchmark_gate()` judges the current code against the
+  published one at a bar of 1.2 and states how likely an unchanged model
+  was to pass. The `validation_defaults()` entries gain `benchmark$design`
+  (#57).
 
 * `benchmark()` gains `order = "rotate"` and `seeds` (one per round); every
   row gains `load_start` and `load_end`, the machine's load around the fit.
