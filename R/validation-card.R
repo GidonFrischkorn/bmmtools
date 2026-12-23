@@ -26,9 +26,10 @@
 #' declares the parameter `figures` (see `template`); otherwise it is
 #' rendered without them.
 #'
-#' The template prints no number of its own: every figure on the card is
-#' read off the result (its `numbers`, `verdicts`, `stages`, `run_info`,
-#' `plan`, `reference_trials` and `compared_cell`), so a card always
+#' The template prints no number of its own: every number on the card is
+#' read off the result or, in the "Performance" section, off the
+#' `benchmark` record given to `render_card()`. It only formats them
+#' (microseconds as milliseconds, counts of rows), so a card always
 #' describes the run it was rendered from.
 #' A result that [rejudge_validation()] judged with another bmmtools than
 #' the one of the run has its `judged_by`, and the card names that version

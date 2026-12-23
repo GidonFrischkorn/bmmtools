@@ -900,41 +900,49 @@ test_that("the plan of a stored result keeps its hash through re-judging", {
   file <- file.path(assets, "mixture2p.rds")
   skip_if_not(file.exists(file))
   stored <- readRDS(file)
-  # the hash was made before this code existed
+  # the hash is the one stored with the result
   expect_identical(stored$plan$hash, plan_hash(stored$plan))
   again <- rejudge_validation(stored)
   expect_identical(again$plan$hash, stored$plan$hash)
   expect_identical(plan_hash(again$plan), stored$plan$hash)
 })
 
-test_that("a result whose first replication did not fit names the next", {
+test_that("a run whose first replication did not fit compares the next", {
   skip_card_summary()
-  result <- reference_result()
-  cells <- attr(result$recovery, "cells")
-  first <- cells$condition == "row-2" & cells$replication == 1L
-  second <- cells$condition == "row-2" & cells$replication == 2L
-  cells$status[first] <- "failed"
-  attr(result$recovery, "cells") <- cells
+  cells <- attr(reference_result()$recovery, "cells")
+  # the seed of replication 1 of the 6 x 20 design in an unfailed run of the
+  # same plan; the failing fit is that cell's, not a prior-only fit's
+  seed <- cells$seed[cells$condition == "row-2" & cells$replication == 1L]
+  fails <- eval(bquote(function(data, dots, prior) {
+    !identical(dots$sample_prior, "only") && identical(dots$seed, .(seed))
+  }))
+  run <- collect_warnings(mock_validation(
+    small_validation_plan(reference = summary_reference()),
+    withr::local_tempdir(), validation_mock_fitter(fail_on = fails)
+  ))
+  expect_match(run$warnings, "1 cell failed to fit", all = FALSE)
+  result <- run$value
+  stages <- result$stages
+  expect_identical(stages$status[stages$stage == "agreement"], "ok")
   expect_identical(
-    rejudge_validation(result)$compared_cell,
+    result$compared_cell,
     list(
       condition = "6 x 20", n_subjects = 6L, n_trials = 20L, replication = 2L
     )
   )
-  # the stage reads the fit of that cell
-  expect_identical(
-    agreement_cell(result$plan, result$recovery)$file, cells$file[second]
-  )
-  expect_s3_class(
-    stage_agreement(result$plan, result$recovery), "bmmtools_cross_check"
-  )
+  rows <- result$numbers[
+    result$numbers$stage == "agreement" & result$numbers$metric == "estimate",
+  ]
+  expect_identical(rows$term, c("kappa", "thetat"))
+  expect_identical(summary_of(result)$agreement$compared$replication, 2L)
 })
 
 test_that("a missing or empty provenance value is no value; a date is a day", {
   skip_card_summary()
   reference <- summary_reference()
   reference$version <- c("1.2.3", NA)
-  reference$source <- c("", "")
+  reference$source <- c("", "  ")
+  reference$call <- c("\t", "\t")
   reference$package <- c("mixtur", "mixtur")
   reference$date <- as.POSIXct(
     c("2026-10-24 23:30:00", "2026-10-24 01:00:00"), tz = "UTC"
@@ -946,6 +954,7 @@ test_that("a missing or empty provenance value is no value; a date is a day", {
   agreement <- summary_of(result)$agreement
   expect_identical(agreement$version, list("1.2.3"))
   expect_identical(agreement$source, list())
+  expect_identical(agreement$call, list())
   expect_identical(agreement$package, list("mixtur"))
   expect_identical(agreement$date, list("2026-10-24"))
   expect_identical(
@@ -976,7 +985,6 @@ test_that("results compared on different cells stay unmatched", {
   other$numbers$condition[
     other$numbers$stage == "agreement" & other$numbers$metric != "seconds"
   ] <- "5 x 10"
-  other$compared_cell$condition <- "5 x 10"
   changes <- compare_validations(other, new)
   rows <- changes[
     changes$stage == "agreement" & changes$metric != "seconds",

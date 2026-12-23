@@ -86,16 +86,16 @@ guidance, and an empty array for a guidance with no rows.
 \code{agreement} is \code{null} for a plan without a reference. Otherwise it names
 the reference implementation the agreement stage compared the fit with:
 \code{source}, \code{package}, \code{version}, \code{call} and \code{date}, each an array of the
-distinct values of that column of the reference that are neither missing
-nor empty, in order of appearance (an array also when there is one, and
-an empty array when there is none). A \code{Date} or time is written as
-\code{YYYY-MM-DD}, and a local path in any of the five is replaced as in a
-stored message. \code{compared} is the recovery cell
-of that fit, with \code{condition} (the design as the \code{numbers} rows of the
-stage label it), \code{n_subjects}, \code{n_trials} and \code{replication}. \code{compared}
-is \code{null} when the stage did not run or the result was stored without the
-cell; \code{\link[=rejudge_validation]{rejudge_validation()}} records it. The reference's estimates are in
-the stage's \code{numbers}.
+distinct values of that column of the reference that are neither
+missing, empty nor white space only, in order of appearance (an array
+also when there is one, and an empty array when there is none). A \code{Date}
+or time is written as its day (\code{YYYY-MM-DD}, in UTC), and a local path
+in any of the five is replaced as in a stored message. \code{compared} is the
+recovery cell of that fit, with \code{condition} (the design as the \code{numbers}
+rows of the stage label it), \code{n_subjects}, \code{n_trials} and \code{replication}.
+\code{compared} is \code{null} when the stage did not run or the result was stored
+without the cell; \code{\link[=rejudge_validation]{rejudge_validation()}} records it. The reference's
+estimates are in the stage's \code{numbers}.
 
 \code{run_record} has one object per \code{\link[=run_info]{run_info()}} row of the run (its start
 and its end), without the host name or the process mark. Its \code{seconds}

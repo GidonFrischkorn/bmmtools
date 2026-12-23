@@ -573,9 +573,8 @@ performance_section <- function() {
     sep = ""
   )
 }
-# text from the plan is printed as text, not as markdown: its markup
-# characters are escaped, and a call, which holds quotes and underscores, is
-# a code span
+# text from the plan has its markup characters escaped, and a call, which
+# holds quotes and underscores, is a code span
 md_escape <- function(x) {
   gsub("([\\\\`*_{}\\[\\]<>()#+!|~$@^&])", "\\\\\\1", x, perl = TRUE)
 }
@@ -603,7 +602,7 @@ agreement_lines <- function() {
     } else {
       as.character(value)
     }
-    unique(value[!is.na(value) & nzchar(value)])
+    unique(value[!is.na(value) & nzchar(trimws(value))])
   }
   joined <- function(column, how = md_escape) {
     values <- distinct(column)

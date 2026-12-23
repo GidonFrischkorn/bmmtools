@@ -1526,7 +1526,9 @@ test_that("the card prints a reference's text as text and a gap as a dash", {
   skip_if_no_bmm_model("mixture2p")
   reference <- summary_reference()
   reference$version <- c("1.2.3", NA)
-  reference$source <- ""
+  reference$package <- "m&m"
+  reference$source <- "@cite R^2^"
+  reference$date <- c("", " ")
   reference$call <- "fit(@cite, R^2^, a&amp;b)\n\nsecond paragraph"
   result <- mock_validation(
     small_validation_plan(reference = reference),
@@ -1535,7 +1537,9 @@ test_that("the card prints a reference's text as text and a gap as a dash", {
   out <- withr::local_tempfile(fileext = ".html")
   render_card(result, out)
   text <- paste(card_visible_text(out), collapse = " ")
-  expect_match(text, "mixtur 1.2.3 (source: –)", fixed = TRUE)
+  # md_escape() keeps `@`, `^` and `&` literal: no citation, no superscript
+  expect_match(text, "m&m 1.2.3 (source: @cite R^2^)", fixed = TRUE)
+  expect_match(text, "dated –.", fixed = TRUE)
   # the call stays one code span, with no citation or superscript made of
   # it; card_visible_text() decodes the entity, so only its ends are matched
   expect_match(text, "fit(@cite, R^2^, a", fixed = TRUE)

@@ -72,16 +72,16 @@
 #' `agreement` is `null` for a plan without a reference. Otherwise it names
 #' the reference implementation the agreement stage compared the fit with:
 #' `source`, `package`, `version`, `call` and `date`, each an array of the
-#' distinct values of that column of the reference that are neither missing
-#' nor empty, in order of appearance (an array also when there is one, and
-#' an empty array when there is none). A `Date` or time is written as
-#' `YYYY-MM-DD`, and a local path in any of the five is replaced as in a
-#' stored message. `compared` is the recovery cell
-#' of that fit, with `condition` (the design as the `numbers` rows of the
-#' stage label it), `n_subjects`, `n_trials` and `replication`. `compared`
-#' is `null` when the stage did not run or the result was stored without the
-#' cell; [rejudge_validation()] records it. The reference's estimates are in
-#' the stage's `numbers`.
+#' distinct values of that column of the reference that are neither
+#' missing, empty nor white space only, in order of appearance (an array
+#' also when there is one, and an empty array when there is none). A `Date`
+#' or time is written as its day (`YYYY-MM-DD`, in UTC), and a local path
+#' in any of the five is replaced as in a stored message. `compared` is the
+#' recovery cell of that fit, with `condition` (the design as the `numbers`
+#' rows of the stage label it), `n_subjects`, `n_trials` and `replication`.
+#' `compared` is `null` when the stage did not run or the result was stored
+#' without the cell; [rejudge_validation()] records it. The reference's
+#' estimates are in the stage's `numbers`.
 #'
 #' `run_record` has one object per [run_info()] row of the run (its start
 #' and its end), without the host name or the process mark. Its `seconds`
@@ -265,7 +265,7 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
       as.character(value)
     }
     value <- redact_local_paths(value)
-    I(unique(value[!is.na(value) & nzchar(value)]))
+    I(unique(value[!is.na(value) & nzchar(trimws(value))]))
   }
   compared <- result$compared_cell
   summary_agreement <- if (!is.null(reference)) {
