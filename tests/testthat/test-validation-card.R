@@ -1491,3 +1491,37 @@ test_that("a card whose figures could not be drawn has none and no sentence", {
   expect_false(grepl("<img ", html, fixed = TRUE))
   expect_no_match(card_visible_text(out), "ggplot2", fixed = TRUE)
 })
+
+test_that("the card names the reference and the compared fit", {
+  skip_card_render()
+  skip_if_no_bmm_model("mixture2p")
+  reference <- tibble::tibble(
+    term = c("kappa", "thetat"), estimate = c(0.1, -0.1),
+    package = "mixtur", version = "1.2.3", call = "mixtur::fit_mixtur()",
+    data_hash = "abc", date = "2026-10-24", source = "mixtur"
+  )
+  result <- mock_validation(
+    small_validation_plan(reference = reference),
+    withr::local_tempdir(), validation_mock_fitter()
+  )
+  out <- withr::local_tempfile(fileext = ".html")
+  render_card(result, out)
+  text <- paste(card_visible_text(out), collapse = " ")
+  expect_match(text, "reference implementation: mixtur 1.2.3", fixed = TRUE)
+  expect_match(text, "(source: mixtur)", fixed = TRUE)
+  expect_match(text, "mixtur::fit_mixtur()", fixed = TRUE)
+  expect_match(text, "dated 2026-10-24", fixed = TRUE)
+  # the cell: replication 1 of the 6 x 20 design (6 subjects, 20 trials)
+  expect_match(
+    text,
+    "replication 1 of the 6 x 20 design (6 subjects, 20 trials)",
+    fixed = TRUE
+  )
+
+  # a result stored before the cell was recorded renders without it
+  result$compared_cell <- NULL
+  render_card(result, out)
+  text <- paste(card_visible_text(out), collapse = " ")
+  expect_match(text, "reference implementation: mixtur 1.2.3", fixed = TRUE)
+  expect_match(text, "is not recorded in this result", fixed = TRUE)
+})
