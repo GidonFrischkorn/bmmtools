@@ -1,17 +1,9 @@
-# True and estimated subject values side by side.
-#
-# The table a structural equation model reads: one row per subject, the
-# true value and the posterior point estimate of every parameter, and the
-# covariates. The grid stores the per-subject means and medians in its
-# sidecars, so a table over a whole grid needs no fit.
+# one row per subject: the true value and the posterior point estimate of every
+# parameter, and the covariates, the table a structural equation model reads. A
+# table over a whole grid needs no fit
 
-#' Posterior means and medians per subject, long, on the link scale
-#'
-#' @param subject_draws An array from `extract_subject_draws()`.
-#' @param covariates `NULL` or a long covariate truth (`id`, `term`,
-#'   `true_value`); each value becomes its own mean and median.
-#' @return A tibble `id`, `term`, `mean`, `median`.
-#' @noRd
+# means and medians are on the link scale; each covariate value becomes its own
+# mean and median
 subject_means_from_draws <- function(subject_draws, covariates = NULL,
                                      call = rlang::caller_env()) {
   subject_draws <- check_subject_draws(subject_draws, call = call)
@@ -37,22 +29,15 @@ subject_means_from_draws <- function(subject_draws, covariates = NULL,
   ))
 }
 
-#' @noRd
 empty_subject_means <- function() {
   tibble::tibble(
     id = character(), term = character(), mean = double(), median = double()
   )
 }
 
-#' Label subject means with their cell and attach the true values
-#'
-#' A term's true value is the subject's value where the truth lists one,
-#' the covariate value for a covariate, and otherwise the population value,
-#' which is every subject's value of a parameter that does not vary.
-#'
-#' @return A tibble `condition`, `replication`, `id`, `term`, `covariate`,
-#'   `mean`, `median`, `true_value`.
-#' @noRd
+# a term's true value is the subject's value where the truth lists one, the
+# covariate value for a covariate, and otherwise the population value, which is
+# every subject's value of a parameter that does not vary
 label_subject_means <- function(means, truth, covariate_names, condition,
                                 replication) {
   means <- dplyr::bind_rows(empty_subject_means(), means)
@@ -238,8 +223,6 @@ subject_table <- function(x,
   subject_table_wide(long, point, resolved)
 }
 
-#' The wide table from the long subject means
-#' @noRd
 subject_table_wide <- function(long, point, resolved) {
   estimate <- long[[point]]
   true_value <- long$true_value

@@ -1,17 +1,9 @@
-# Parameter recovery: score fits against the values that generated the
-# data.
-#
-# Both entry points work on the estimates tibble, so a fit is one
-# accepted input among several rather than a requirement. That is what
-# makes the score layer testable and installable with no fitting package
-# present.
+# Both entry points work on the estimates tibble, so a fit is one accepted input
+# among several rather than a requirement; that is what makes the score layer
+# testable and installable with no fitting package present
 
-#' Turn whatever was passed as `fits` into an estimates tibble
-#'
-#' A fit, a list of fits (one per replication), or an estimates tibble
-#' that has been extracted already.
-#'
-#' @noRd
+# `fits` is a fit, a list of fits (one per replication), or an estimates tibble
+# that has been extracted already
 as_estimates_input <- function(fits, level, group, ci_level, drop_constants,
                                call = rlang::caller_env()) {
   if (inherits(fits, "brmsfit")) {
@@ -57,10 +49,10 @@ as_estimates_input <- function(fits, level, group, ci_level, drop_constants,
     if (!"replication" %in% names(out)) out$replication <- 1L
     # a hand-built tibble carries no verdict; an unknown is not a failure
     if (!"converged" %in% names(out)) out$converged <- NA
-    # a tibble that does not say which estimator produced it is a
-    # posterior (milestone 8, decision 35). NA is filled too, not only a
-    # missing column: binding a labelled tibble to an unlabelled one
-    # leaves NA, and an NA estimator would become its own summary group.
+    # a tibble that does not say which estimator produced it is a posterior. NA
+    # is filled too, not only a missing column: binding a labelled tibble to an
+    # unlabelled one leaves NA, and an NA estimator would become its own summary
+    # group.
     out$estimator <- fill_estimator(out)
     return(out)
   }
@@ -75,8 +67,6 @@ as_estimates_input <- function(fits, level, group, ci_level, drop_constants,
   )
 }
 
-#' Check that the truth tibble carries what the join needs
-#' @noRd
 check_truth <- function(truth, keys, call = rlang::caller_env()) {
   check_truth_frame(truth, call = call)
   required <- c(keys, "true_value")
@@ -90,14 +80,9 @@ check_truth <- function(truth, keys, call = rlang::caller_env()) {
   invisible(truth)
 }
 
-#' Decide which link belongs to each term, and on which scale to score
-#'
-#' A `bmmfit` carries its own link table, so scoring on the natural scale
-#' needs no argument. A bare `brmsfit` or a bare estimates tibble carries
-#' none, and rather than guess an identity link and report numbers on an
-#' unstated scale, scoring falls back to the link scale and says so.
-#'
-#' @noRd
+# a `bmmfit` carries its own link table. A bare `brmsfit` or estimates tibble
+# carries none; rather than guess an identity link and report numbers on an
+# unstated scale, scoring falls back to the link scale and says so
 resolve_links <- function(fits, links, scale, call = rlang::caller_env()) {
   if (identical(scale, "link")) {
     return(list(links = NULL, scale = "link"))
@@ -132,19 +117,14 @@ resolve_links <- function(fits, links, scale, call = rlang::caller_env()) {
   list(links = NULL, scale = "link")
 }
 
-#' @noRd
 names_or_empty <- function(x) {
   nms <- names(x)
   if (is.null(nms)) character(0) else nms
 }
 
-#' The link table a bmm fit carries, if there is one
-#'
-#' That of the model the fit carries, read as any model is
-#' ([model_links()]), so that the names are those of the fit's own draws.
-#' A fit that carries no model has no table, and scoring then stays on
-#' the link scale.
-#' @noRd
+# the link table of the model the fit carries, read as any model is
+# ([model_links()]), so that the names are those of the fit's own draws; a fit
+# that carries no model has no table, and scoring then stays on the link scale
 model_links_of <- function(fits) {
   fit <- fits
   is_fit_list <- is.list(fits) && !is.data.frame(fits) &&
@@ -166,23 +146,9 @@ model_links_of <- function(fits) {
   unlist(links)
 }
 
-#' Join estimates to truth, warning about what did not match
-#'
-#' A generating value with no estimate is a warning that lists what was
-#' available, ported from `check_recovery()`; an estimate with no
-#' generating value is dropped in silence, because fits routinely
-#' estimate more than a grid varies. Every generating value unmatched is
-#' an error, because it almost always means a naming mismatch and a
-#' zero-row result would hide it until a plot came out blank.
-#'
-#' `cross_check()` joins its reference the same way, so `values`, `arg`
-#' and `hint` carry the other side's column names and vocabulary. The
-#' defaults are `recover()`'s, so its behaviour is unchanged.
-#'
-#' @param values The columns of `truth` the join carries over.
-#' @param arg The name this side goes by in the messages.
-#' @param hint The closing line of the nothing-matched error.
-#' @noRd
+# an estimate with no generating value is dropped in silence, because fits
+# routinely estimate more than a grid varies; every generating value unmatched
+# is an error, because it almost always means a naming mismatch
 join_truth <- function(estimates, truth, keys,
                        values = "true_value",
                        arg = "truth",
@@ -229,33 +195,9 @@ join_truth <- function(estimates, truth, keys,
   joined
 }
 
-#' Put estimates, the interval bounds and truth on the natural scale
-#'
-#' All of them go through the same inverse link, so that both sides of the
-#' comparison are on one scale and `bias` and `covered` are computed after
-#' the transform rather than before it.
-#'
-#' `values` names the point columns to transform; the interval bounds are
-#' always transformed, the 95 % pair and, when the table has it, the 50 %
-#' pair. `cross_check()` passes `"estimate"` alone, because its reference
-#' arrives on the comparison scale already and must not be transformed a
-#' second time.
-#'
-#' The bounds are reordered afterwards. Two links in the vocabulary are
-#' decreasing (`inverse` and `loglog`), so the transform of the lower
-#' bound is the upper bound of the transformed interval; leaving them
-#' swapped would make every interval empty and coverage zero.
-#'
-#' Two links are not monotone across zero, and an interval that spans
-#' zero on the link scale needs more than a reorder. Under `sqrt` the
-#' natural value is `x^2`, whose minimum, 0, lies inside such an
-#' interval, so the image is `[0, max(low^2, high^2)]`. Under `inverse`
-#' the natural value `1 / x` diverges inside it, so the image is not an
-#' interval at all: the bounds become `NA`, coverage becomes `NA`, and a
-#' warning names the terms, because a plausible-looking wrong interval
-#' would silently deflate coverage.
-#'
-#' @noRd
+# all of them go through the same inverse link, so that both sides of the
+# comparison are on one scale and `bias` and `covered` are computed after the
+# transform rather than before it
 to_natural_scale <- function(x, links, values = c("estimate", "true_value"),
                              call = rlang::caller_env()) {
   bounds <- list(c("ci_low", "ci_high"), inner_interval_columns())
@@ -264,7 +206,8 @@ to_natural_scale <- function(x, links, values = c("estimate", "true_value"),
   for (term in unique(x$term)) {
     link <- link_of(term, links)
     if (link %in% joint_links()) {
-      # D56: no elementwise inverse, so the term stays on the link scale
+      # no elementwise inverse, so the term stays on the link scale, and its
+      # rows' `scale` says so
       next
     }
     rows <- x$term == term
@@ -276,6 +219,8 @@ to_natural_scale <- function(x, links, values = c("estimate", "true_value"),
       x[[pair[[2L]]]][rows] <- image$high
       if (image$unbounded) unbounded <- union(unbounded, term)
     }
+    # `cross_check()` passes `"estimate"` alone, because its reference arrives
+    # on the comparison scale already and must not be transformed a second time
     for (value in values) {
       x[[value]][rows] <- inverse_link(x[[value]][rows], link)
     }
@@ -295,47 +240,38 @@ to_natural_scale <- function(x, links, values = c("estimate", "true_value"),
   x
 }
 
-#' The natural-scale image of link-scale intervals under one link
-#'
-#' @return A list: `low`, `high`, and `unbounded`, whether any interval
-#'   spanned zero under the `inverse` link and was set to `NA`.
-#' @noRd
 natural_interval <- function(ci_low, ci_high, link) {
   spans_zero <- ci_low < 0 & ci_high > 0
-  # a row with no interval --- a failed ML fit keeps its row with
-  # estimate and bounds NA (decision 40) --- neither spans zero nor
-  # does not. Left NA it would both index NA rows here and make
-  # `any()` return NA, which `if ()` refuses.
+  # a row with no interval (a failed ML fit keeps its row with estimate and
+  # bounds NA) neither spans zero nor does not. Left NA it would both index NA
+  # rows here and make `any()` return NA, which `if ()` refuses.
   spans_zero[is.na(spans_zero)] <- FALSE
   low <- inverse_link(ci_low, link)
   high <- inverse_link(ci_high, link)
+  # under `sqrt` the natural value is `x^2`, whose minimum, 0, lies inside an
+  # interval that spans zero, so the image is `[0, max(low^2, high^2)]`
   if (identical(link, "sqrt") && any(spans_zero)) {
     high[spans_zero] <- pmax(low, high)[spans_zero]
     low[spans_zero] <- 0
   }
+  # under `inverse` the natural value `1 / x` diverges inside an interval that
+  # spans zero, so the image is not an interval at all: the bounds and coverage
+  # become `NA` and a warning names the terms, because a plausible-looking wrong
+  # interval would silently deflate coverage
   unbounded <- identical(link, "inverse") && any(spans_zero)
   if (unbounded) {
     low[spans_zero] <- NA_real_
     high[spans_zero] <- NA_real_
   }
+  # the bounds are reordered because `inverse` and `loglog` are decreasing: the
+  # transform of the lower bound is the upper bound of the transformed interval,
+  # and leaving them swapped would make every interval empty and coverage zero
   list(low = pmin(low, high), high = pmax(low, high), unbounded = unbounded)
 }
 
-#' Score the estimates of one level against its truth
-#'
-#' `sd` and `effect` rows are kept on the link scale whatever
-#' `resolved$scale` says, because neither the SD of a link-scale random
-#' effect nor a contrast between link-scale values has a natural-scale
-#' counterpart that one inverse link would give: a difference of two
-#' values is not the difference of their inverse links.
-#'
-#' A term whose link is joint (`softmax`, D56) stays on the link scale
-#' too, and its rows' `scale` says so.
-#'
-#' `z` and `contraction` are computed before any transform, from the
-#' link-scale moments and truth (Milestone 22, D60).
-#'
-#' @noRd
+# `sd` and `effect` rows stay on the link scale whatever `resolved$scale` says,
+# because neither the SD of a link-scale random effect nor a contrast between
+# link-scale values has a natural-scale counterpart
 score_level <- function(estimates, truth, level, resolved, error_call,
                         prior_sd = NULL) {
   estimates <- estimates[estimates$level == level, , drop = FALSE]
@@ -344,7 +280,7 @@ score_level <- function(estimates, truth, level, resolved, error_call,
   if ("condition" %in% names(truth)) keys <- c(keys, "condition")
 
   joined <- join_truth(estimates, truth, keys, call = error_call)
-  # the truth is still on the link scale here, as the moments are (D60)
+  # the truth is still on the link scale here, as the moments are
   joined$z <- posterior_z(
     joined$post_mean_link, joined$post_sd_link, joined$true_value
   )
@@ -368,13 +304,9 @@ score_level <- function(estimates, truth, level, resolved, error_call,
   joined
 }
 
-#' The posterior z-score of each row (Milestone 22, D59, D90)
-#'
-#' `(mean - truth) / sd` on the link scale. A zero or missing SD gives
-#' `NA`: a constant has no spread to standardise by, and `Inf` would
-#' poison every mean taken over it.
-#'
-#' @noRd
+# `(mean - truth) / sd` on the link scale. A zero or missing SD gives `NA`: a
+# constant has no spread to standardise by, and `Inf` would poison every mean
+# taken over it
 posterior_z <- function(mean, sd, truth) {
   ok <- !is.na(sd) & sd > 0
   out <- rep(NA_real_, length(mean))
@@ -382,16 +314,9 @@ posterior_z <- function(mean, sd, truth) {
   out
 }
 
-#' The contraction of each row against its prior SD (D61, D63, D64, D90)
-#'
-#' `1 - post_sd_link^2 / prior_sd_link^2`, matched on `term` and `level`,
-#' and on `condition` when the prior table has one. `NA` for subject rows
-#' (D63: a subject posterior narrows through pooling as well as its own
-#' data), for ML rows (D64: no prior), where no prior SD matches, and
-#' where the prior SD is zero, missing or infinite. Not clamped at 0: a
-#' posterior wider than its prior is a finding.
-#'
-#' @noRd
+# `NA` for subject rows (a subject posterior narrows through pooling as well as
+# its own data) and for ML rows (no prior). Not clamped at 0: a posterior wider
+# than its prior is a finding
 row_contraction <- function(joined, level, prior_sd) {
   out <- rep(NA_real_, nrow(joined))
   if (is.null(prior_sd) || identical(level, "subject") || nrow(joined) == 0L) {
@@ -404,8 +329,6 @@ row_contraction <- function(joined, level, prior_sd) {
   out
 }
 
-#' The prior SD of each row, `NA` where the table has none
-#' @noRd
 match_prior_sd <- function(joined, level, prior_sd) {
   by_condition <- "condition" %in% names(prior_sd) &&
     "condition" %in% names(joined)
@@ -421,22 +344,13 @@ match_prior_sd <- function(joined, level, prior_sd) {
   prior_sd$prior_sd_link[match(row_key, table_key)]
 }
 
-#' Turn `prior_sd` into a table of `term`, `level`, `prior_sd_link`
-#'
-#' `NULL` stays `NULL`. A data frame must have the three columns, and may
-#' have `condition` (a grid's row label) as well. A prior check is read
-#' through its cached fit, and a fit through [extract_estimates()], so its
-#' terms match the posterior's by construction (D87). A brmsfit must have
-#' sampled the prior alone: a posterior passed by mistake would give a
-#' contraction near 0 and nothing would say why.
-#'
-#' The prior check's test comes first because it is a data frame too.
-#'
-#' @noRd
+# a prior check is read through its cached fit, and a fit through
+# [extract_estimates()], so its terms match the posterior's by construction
 resolve_prior_sd <- function(prior_sd, level, call = rlang::caller_env()) {
   if (is.null(prior_sd)) {
     return(NULL)
   }
+  # the prior check's test comes first because it is a data frame too
   if (inherits(prior_sd, "bmmtools_prior_check")) {
     return(prior_sd_from_fit(prior_check_fit(prior_sd, call), level))
   }
@@ -444,6 +358,8 @@ resolve_prior_sd <- function(prior_sd, level, call = rlang::caller_env()) {
     return(check_prior_sd_table(prior_sd, call = call))
   }
   if (inherits(prior_sd, "brmsfit")) {
+    # a posterior passed by mistake would give a contraction near 0 and nothing
+    # would say why
     mode <- attr(prior_sd$prior, "sample_prior")
     if (!identical(mode, "only")) {
       mode <- if (is.null(mode)) "unknown" else as.character(mode)[[1L]]
@@ -471,11 +387,7 @@ resolve_prior_sd <- function(prior_sd, level, call = rlang::caller_env()) {
   )
 }
 
-#' The prior SDs of a prior-only fit, read as the posterior's are
-#'
-#' Subject rows are not asked for: their contraction is `NA` (D63).
-#'
-#' @noRd
+# subject rows are not asked for: their contraction is `NA`
 prior_sd_from_fit <- function(fit, level) {
   level <- intersect(level, c("population", "effect", "sd"))
   if (length(level) == 0L) {
@@ -491,8 +403,6 @@ prior_sd_from_fit <- function(fit, level) {
   )
 }
 
-#' The cached prior-only fit of a one-set prior check
-#' @noRd
 prior_check_fit <- function(x, call = rlang::caller_env()) {
   files <- attr(x, "files")
   # nolint next: object_usage_linter. Used by cli's glue interpolation.
@@ -522,7 +432,6 @@ prior_check_fit <- function(x, call = rlang::caller_env()) {
   readRDS(path)
 }
 
-#' @noRd
 check_prior_sd_table <- function(x, call = rlang::caller_env()) {
   needed <- c("term", "level", "prior_sd_link")
   missing <- setdiff(needed, names(x))
@@ -567,8 +476,6 @@ check_prior_sd_table <- function(x, call = rlang::caller_env()) {
   out
 }
 
-#' Say once which rows that could have a contraction had no prior SD
-#' @noRd
 inform_missing_prior_sd <- function(joined, prior_sd) {
   if (is.null(prior_sd)) {
     return(invisible(NULL))
@@ -588,8 +495,6 @@ inform_missing_prior_sd <- function(joined, prior_sd) {
   invisible(NULL)
 }
 
-#' `match_prior_sd()` over rows of several levels
-#' @noRd
 match_prior_sd_any <- function(joined, prior_sd) {
   out <- rep(NA_real_, nrow(joined))
   for (lv in unique(joined$level)) {
@@ -599,20 +504,13 @@ match_prior_sd_any <- function(joined, prior_sd) {
   out
 }
 
-#' The columns a level's truth joins on, besides replication and condition
-#' @noRd
 level_keys <- function(level) {
   if (identical(level, "subject")) c("term", "id") else "term"
 }
 
-#' Match `truth` to the levels requested
-#'
-#' One level takes a data frame. Several take a named list with an
-#' element per level, which is the shape of a `bmmtools_simulation`'s
-#' `truth`, so it can be passed as it is.
-#'
-#' @return A named list of truth data frames, one per level.
-#' @noRd
+# one level takes a data frame; several take a named list with an element per
+# level, which is the shape of a `bmmtools_simulation`'s `truth`, so it can be
+# passed as it is
 truth_by_level <- function(truth, level, call = rlang::caller_env()) {
   if (length(level) == 1L) {
     check_truth_frame(truth, call = call)
@@ -639,7 +537,6 @@ truth_by_level <- function(truth, level, call = rlang::caller_env()) {
   truth[level]
 }
 
-#' @noRd
 check_truth_frame <- function(truth, call = rlang::caller_env()) {
   if (!is.data.frame(truth)) {
     cli::cli_abort(
@@ -650,8 +547,6 @@ check_truth_frame <- function(truth, call = rlang::caller_env()) {
   invisible(truth)
 }
 
-#' The shared body of recover() and recover_subjects()
-#' @noRd
 score_recovery <- function(fits, truth, level, group, scale, links,
                            ci_level, drop_constants, call, error_call,
                            prior_sd = NULL) {
@@ -708,30 +603,18 @@ score_recovery <- function(fits, truth, level, group, scale, links,
   )
 }
 
-#' Warn when two estimators were not scored on the same subjects
-#'
-#' Comparing two estimators is only meaningful when both were scored on
-#' the same people: `metric_bias()` and `metric_rmse()` drop incomplete
-#' pairs in silence, so an estimator that failed on the hard subjects
-#' would otherwise report a flattering bias computed on the easy ones and
-#' nothing would say so (milestone 8, decision 40).
-#'
-#' What counts is the pair a metric can use, not the row. Decision 40
-#' keeps a failed ML subject *as a row* with `estimate = NA`, so comparing
-#' which ids are present finds nothing --- the id is always there and the
-#' estimate is what went missing.
-#'
-#' The comparison is also keyed by the cell and the parameter, not pooled.
-#' Subject ids repeat in every cell of a grid, so a whole cell's failed ML
-#' fit would intersect away against the same ids in another cell.
-#'
-#' @noRd
+# `metric_bias()` and `metric_rmse()` drop incomplete pairs in silence, so an
+# estimator that failed on the hard subjects would otherwise report a flattering
+# bias computed on the easy ones
 check_estimator_balance <- function(x) {
   subjects <- x[x$level == "subject" & !is.na(x$id), , drop = FALSE]
   estimators <- unique(subjects$estimator)
   if (length(estimators) < 2L) {
     return(invisible(x))
   }
+  # what counts is the pair a metric can use, not the row: a failed ML subject
+  # is kept as a row with `estimate = NA`, so comparing which ids are present
+  # finds nothing, the id is always there and the estimate is what went missing
   usable <- subjects[
     !is.na(subjects$estimate) & !is.na(subjects$true_value), ,
     drop = FALSE
@@ -746,6 +629,9 @@ check_estimator_balance <- function(x) {
       rep("", nrow(usable))
     }
   }
+  # keyed by the cell and the parameter, not pooled: subject ids repeat in every
+  # cell of a grid, so a whole cell's failed ML fit would intersect away against
+  # the same ids in another cell
   key <- paste(
     part("condition"), part("replication"), usable$term, usable$id,
     sep = "\r"
