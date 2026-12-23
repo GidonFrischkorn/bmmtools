@@ -573,6 +573,54 @@ performance_section <- function() {
     sep = ""
   )
 }
+# text from the plan is printed as text, not as markdown: its markup
+# characters are escaped, and a call, which holds quotes and underscores, is
+# a code span
+md_escape <- function(x) gsub("([\\\\`*_{}\\[\\]<>()#+!|~$])", "\\\\\\1", x, perl = TRUE)
+md_code <- function(x) {
+  runs <- regmatches(x, gregexpr("`+", x))[[1L]]
+  fence <- strrep("`", max(c(0L, nchar(runs))) + 1L)
+  paste0(fence, " ", x, " ", fence)
+}
+# what the agreement stage compared the fit with, said before its table: the
+# reference's provenance, and the recovery cell the fit comes from, as the
+# result stored it (a result stored before it was recorded names none)
+agreement_lines <- function() {
+  reference <- plan[["reference"]]
+  if (is.null(reference)) {
+    return(invisible(NULL))
+  }
+  distinct <- function(column) {
+    unique(as.character(reference[[column]][!is.na(reference[[column]])]))
+  }
+  joined <- function(column, how = md_escape) {
+    values <- distinct(column)
+    if (length(values) == 0L) "–" else paste(how(values), collapse = ", ")
+  }
+  cat(
+    "\nThe estimates are compared with a reference implementation: ",
+    joined("package"), " ", joined("version"), " (source: ",
+    joined("source"), "), run as ", joined("call", md_code), ", dated ",
+    joined("date"), ".\n",
+    sep = ""
+  )
+  cell <- result$compared_cell
+  if (is.null(cell)) {
+    cat(
+      "\nThe replication of the recovery stage that was compared is not",
+      " recorded in this result.\n",
+      sep = ""
+    )
+  } else {
+    cat(
+      "\nThe fit compared is the first fitted replication of the largest",
+      " design: replication ", fmt(cell$replication), " of the ",
+      md_escape(cell$condition), " design (", fmt(cell$n_subjects),
+      " subjects, ", fmt(cell$n_trials), " trials).\n",
+      sep = ""
+    )
+  }
+}
 for (i in seq_len(nrow(stages))) {
   stage <- stages$stage[[i]]
   cat("\n### ", stages$title[[i]], "\n\n", sep = "")
@@ -612,6 +660,7 @@ for (i in seq_len(nrow(stages))) {
     cat("\n", sbc_source_line, "\n", sep = "")
     sbc_prior_lines()
   }
+  if (identical(stage, "agreement")) agreement_lines()
   table <- wide(numbers[numbers$stage == stage, , drop = FALSE])
   if (!is.null(table)) md_table(table)
   if (identical(stage, "recovery")) {

@@ -79,7 +79,10 @@ holding its result object as the stage function returned it, or
 \code{NULL}; \code{numbers}, the
 \code{\link[=card_numbers]{card_numbers()}} tibble; \code{reference_trials}, the number of trials from
 which bias and computation are judged (the plan's \code{reference_trials},
-or the grid's second smallest number of trials); \code{guidance}, the
+or the grid's second smallest number of trials); \code{compared_cell}, the
+recovery cell the agreement stage compared with the plan's reference
+(a list of \code{condition}, \code{n_subjects}, \code{n_trials} and \code{replication};
+absent for a result without an agreement stage); \code{guidance}, the
 \code{\link[=card_guidance]{card_guidance()}} tibble; \code{verdicts}, the
 \code{\link[=verdict_table]{verdict_table()}};
 \code{headline}, a list with \code{state} (\code{"validated"}, \code{"not validated"},
@@ -144,7 +147,8 @@ row per subject-varying parameter and threshold with \code{n_subjects},
 \code{term}, \code{threshold}, \code{smallest} and \code{status}. It has no coverage
 condition of its own (see \code{\link[=verdict_table]{verdict_table()}}).
 \item \code{agreement}: \code{\link[=cross_check]{cross_check()}} of the fit of the largest design's first
-replication against the plan's reference.
+fitted replication against the plan's reference. The card and the
+summary name the reference and that replication.
 \item \code{posterior_checks}: \code{\link[=check_loo]{check_loo()}}, \code{\link[=check_prior_sensitivity]{check_prior_sensitivity()}} and
 \code{\link[=check_pp]{check_pp()}} on one stored fit of the recovery grid per design (the
 lowest replication whose fit is stored), fitting nothing new; a list
