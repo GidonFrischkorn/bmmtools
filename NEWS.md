@@ -5,7 +5,8 @@
   that was compared. The card says so before the agreement table. The file
   has a new key `agreement` (`null` without a reference) with the reference's
   `source`, `package`, `version`, `call` and `date` and `compared`, the
-  design and replication of the fit. The agreement rows of `card_numbers()`
+  design and replication of the fit; missing and empty values are left
+  out. The agreement rows of `card_numbers()`
   carry that design in `condition`. A result stored earlier names the
   reference only; `rejudge_validation()` adds the fit (#9).
 
