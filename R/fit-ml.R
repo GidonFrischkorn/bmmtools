@@ -36,10 +36,11 @@ no_pooling_formula <- function(model, by = "id", formula = NULL,
   do.call(bmm::bmf, formulas)
 }
 
-# bmm 1.5.0 makes the parameters of `mixture2p()`, `mixture3p()` and `imm()`
-# distributional parameters. bmm still takes `nlpar =` for them, but translates
-# it and warns on every fit, so a prior bmmtools builds names them as `dpar`.
+# bmm 1.5.0 makes the parameters of `mixture2p()`, `mixture3p()` and `imm()` distributional
+# parameters. bmm still takes `nlpar =` for them, but translates it and warns on every fit, so a
+# prior bmmtools builds names them as `dpar`. Every other model keeps the column it has always used.
 prior_par_column <- function(model) {
+  # bmm marks such a model with `dpar_since`; the mark is read in model_metadata()
   model_metadata(model)$prior_column
 }
 
@@ -50,6 +51,7 @@ flat_ml_prior <- function(model, named = NULL, call = rlang::caller_env()) {
   rlang::check_installed("brms", "to build a flat prior.")
   free <- model_parameters(model, named)$free
   column <- prior_par_column(model)
+  # an empty prior string is what brms calls flat
   priors <- lapply(free, function(p) {
     do.call(brms::set_prior, rlang::list2("", class = "b", !!column := p))
   })
@@ -141,12 +143,11 @@ ml_finalise <- function(out, free, levels, max_abs_link, ci_method,
     ok <- ok & optim_ok
   }
   out$converged <- ok
-  # the row stays, so `n` differs visibly between estimators and
-  # check_estimator_balance() warns. Dropping it would score ML on the easiest
-  # subjects and the Bayesian estimator on all of them. a Laplace fit's
-  # extractor gives the 50 % interval and the moments; one from another fit
-  # class may not, and they are then unknown
+  # a Laplace fit's extractor gives the 50 % interval and the moments; one from another fit class
+  # may not, and they are then unknown
   out <- fill_optional_estimates(out)
+  # the row stays, so `n` differs visibly between estimators and check_estimator_balance() warns.
+  # Dropping it would score ML on the easiest subjects and the Bayesian estimator on all of them
   out$estimate[!ok] <- NA_real_
   out$ci_low[!ok] <- NA_real_
   out$ci_high[!ok] <- NA_real_
@@ -162,9 +163,9 @@ ml_finalise <- function(out, free, levels, max_abs_link, ci_method,
   tibble::as_tibble(out)
 }
 
-# wrapping the log densities into one number here, rather than asking the
-# adapters for a sum, keeps the density table the exact mirror of the generator
-# table and makes the user hook the more general of the two shapes
+# wrapping the log densities into one number here, rather than asking the adapters for a sum, keeps
+# the density table the exact mirror of the generator table and makes the user hook the more general
+# of the two shapes: an `nll` that is not a sum of per-row terms is still expressible
 ml_objective <- function(model, nll = NULL, call = rlang::caller_env()) {
   if (!is.null(nll)) {
     if (!is.function(nll)) {
@@ -237,6 +238,10 @@ ml_optim_one <- function(y, model, objective, free, start,
     }
     v
   }
+  # `dcswald()` errors rather than returning `-Inf` when any `rt <= ndt`. This first evaluation is
+  # outside the guard, so a start value whose `ndt` sits above the fastest response time stops the
+  # fit with bmm's own message instead of steering away from it; inside the optimisation the guard
+  # turns it into a large finite number, as it does any density that fails at an extreme
   check_value(eval_at(start))
   fn <- function(theta) {
     v <- tryCatch(eval_at(theta), error = function(e) NA_real_)
@@ -257,9 +262,9 @@ ml_optim_one <- function(y, model, objective, free, start,
   )
 }
 
-# a Hessian that cannot be inverted, or has a non-positive variance on the
-# diagonal, gives `NA` standard errors: the row keeps its estimate and loses
-# only its interval, so it drops out of `coverage` alone
+# a Hessian that cannot be inverted, or has a non-positive variance on the diagonal, gives `NA`
+# standard errors: the row keeps its estimate and loses only its interval. Dropping the estimate
+# would shrink `n` on the ML side for a reason that is about the interval
 ml_wald_se <- function(hessian) {
   n <- nrow(hessian)
   # the objective is a negative log-likelihood, so its Hessian at the mode is
@@ -313,8 +318,7 @@ fit_ml_optim_rows <- function(model, data, by, levels, free, objective,
   )
 }
 
-# zeros on the link scale; `start` exists only for a model where a cold start
-# stops reaching the same optimum as a start at the Stan mode
+# zeros on the link scale
 check_ml_start <- function(start, free, call = rlang::caller_env()) {
   if (is.null(start)) {
     return(stats::setNames(rep(0, length(free)), free))

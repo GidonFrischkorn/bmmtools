@@ -1,5 +1,5 @@
-# Both entry points work on the estimates tibble, so a fit is one accepted input
-# among several rather than a requirement; that is what makes the score layer
+# Both entry points, `recover()` and `recover_subjects()`, work on the estimates tibble, so a fit is
+# one accepted input among several rather than a requirement; that is what makes the score layer
 # testable and installable with no fitting package present
 
 # `fits` is a fit, a list of fits (one per replication), or an estimates tibble
@@ -146,14 +146,16 @@ model_links_of <- function(fits) {
   unlist(links)
 }
 
-# an estimate with no generating value is dropped in silence, because fits
-# routinely estimate more than a grid varies; every generating value unmatched
-# is an error, because it almost always means a naming mismatch
+# a generating value with no estimate is a warning that lists what was available; an estimate with
+# no generating value is dropped in silence; every generating value unmatched is an error, because
+# it almost always means a naming mismatch
 join_truth <- function(estimates, truth, keys,
                        values = "true_value",
                        arg = "truth",
                        hint = "Generating values use bmm's parameter names.",
                        call = rlang::caller_env()) {
+  # `cross_check()` joins its reference the same way, so `values`, `arg` and `hint` carry the other
+  # side's column names and vocabulary
   truth <- tibble::as_tibble(truth)[unique(c(keys, values))]
 
   unmatched <- dplyr::anti_join(

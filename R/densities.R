@@ -2,13 +2,9 @@
 # natural-scale parameters onto d<model>()'s arguments and read the observations
 # from the columns the model names; they exist for `fit_ml(method = "optim")`
 
-# the d<model>() functions do not agree on their `log` default (FALSE for
-# dmixture2p(), dsdm(), dsdt_yn(), dsdt_mafc(); TRUE for dddm(), dezdm(),
-# dcswald()), so every adapter passes `log = TRUE`
-
-# `mixture3p` and `imm` have generators but no density: `dmixture3p()` and
-# `dimm()` take one location vector per call, so a density would be one call per
-# trial inside every step of the optimiser
+# `mixture3p` and `imm` have generators but no density: `dmixture3p()` and `dimm()` take one
+# location vector per call, so a density would be one call per trial inside every step of the
+# optimiser; their `"stan"` route optimises bmm's own likelihood
 density_classes <- function() {
   c(
     "sdt_yn", "sdt_mafc", "sdt_ranking", "ezdm", "ezdm_4par", "ddm",
@@ -73,6 +69,8 @@ check_density_data <- function(data, model, call = rlang::caller_env()) {
   invisible(data)
 }
 
+# the d<model>() functions do not agree on their `log` default (FALSE for dmixture2p(), dsdm(),
+# dsdt_yn(), dsdt_mafc(); TRUE for dddm(), dezdm(), dcswald()), so every adapter passes `log = TRUE`
 density_sdt_yn <- function(pars, data, model) {
   info <- model_metadata(model)
   vars <- info$other_vars
@@ -126,8 +124,8 @@ density_ezdm <- function(pars, data, model) {
   )
 }
 
-# in bmm 1.4.1 `dezdm()` takes the summaries as two-column matrices, upper
-# first, and leaves out the RT terms of a boundary whose summaries are `NA`
+# `dezdm()` takes the summaries as two-column matrices, upper first, and leaves out the RT terms of
+# a boundary whose summaries are `NA`
 density_ezdm_4par <- function(pars, data, model) {
   columns <- ezdm_4par_columns(model)
   bmm::dezdm(
@@ -150,9 +148,9 @@ density_ddm <- function(pars, data, model) {
   )
 }
 
-# unlike its generator, does not double `bound` for the `simple` version:
-# `dcswald()` reads each version in its own parameterisation (the `crisk` branch
-# splits `bound` into `bound * zr` and `bound - bound * zr`)
+# unlike its generator, does not double `bound` for the `simple` version: `dcswald()` reads each
+# version in its own parameterisation (the `simple` branch evaluates a Wald whose barrier is `bound`
+# itself, the `crisk` branch splits `bound` into `bound * zr` and `bound - bound * zr`)
 density_cswald <- function(pars, data, model) {
   resp <- model_resp_vars(model)
   args <- list(

@@ -1,6 +1,6 @@
-# one row per subject: the true value and the posterior point estimate of every
-# parameter, and the covariates, the table a structural equation model reads. A
-# table over a whole grid needs no fit
+# one row per subject: the true value and the posterior point estimate of every parameter, and the
+# covariates, the table a structural equation model reads. A table over a whole grid needs no fit,
+# because the grid stores the per-subject means and medians in its sidecars
 
 # means and medians are on the link scale; each covariate value becomes its own
 # mean and median

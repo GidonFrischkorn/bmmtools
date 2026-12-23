@@ -2,12 +2,6 @@
 # is the group-level correlation the model estimates, `draws` correlates subject
 # values within each posterior draw, `point` correlates the posterior means
 
-# all three are kept because under a posterior trade-off between two parameters
-# `point` is biased at rho = 0 while `draws` is not
-
-# the core works on a subject-draws array, a cor-estimates tibble and a
-# covariate table, so that tests need no fit
-
 #' Extract subject-level posterior draws as an array
 #'
 #' The per-draw subject values of every parameter with a group-level
@@ -598,7 +592,8 @@ covariates_from_data <- function(names, data, group,
   as.data.frame(data)[c(group, names)]
 }
 
-# `n_subjects` is the `n` of the model rows when there is no subject-draws array
+# the core works on a subject-draws array, a cor-estimates tibble and a covariate table, so that
+# tests need no fit. `n_subjects` is the `n` of the model rows when there is no subject-draws array
 # to count
 correlations_from_parts <- function(subject_draws = NULL,
                                     cor_estimates = NULL,
@@ -969,6 +964,8 @@ draws_estimator_rows <- function(subject_draws, cov, pair_table, scale,
   )
 }
 
+# a conjugate simulation of the three estimators is why all three are kept: under a posterior
+# trade-off between two parameters, `point` is biased at rho = 0 while `draws` is not
 point_estimator_rows <- function(subject_draws, cov, pair_table, scale,
                                  links, ci_level) {
   if (is.null(subject_draws) || nrow(pair_table) == 0L) {
