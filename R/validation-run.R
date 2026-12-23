@@ -1280,14 +1280,17 @@ validation_stage_rows <- function(plan, records) {
 #'
 #' @return A tibble with the columns `stage`, `condition` (the design as
 #'   `"<subjects> x <trials>"`, the prior set, `"all"`, `"<subjects>
-#'   subjects"` for the data requirements read-off, or `NA`; the agreement
-#'   rows carry the design of the fit that was compared with the reference), `level`
+#'   subjects"` for the data requirements read-off, or `NA`), `level`
 #'   (the estimate level or the correlation estimator, or `NA`), `term`,
 #'   `metric`, `value` and `mcse`, the Monte Carlo standard error where
 #'   one follows from the stored results: binomial for a rate, at the rate
 #'   `(x + 1) / (n + 2)` so that a rate of 0 or 1 keeps an error above 0,
 #'   `sqrt((rmse^2 - bias^2) / (n - 1))` for a bias, and the summary's own
 #'   for a mean z-score and its SD. `NA` elsewhere.
+#'
+#'   The agreement rows (`estimate`, `reference`, `bias`, `covered`) carry
+#'   the design of the fit that was compared with the reference as their
+#'   `condition`; the stage's `seconds` row has `NA`.
 #'
 #'   The numbers the recovery and computation verdicts judge are rows of
 #'   their own: in recovery, `z_mean` of every population and SD parameter
@@ -2499,7 +2502,10 @@ validation_headline <- function(result) {
 #'   default, so any change of such a number is flagged; timings never
 #'   are). A number of both runs that is missing (`NA`) in one of them
 #'   moved, such as a read-off that reaches its bar in one run only; a
-#'   number present in one run only has `moved = NA`. The attributes
+#'   number present in one run only has `moved = NA`. The agreement
+#'   numbers of a result stored before they carried their design are read
+#'   as those of the fit it compared, so they match a new result's. The
+#'   attributes
 #'   `old_bmm` and `new_bmm` name the bmm versions of the two runs,
 #'   `n_compared` counts the numbers present in both, and
 #'   `mcse_multiplier` is the 2 of the rule.
@@ -2592,11 +2598,21 @@ validation_or_numbers <- function(x, arg, call = rlang::caller_env()) {
   )
 }
 
+# A result stored before the agreement rows carried their design has NA
+# there; the design is read from its stored recovery, so that such a result
+# still matches a new one row by row. The stage's time belongs to no design.
 numbers_of <- function(x) {
-  if (inherits(x, "bmmtools_validation")) {
-    return(x$numbers %||% card_numbers(x))
+  if (!inherits(x, "bmmtools_validation")) {
+    return(x)
   }
-  x
+  numbers <- x$numbers %||% card_numbers(x)
+  condition <- agreement_record(x$plan, x$recovery)$condition
+  open <- numbers$stage == "agreement" & is.na(numbers$condition) &
+    numbers$metric != "seconds"
+  if (!is.null(condition) && any(open)) {
+    numbers$condition[open] <- condition
+  }
+  numbers
 }
 
 bmm_version_of <- function(x) {

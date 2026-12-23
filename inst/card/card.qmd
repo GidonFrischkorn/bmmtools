@@ -576,11 +576,16 @@ performance_section <- function() {
 # text from the plan is printed as text, not as markdown: its markup
 # characters are escaped, and a call, which holds quotes and underscores, is
 # a code span
-md_escape <- function(x) gsub("([\\\\`*_{}\\[\\]<>()#+!|~$])", "\\\\\\1", x, perl = TRUE)
+md_escape <- function(x) {
+  gsub("([\\\\`*_{}\\[\\]<>()#+!|~$@^&])", "\\\\\\1", x, perl = TRUE)
+}
 md_code <- function(x) {
-  runs <- regmatches(x, gregexpr("`+", x))[[1L]]
-  fence <- strrep("`", max(c(0L, nchar(runs))) + 1L)
-  paste0(fence, " ", x, " ", fence)
+  vapply(x, function(one) {
+    one <- gsub("\\s+", " ", trimws(one), perl = TRUE)
+    runs <- regmatches(one, gregexpr("`+", one))[[1L]]
+    fence <- strrep("`", max(c(0L, nchar(runs))) + 1L)
+    paste0(fence, " ", one, " ", fence)
+  }, character(1), USE.NAMES = FALSE)
 }
 # what the agreement stage compared the fit with, said before its table: the
 # reference's provenance, and the recovery cell the fit comes from, as the
@@ -590,8 +595,15 @@ agreement_lines <- function() {
   if (is.null(reference)) {
     return(invisible(NULL))
   }
+  # a missing value and an empty string are not values; a date is a day
   distinct <- function(column) {
-    unique(as.character(reference[[column]][!is.na(reference[[column]])]))
+    value <- reference[[column]]
+    value <- if (inherits(value, c("Date", "POSIXt"))) {
+      format(value, "%Y-%m-%d", tz = "UTC")
+    } else {
+      as.character(value)
+    }
+    unique(value[!is.na(value) & nzchar(value)])
   }
   joined <- function(column, how = md_escape) {
     values <- distinct(column)

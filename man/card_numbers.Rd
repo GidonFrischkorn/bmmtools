@@ -11,14 +11,17 @@ card_numbers(result)
 }
 \value{
 A tibble with the columns \code{stage}, \code{condition} (the design as
-\code{"<subjects> x <trials>"}, the prior set, \code{"all"}, \code{"<subjects> subjects"} for the data requirements read-off, or \code{NA}; the agreement
-rows carry the design of the fit that was compared with the reference), \code{level}
+\code{"<subjects> x <trials>"}, the prior set, \code{"all"}, \code{"<subjects> subjects"} for the data requirements read-off, or \code{NA}), \code{level}
 (the estimate level or the correlation estimator, or \code{NA}), \code{term},
 \code{metric}, \code{value} and \code{mcse}, the Monte Carlo standard error where
 one follows from the stored results: binomial for a rate, at the rate
 \code{(x + 1) / (n + 2)} so that a rate of 0 or 1 keeps an error above 0,
 \code{sqrt((rmse^2 - bias^2) / (n - 1))} for a bias, and the summary's own
 for a mean z-score and its SD. \code{NA} elsewhere.
+
+The agreement rows (\code{estimate}, \code{reference}, \code{bias}, \code{covered}) carry
+the design of the fit that was compared with the reference as their
+\code{condition}; the stage's \code{seconds} row has \code{NA}.
 
 The numbers the recovery and computation verdicts judge are rows of
 their own: in recovery, \code{z_mean} of every population and SD parameter

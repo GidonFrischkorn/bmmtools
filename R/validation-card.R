@@ -27,8 +27,9 @@
 #' rendered without them.
 #'
 #' The template prints no number of its own: every figure on the card is
-#' read off the result (its `numbers`, `verdicts`, `stages`, `run_info`
-#' and `plan`), so a card always describes the run it was rendered from.
+#' read off the result (its `numbers`, `verdicts`, `stages`, `run_info`,
+#' `plan`, `reference_trials` and `compared_cell`), so a card always
+#' describes the run it was rendered from.
 #' A result that [rejudge_validation()] judged with another bmmtools than
 #' the one of the run has its `judged_by`, and the card names that version
 #' beside the run's software.

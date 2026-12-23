@@ -1495,13 +1495,8 @@ test_that("a card whose figures could not be drawn has none and no sentence", {
 test_that("the card names the reference and the compared fit", {
   skip_card_render()
   skip_if_no_bmm_model("mixture2p")
-  reference <- tibble::tibble(
-    term = c("kappa", "thetat"), estimate = c(0.1, -0.1),
-    package = "mixtur", version = "1.2.3", call = "mixtur::fit_mixtur()",
-    data_hash = "abc", date = "2026-10-24", source = "mixtur"
-  )
   result <- mock_validation(
-    small_validation_plan(reference = reference),
+    small_validation_plan(reference = summary_reference()),
     withr::local_tempdir(), validation_mock_fitter()
   )
   out <- withr::local_tempfile(fileext = ".html")
@@ -1524,4 +1519,25 @@ test_that("the card names the reference and the compared fit", {
   text <- paste(card_visible_text(out), collapse = " ")
   expect_match(text, "reference implementation: mixtur 1.2.3", fixed = TRUE)
   expect_match(text, "is not recorded in this result", fixed = TRUE)
+})
+
+test_that("the card prints a reference's text as text and a gap as a dash", {
+  skip_card_render()
+  skip_if_no_bmm_model("mixture2p")
+  reference <- summary_reference()
+  reference$version <- c("1.2.3", NA)
+  reference$source <- ""
+  reference$call <- "fit(@cite, R^2^, a&amp;b)\n\nsecond paragraph"
+  result <- mock_validation(
+    small_validation_plan(reference = reference),
+    withr::local_tempdir(), validation_mock_fitter()
+  )
+  out <- withr::local_tempfile(fileext = ".html")
+  render_card(result, out)
+  text <- paste(card_visible_text(out), collapse = " ")
+  expect_match(text, "mixtur 1.2.3 (source: –)", fixed = TRUE)
+  # the call stays one code span, with no citation or superscript made of
+  # it; card_visible_text() decodes the entity, so only its ends are matched
+  expect_match(text, "fit(@cite, R^2^, a", fixed = TRUE)
+  expect_match(text, "b) second paragraph", fixed = TRUE)
 })

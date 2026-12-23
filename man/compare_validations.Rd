@@ -20,7 +20,10 @@ new plan's tolerance for the metric (its \code{criteria$tolerance}, 0 by
 default, so any change of such a number is flagged; timings never
 are). A number of both runs that is missing (\code{NA}) in one of them
 moved, such as a read-off that reaches its bar in one run only; a
-number present in one run only has \code{moved = NA}. The attributes
+number present in one run only has \code{moved = NA}. The agreement
+numbers of a result stored before they carried their design are read
+as those of the fit it compared, so they match a new result's. The
+attributes
 \code{old_bmm} and \code{new_bmm} name the bmm versions of the two runs,
 \code{n_compared} counts the numbers present in both, and
 \code{mcse_multiplier} is the 2 of the rule.

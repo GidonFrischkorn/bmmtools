@@ -53,9 +53,9 @@ as the result stored it; \code{null} for a result never re-judged), \code{plan}
 \code{reference_trials}), \code{headline}
 (\code{state}, \code{stages}, \code{text}, as \code{\link[=run_validation]{run_validation()}} stored them),
 \code{stages}, \code{data_requirements}, \code{guidance}, \code{agreement}, \code{run_record},
-\code{changes} and \code{benchmark}. \code{reference_trials} is the number of trials from which bias
-and computation were judged, as the result stored it; \code{null} for a
-result stored before it was recorded.
+\code{changes} and \code{benchmark}. \code{reference_trials} is the number of trials
+from which bias and computation were judged, as the result stored it;
+\code{null} for a result stored before it was recorded.
 
 \code{stages} holds every stage of the plan in card order, also those that
 did not run. Each has \code{stage}, \code{title}, \code{order}, \code{required}, \code{gates}
@@ -86,9 +86,11 @@ guidance, and an empty array for a guidance with no rows.
 \code{agreement} is \code{null} for a plan without a reference. Otherwise it names
 the reference implementation the agreement stage compared the fit with:
 \code{source}, \code{package}, \code{version}, \code{call} and \code{date}, each an array of the
-distinct values of that column of the reference, in order of
-appearance (an array also when there is one), with a local path in
-\code{call} replaced as in a stored message; and \code{compared}, the recovery cell
+distinct values of that column of the reference that are neither missing
+nor empty, in order of appearance (an array also when there is one, and
+an empty array when there is none). A \code{Date} or time is written as
+\code{YYYY-MM-DD}, and a local path in any of the five is replaced as in a
+stored message. \code{compared} is the recovery cell
 of that fit, with \code{condition} (the design as the \code{numbers} rows of the
 stage label it), \code{n_subjects}, \code{n_trials} and \code{replication}. \code{compared}
 is \code{null} when the stage did not run or the result was stored without the

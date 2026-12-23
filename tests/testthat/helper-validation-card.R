@@ -172,3 +172,13 @@ card_template_prose <- function(file) {
   lines <- gsub("`r [^`]*`", "", lines)
   lines[nzchar(trimws(lines)) & lines != "---"]
 }
+
+# A reference implementation's estimates with its provenance, as a plan takes
+# it
+summary_reference <- function() {
+  tibble::tibble(
+    term = c("kappa", "thetat"), estimate = c(0.1, -0.1),
+    package = "mixtur", version = "1.2.3", call = "mixtur::fit_mixtur()",
+    data_hash = "abc", date = "2026-10-24", source = "mixtur"
+  )
+}
