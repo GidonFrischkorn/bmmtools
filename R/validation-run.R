@@ -68,7 +68,10 @@
 #'   `NULL`; `numbers`, the
 #'   [card_numbers()] tibble; `reference_trials`, the number of trials from
 #'   which bias and computation are judged (the plan's `reference_trials`,
-#'   or the grid's second smallest number of trials); `guidance`, the
+#'   or the grid's second smallest number of trials); `compared_cell`, the
+#'   recovery cell the agreement stage compared with the plan's reference
+#'   (a list of `condition`, `n_subjects`, `n_trials` and `replication`;
+#'   absent for a result without an agreement stage); `guidance`, the
 #'   [card_guidance()] tibble; `verdicts`, the
 #'   [verdict_table()];
 #'   `headline`, a list with `state` (`"validated"`, `"not validated"`,
@@ -123,7 +126,8 @@
 #'   `term`, `threshold`, `smallest` and `status`. It has no coverage
 #'   condition of its own (see [verdict_table()]).
 #' * `agreement`: [cross_check()] of the fit of the largest design's first
-#'   replication against the plan's reference.
+#'   fitted replication against the plan's reference. The card and the
+#'   summary name the reference and that replication.
 #' * `posterior_checks`: [check_loo()], [check_prior_sensitivity()] and
 #'   [check_pp()] on one stored fit of the recovery grid per design (the
 #'   lowest replication whose fit is stored), fitting nothing new; a list
@@ -310,13 +314,16 @@ run_validation <- function(plan,
 # What a result reads off its stages, in one place so that a run and
 # rejudge_validation() compute it alike. It reads the stored stage objects
 # and the plan only: nothing in the run directory, no stage cache, no bmm.
-# `reference_trials` is stored so that the card, which calls no bmmtools
-# function, can print it.
+# `reference_trials` and `compared_cell` are stored so that the card, which
+# calls no bmmtools function, can print them.
 # An error stops the steps and is returned with the fields computed before
 # it: a run keeps those in an incomplete result, a re-judging discards them.
 derive_validation <- function(result) {
   steps <- list(
     reference_trials = function(x) resolve_reference_trials(x$plan),
+    compared_cell = function(x) {
+      if (!is.null(x[["agreement"]])) agreement_record(x$plan, x$recovery)
+    },
     numbers = card_numbers,
     guidance = card_guidance,
     verdicts = verdict_table,
@@ -1092,17 +1099,51 @@ read_off_all_terms <- function(x) {
   }))
 }
 
-stage_agreement <- function(plan, recovery) {
+# The recovery cell the agreement stage compares with the reference: the
+# first fitted replication of the largest design. The stage, the numbers and
+# the stored record all ask here, so they cannot name different cells. NULL
+# when the design has no fitted cell.
+agreement_cell <- function(plan, recovery) {
   cells <- attr(recovery, "cells")
-  condition <- largest_condition(plan$grid)
-  candidates <- cells[cells$condition == condition & cells$status == "ok", ]
+  if (is.null(cells)) {
+    return(NULL)
+  }
+  candidates <- cells[
+    cells$condition %in% largest_condition(plan$grid) &
+      cells$status %in% "ok", ,
+    drop = FALSE
+  ]
   if (nrow(candidates) == 0L) {
+    return(NULL)
+  }
+  candidates[order(candidates$replication), ][1L, ]
+}
+
+# The compared cell as a result stores it, readable without bmm and without
+# the run directory: the design's label, its size and the replication. NULL
+# for a result without an agreement stage or without the cell.
+agreement_record <- function(plan, recovery) {
+  cell <- agreement_cell(plan, recovery)
+  if (is.null(cell)) {
+    return(NULL)
+  }
+  list(
+    condition = unname(design_labels(plan$grid)[[cell$condition]]),
+    n_subjects = cell$n_subjects,
+    n_trials = cell$n_trials,
+    replication = cell$replication
+  )
+}
+
+stage_agreement <- function(plan, recovery) {
+  cell <- agreement_cell(plan, recovery)
+  if (is.null(cell)) {
     cli::cli_abort(
-      "The largest design ({design_labels(plan$grid)[[condition]]}) has no \\
+      "The largest design \\
+       ({design_labels(plan$grid)[[largest_condition(plan$grid)]]}) has no \\
        fitted cell to compare."
     )
   }
-  cell <- candidates[order(candidates$replication), ][1L, ]
   if (!file.exists(cell$file)) {
     cli::cli_abort(c(
       "The fit of the largest design's replication {cell$replication} is \\
@@ -1247,6 +1288,11 @@ validation_stage_rows <- function(plan, records) {
 #'   `sqrt((rmse^2 - bias^2) / (n - 1))` for a bias, and the summary's own
 #'   for a mean z-score and its SD. `NA` elsewhere.
 #'
+#'   The agreement rows (`estimate`, `reference`, `bias`, `covered`) carry
+#'   the design of the fit that was compared with the reference as their
+#'   `condition`; the stage's `seconds` row has `NA`, and so do the
+#'   agreement rows when the result does not say which fit was compared.
+#'
 #'   The numbers the recovery and computation verdicts judge are rows of
 #'   their own: in recovery, `z_mean` of every population and SD parameter
 #'   over the fits from the reference design upward (condition
@@ -1286,7 +1332,7 @@ card_numbers <- function(result) {
     numbers_identifiability(result$identifiability),
     numbers_individual_differences(result$individual_differences),
     numbers_data_requirements(result$data_requirements),
-    numbers_agreement(result$agreement),
+    numbers_agreement(result$agreement, result$plan, result$recovery),
     numbers_posterior_checks(result$posterior_checks)
   )
   out <- dplyr::bind_rows(c(list(empty_card_numbers()), pieces))
@@ -1626,15 +1672,17 @@ numbers_data_requirements <- function(x) {
   )
 }
 
-numbers_agreement <- function(x) {
+numbers_agreement <- function(x, plan, recovery) {
   if (is.null(x)) {
     return(NULL)
   }
   rows <- tibble::as_tibble(unclass(x))
   rows$covered <- as.double(rows$covered)
+  rows$condition <- agreement_record(plan, recovery)$condition %||%
+    NA_character_
   long_numbers(
     "agreement", rows, c("estimate", "reference", "bias", "covered"),
-    level = "level", term = "term"
+    condition = "condition", level = "level", term = "term"
   )
 }
 
@@ -2455,10 +2503,12 @@ validation_headline <- function(result) {
 #'   default, so any change of such a number is flagged; timings never
 #'   are). A number of both runs that is missing (`NA`) in one of them
 #'   moved, such as a read-off that reaches its bar in one run only; a
-#'   number present in one run only has `moved = NA`. The attributes
-#'   `old_bmm` and `new_bmm` name the bmm versions of the two runs,
-#'   `n_compared` counts the numbers present in both, and
-#'   `mcse_multiplier` is the 2 of the rule.
+#'   number present in one run only has `moved = NA`. A result's agreement
+#'   numbers match a new result's whether or not it was stored before they
+#'   carried their design; the `card_numbers()` table of such a result does
+#'   not, so pass the result. The attributes `old_bmm` and `new_bmm` name
+#'   the bmm versions of the two runs, `n_compared` counts the numbers
+#'   present in both, and `mcse_multiplier` is the 2 of the rule.
 #'
 #' @export
 compare_validations <- function(old, new) {
@@ -2548,11 +2598,21 @@ validation_or_numbers <- function(x, arg, call = rlang::caller_env()) {
   )
 }
 
+# A result stored before the agreement rows carried their design has NA
+# there; the design is read from its stored recovery, so that such a result
+# still matches a new one row by row. The stage's time belongs to no design.
 numbers_of <- function(x) {
-  if (inherits(x, "bmmtools_validation")) {
-    return(x$numbers %||% card_numbers(x))
+  if (!inherits(x, "bmmtools_validation")) {
+    return(x)
   }
-  x
+  numbers <- x$numbers %||% card_numbers(x)
+  condition <- agreement_record(x$plan, x$recovery)$condition
+  open <- numbers$stage == "agreement" & is.na(numbers$condition) &
+    numbers$metric != "seconds"
+  if (!is.null(condition) && any(open)) {
+    numbers$condition[open] <- condition
+  }
+  numbers
 }
 
 bmm_version_of <- function(x) {

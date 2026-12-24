@@ -8,7 +8,8 @@
 #' result and its card are judged as a new run would judge them, without
 #' running a stage again.
 #'
-#' Recomputed: `reference_trials`, `numbers` ([card_numbers()]),
+#' Recomputed: `reference_trials`, `compared_cell` (the recovery cell the
+#' agreement stage compared), `numbers` ([card_numbers()]),
 #' `guidance` ([card_guidance()]), `verdicts` ([verdict_table()]) and
 #' `headline`. The plan is judged as [verdict_table()] judges it: by its own
 #' `criteria`, `gating` and `reference_trials`, and by the installed

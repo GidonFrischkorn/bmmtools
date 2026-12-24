@@ -38,10 +38,10 @@
 #' (`version`, `hash`, `seed`, `defaults`, `generator`,
 #' `reference_trials`), `headline`
 #' (`state`, `stages`, `text`, as [run_validation()] stored them),
-#' `stages`, `data_requirements`, `guidance`, `run_record`, `changes` and
-#' `benchmark`. `reference_trials` is the number of trials from which bias
-#' and computation were judged, as the result stored it; `null` for a
-#' result stored before it was recorded.
+#' `stages`, `data_requirements`, `guidance`, `agreement`, `run_record`,
+#' `changes` and `benchmark`. `reference_trials` is the number of trials
+#' from which bias and computation were judged, as the result stored it;
+#' `null` for a result stored before it was recorded.
 #'
 #' `stages` holds every stage of the plan in card order, also those that
 #' did not run. Each has `stage`, `title`, `order`, `required`, `gates`
@@ -68,6 +68,20 @@
 #' [run_validation()] stored it: `condition`, `purpose`, `term`, `metric`,
 #' `value` and `label`. It is `null` for a result stored without the
 #' guidance, and an empty array for a guidance with no rows.
+#'
+#' `agreement` is `null` for a plan without a reference. Otherwise it names
+#' the reference implementation the agreement stage compared the fit with:
+#' `source`, `package`, `version`, `call` and `date`, each an array of the
+#' distinct values of that column of the reference that are neither
+#' missing, empty nor white space only, in order of appearance (an array
+#' also when there is one, and an empty array when there is none). A `Date`
+#' or time is written as its day (`YYYY-MM-DD`, in UTC), and a local path
+#' in any of the five is replaced as in a stored message. `compared` is the
+#' recovery cell of that fit, with `condition` (the design as the `numbers`
+#' rows of the stage label it), `n_subjects`, `n_trials` and `replication`.
+#' `compared` is `null` when the stage did not run or the result was stored
+#' without the cell; [rejudge_validation()] records it. The reference's
+#' estimates are in the stage's `numbers`.
 #'
 #' `run_record` has one object per [run_info()] row of the run (its start
 #' and its end), without the host name or the process mark. Its `seconds`
@@ -240,6 +254,38 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
     )
   }
 
+  # a column of the reference may hold several values; the array's type
+  # does not depend on how many
+  reference <- plan[["reference"]]
+  distinct <- function(column) {
+    value <- reference[[column]]
+    value <- if (inherits(value, c("Date", "POSIXt"))) {
+      format(value, "%Y-%m-%d", tz = "UTC")
+    } else {
+      as.character(value)
+    }
+    value <- redact_local_paths(value)
+    I(unique(value[!is.na(value) & nzchar(trimws(value))]))
+  }
+  compared <- result$compared_cell
+  summary_agreement <- if (!is.null(reference)) {
+    list(
+      source = distinct("source"),
+      package = distinct("package"),
+      version = distinct("version"),
+      call = distinct("call"),
+      date = distinct("date"),
+      compared = if (!is.null(compared)) {
+        list(
+          condition = string_or_na(compared$condition),
+          n_subjects = json_number(compared$n_subjects),
+          n_trials = json_number(compared$n_trials),
+          replication = json_number(compared$replication)
+        )
+      }
+    )
+  }
+
   summary <- list(
     schema_version = "1",
     card = card,
@@ -281,6 +327,7 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
         c("condition", "purpose", "term", "metric", "value", "label")
       ])
     },
+    agreement = summary_agreement,
     run_record = run_record_rows(info),
     changes = summary_changes,
     benchmark = summary_benchmark

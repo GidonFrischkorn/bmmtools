@@ -29,7 +29,8 @@ and fits nothing. Use it after updating bmmtools, so that a stored
 result and its card are judged as a new run would judge them, without
 running a stage again.
 
-Recomputed: \code{reference_trials}, \code{numbers} (\code{\link[=card_numbers]{card_numbers()}}),
+Recomputed: \code{reference_trials}, \code{compared_cell} (the recovery cell the
+agreement stage compared), \code{numbers} (\code{\link[=card_numbers]{card_numbers()}}),
 \code{guidance} (\code{\link[=card_guidance]{card_guidance()}}), \code{verdicts} (\code{\link[=verdict_table]{verdict_table()}}) and
 \code{headline}. The plan is judged as \code{\link[=verdict_table]{verdict_table()}} judges it: by its own
 \code{criteria}, \code{gating} and \code{reference_trials}, and by the installed

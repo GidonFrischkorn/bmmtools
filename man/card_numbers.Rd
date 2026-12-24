@@ -19,6 +19,11 @@ one follows from the stored results: binomial for a rate, at the rate
 \code{sqrt((rmse^2 - bias^2) / (n - 1))} for a bias, and the summary's own
 for a mean z-score and its SD. \code{NA} elsewhere.
 
+The agreement rows (\code{estimate}, \code{reference}, \code{bias}, \code{covered}) carry
+the design of the fit that was compared with the reference as their
+\code{condition}; the stage's \code{seconds} row has \code{NA}, and so do the
+agreement rows when the result does not say which fit was compared.
+
 The numbers the recovery and computation verdicts judge are rows of
 their own: in recovery, \code{z_mean} of every population and SD parameter
 over the fits from the reference design upward (condition

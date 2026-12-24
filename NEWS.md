@@ -1,5 +1,15 @@
 # bmmtools (development version)
 
+* The validation card and the file from `write_card_summary()` now name the
+  reference implementation the agreement stage compared with, and the fit that
+  was compared. The card says so before the agreement table. The file has a
+  new key `agreement` (`null` without a reference) with the reference's
+  `source`, `package`, `version`, `call` and `date` and `compared`, the design
+  and replication of the fit; missing and empty values are left out. The
+  agreement rows of `card_numbers()` carry that design in `condition`. A
+  result stored earlier names the reference only; `rejudge_validation()` adds
+  the fit (#9).
+
 * `render_card()` now draws the recovery and convergence figures of
   `plot_design()` on the card: the population and subject profiles in the
   recovery section and the convergence tiles in the computation section,
