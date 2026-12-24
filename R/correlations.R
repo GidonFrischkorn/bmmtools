@@ -1,18 +1,6 @@
-# Correlation recovery.
-#
-# Three estimators of a between-subject correlation, all read from one
-# fit: `model` is the group-level correlation the model estimates (the
-# cor rows of extract_estimates()), `draws` correlates the subject values
-# within each posterior draw, and `point` correlates the posterior means.
-# A conjugate simulation of the three estimators is why all
-# three are kept: under a posterior trade-off between two parameters,
-# `point` is biased at rho = 0 while `draws` is not.
-#
-# The core works on a subject-draws array, a cor-estimates tibble and a
-# covariate table, so that tests need no fit (as estimates_from_draws()
-# does for extract_estimates()).
-
-# subject draws -------------------------------------------------------------
+# Three estimators of a between-subject correlation read from one fit: `model`
+# is the group-level correlation the model estimates, `draws` correlates subject
+# values within each posterior draw, `point` correlates the posterior means
 
 #' Extract subject-level posterior draws as an array
 #'
@@ -71,13 +59,9 @@ extract_subject_draws.brmsfit <- function(fit, group = NULL, ...) {
   )
 }
 
-#' The array behind extract_subject_draws(), from a draws object
-#'
-#' Built with `group_coefficients()` and `sum_group_draws()`, the same
-#' route the subject level of `extract_estimates()` takes, so the two
-#' cannot disagree about which draw belongs to which subject.
-#'
-#' @noRd
+# built with `group_coefficients()` and `sum_group_draws()`, the route the
+# subject level of `extract_estimates()` takes, so the two cannot disagree about
+# which draw belongs to which subject
 subject_draws_from_draws <- function(draws, groups, group = NULL,
                                      call = rlang::caller_env()) {
   group <- resolve_group(group, groups, call = call)
@@ -114,13 +98,9 @@ subject_draws_from_draws <- function(draws, groups, group = NULL,
   structure(drop_constant_terms(out), group = group)
 }
 
-#' Drop the terms a model fixed to a constant
-#'
-#' As in `drop_constant_rows()`: exactly zero posterior variance, and for
-#' every subject, since a term is a column of the array. `NA` variance is
-#' not zero and is kept.
-#'
-#' @noRd
+# as in `drop_constant_rows()`: exactly zero posterior variance, and for every
+# subject, since a term is a column of the array; `NA` variance is not zero and
+# is kept
 drop_constant_terms <- function(x) {
   constant <- vapply(dimnames(x)[[4L]], function(term) {
     variances <- apply(x[, , , term, drop = FALSE], 3L, stats::var)
@@ -129,8 +109,6 @@ drop_constant_terms <- function(x) {
   x[, , , !constant, drop = FALSE]
 }
 
-#' Validate a subject-draws array from any method
-#' @noRd
 check_subject_draws <- function(x, call = rlang::caller_env()) {
   if (!is.array(x) || !is.numeric(x) || length(dim(x)) != 4L) {
     cli::cli_abort(
@@ -152,8 +130,6 @@ check_subject_draws <- function(x, call = rlang::caller_env()) {
   }
   x
 }
-
-# extract_correlations() ----------------------------------------------------
 
 #' Extract between-subject correlations from a fit
 #'
@@ -309,15 +285,8 @@ extract_correlations <- function(fit,
   )
 }
 
-#' Read what the three estimators need from one fit
-#'
-#' A `brmsfit` is read once, as a draws array; any other class goes through
-#' the `extract_subject_draws()` and `extract_estimates()` generics.
-#'
-#' @return A list with `subject_draws` and `cor_estimates` (each `NULL` when
-#'   no requested estimator needs it), `converged`, `n_subjects` (counted in
-#'   a brmsfit's data, else `NULL`) and `group`, the grouping column.
-#' @noRd
+# a `brmsfit` is read once, as a draws array; any other class goes through the
+# `extract_subject_draws()` and `extract_estimates()` generics
 fit_correlation_parts <- function(fit, estimator, scale, group, ci_level,
                                   converged, call = rlang::caller_env()) {
   is_brms <- inherits(fit, "brmsfit")
@@ -367,16 +336,9 @@ fit_correlation_parts <- function(fit, estimator, scale, group, ci_level,
   )
 }
 
-# fit sets ----------------------------------------------------------------
-
-#' Is `x` a set of separate fits, one per component?
-#'
-#' A `bmmtools_fit_set`, or a plain list of fits whose names are component
-#' names. A plain list of fits with names that are not valid component names
-#' is an error rather than a single fit, so that a typo does not end in a
-#' message about the class of `fit`; an unnamed list is not a set.
-#'
-#' @noRd
+# a plain list of fits with names that are not valid component names is an error
+# rather than a single fit, so that a typo does not end in a message about the
+# class of `fit`; an unnamed list is not a set
 is_fit_set <- function(x, call = rlang::caller_env()) {
   is_plain <- is.list(x) && !is.object(x) && length(x) > 0L &&
     all(vapply(x, is_one_fit, logical(1)))
@@ -399,8 +361,6 @@ is_fit_set <- function(x, call = rlang::caller_env()) {
   TRUE
 }
 
-#' Every fit's bmm link table, under prefixed names, or `NULL`
-#' @noRd
 set_model_links <- function(fits) {
   tables <- lapply(names(fits), function(nm) {
     links <- model_links_of(fits[[nm]])
@@ -412,16 +372,13 @@ set_model_links <- function(fits) {
   unlist(tables)
 }
 
-#' Prefix both names of pair terms (`kappa__thetat` to `a_kappa__a_thetat`)
-#' @noRd
+# `kappa__thetat` becomes `a_kappa__a_thetat`
 prefix_pair_terms <- function(terms, name) {
   vapply(strsplit(as.character(terms), "__", fixed = TRUE), function(p) {
     paste(prefix_terms(p, name), collapse = "__")
   }, character(1))
 }
 
-#' Validate `converged` for a set: a named logical per component, or `NULL`
-#' @noRd
 check_set_converged <- function(converged, components,
                                 call = rlang::caller_env()) {
   if (is.null(converged)) {
@@ -447,14 +404,9 @@ check_set_converged <- function(converged, components,
   converged[components]
 }
 
-#' Bind the subject draws of separate fits along the term dimension
-#'
-#' Terms are prefixed with the component name. Subjects are put in the
-#' first fit's order, and iterations and chains are cut to the smallest
-#' counts, since draws of independent fits can be paired in any order.
-#'
-#' @param arrays A named list of subject-draws arrays, one per component.
-#' @noRd
+# terms are prefixed with the component name; subjects are put in the first
+# fit's order, and iterations and chains are cut to the smallest counts, since
+# draws of independent fits can be paired in any order
 bind_subject_draws <- function(arrays, call = rlang::caller_env()) {
   nms <- names(arrays)
   arrays <- lapply(arrays, check_subject_draws, call = call)
@@ -510,8 +462,6 @@ bind_subject_draws <- function(arrays, call = rlang::caller_env()) {
   structure(out, group = attr(arrays[[1L]], "group"))
 }
 
-#' The subject draws of a set of fits, bound
-#' @noRd
 set_subject_draws <- function(fits, group = NULL, call = rlang::caller_env()) {
   arrays <- lapply(stats::setNames(nm = names(fits)), function(nm) {
     extract_subject_draws(fits[[nm]], group = group)
@@ -519,12 +469,8 @@ set_subject_draws <- function(fits, group = NULL, call = rlang::caller_env()) {
   bind_subject_draws(arrays, call = call)
 }
 
-#' Whether each pair's fits converged
-#'
-#' A pair takes `all()` of the verdicts of the fits it involves; a pair of
-#' two covariates involves none and takes every fit's.
-#'
-#' @noRd
+# a pair takes `all()` of the verdicts of the fits it involves; a pair of two
+# covariates involves none and takes every fit's
 pair_converged <- function(var1, var2, verdicts) {
   owner <- function(term) {
     prefix <- sub("_.*$", "", term)
@@ -542,8 +488,6 @@ pair_converged <- function(var1, var2, verdicts) {
   }, logical(1))
 }
 
-#' extract_correlations() for a set of separate fits
-#' @noRd
 set_correlations <- function(fits, estimator, pairs, covariates, group, scale,
                              links, ci_level, converged, call) {
   components <- names(fits)
@@ -610,8 +554,6 @@ set_correlations <- function(fits, estimator, pairs, covariates, group, scale,
   out
 }
 
-#' Validate `ci_level`: one number strictly between 0 and 1
-#' @noRd
 check_ci_level <- function(ci_level, call = rlang::caller_env()) {
   if (!is.numeric(ci_level) || length(ci_level) != 1L || is.na(ci_level)) {
     cli::cli_abort(
@@ -629,8 +571,6 @@ check_ci_level <- function(ci_level, call = rlang::caller_env()) {
   invisible(ci_level)
 }
 
-#' Turn a character vector of covariate names into a covariate table
-#' @noRd
 covariates_from_data <- function(names, data, group,
                                  call = rlang::caller_env()) {
   if (!is.data.frame(data)) {
@@ -652,15 +592,9 @@ covariates_from_data <- function(names, data, group,
   as.data.frame(data)[c(group, names)]
 }
 
-#' The correlation table from its parts
-#'
-#' @param subject_draws `NULL` or an array from `extract_subject_draws()`.
-#' @param cor_estimates `NULL` or an estimates tibble whose `cor` rows are
-#'   the model estimator.
-#' @param covariates `NULL` or a data frame with the `group` column.
-#' @param n_subjects Used for `n` of the model rows when there is no
-#'   subject-draws array to count.
-#' @noRd
+# the core works on a subject-draws array, a cor-estimates tibble and a covariate table, so that
+# tests need no fit. `n_subjects` is the `n` of the model rows when there is no subject-draws array
+# to count
 correlations_from_parts <- function(subject_draws = NULL,
                                     cor_estimates = NULL,
                                     covariates = NULL,
@@ -724,8 +658,6 @@ correlations_from_parts <- function(subject_draws = NULL,
   out[correlation_columns()]
 }
 
-#' The columns of extract_correlations(), in order
-#' @noRd
 correlation_columns <- function() {
   c(
     "term", "var1", "var2", "estimator", "estimate", "ci_low", "ci_high",
@@ -734,7 +666,6 @@ correlation_columns <- function() {
   )
 }
 
-#' @noRd
 empty_correlation_rows <- function() {
   tibble::tibble(
     term = character(), var1 = character(), var2 = character(),
@@ -746,12 +677,8 @@ empty_correlation_rows <- function() {
   )
 }
 
-#' The cor rows of an estimates tibble, with their pair terms normalised
-#'
-#' A tibble without rows, as a fit class without a cor level returns, is
-#' no model estimate at all rather than an error.
-#'
-#' @noRd
+# a tibble without rows, as a fit class without a cor level returns, is no model
+# estimate at all rather than an error
 model_cor_rows <- function(cor_estimates, call = rlang::caller_env()) {
   empty <- tibble::tibble(
     term = character(), var1 = character(), var2 = character(),
@@ -799,11 +726,6 @@ model_cor_rows <- function(cor_estimates, call = rlang::caller_env()) {
   )
 }
 
-#' Validate the covariate table and reduce it to one row per subject
-#'
-#' @return `NULL`, or a numeric matrix subjects by covariates, in the
-#'   order of `ids` when there are subject draws.
-#' @noRd
 check_cor_covariates <- function(covariates, group, ids, terms,
                                  call = rlang::caller_env()) {
   if (is.null(covariates)) {
@@ -905,10 +827,6 @@ check_cor_covariates <- function(covariates, group, ids, terms,
   values[ids, , drop = FALSE]
 }
 
-#' Resolve `pairs` against the terms available
-#'
-#' @return A tibble `term`, `var1`, `var2`, one row per distinct pair.
-#' @noRd
 resolve_pairs <- function(pairs, universe, call = rlang::caller_env()) {
   empty <- tibble::tibble(
     term = character(), var1 = character(), var2 = character()
@@ -959,7 +877,6 @@ resolve_pairs <- function(pairs, universe, call = rlang::caller_env()) {
   rows[!duplicated(rows$term), ]
 }
 
-#' @noRd
 model_estimator_rows <- function(model_rows, pair_table, scale, n) {
   if (identical(scale, "natural")) {
     return(NULL)
@@ -972,13 +889,9 @@ model_estimator_rows <- function(model_rows, pair_table, scale, n) {
   rows
 }
 
-#' The values of one term, draws by subjects, on the requested scale
-#'
-#' Rows are draws in the order iteration within chain, which is how a
-#' vector of per-draw results folds back into an iteration by chain array.
-#' A covariate is the same row in every draw.
-#'
-#' @noRd
+# rows are draws in the order iteration within chain, which is how a vector of
+# per-draw results folds back into an iteration by chain array; a covariate is
+# the same row in every draw
 term_draw_matrix <- function(subject_draws, cov, term, scale, links) {
   d <- dim(subject_draws)
   n_draws <- d[[1L]] * d[[2L]]
@@ -992,14 +905,9 @@ term_draw_matrix <- function(subject_draws, cov, term, scale, links) {
   values
 }
 
-#' Pearson correlation of two matrices, row by row
-#'
-#' Centred, scaled and cross-multiplied, so every draw is done in one
-#' pass. A row with no spread gives `NA`; "no spread" is judged relative
-#' to the size of the values, because the mean of identical doubles need
-#' not equal them exactly and would leave a rounding residue.
-#'
-#' @noRd
+# a row with no spread gives `NA`; "no spread" is judged relative to the size of
+# the values, because the mean of identical doubles need not equal them exactly
+# and would leave a rounding residue
 row_correlations <- function(a, b) {
   if (ncol(a) < 3L) {
     return(rep(NA_real_, nrow(a)))
@@ -1016,7 +924,6 @@ row_correlations <- function(a, b) {
   r
 }
 
-#' @noRd
 draws_estimator_rows <- function(subject_draws, cov, pair_table, scale,
                                  links, ci_level) {
   if (is.null(subject_draws) || nrow(pair_table) == 0L) {
@@ -1057,7 +964,8 @@ draws_estimator_rows <- function(subject_draws, cov, pair_table, scale,
   )
 }
 
-#' @noRd
+# a conjugate simulation of the three estimators is why all three are kept: under a posterior
+# trade-off between two parameters, `point` is biased at rho = 0 while `draws` is not
 point_estimator_rows <- function(subject_draws, cov, pair_table, scale,
                                  links, ci_level) {
   if (is.null(subject_draws) || nrow(pair_table) == 0L) {
@@ -1074,7 +982,7 @@ point_estimator_rows <- function(subject_draws, cov, pair_table, scale,
     x <- unname(values[, pair_table$var1[[k]]])
     y <- unname(values[, pair_table$var2[[k]]])
     r <- metric_r(x, y, ci_level = ci_level)
-    # the same Fisher-z interval at a mass of one half (decision 46)
+    # the same Fisher-z interval at a mass of one half
     r_50 <- metric_r(x, y, ci_level = 0.5)
     tibble::tibble(
       estimate = r$r, ci_low = r$r_low, ci_high = r$r_high,
@@ -1097,13 +1005,11 @@ point_estimator_rows <- function(subject_draws, cov, pair_table, scale,
     n = stats$n,
     ci_low_50 = stats$ci_low_50,
     ci_high_50 = stats$ci_high_50,
-    # a correlation of posterior means has no draws (decision 63)
+    # a correlation of posterior means has no draws
     post_mean_link = NA_real_,
     post_sd_link = NA_real_
   )
 }
-
-# recover_correlations() ----------------------------------------------------
 
 #' Score recovered correlations against the generating ones
 #'
@@ -1332,8 +1238,8 @@ recover_correlations <- function(fits,
   joined$covered_sample <- joined$sample_value >= joined$ci_low &
     joined$sample_value <= joined$ci_high
   joined$excludes_zero <- joined$ci_high < 0 | joined$ci_low > 0
-  # against the generating correlation on the scale the row ends up on,
-  # as `bias` is; `NA` where that truth is (D63, D90)
+  # against the generating correlation on the scale the row ends up on, as
+  # `bias` is; `NA` where that truth is
   joined$z <- posterior_z(
     joined$post_mean_link, joined$post_sd_link, joined$true_value
   )
@@ -1351,13 +1257,9 @@ recover_correlations <- function(fits,
   )
 }
 
-#' Is this one fit, a list of fits or an extracted tibble?
-#'
-#' A fit is any classed object that is not a data frame, so that a class
-#' with its own `extract_subject_draws()` method (the suite's mock) is
-#' accepted like a `brmsfit`.
-#'
-#' @noRd
+# a fit is any classed object that is not a data frame, so that a class with its
+# own `extract_subject_draws()` method (the suite's mock) is accepted like a
+# `brmsfit`
 cor_fits_kind <- function(fits, call = rlang::caller_env()) {
   if (is.data.frame(fits)) {
     return("tibble")
@@ -1389,8 +1291,6 @@ cor_fits_kind <- function(fits, call = rlang::caller_env()) {
   )
 }
 
-#' Is `truth` a simulation set, or a list of them?
-#' @noRd
 is_simulation_set_truth <- function(truth) {
   if (inherits(truth, "bmmtools_simulation_set")) {
     return(TRUE)
@@ -1399,12 +1299,8 @@ is_simulation_set_truth <- function(truth) {
     all(vapply(truth, inherits, logical(1), what = "bmmtools_simulation_set"))
 }
 
-#' Is this one set of fits, a list of sets or an extracted tibble?
-#'
-#' Used when `truth` is a simulation set, so that a plain named list of fits
-#' is read as one set rather than as replications named by the list.
-#'
-#' @noRd
+# used when `truth` is a simulation set, so that a plain named list of fits is
+# read as one set rather than as replications named by the list
 cor_set_fits_kind <- function(fits, call = rlang::caller_env()) {
   if (is.data.frame(fits)) {
     return("tibble")
@@ -1432,8 +1328,6 @@ cor_set_fits_kind <- function(fits, call = rlang::caller_env()) {
   )
 }
 
-#' Check that each set of fits has the simulation set's components
-#' @noRd
 check_set_components <- function(sim_set, fit_sets, call) {
   expected <- names(sim_set$components)
   for (fits in fit_sets) {
@@ -1450,7 +1344,6 @@ check_set_components <- function(sim_set, fit_sets, call) {
   invisible(NULL)
 }
 
-#' @noRd
 is_one_fit <- function(x) {
   set_classes <- c(
     "bmmtools_simulation", "bmmtools_simulation_set", "bmmtools_fit_set",
@@ -1459,8 +1352,6 @@ is_one_fit <- function(x) {
   is.object(x) && !is.data.frame(x) && !inherits(x, set_classes)
 }
 
-#' Validate an extracted correlation tibble
-#' @noRd
 check_extracted_correlations <- function(fits, call = rlang::caller_env()) {
   required <- setdiff(
     correlation_columns(), c("converged", optional_estimate_columns())
@@ -1481,7 +1372,6 @@ check_extracted_correlations <- function(fits, call = rlang::caller_env()) {
   fill_optional_estimates(out)
 }
 
-#' @noRd
 tibble_cor_estimates <- function(fits, estimator, scale, pairs, call) {
   out <- fits[fits$estimator %in% estimator, ]
   if (!is.null(pairs)) out <- out[out$term %in% pairs, ]
@@ -1508,8 +1398,6 @@ tibble_cor_estimates <- function(fits, estimator, scale, pairs, call) {
   out
 }
 
-#' Extract correlations from one fit or a list of fits
-#' @noRd
 fit_cor_estimates <- function(fits, kind, truths, estimator, resolved,
                               pairs, group, ci_level, dots, call) {
   one <- function(fit, label) {
@@ -1532,8 +1420,6 @@ fit_cor_estimates <- function(fits, kind, truths, estimator, resolved,
   }))
 }
 
-#' The covariate table of one replication, wide, from the long truth
-#' @noRd
 covariates_for <- function(covariates, label, group) {
   if (is.null(covariates) || nrow(covariates) == 0L) {
     return(NULL)
@@ -1554,11 +1440,6 @@ covariates_for <- function(covariates, label, group) {
   out
 }
 
-#' Normalise `truth` into correlation, subject and covariate tables
-#'
-#' @return A list with `cor`, `subjects`, `covariates` and `links` (the
-#'   simulation model's link table, `NULL` when there is none).
-#' @noRd
 cor_truth_input <- function(truth, fits, kind, call = rlang::caller_env()) {
   empty <- tibble::tibble(
     id = character(), term = character(), true_value = double()
@@ -1673,8 +1554,6 @@ cor_truth_input <- function(truth, fits, kind, call = rlang::caller_env()) {
   )
 }
 
-#' Check the truth tables and name every correlation pair under D27
-#' @noRd
 normalise_cor_truth <- function(parts, call) {
   needs <- list(
     cor = c("term", "true_value"),
@@ -1726,13 +1605,8 @@ normalise_cor_truth <- function(parts, call) {
   )
 }
 
-#' The in-sample correlation of the true subject values, per replication
-#'
-#' Grouped by the `replication` and `condition` columns the subject table
-#' carries; a covariate table without them is shared by every group.
-#'
-#' @return A tibble with those key columns, `term` and `sample_value`.
-#' @noRd
+# grouped by the `replication` and `condition` columns the subject table
+# carries; a covariate table without them is shared by every group
 sample_correlations <- function(cor, subjects, covariates, scale, links) {
   pairs <- cor[!duplicated(cor$term), c("term", "var1", "var2")]
   keys <- intersect(c("replication", "condition"), names(subjects))

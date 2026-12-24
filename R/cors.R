@@ -1,21 +1,9 @@
-# Correlated truths.
-#
-# Subject values of the varying parameters, and any observed covariates,
-# are one draw from a multivariate normal. The draw is `Z %*% chol(R)`
-# over the varying parameters first and the covariates after them, scaled
-# afterwards. Two measured properties follow from that order (2026-09-14):
-# with an identity `R` the draw equals Milestone 3's per-parameter
-# `rnorm()` bit for bit, because `rnorm(n, 0, 0)` consumes no random
-# numbers and only varying terms get a column of `Z`; and because the
-# Cholesky factor is upper triangular, a dimension appended at the end
-# never changes the columns before it.
+# Correlated truths: one multivariate normal draw, `Z %*% chol(R)`, over the
+# varying parameters and then the covariates. Because the Cholesky factor is
+# upper triangular, an appended dimension never changes the earlier columns
 
-#' Validate a correlation matrix's shape and entries
-#'
-#' Symmetry and a unit diagonal are checked to `1e-8`, so a matrix built
-#' by arithmetic (as `cors_from_factors()` does) is accepted.
-#'
-#' @noRd
+# symmetry and a unit diagonal are checked to `1e-8`, so a matrix built by
+# arithmetic (as `cors_from_factors()` does) is accepted
 check_correlation_matrix <- function(x, arg, call = rlang::caller_env()) {
   if (!is.matrix(x) || !is.numeric(x)) {
     cli::cli_abort(
@@ -47,12 +35,8 @@ check_correlation_matrix <- function(x, arg, call = rlang::caller_env()) {
   invisible(x)
 }
 
-#' Error unless a correlation matrix is positive definite
-#'
-#' Tested on the eigenvalues rather than by whether `chol()` happens to
-#' succeed, because a singular matrix can pass `chol()` through rounding.
-#'
-#' @noRd
+# tested on the eigenvalues rather than by whether `chol()` succeeds, because a
+# singular matrix can pass `chol()` through rounding
 check_positive_definite <- function(x, arg, call = rlang::caller_env()) {
   if (nrow(x) == 0L) {
     return(invisible(x))
@@ -73,19 +57,9 @@ check_positive_definite <- function(x, arg, call = rlang::caller_env()) {
   invisible(x)
 }
 
-#' Validate `cors` and expand it to the full matrix the draw uses
-#'
-#' The full matrix is ordered as the draw is: varying parameters in `pars`
-#' order, then covariates in list order. Terms `cors` does not name are
-#' uncorrelated. A parameter that does not vary may be named, so that a
-#' grid row which switches one SD off can share a matrix with the others,
-#' but only with zero correlations.
-#'
-#' @param cors `NULL` or a correlation matrix with dimnames.
-#' @param pars,sds Validated population values and SDs.
-#' @param covariates Validated covariates or `NULL`.
-#' @return The full correlation matrix, possibly 0 by 0.
-#' @noRd
+# a parameter that does not vary may be named in `cors`, so that a grid row
+# which switches one SD off can share a matrix with the others, but only with
+# zero correlations; terms `cors` does not name are uncorrelated
 check_cors <- function(cors, pars, sds, covariates,
                        call = rlang::caller_env()) {
   varying <- names(sds)[sds > 0]
@@ -149,24 +123,14 @@ check_cors <- function(cors, pars, sds, covariates,
   full
 }
 
-#' Draw subject values, and covariate values, on the link scale
-#'
-#' Two steps, so that [simulate_recovery()] can run the generator between
-#' them: the parameter part of `Z` first, the covariate part after. The
-#' covariate columns of `Z` are independent of the parameter columns, so
-#' drawing them later changes nothing about the joint distribution, and
-#' the generated responses then do not depend on whether covariates exist.
-#'
-#' @param cors The full matrix from `check_cors()`.
-#' @return A matrix, subjects by parameters then covariates.
-#' @noRd
+# two steps so that simulate_recovery() can run the generator between them: the
+# covariate columns of `Z` are independent of the parameter columns, so drawing
+# them later changes nothing about the joint distribution
 draw_correlated_pars <- function(pars, sds, cors, covariates, n_subjects) {
   parts <- draw_parameter_values(pars, sds, cors, n_subjects)
   draw_covariate_values(parts, cors, covariates)
 }
 
-#' The parameter step: values for every parameter, and its part of `Z`
-#' @noRd
 draw_parameter_values <- function(pars, sds, cors, n_subjects) {
   ids <- as.character(seq_len(n_subjects))
   varying <- names(sds)[sds > 0]
@@ -180,9 +144,9 @@ draw_parameter_values <- function(pars, sds, cors, n_subjects) {
     return(list(values = values, z = z))
   }
   block <- cors[varying, varying, drop = FALSE]
-  # the identity skips the product so that the Milestone 3 draw is kept
-  # exactly, whatever the BLAS does with a multiplication by one; the
-  # leading block of chol(cors) is chol() of the leading block
+  # the identity skips the product so that the draw equals the per-parameter
+  # `rnorm()` draw exactly, whatever the BLAS does with a multiplication by one;
+  # the leading block of chol(cors) is chol() of the leading block
   x <- if (all(block[upper.tri(block)] == 0)) z else z %*% chol(block)
   for (j in seq_along(varying)) {
     p <- varying[[j]]
@@ -191,8 +155,6 @@ draw_parameter_values <- function(pars, sds, cors, n_subjects) {
   list(values = values, z = z)
 }
 
-#' The covariate step: append covariate columns to the parameter values
-#' @noRd
 draw_covariate_values <- function(parts, cors, covariates) {
   values <- parts$values
   if (length(covariates) == 0L) {
@@ -221,14 +183,9 @@ draw_covariate_values <- function(parts, cors, covariates) {
   cbind(values, out)
 }
 
-#' Validate the covariates
-#'
-#' Names become data columns and truth terms, so they must be syntactic,
-#' carry no `_` (the separator of D27 terms) and collide with nothing the
-#' model or the data already use.
-#'
-#' @return A named list of `c(mean =, sd =)`, or `NULL`.
-#' @noRd
+# names become data columns and truth terms, so they must be syntactic, carry no
+# `_` (the separator in term names) and collide with nothing the model or the
+# data already use
 check_covariates <- function(covariates, model, call = rlang::caller_env()) {
   if (is.null(covariates)) {
     return(NULL)
@@ -289,13 +246,9 @@ check_covariates <- function(covariates, model, call = rlang::caller_env()) {
   covariates
 }
 
-#' Evaluate a truth argument that may be a zero-argument function
-#'
-#' Called inside the seeded block, in the order `pars`, `sds`, `cors`, so
-#' that random hyperparameters continue the random number stream rather
-#' than reuse the part the subject draws will take.
-#'
-#' @noRd
+# called inside the seeded block, in the order `pars`, `sds`, `cors`, so that
+# random hyperparameters continue the random number stream rather than reuse the
+# part the subject draws will take
 resolve_truth_arg <- function(x, arg, want = c("vector", "matrix"),
                               call = rlang::caller_env()) {
   want <- rlang::arg_match(want)
@@ -334,15 +287,12 @@ resolve_truth_arg <- function(x, arg, want = c("vector", "matrix"),
   out
 }
 
-#' The truth table of SDs: varying parameters only
-#' @noRd
 sd_table <- function(sds) {
   varying <- names(sds)[sds > 0]
   tibble::tibble(term = varying, true_value = as.double(unname(sds[varying])))
 }
 
-#' A pair term: the two names in C-locale order
-#' @noRd
+# names in C-locale order
 pair_term <- function(a, b) {
   sorted <- sort(c(a, b), method = "radix")
   list(
@@ -352,8 +302,6 @@ pair_term <- function(a, b) {
   )
 }
 
-#' The truth table of correlations: every pair of the full matrix
-#' @noRd
 cor_table <- function(cors) {
   empty <- tibble::tibble(
     term = character(), var1 = character(), var2 = character(),

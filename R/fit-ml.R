@@ -1,44 +1,9 @@
-# Subject-wise maximum likelihood, for comparison against a hierarchical fit.
-#
-# The point of this file is not inference. bmm discussion #263 records the
-# wish that users not fit models this way; what it buys here is a *scored*
-# contrast, so that the benefit of hierarchical estimation is a measured
-# result rather than an assertion (ARCHITECTURE decision 34).
-#
-# Two things make it much smaller than it looks.
-#
-# 1. It is ONE fit, not one per subject. Under `p ~ 0 + id` every free
-#    parameter is subject-specific and the rest are constant(), so the log
-#    posterior is a sum of per-subject terms and the joint mode is exactly
-#    the vector of per-subject modes. Measured over 40 subjects against
-#    independent optimisation of bmm's own density, with no Stan involved:
-#    the largest discrepancy was 3.0e-06 on the link scale and 2.5e-11 in
-#    the per-subject log-likelihood (local/dev/sim/ml-factorization-check.R).
-# 2. The per-subject estimates come back as *population* coefficients
-#    (`b_kappa_id1`), because a no-pooling fit has no group-level effects at
-#    all. So extract_estimates(level = "population") does the work --- and
-#    drops bmm's constant() parameters on the way --- and this file only
-#    renames the rows. extract_estimates(level = "subject") errors on such a
-#    fit and is not the path.
-#
-# Decision 36: what comes back is an estimates tibble, not a fit, so
-# extract_estimates() stays the only score-layer function touching a fit.
+# Subject-wise maximum likelihood, a scored contrast to a hierarchical fit. It
+# returns an estimates tibble, not a fit, so extract_estimates() stays the only
+# score-layer function touching a fit.
 
-#' The no-pooling formula for a model
-#'
-#' `recovery_formula()` writes `p ~ 1 + (1 | id)`; this writes
-#' `p ~ 0 + id`, the same parameters with the hierarchy taken out. It is
-#' string construction on the same footing, and it recognises only the
-#' shapes `recovery_formula()` itself writes (decision 38) --- anything
-#' else is supplied ready-reduced through `formula`.
-#'
-#' @param model A `bmmodel`.
-#' @param by The column defining one independent fit.
-#' @param formula An already-reduced `bmmformula`, returned untouched.
-#' @param call The calling environment, for error messages.
-#'
-#' @return A `bmmformula`.
-#' @noRd
+# it recognises only the shapes `recovery_formula()` itself writes; anything
+# else is supplied ready-reduced through `formula`
 no_pooling_formula <- function(model, by = "id", formula = NULL,
                                named = NULL, call = rlang::caller_env()) {
   check_model(model, call = call)
@@ -71,65 +36,31 @@ no_pooling_formula <- function(model, by = "id", formula = NULL,
   do.call(bmm::bmf, formulas)
 }
 
-#' The column of a brms prior that names one of a model's parameters
-#'
-#' bmm 1.5.0 makes the parameters of `mixture2p()`, `mixture3p()` and
-#' `imm()` distributional parameters of a custom family, where bmm 1.4 had
-#' non-linear ones, and marks such a model with `dpar_since`. bmm still
-#' takes `nlpar =` for them, but translates it and warns on every fit, so
-#' a prior bmmtools builds names them as `dpar`. Every other model keeps
-#' the column it has always used. The mark is read in [model_metadata()].
-#'
-#' @return `"dpar"` or `"nlpar"`.
-#' @noRd
+# bmm 1.5.0 makes the parameters of `mixture2p()`, `mixture3p()` and `imm()` distributional
+# parameters. bmm still takes `nlpar =` for them, but translates it and warns on every fit, so a
+# prior bmmtools builds names them as `dpar`. Every other model keeps the column it has always used.
 prior_par_column <- function(model) {
+  # bmm marks such a model with `dpar_since`; the mark is read in model_metadata()
   model_metadata(model)$prior_column
 }
 
-#' A flat prior on every free parameter
-#'
-#' Decision 39: ML means flat priors. Under bmm's defaults the Laplace mode
-#' is a MAP, and the comparison would become hierarchical shrinkage against
-#' prior shrinkage --- a different and much weaker claim. An empty prior
-#' string is what brms calls flat.
-#'
-#' Measured caveat, so the docs do not overstate it: on mixture2p at 100
-#' trials a subject the default priors move the mode by a mean of 0.020 on
-#' kappa and 0.069 on thetat. The default matters more at smaller trial
-#' counts than at the scale the articles use.
-#'
-#' @noRd
+# ML means flat priors: under bmm's defaults the Laplace mode is a MAP, and the
+# comparison would become hierarchical shrinkage against prior shrinkage, a
+# different and much weaker claim.
 flat_ml_prior <- function(model, named = NULL, call = rlang::caller_env()) {
   rlang::check_installed("brms", "to build a flat prior.")
   free <- model_parameters(model, named)$free
   column <- prior_par_column(model)
+  # an empty prior string is what brms calls flat
   priors <- lapply(free, function(p) {
     do.call(brms::set_prior, rlang::list2("", class = "b", !!column := p))
   })
   Reduce(`+`, priors)
 }
 
-#' Rename no-pooling population coefficients into subject rows
-#'
-#' The coefficients are named by `coefficient_terms()`: `<par>_<by><level>`
-#' when the parameter has more than one coefficient, and the bare `<par>`
-#' when it has one, which is what a single-subject fit gives.
-#'
-#' The map is built from the parameters and levels the caller already knows,
-#' never by re-parsing the name. `split_coefficient()` splits on the *last*
-#' underscore, so an id containing one (`"sub_01"` giving
-#' `b_kappa_idsub_01`) would be read as the parameter `kappa_idsub`.
-#'
-#' @param est Population rows from [extract_estimates()].
-#' @param free The model's free parameters.
-#' @param levels The levels of `by`, as character.
-#' @param by The grouping column's name.
-#' @param max_abs_link The largest `abs(estimate)`, on the link scale, that
-#'   still counts as converged.
-#' @param call The calling environment, for error messages.
-#'
-#' @return A tibble of subject rows satisfying the estimates contract.
-#' @noRd
+# `split_coefficient()` splits on the *last* underscore, so an id containing one
+# would be read as the wrong parameter; the map is built from the parameters and
+# levels the caller already knows, never by re-parsing the name
 ml_subject_rows <- function(est, free, levels, by, max_abs_link = 20,
                             call = rlang::caller_env()) {
   levels <- as.character(levels)
@@ -157,13 +88,12 @@ ml_subject_rows <- function(est, free, levels, by, max_abs_link = 20,
       call = call
     )
   }
-  # The map has to be total in both directions. Matching only the other way
+  # the map has to be total in both directions. Matching only the other way
   # leaves a coefficient the fit did not produce out of the result with no
-  # error: the subject simply disappears, which is the outcome decision 40
-  # exists to prevent --- and `check_estimator_balance()` would then be
-  # comparing a table one subject short. A coefficient of exactly zero
-  # posterior variance is dropped as a constant by `drop_constant_rows()`,
-  # which a degenerate subject can trigger.
+  # error: the subject simply disappears, and `check_estimator_balance()` would
+  # then be comparing a table one subject short. A coefficient of exactly zero
+  # posterior variance is dropped as a constant by `drop_constant_rows()`, which
+  # a degenerate subject can trigger.
   absent <- setdiff(map$name, est$term)
   if (length(absent) > 0L) {
     cli::cli_abort(
@@ -182,37 +112,17 @@ ml_subject_rows <- function(est, free, levels, by, max_abs_link = 20,
   out <- est
   out$term <- map$par[hit]
   out$id <- map$level[hit]
-  # brms keeps no optimiser return code on the fit --- `algorithm` is NULL
-  # in the fit's stan_args --- so the range check is not an addition to
-  # Stan's verdict, it is the only verdict available. It is also the more
-  # reliable one: fitting one subject alone, Stan reported "relative
-  # gradient magnitude is below tolerance" at a point 0.064 log-likelihood
-  # short of the mode (local/dev/sim/ml-laplace-probe.out).
+  # brms keeps no optimiser return code on the fit (`algorithm` is NULL in the
+  # fit's stan_args), so the range check is not an addition to Stan's verdict,
+  # it is the only verdict available. It is also the more reliable one: fitting
+  # one subject alone, Stan reported "relative gradient magnitude is below
+  # tolerance" at a point 0.064 log-likelihood short of the mode.
   ml_finalise(out, free, levels, max_abs_link, ci_method = "laplace")
 }
 
-#' The parts of an ML row that do not depend on the route
-#'
-#' Both routes return the same columns, the same class and the same
-#' `estimator` (decision 37), so everything below the point estimate and
-#' its interval is settled here rather than twice.
-#'
-#' `optim_ok` is the optimiser's own return code, which only the `optim`
-#' route has: brms keeps none on a Laplace fit. Where it is absent
-#' `converged` is the range check alone.
-#'
-#' @param out A data frame with at least `term`, `id`, `estimate`,
-#'   `ci_low` and `ci_high`.
-#' @param free The model's free parameters, for row order.
-#' @param levels The levels of `by`, for row order.
-#' @param max_abs_link The largest `abs(estimate)` on the link scale that
-#'   still counts as converged.
-#' @param ci_method `"laplace"` or `"wald"`.
-#' @param optim_ok A logical vector, or `NULL` when the route has no
-#'   optimiser flag.
-#'
-#' @return A tibble satisfying the estimates contract.
-#' @noRd
+# both routes return the same columns, the same class and the same `estimator`,
+# so everything below the point estimate and its interval is settled here rather
+# than twice
 ml_finalise <- function(out, free, levels, max_abs_link, ci_method,
                         optim_ok = NULL) {
   out$level <- "subject"
@@ -227,16 +137,17 @@ ml_finalise <- function(out, free, levels, max_abs_link, ci_method,
   out$ess_tail <- NA_real_
 
   ok <- is.finite(out$estimate) & abs(out$estimate) <= max_abs_link
+  # `optim_ok` is the optimiser's own return code, which only the optim route
+  # has; without it `converged` is the range check alone
   if (!is.null(optim_ok)) {
     ok <- ok & optim_ok
   }
   out$converged <- ok
-  # Decision 40: the row stays, so `n` differs visibly between estimators
-  # and check_estimator_balance() warns. Dropping it would score ML on the
-  # easiest subjects and the Bayesian estimator on all of them.
-  # a Laplace fit's extractor gives the 50 % interval and the moments; one
-  # from another fit class may not, and they are then unknown
+  # a Laplace fit's extractor gives the 50 % interval and the moments; one from another fit class
+  # may not, and they are then unknown
   out <- fill_optional_estimates(out)
+  # the row stays, so `n` differs visibly between estimators and check_estimator_balance() warns.
+  # Dropping it would score ML on the easiest subjects and the Bayesian estimator on all of them
   out$estimate[!ok] <- NA_real_
   out$ci_low[!ok] <- NA_real_
   out$ci_high[!ok] <- NA_real_
@@ -252,20 +163,9 @@ ml_finalise <- function(out, free, levels, max_abs_link, ci_method,
   tibble::as_tibble(out)
 }
 
-#' The objective one subject's optimisation minimises
-#'
-#' A density adapter returns log densities; what `optim()` needs is one
-#' number. Wrapping here rather than asking the adapters for a sum keeps
-#' the density table the exact mirror of the generator table, and makes
-#' the user hook the more general of the two shapes: an `nll` that is not
-#' a sum of per-row terms is still expressible.
-#'
-#' @param model A `bmmodel`.
-#' @param nll A user objective, or `NULL` for the model's density adapter.
-#' @param call The calling environment, for error messages.
-#'
-#' @return A function of `(pars, data, model)` returning one number.
-#' @noRd
+# wrapping the log densities into one number here, rather than asking the adapters for a sum, keeps
+# the density table the exact mirror of the generator table and makes the user hook the more general
+# of the two shapes: an `nll` that is not a sum of per-row terms is still expressible
 ml_objective <- function(model, nll = NULL, call = rlang::caller_env()) {
   if (!is.null(nll)) {
     if (!is.function(nll)) {
@@ -311,24 +211,9 @@ ml_objective <- function(model, nll = NULL, call = rlang::caller_env()) {
   function(pars, data, model) -sum(density(pars, data, model))
 }
 
-#' One subject's maximum-likelihood fit on the link scale
-#'
-#' The optimiser works on the link scale, which is the scale the estimates
-#' contract stores, so the Hessian comes out on that scale too and the Wald
-#' interval needs no transformation.
-#'
-#' A non-finite objective is returned as a large finite number rather than
-#' `Inf`, because BFGS cannot take a step from `Inf` and would stop at the
-#' start value while still reporting `convergence == 0`.
-#'
-#' @param y One subject's rows.
-#' @param model A `bmmodel`.
-#' @param objective As [ml_objective()] returns.
-#' @param free The model's free parameters.
-#' @param start Named start values on the link scale.
-#'
-#' @return The list [stats::optim()] returns, with `hessian`.
-#' @noRd
+# the optimiser works on the link scale, the scale the estimates contract
+# stores, so the Hessian is on that scale too and the Wald interval needs no
+# transformation
 ml_optim_one <- function(y, model, objective, free, start,
                          call = rlang::caller_env()) {
   eval_at <- function(theta) {
@@ -353,6 +238,10 @@ ml_optim_one <- function(y, model, objective, free, start,
     }
     v
   }
+  # `dcswald()` errors rather than returning `-Inf` when any `rt <= ndt`. This first evaluation is
+  # outside the guard, so a start value whose `ndt` sits above the fastest response time stops the
+  # fit with bmm's own message instead of steering away from it; inside the optimisation the guard
+  # turns it into a large finite number, as it does any density that fails at an extreme
   check_value(eval_at(start))
   fn <- function(theta) {
     v <- tryCatch(eval_at(theta), error = function(e) NA_real_)
@@ -362,6 +251,9 @@ ml_optim_one <- function(y, model, objective, free, start,
     # that fails at an extreme parameter, which is what the sentinel is
     # for. `is.finite()` of a string is FALSE, so the two look alike.
     v <- check_value(v)
+    # a non-finite objective becomes a large finite number rather than `Inf`,
+    # because BFGS cannot take a step from `Inf` and would stop at the start
+    # value while still reporting `convergence == 0`
     if (!is.finite(v)) 1e100 else v
   }
   stats::optim(
@@ -370,24 +262,13 @@ ml_optim_one <- function(y, model, objective, free, start,
   )
 }
 
-#' Wald standard errors from an optimiser's Hessian
-#'
-#' The objective is a negative log-likelihood, so its Hessian at the mode
-#' is the observed information and `solve()` of it is the covariance.
-#'
-#' A Hessian that cannot be inverted, or that has a non-positive variance
-#' on the diagonal, yields `NA` standard errors. Gidon's decision
-#' 2026-09-17: such a row keeps its estimate and its `converged` verdict
-#' and loses only its interval, so it still counts in bias, RMSE and `r`
-#' and drops out of `coverage` alone. Dropping the estimate would shrink
-#' `n` on the ML side for a reason that is about the interval.
-#'
-#' @param hessian The Hessian [stats::optim()] returned.
-#'
-#' @return A numeric vector of standard errors, `NA` where unavailable.
-#' @noRd
+# a Hessian that cannot be inverted, or has a non-positive variance on the diagonal, gives `NA`
+# standard errors: the row keeps its estimate and loses only its interval. Dropping the estimate
+# would shrink `n` on the ML side for a reason that is about the interval
 ml_wald_se <- function(hessian) {
   n <- nrow(hessian)
+  # the objective is a negative log-likelihood, so its Hessian at the mode is
+  # the observed information and `solve()` of it is the covariance
   v <- try(diag(solve(hessian)), silent = TRUE)
   if (inherits(v, "try-error")) {
     return(rep(NA_real_, n))
@@ -396,23 +277,9 @@ ml_wald_se <- function(hessian) {
   sqrt(v)
 }
 
-#' Subject-wise maximum likelihood by direct optimisation
-#'
-#' One `optim()` per subject on bmm's own R density, so no Stan code is
-#' generated and no compiler is needed. This is the route that can run
-#' anywhere, and the route whose convergence really is per subject: the
-#' Stan route is one joint fit, in which a single boundary subject can
-#' stall the whole optimisation and cannot be isolated.
-#'
-#' @inheritParams ml_optim_one
-#' @param data The full data.
-#' @param by The grouping column's name.
-#' @param levels The levels of `by`, as character.
-#' @param ci_level The interval level.
-#' @param max_abs_link The convergence range on the link scale.
-#'
-#' @return A tibble satisfying the estimates contract.
-#' @noRd
+# the route whose convergence really is per subject: the Stan route is one joint
+# fit, in which a single boundary subject can stall the whole optimisation and
+# cannot be isolated
 fit_ml_optim_rows <- function(model, data, by, levels, free, objective,
                               start, ci_level, max_abs_link) {
   # so that a missing density or a non-function `nll` aborts here rather
@@ -420,7 +287,7 @@ fit_ml_optim_rows <- function(model, data, by, levels, free, objective,
   # large finite objective and a fit that "converged" at the start value
   force(objective)
   z <- stats::qnorm(1 - (1 - ci_level) / 2)
-  # the central 50 % interval, whatever ci_level is (decision 46)
+  # the central 50 % interval, whatever ci_level is
   z_50 <- stats::qnorm(0.75)
   n_par <- length(free)
   per_subject <- lapply(levels, function(lv) {
@@ -434,8 +301,8 @@ fit_ml_optim_rows <- function(model, data, by, levels, free, objective,
       ci_level = rep(ci_level, n_par),
       ci_low_50 = as.numeric(o$par) - z_50 * se,
       ci_high_50 = as.numeric(o$par) + z_50 * se,
-      # the ML point and its standard error, in the columns a posterior
-      # fills with its mean and SD (decision 64)
+      # the ML point and its standard error, in the columns a posterior fills
+      # with its mean and SD
       post_mean_link = as.numeric(o$par),
       post_sd_link = se,
       optim_ok = rep(isTRUE(o$convergence == 0L), n_par),
@@ -451,15 +318,7 @@ fit_ml_optim_rows <- function(model, data, by, levels, free, objective,
   )
 }
 
-#' Start values for the optim route
-#'
-#' Zeros on the link scale. Measured over all 40 subjects of the 8.2 probe
-#' (local/dev/sim/ml-optim-probe.R): a cold start at zero reaches the same
-#' optimum as a start at the Stan mode to 4.3e-07 on both parameters, with
-#' `optim()$convergence == 0` throughout, so there is nothing to warm up
-#' from and `start` exists only for a model where that stops being true.
-#'
-#' @noRd
+# zeros on the link scale
 check_ml_start <- function(start, free, call = rlang::caller_env()) {
   if (is.null(start)) {
     return(stats::setNames(rep(0, length(free)), free))
@@ -478,13 +337,9 @@ check_ml_start <- function(start, free, call = rlang::caller_env()) {
   start[free]
 }
 
-#' Per-cell status of an ML fit
-#'
-#' `count_converged()` counts *replications*, so for 50 subjects in one
-#' replication with 3 failures it returns 1 --- true and useless. This is
-#' the per-cell table the print method and the article read instead.
-#'
-#' @noRd
+# `count_converged()` counts *replications*, so 50 subjects in one replication
+# with 3 failures gives 1: true and useless. This is the per-cell table the
+# print method and the article read instead
 ml_cells_table <- function(rows) {
   dplyr::summarise(
     rows,
@@ -718,7 +573,7 @@ fit_ml <- function(model,
   }
 
   # the formula's parameters, or the start values', choose a member of an
-  # alternative group (D91); neither gives bmm's default
+  # alternative group; neither gives bmm's default
   named <- c(names(formula), names(start))
   check_alternatives(model, names(formula), "formula")
   check_alternatives(model, names(start), "start")
@@ -828,6 +683,9 @@ fit_ml <- function(model,
     ml_prior <- if (identical(prior, "flat")) {
       flat_ml_prior(model, named = names(f))
     }
+    # under `p ~ 0 + id` every free parameter is subject-specific and the rest
+    # are constant(), so the log posterior is a sum of per-subject terms and the
+    # joint mode is exactly the vector of per-subject modes
     fit <- fit_cached(
       formula = f,
       data = data,
@@ -842,6 +700,10 @@ fit_ml <- function(model,
       ...,
       .fitter = .fitter
     )
+    # a no-pooling fit has no group-level effects, so the per-subject estimates
+    # come back as population coefficients (`b_kappa_id1`);
+    # extract_estimates(level = "population") also drops bmm's constant()
+    # parameters, and level = "subject" errors on such a fit
     est <- extract_estimates(
       fit,
       level = "population",
@@ -864,7 +726,6 @@ fit_ml <- function(model,
   )
 }
 
-#' @noRd
 new_bmmtools_ml <- function(x, cells, method, prior, by) {
   x <- tibble::as_tibble(x)[names(estimates_contract())]
   structure(

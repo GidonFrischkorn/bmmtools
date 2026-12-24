@@ -1,16 +1,10 @@
-# The recovery plot.
-#
-# ggplot2 is in Suggests, so the entry point checks for it rather than
-# importing it: a scoring pipeline that never plots installs without it.
+# ggplot2 is in Suggests, so the entry point checks for it rather than importing
+# it: a scoring pipeline that never plots installs without it
 
-#' A readable axis label for the scale an object was scored on
-#' @noRd
 scale_label <- function(scale, what) {
   paste0(what, " (", scale, " scale)")
 }
 
-#' Check that a column a user asked to map exists
-#' @noRd
 check_plot_column <- function(x, column, arg, call = rlang::caller_env()) {
   if (is.null(column)) {
     return(invisible(NULL))
@@ -33,8 +27,6 @@ check_plot_column <- function(x, column, arg, call = rlang::caller_env()) {
   invisible(NULL)
 }
 
-#' Format a metric for a plot label: two decimals, no leading zero
-#' @noRd
 format_metric <- function(x) {
   if (is.na(x)) {
     return("NA")
@@ -44,19 +36,9 @@ format_metric <- function(x) {
   sub("^(-?)0\\.", "\\1.", sprintf("%.2f", x))
 }
 
-#' One label per panel, from summary() of that panel's rows
-#'
-#' Each panel must correspond to exactly one summary row; otherwise the
-#' label would show a number for a group the panel does not isolate.
-#'
-#' `color_by` is the exception: a panel deliberately split by colour --- a
-#' hierarchical and an ML estimator of the same parameter, say --- holds
-#' one summary row per colour, and the honest label is one line per
-#' colour rather than an error. Only a `color_by` that `summary()` groups
-#' by counts; colouring by anything else still cannot be annotated,
-#' because the summary would not isolate the coloured groups.
-#'
-#' @noRd
+# a panel must match one summary row, or its label shows a number for a group
+# the panel does not isolate; `color_by` is the exception when summary() groups
+# by it: one line per colour
 recovery_panel_labels <- function(x, facet_by, color_by = NULL,
                                   call = rlang::caller_env()) {
   # the columns summary() splits on; colouring by one of these gives one
@@ -272,14 +254,9 @@ plot_recovery.bmmtools_recovery <- function(x,
     ggplot2::theme_bw()
 }
 
-#' A note naming the terms kept on the link scale of a natural-scale object
-#'
-#' A `softmax` term (D56) is scored on the link scale whatever `scale`
-#' says, and its rows' `scale` column says so; SD and effect rows are too,
-#' and are named elsewhere. `NULL` when there is nothing to say.
-#'
-#' @param template Text with `{terms}` where the term names go.
-#' @noRd
+# a `softmax` term is scored on the link scale whatever `scale` says, and its
+# rows' `scale` column says so; SD and effect rows are too, and are named
+# elsewhere
 link_terms_note <- function(x, scale, template) {
   if (!identical(scale, "natural")) {
     return(NULL)
@@ -436,12 +413,6 @@ plot_recovery.bmmtools_cross_check <- function(x,
     ggplot2::theme_bw()
 }
 
-# the prior check --------------------------------------------------------
-
-#' The prior-predictive draws of every set, one row per draw and column
-#'
-#' @return A data frame `prior`, `response`, `draw`, `value`.
-#' @noRd
 prior_draws_long <- function(x, draws) {
   model <- attr(x, "model")
   sets <- attr(x, "sets") %||% unique(x$prior)
@@ -462,13 +433,9 @@ prior_draws_long <- function(x, draws) {
   dplyr::bind_rows(pieces)
 }
 
-#' The observed response, when the model names a column that `data` has
-#'
-#' A prior check run over a design skeleton has no observed data to
-#' compare against, and a placeholder response column would draw a line
-#' that means nothing, so the overlay is dropped rather than faked.
-#'
-#' @noRd
+# a prior check over a design skeleton has no observed data, and a placeholder
+# response column would draw a line that means nothing, so the overlay is
+# dropped rather than faked
 prior_observed <- function(x) {
   data <- attr(x, "data")
   model <- attr(x, "model")
@@ -554,8 +521,6 @@ plot_prior_check <- function(x,
   p + ggplot2::theme_bw()
 }
 
-#' The distribution half of [plot_prior_check()]
-#' @noRd
 plot_prior_distribution <- function(x, type, observed, draws) {
   long <- prior_draws_long(x, draws)
   p <- ggplot2::ggplot(
