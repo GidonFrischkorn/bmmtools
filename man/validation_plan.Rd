@@ -83,7 +83,10 @@ as another range than the entry's \code{c(0.15, 5)}.}
 the agreement stage: a data frame with \code{term} and \code{estimate} (and
 optionally \code{ci_low}, \code{ci_high}) on the natural scale, as
 \code{\link[=cross_check]{cross_check()}} takes it, plus the provenance columns \code{package},
-\code{version}, \code{call}, \code{data_hash}, \code{date} and \code{source}.}
+\code{version}, \code{call}, \code{data_hash}, \code{date} and \code{source}.
+The card and \code{\link[=write_card_summary]{write_card_summary()}} name the reference by \code{source},
+\code{package}, \code{version}, \code{call} and \code{date}, and the recovery cell whose fit
+was compared; \code{data_hash} is stored and not shown.}
 
 \item{convergence}{\code{NULL} for \code{\link[=check_convergence]{check_convergence()}}'s defaults, or a
 named list of its arguments, as in \code{\link[=recovery_grid]{recovery_grid()}}.}

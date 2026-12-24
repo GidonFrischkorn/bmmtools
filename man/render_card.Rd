@@ -80,9 +80,11 @@ inside the HTML file. A template of your own gets the figures when it
 declares the parameter \code{figures} (see \code{template}); otherwise it is
 rendered without them.
 
-The template prints no number of its own: every figure on the card is
-read off the result (its \code{numbers}, \code{verdicts}, \code{stages}, \code{run_info}
-and \code{plan}), so a card always describes the run it was rendered from.
+The template prints no number of its own: every number on the card is
+read off the result or, in the "Performance" section, off the
+\code{benchmark} record given to \code{render_card()}. It only formats them
+(microseconds as milliseconds, counts of rows), so a card always
+describes the run it was rendered from.
 A result that \code{\link[=rejudge_validation]{rejudge_validation()}} judged with another bmmtools than
 the one of the run has its \code{judged_by}, and the card names that version
 beside the run's software.

@@ -57,6 +57,9 @@
 #'   optionally `ci_low`, `ci_high`) on the natural scale, as
 #'   [cross_check()] takes it, plus the provenance columns `package`,
 #'   `version`, `call`, `data_hash`, `date` and `source`.
+#'   The card and [write_card_summary()] name the reference by `source`,
+#'   `package`, `version`, `call` and `date`, and the recovery cell whose fit
+#'   was compared; `data_hash` is stored and not shown.
 #' @param convergence `NULL` for [check_convergence()]'s defaults, or a
 #'   named list of its arguments, as in [recovery_grid()].
 #' @param criteria A named list replacing some of the default criteria

@@ -104,6 +104,7 @@ card_unexplained_numbers <- function(file, result, benchmark = NULL) {
     card_numeric_values(result$numbers[c("value", "mcse")]),
     card_numeric_values(result$verdicts["value"]),
     card_numeric_values(result$stages[c("seconds", "issue")]),
+    card_numeric_values(result$compared_cell),
     card_numeric_values(result$run_info),
     card_numeric_values(plan[c(
       "pars", "sds", "cors", "grid", "reps", "seed", "seeds", "sampler",
@@ -135,6 +136,10 @@ card_unexplained_numbers <- function(file, result, benchmark = NULL) {
     )]),
     plan$sbc$prior_reason, plan$prior_check$range_reason,
     plan[["reference_trials_reason"]],
+    # the reference the agreement stage compared, printed as stored
+    card_strings(plan[["reference"]][c(
+      "source", "package", "version", "call", "date"
+    )]),
     # the calibration's rule, printed as its code, and why it is there
     plan$sbc[["accept_reason"]],
     attr(result$sbc, "bmmtools_sbc")$accept$rule,
@@ -166,4 +171,14 @@ card_template_prose <- function(file) {
   lines <- lines[!inside]
   lines <- gsub("`r [^`]*`", "", lines)
   lines[nzchar(trimws(lines)) & lines != "---"]
+}
+
+# A reference implementation's estimates with its provenance, as a plan takes
+# it
+summary_reference <- function() {
+  tibble::tibble(
+    term = c("kappa", "thetat"), estimate = c(0.1, -0.1),
+    package = "mixtur", version = "1.2.3", call = "mixtur::fit_mixtur()",
+    data_hash = "abc", date = "2026-10-24", source = "mixtur"
+  )
 }

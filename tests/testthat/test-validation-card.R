@@ -1491,3 +1491,57 @@ test_that("a card whose figures could not be drawn has none and no sentence", {
   expect_false(grepl("<img ", html, fixed = TRUE))
   expect_no_match(card_visible_text(out), "ggplot2", fixed = TRUE)
 })
+
+test_that("the card names the reference and the compared fit", {
+  skip_card_render()
+  skip_if_no_bmm_model("mixture2p")
+  result <- mock_validation(
+    small_validation_plan(reference = summary_reference()),
+    withr::local_tempdir(), validation_mock_fitter()
+  )
+  out <- withr::local_tempfile(fileext = ".html")
+  render_card(result, out)
+  text <- paste(card_visible_text(out), collapse = " ")
+  expect_match(text, "reference implementation: mixtur 1.2.3", fixed = TRUE)
+  expect_match(text, "(source: mixtur)", fixed = TRUE)
+  expect_match(text, "mixtur::fit_mixtur()", fixed = TRUE)
+  expect_match(text, "dated 2026-10-24", fixed = TRUE)
+  # the cell: replication 1 of the 6 x 20 design (6 subjects, 20 trials)
+  expect_match(
+    text,
+    "replication 1 of the 6 x 20 design (6 subjects, 20 trials)",
+    fixed = TRUE
+  )
+
+  # a result stored before the cell was recorded renders without it
+  result$compared_cell <- NULL
+  render_card(result, out)
+  text <- paste(card_visible_text(out), collapse = " ")
+  expect_match(text, "reference implementation: mixtur 1.2.3", fixed = TRUE)
+  expect_match(text, "is not recorded in this result", fixed = TRUE)
+})
+
+test_that("the card prints a reference's text as text and a gap as a dash", {
+  skip_card_render()
+  skip_if_no_bmm_model("mixture2p")
+  reference <- summary_reference()
+  reference$version <- c("1.2.3", NA)
+  reference$package <- "m&m"
+  reference$source <- "@cite R^2^"
+  reference$date <- c("", " ")
+  reference$call <- "fit(@cite, R^2^, a&amp;b)\n\nsecond paragraph"
+  result <- mock_validation(
+    small_validation_plan(reference = reference),
+    withr::local_tempdir(), validation_mock_fitter()
+  )
+  out <- withr::local_tempfile(fileext = ".html")
+  render_card(result, out)
+  text <- paste(card_visible_text(out), collapse = " ")
+  # md_escape() keeps `@`, `^` and `&` literal: no citation, no superscript
+  expect_match(text, "m&m 1.2.3 (source: @cite R^2^)", fixed = TRUE)
+  expect_match(text, "dated –.", fixed = TRUE)
+  # the call stays one code span, with no citation or superscript made of
+  # it; card_visible_text() decodes the entity, so only its ends are matched
+  expect_match(text, "fit(@cite, R^2^, a", fixed = TRUE)
+  expect_match(text, "b) second paragraph", fixed = TRUE)
+})

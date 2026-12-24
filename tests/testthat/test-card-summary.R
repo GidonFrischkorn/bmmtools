@@ -43,14 +43,6 @@ summary_rows <- function(rows, empty) {
   stats::setNames(as.data.frame(out, stringsAsFactors = FALSE), names(empty))
 }
 
-summary_reference <- function() {
-  tibble::tibble(
-    term = c("kappa", "thetat"), estimate = c(0.1, -0.1),
-    package = "mixtur", version = "1.2.3", call = "mixtur::fit_mixtur()",
-    data_hash = "abc", date = "2026-10-24", source = "mixtur"
-  )
-}
-
 test_that("judged_by is the judge the result stored, or null", {
   skip_card_summary()
   fresh <- summary_base_result()
@@ -79,7 +71,8 @@ test_that("the summary has the schema's keys, in order, with their types", {
     "schema_version", "card", "model", "model_version", "bmm_version",
     "bmm_ref", "bmmtools_version", "contract_version", "prior_set_version",
     "generated", "written_by", "judged_by", "plan", "headline", "stages",
-    "data_requirements", "guidance", "run_record", "changes", "benchmark"
+    "data_requirements", "guidance", "agreement", "run_record", "changes",
+    "benchmark"
   ))
   expect_identical(json$schema_version, "1")
   expect_identical(json$card, "mock")
@@ -775,4 +768,226 @@ test_that("the two stored cards are summarised as they were run", {
 
     expect_no_local_bytes(path)
   }
+})
+
+
+# The agreement stage's reference and compared cell. The mock plan has the
+# designs 5 x 10 and 6 x 20 with two replications each, so the largest design
+# is "6 x 20" (6 subjects, 20 trials) and its first replication is 1.
+
+reference_results <- new.env(parent = emptyenv())
+reference_result <- function() {
+  if (is.null(reference_results$with)) {
+    reference_results$with <- mock_validation(
+      small_validation_plan(reference = summary_reference()),
+      tempfile("reference-"), validation_mock_fitter()
+    )
+  }
+  reference_results$with
+}
+
+expected_cell <- list(
+  condition = "6 x 20", n_subjects = 6L, n_trials = 20L, replication = 1L
+)
+
+test_that("the compared cell is the largest design's first fitted fit", {
+  skip_card_summary()
+  result <- reference_result()
+  cells <- attr(result$recovery, "cells")
+  # the precondition of the expectation: the 6 x 20 design (row 2 of the
+  # grid) was fitted
+  expect_true(all(cells$status[cells$condition == "row-2"] == "ok"))
+  expect_identical(result$compared_cell, expected_cell)
+})
+
+test_that("the agreement rows of the numbers carry the compared design", {
+  skip_card_summary()
+  numbers <- card_numbers(reference_result())
+  rows <- numbers[numbers$stage == "agreement", ]
+  fit_rows <- rows[rows$metric != "seconds", ]
+  expect_gt(nrow(fit_rows), 0L)
+  expect_identical(unique(fit_rows$condition), "6 x 20")
+  # the stage's time belongs to no design
+  expect_true(is.na(rows$condition[rows$metric == "seconds"]))
+})
+
+test_that("the summary's agreement object names the reference and the cell", {
+  skip_card_summary()
+  json <- summary_of(reference_result())
+  expect_identical(json$schema_version, "1")
+  agreement <- json$agreement
+  expect_setequal(
+    names(agreement),
+    c("source", "package", "version", "call", "date", "compared")
+  )
+  # each field is an array, also with one value; the values are those of
+  # summary_reference()
+  expect_identical(agreement$source, list("mixtur"))
+  expect_identical(agreement$package, list("mixtur"))
+  expect_identical(agreement$version, list("1.2.3"))
+  expect_identical(agreement$call, list("mixtur::fit_mixtur()"))
+  expect_identical(agreement$date, list("2026-10-24"))
+  expect_identical(agreement$compared, expected_cell)
+  expect_false("data_hash" %in% names(agreement))
+  rows <- summary_stage(json, "agreement")$numbers
+  labels <- vapply(rows, function(r) r$condition %||% NA_character_, "")
+  expect_gt(sum(!is.na(labels)), 0L)
+  expect_true(all(labels[!is.na(labels)] == "6 x 20"))
+})
+
+test_that("a plan without a reference writes a null agreement", {
+  skip_card_summary()
+  json <- summary_of(summary_base_result())
+  expect_true("agreement" %in% names(json))
+  expect_null(json$agreement)
+  expect_false("compared_cell" %in% names(summary_base_result()))
+})
+
+test_that("a column with two values is an array of two", {
+  skip_card_summary()
+  reference <- summary_reference()
+  reference$package <- c("mixtur", "other")
+  result <- mock_validation(
+    small_validation_plan(reference = reference),
+    withr::local_tempdir(), validation_mock_fitter()
+  )
+  agreement <- summary_of(result)$agreement
+  expect_identical(agreement$package, list("mixtur", "other"))
+  expect_identical(agreement$version, list("1.2.3"))
+  expect_identical(agreement$source, list("mixtur"))
+})
+
+test_that("a local path in the reference's call is not written", {
+  skip_card_summary()
+  reference <- summary_reference()
+  home <- path.expand("~")
+  reference$call <- paste0("fit('", home, "/data/trials.csv')")
+  result <- mock_validation(
+    small_validation_plan(reference = reference),
+    withr::local_tempdir(), validation_mock_fitter()
+  )
+  path <- file.path(withr::local_tempdir(), "s.json")
+  write_card_summary(result, path)
+  expect_no_local_bytes(path, extra = home)
+  expect_identical(
+    jsonlite::read_json(path)$agreement$call, list("fit('trials.csv')")
+  )
+})
+
+test_that("an older result still writes, and re-judging records its cell", {
+  skip_card_summary()
+  old <- reference_result()
+  old$compared_cell <- NULL
+  old$numbers$condition[old$numbers$stage == "agreement"] <- NA_character_
+
+  json <- summary_of(old)
+  expect_identical(json$agreement$package, list("mixtur"))
+  expect_true("compared" %in% names(json$agreement))
+  expect_null(json$agreement$compared)
+
+  again <- rejudge_validation(old)
+  expect_identical(again$compared_cell, expected_cell)
+  rows <- again$numbers[
+    again$numbers$stage == "agreement" & again$numbers$metric != "seconds",
+  ]
+  expect_identical(unique(rows$condition), "6 x 20")
+  expect_identical(summary_of(again)$agreement$compared, expected_cell)
+})
+
+test_that("the plan of a stored result keeps its hash through re-judging", {
+  skip_if_not_installed("SBC")
+  assets <- test_path("..", "..", "vignettes", "articles", "assets", "cards")
+  file <- file.path(assets, "mixture2p.rds")
+  skip_if_not(file.exists(file))
+  stored <- readRDS(file)
+  # the hash is the one stored with the result
+  expect_identical(stored$plan$hash, plan_hash(stored$plan))
+  again <- rejudge_validation(stored)
+  expect_identical(again$plan$hash, stored$plan$hash)
+  expect_identical(plan_hash(again$plan), stored$plan$hash)
+})
+
+test_that("a run whose first replication did not fit compares the next", {
+  skip_card_summary()
+  cells <- attr(reference_result()$recovery, "cells")
+  # the seed of replication 1 of the 6 x 20 design in an unfailed run of the
+  # same plan; the failing fit is that cell's, not a prior-only fit's
+  seed <- cells$seed[cells$condition == "row-2" & cells$replication == 1L]
+  fails <- eval(bquote(function(data, dots, prior) {
+    !identical(dots$sample_prior, "only") && identical(dots$seed, .(seed))
+  }))
+  run <- collect_warnings(mock_validation(
+    small_validation_plan(reference = summary_reference()),
+    withr::local_tempdir(), validation_mock_fitter(fail_on = fails)
+  ))
+  expect_match(run$warnings, "1 cell failed to fit", all = FALSE)
+  result <- run$value
+  stages <- result$stages
+  expect_identical(stages$status[stages$stage == "agreement"], "ok")
+  expect_identical(
+    result$compared_cell,
+    list(
+      condition = "6 x 20", n_subjects = 6L, n_trials = 20L, replication = 2L
+    )
+  )
+  rows <- result$numbers[
+    result$numbers$stage == "agreement" & result$numbers$metric == "estimate",
+  ]
+  expect_identical(rows$term, c("kappa", "thetat"))
+  expect_identical(summary_of(result)$agreement$compared$replication, 2L)
+})
+
+test_that("a missing or empty provenance value is no value; a date is a day", {
+  skip_card_summary()
+  reference <- summary_reference()
+  reference$version <- c("1.2.3", NA)
+  reference$source <- c("", "  ")
+  reference$call <- c("\t", "\t")
+  reference$package <- c("mixtur", "mixtur")
+  reference$date <- as.POSIXct(
+    c("2026-10-24 23:30:00", "2026-10-24 01:00:00"), tz = "UTC"
+  )
+  result <- mock_validation(
+    small_validation_plan(reference = reference),
+    withr::local_tempdir(), validation_mock_fitter()
+  )
+  agreement <- summary_of(result)$agreement
+  expect_identical(agreement$version, list("1.2.3"))
+  expect_identical(agreement$source, list())
+  expect_identical(agreement$call, list())
+  expect_identical(agreement$package, list("mixtur"))
+  expect_identical(agreement$date, list("2026-10-24"))
+  expect_identical(
+    summary_of(reference_result())$agreement$date, list("2026-10-24")
+  )
+})
+
+test_that("an older result still matches a new one on its agreement numbers", {
+  skip_card_summary()
+  new <- reference_result()
+  old <- new
+  old$compared_cell <- NULL
+  old$numbers$condition[old$numbers$stage == "agreement"] <- NA_character_
+  changes <- compare_validations(old, new)
+  rows <- changes[changes$stage == "agreement", ]
+  # one row per agreement number of the new result, each present in both
+  expect_identical(nrow(rows), sum(new$numbers$stage == "agreement"))
+  expect_false(anyNA(rows$moved))
+  expect_true(all(!rows$moved))
+  # nothing else is lost: as many numbers are compared as the new result has
+  expect_identical(attr(changes, "n_compared"), nrow(new$numbers))
+})
+
+test_that("results compared on different cells stay unmatched", {
+  skip_card_summary()
+  new <- reference_result()
+  other <- new
+  other$numbers$condition[
+    other$numbers$stage == "agreement" & other$numbers$metric != "seconds"
+  ] <- "5 x 10"
+  changes <- compare_validations(other, new)
+  rows <- changes[
+    changes$stage == "agreement" & changes$metric != "seconds",
+  ]
+  expect_true(all(is.na(rows$moved)))
 })
