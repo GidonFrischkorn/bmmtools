@@ -34,9 +34,11 @@
 #'
 #' The reference the agreement stage compared with is named by the
 #' `source`, `package`, `version`, `call` and `date` that
-#' [write_card_summary()] writes: a local path in one of them is replaced by
-#' its file name, or by `<path>` for a directory. `result` and its file keep
-#' them as they are.
+#' [write_card_summary()] writes: a path under a home or temporary directory
+#' is replaced by its file name, or by `<path>` when that has no extension.
+#' Another local path can remain, such as one on a shared or external drive:
+#' look for it before you publish the card. `result` and its file keep the
+#' five as they are.
 #'
 #' A result that [rejudge_validation()] judged with another bmmtools than
 #' the one of the run has its `judged_by`, and the card names that version
@@ -52,7 +54,7 @@
 #'   path to a Quarto document of your own that takes the parameter
 #'   `result`, the path to a copy of `result` as an `.rds` file, in which the
 #'   `source`, `package`, `version`, `call` and `date` of the plan's
-#'   reference are text without local paths (see Details). A template of
+#'   reference are the text the card shows (see Details). A template of
 #'   your own gets the
 #'   figures of the card when it declares `figures: ""` among its `params`;
 #'   otherwise it is rendered without them. When figures were drawn, or

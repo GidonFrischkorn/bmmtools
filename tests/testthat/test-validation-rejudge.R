@@ -345,7 +345,6 @@ test_that("a run goes on from a re-judged result in its directory", {
   fits <- mock$calls$n
   judged <- rejudge_validation(old)
   expect_identical(judged$stages$status[at], "not run")
-  saveRDS(judged, file.path(dir, "result.rds"))
 
   # the old plan still leaves the stage out, whatever result.rds says; a plan
   # made again runs it on the stored fits
@@ -354,6 +353,8 @@ test_that("a run goes on from a re-judged result in its directory", {
     new = list(plan = plan, status = "ok")
   )
   for (case in names(cases)) {
+    # every run writes its own result.rds, so each case starts from this one
+    saveRDS(judged, file.path(dir, "result.rds"))
     again <- mock_validation(cases[[case]]$plan, dir, mock, previous = dir)
     expect_identical(mock$calls$n, fits, info = case)
     status <- again$stages$status

@@ -588,8 +588,8 @@ md_code <- function(x) {
   }, character(1), USE.NAMES = FALSE)
 }
 # what the agreement stage compared the fit with, said before its table: the
-# reference's provenance, which render_card() hands over as text without
-# local paths, and the recovery cell the fit comes from, as the result
+# reference's provenance, which render_card() hands over as text with local
+# paths redacted, and the recovery cell the fit comes from, as the result
 # stored it (a result stored before it was recorded names none)
 agreement_lines <- function() {
   reference <- plan[["reference"]]

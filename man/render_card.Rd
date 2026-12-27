@@ -27,7 +27,7 @@ missing, and an existing file is replaced.}
 path to a Quarto document of your own that takes the parameter
 \code{result}, the path to a copy of \code{result} as an \code{.rds} file, in which the
 \code{source}, \code{package}, \code{version}, \code{call} and \code{date} of the plan's
-reference are text without local paths (see Details). A template of
+reference are the text the card shows (see Details). A template of
 your own gets the
 figures of the card when it declares \code{figures: ""} among its \code{params};
 otherwise it is rendered without them. When figures were drawn, or
@@ -91,9 +91,11 @@ describes the run it was rendered from.
 
 The reference the agreement stage compared with is named by the
 \code{source}, \code{package}, \code{version}, \code{call} and \code{date} that
-\code{\link[=write_card_summary]{write_card_summary()}} writes: a local path in one of them is replaced by
-its file name, or by \verb{<path>} for a directory. \code{result} and its file keep
-them as they are.
+\code{\link[=write_card_summary]{write_card_summary()}} writes: a path under a home or temporary directory
+is replaced by its file name, or by \verb{<path>} when that has no extension.
+Another local path can remain, such as one on a shared or external drive:
+look for it before you publish the card. \code{result} and its file keep the
+five as they are.
 
 A result that \code{\link[=rejudge_validation]{rejudge_validation()}} judged with another bmmtools than
 the one of the run has its \code{judged_by}, and the card names that version

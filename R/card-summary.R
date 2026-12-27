@@ -75,8 +75,11 @@
 #' distinct values of that column of the reference that are neither
 #' missing, empty nor white space only, in order of appearance (an array
 #' also when there is one, and an empty array when there is none). A `Date`
-#' or time is written as its day (`YYYY-MM-DD`, in UTC), and a local path
-#' in any of the five is replaced as in a stored message. `compared` is the
+#' or time is written as its day (`YYYY-MM-DD`, in UTC). In all five a path
+#' under a home or temporary directory is replaced by its file name, or by
+#' `<path>` when that has no extension. Another local path can remain, such
+#' as one on a shared or external drive: look for it before you publish the
+#' file. `compared` is the
 #' recovery cell of that fit, with `condition` (the design as the `numbers`
 #' rows of the stage label it), `n_subjects`, `n_trials` and `replication`.
 #' `compared` is `null` when the stage did not run or the result was stored

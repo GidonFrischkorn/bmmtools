@@ -89,3 +89,39 @@ test_that("the run's directory goes wherever it lies, only as a path", {
     "the output was without errors"
   )
 })
+
+test_that("a web address keeps the user name, a path beside it does not", {
+  local_mocked_bindings(
+    Sys.info = function() c(user = "anna"), .package = "base"
+  )
+  address <- "https://github.com/anna/x/blob/main/a.R"
+  same <- c(
+    address, paste0("(", address, ")."), "http://example.org:8080/anna/a.R",
+    "https://example.org/get?file=/anna/a.R", "git+ssh://git@example.org/anna/x"
+  )
+  for (text in same) {
+    expect_identical(redact_local_paths(text), text, info = text)
+  }
+  both <- list(
+    c(paste(address, "on /srv/anna/y.csv"), paste(address, "on y.csv")),
+    c(paste("/srv/anna/y.csv from", address), paste("y.csv from", address)),
+    c(paste0(address, ",/srv/anna/y.csv"), paste0(address, ",y.csv")),
+    c(
+      paste0("f('", address, "', '/srv/anna/y.csv')"),
+      paste0("f('", address, "', 'y.csv')")
+    ),
+    # a file address is a local path, whichever pattern finds it
+    c("file:///Users/anna/data/y.csv", "file://y.csv"),
+    c("file:///srv/anna/y.csv", "file://y.csv")
+  )
+  for (case in both) {
+    expect_identical(redact_local_paths(case[[1]]), case[[2]], info = case[[1]])
+  }
+  # two slashes do not make an address of a drive, a file or a database file
+  paths <- c(
+    "D://data/anna/y.csv", "file://server/anna/y.csv", "sqlite:///srv/anna/y.db"
+  )
+  for (text in paths) {
+    expect_no_match(redact_local_paths(text), "anna", fixed = TRUE, info = text)
+  }
+})
