@@ -104,6 +104,23 @@ for (place in names(places)) {
 # Rule 9: roxygen on internal functions.
 found$noRd <- lines_of$R[grepl("^\\s*#'\\s*@noRd\\b", lines_of$R$text, perl = TRUE, useBytes = TRUE), ]
 
+# The PDF manual is typeset with LaTeX, which stops at a character it has no
+# definition for. These are the code points it prints: ASCII, Latin-1, most of
+# Latin Extended-A, and some punctuation, currency and arrow signs.
+latin_a_missing <- c(
+  0x126, 0x127, 0x138, 0x13F, 0x140, 0x149, 0x166, 0x167, 0x17F
+)
+printable <- c(
+  0x9, 0x20:0x7E, 0xA0:0xFF, setdiff(0x100:0x17E, latin_a_missing),
+  0x2010:0x2016, 0x2018:0x201A, 0x201C:0x201E, 0x2020:0x2022, 0x2026,
+  0x2030:0x2031, 0x2039:0x203A, 0x2044, 0x20AC, 0x2122, 0x2190:0x2193
+)
+man <- lines_of$man
+unprintable <- vapply(
+  man$text, function(x) !all(utf8ToInt(x) %in% printable), logical(1)
+)
+found$unprintable.man <- man[unprintable, ]
+
 tok_r <- tok$R
 tok_t <- tok$tests
 
@@ -148,13 +165,14 @@ news_long <- function(max_words = 100L) {
 }
 found$news_dev_long <- news_long()
 
-zero_rules <- c("bmm_internal", "set_seed", "news_dev_long")
+zero_rules <- c("bmm_internal", "set_seed", "news_dev_long", "unprintable.man")
 what <- c(
   milestone = "names a milestone",
   decision = "names a decision id",
   date = "carries a date",
   pointer = "points to material outside the repository",
   issue = "carries an issue number outside a link",
+  unprintable = "holds a character the PDF manual cannot print",
   noRd = "roxygen block on an internal function (@noRd)",
   superassign = "`<<-` in R/",
   test_title = "test title names a milestone or decision",
