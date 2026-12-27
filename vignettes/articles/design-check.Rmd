@@ -119,8 +119,8 @@ You are planning a study. You have a model in mind, a rough idea of the
 effect, and a few sample sizes you could afford. `design_check()` tells
 you, before any data exist, how often each of these designs would find the
 effect. It simulates a study from the values you expect, fits the model to
-the simulated data with bmm, and compares the result with the values that
-went in. One simulated study and its fit are called a *replication*. The
+the simulated data with bmm, an R package for Bayesian measurement models, and
+compares the result with the values that went in. One simulated study and its fit are called a *replication*. The
 check runs many replications of every design, and the rates it reports are
 counts over them.
 
@@ -210,9 +210,10 @@ fit the same model to them and take the SDs from there.
 **The run.** `reps` is the number of replications per design. `dir` is a
 folder of your choice, and `fits_dir` holds its path. Every fit is saved
 there, so an interrupted check goes on where it stopped. With the same `seed`
-you get the same simulated data again. The other arguments go to
-`bmm::bmm()`: four chains of 2000 iterations each, on four processor cores,
-with cmdstanr and without progress messages.
+you get the same simulated data again. The other arguments are settings of the
+sampler, the algorithm that fits the model. It makes four separate runs, called
+*chains*, of 2000 steps each, called *iterations*, at the same time on four
+processor cores. You can keep these settings as they are.
 
 ## What you get out
 
@@ -277,8 +278,8 @@ signs <- vapply(rows, function(r) round(r$sign_recovery * r$n), 1)
 stopifnot(
   identical(vapply(rows, function(r) as.integer(r$n), 1L), used),
   used[["20"]] == reps, used[["50"]] == reps,
-  # 20 subjects: the whole bracket is below the target
-  w[["20"]][[2]] < target,
+  # 20 subjects: the whole bracket is "far below" the target
+  w[["20"]][[2]] < target - 0.25,
   # 50 subjects: the bracket has the target inside, and ends on both sides
   # of it are far from it
   w[["50"]][[1]] < target - 0.05, w[["50"]][[2]] > target + 0.05,
@@ -354,6 +355,15 @@ null_high <- vapply(null_w, `[[`, 1, 2L)
 null_total <- sum(null_k)
 null_n <- sum(null_rows$n)
 above <- null_low > 0.05
+# the error of each null effect, one row per fit
+null_error <- function(term) {
+  d <- x[x$converged %in% TRUE & x$level == "effect" & x$term == term, ]
+  stats::setNames(d$bias, paste(d$condition, d$replication))
+}
+bound_error <- null_error("bound_condition1")
+null_cor <- stats::cor(
+  bound_error, null_error("ndt_condition1")[names(bound_error)]
+)
 null_fits <- as.data.frame(x[x$converged %in% TRUE & x$level == "effect" &
   x$term != "drift_condition1", ])
 per_fit <- tapply(
@@ -369,8 +379,10 @@ stopifnot(
   null_rows$n_subjects[above] == 50, all(null_high > 0.05),
   # "somewhat more often than 5 %": the total is above it, below double
   null_total / null_n > 0.05, null_total / null_n < 0.1,
-  # "chance alone could": the mean number of false positives per fit is
-  # within 1.96 standard errors of the 2 x 0.05 expected
+  # "not independent": the errors of the two effects in one fit correlate
+  abs(null_cor) > 0.4,
+  # "counted per fit, chance alone could": the mean number of false positives
+  # per fit is within 1.96 standard errors of the 2 x 0.05 expected
   length(per_fit) == n_converged, sum(per_fit) == null_total,
   abs(mean(per_fit) - 0.1) <
     stats::qnorm(0.975) * stats::sd(per_fit) / sqrt(length(per_fit)),
@@ -387,9 +399,11 @@ would be 2 or 3 of `r reps` replications in every line.
 Here every line has `r min(null_k)` to `r max(null_k)`. Over the six lines it
 is `r null_total` of `r null_n`, or `r fmt(100 * null_total / null_n, 0)` %, so
 false positives came up somewhat more often than promised. One bracket, for
-`ndt` with `r sizes[[2]]` subjects, starts just above 0.05. Chance alone could
-still give such counts. The six brackets overlap, so this is no reason to
-prefer one design over another. If your study depends on a claim that `bound`
+`ndt` with `r sizes[[2]]` subjects, starts just above 0.05. But the
+`r null_n` intervals count for less than they seem: every fit gives two of them,
+and these two are not independent. Counted per fit, chance alone could still
+give this result. The six brackets overlap, so it is no reason to prefer one
+design over another. If your study depends on a claim that `bound`
 or `ndt` changes, run more replications before you rely on these rates.
 
 ## How well is each person measured?
@@ -410,6 +424,15 @@ r_of <- function(term) {
 }
 drift_r <- r_of("drift")
 own_effect_r <- r_of("drift_condition1")
+# the middle 90 % of r over the replications of one design
+study <- function(n, term) {
+  row <- pick(n, term, "subject")
+  c(row$study_low, row$study_high)
+}
+study_width <- function(term) {
+  vapply(sizes, function(n) diff(study(n, term)), 1)
+}
+bracket_width <- individual$r_high - individual$r_low
 # the grid of the linked article: r of drift per number of trials
 ez <- readRDS(from_root("vignettes/articles/assets/recovery-ezdm.rds"))
 ez_drift <- ez$families$subject
@@ -424,6 +447,21 @@ stopifnot(
   all(own_effect_r < do.call(pmin, lapply(
     setdiff(c(level_terms, effect_terms), "drift_condition1"), r_of
   ))),
+  # "much worse", and "little about who": less than half of the way from 0
+  # to 1, and far from the level
+  max(own_effect_r) < 0.5, min(drift_r) - max(own_effect_r) > 0.25,
+  # one study is far less certain than the average: its range is at least
+  # three times as wide as the bracket, for every term and design
+  all(individual$study_high - individual$study_low > 3 * bracket_width),
+  # and gets narrower with every step in the number of subjects
+  all(vapply(c(level_terms, effect_terms), function(t) {
+    all(diff(study_width(t)) < 0)
+  }, NA)),
+  # "about 0" at the lower end for one's own effect with 20 subjects
+  abs(study(20, "drift_condition1")[[1]]) < 0.05,
+  # reliability is close to the square of r, and not always equal to it
+  max(abs(individual$reliability_true - individual$r^2)) < 0.04,
+  any(fmt(individual$reliability_true) != fmt(individual$r^2)),
   # r of drift prints as the same number for every design
   length(unique(fmt(drift_r))) == 1L,
   # and rises with the number of trials in the linked article
@@ -434,24 +472,50 @@ stopifnot(
 ```
 
 In a simulation every person has a true value, and the fit gives an estimate of
-it. `r` is the correlation between the two across the people of a study, with
-its 95 % interval in the bracket. At 1 the estimates would put everyone in the
+it. `r` is the correlation between the two across the people of a study,
+averaged over the replications. At 1 the estimates would put everyone in the
 right place, and at 0 they would say nothing about who is high and who is low.
-`reliability` is the squared correlation, averaged over the replications.
+`reliability` is the average of the squared correlation. It differs a little
+from the square of the printed `r`, because the two are averaged differently.
 Terms without an ending are the values in the reference condition, and terms
 ending in `_condition1` are each person's own effect.
 
-People's drift rates are recovered with an `r` of `r fmt(drift_r[[1]])`. Their
-own effects on `drift` are recovered much worse, with an `r` between
-`r fmt(min(own_effect_r))` and `r fmt(max(own_effect_r))`. So a design can find
-the average effect every time and still say little about who has a large
-effect and who a small one.
+People's drift rates are recovered with an average `r` of
+`r fmt(drift_r[[1]])`. Their own effects on `drift` are recovered much worse,
+with an average between `r fmt(min(own_effect_r))` and
+`r fmt(max(own_effect_r))`. So a design can find the average effect every time
+and still say little about who has a large effect and who a small one.
 
-More people do not help here: the `r` of `drift` is `r fmt(drift_r[[1]])` in all
-three designs. More trials per person do. The article on
-[recovering the EZ diffusion model](recovery-ezdm.html) compares 30, 100 and
-300 trials, and the `r` of `drift` rises with each step. To see this for your
-own study, give `n_trials` several values.
+The bracket after `r` is a 95 % interval for this average, and more replications
+make it narrower. It does not show what you will get, because you will run one
+study. That depends on how `r` varies between replications. The middle 90 % of
+them had these values:
+
+```{r one-study, echo = FALSE}
+one_study <- function(n) {
+  vapply(c("drift", "drift_condition1"), function(t) {
+    paste(fmt(study(n, t)), collapse = " to ")
+  }, "")
+}
+one_study <- do.call(rbind, lapply(sizes, one_study))
+knitr::kable(
+  data.frame(sizes, one_study),
+  col.names = c(
+    "subjects", "`r` of `drift` in one study",
+    "`r` of `drift_condition1` in one study"
+  ),
+  align = "r", row.names = FALSE
+)
+```
+
+With `r sizes[[1]]` subjects, a single study can recover people's own effects
+hardly at all. More people make the `r` of your one study less a matter of luck,
+but they do not raise its average, which is `r fmt(drift_r[[1]])` for `drift` in
+all three designs. More trials per person raise it. The article on
+[recovering the EZ diffusion model](recovery-ezdm.html) shows this for a task
+with one condition and 30, 100 or 300 trials per person, where our people do
+`r trials` in each of two conditions. To see it for your own study, give
+`n_trials` several values.
 
 ## Are the average values estimated correctly?
 
@@ -502,8 +566,9 @@ plot(converged)
 ```
 
 `plot()` draws the detection rates with their brackets. The panel on the left
-is the effect that exists. The other two show the false-positive rates. The
-first line of code keeps the converged fits, so that the picture shows the
+is the effect that exists. The other two show the false-positive rates. The number
+of subjects is on a log scale, where every doubling is equally wide. The first
+line of code keeps the converged fits, so that the picture shows the
 numbers of the report. `plot(x)` would count every fit.
 
 ## Which design do you choose?
@@ -539,7 +604,7 @@ differs between the designs. The answer is `r verdict$smallest` subjects.
 
 Why not `r sizes[[2]]`, where the rate is `r fmt(k[["50"]] / reps)` as well?
 Because `smallest_design()` asks for the lower end of the bracket to reach the
-target. A rate from `r reps` replications is a rough number. If the true rate
+target. If the true rate
 of a design is `r fmt(target)`, a check with `r reps` replications will usually
 find the effect in anything from `r range_80[[1]]` to `r range_80[[2]]` of
 them. A count of `r k[["50"]]` can therefore come from a design that misses the
@@ -555,7 +620,7 @@ to go on:
   `r sizes[[2]]` subjects reach the target. If the true rate is very close to
   the target, it will stay open, and the larger design is the safer choice.
 
-## How long does it take?
+## How long does it take, and how much disk space?
 
 ```{r time-numbers, include = FALSE}
 seconds <- vapply(sprintf("row-%d", seq_along(sizes)), function(d) {
@@ -563,9 +628,10 @@ seconds <- vapply(sprintf("row-%d", seq_along(sizes)), function(d) {
 }, 1)
 names(seconds) <- sizes
 fit_minutes <- sum(cells$fit_seconds) / 60
+gigabytes <- res$disk_bytes / 1e9
 stopifnot(
   !anyNA(cells$fit_seconds), all(diff(seconds) > 0),
-  res$run_minutes > fit_minutes, is.null(echo$grid_args$workers)
+  500 / reps == 10, res$run_minutes > fit_minutes, is.null(echo$grid_args$workers)
 )
 ```
 
@@ -574,24 +640,25 @@ Of these, `r fmt(fit_minutes, 0)` were spent on the `r n_fits` fits, one after
 the other. The rest went into everything around the fits, such as compiling
 the model and scoring the results. A fit took `r fmt(seconds[["20"]], 0)` seconds on average with `r sizes[[1]]`
 subjects, `r fmt(seconds[["50"]], 0)` with `r sizes[[2]]` and
-`r fmt(seconds[["100"]], 0)` with `r sizes[[3]]`. To plan your own check,
-multiply the seconds per fit by the number of replications and add up the
-designs. `design_check()` helps with that: after the first replication of
-every design it prints the time it took and an estimate for the rest. Your
-computer and your model can be much slower than this example, so read that
+`r fmt(seconds[["100"]], 0)` with `r sizes[[3]]`. Your computer and your model
+can be much slower. After the first replication of every design,
+`design_check()` prints the time it took and an estimate for the rest. Read that
 message before you settle on the number of replications.
+
+The saved fits take up `r fmt(gigabytes, 1)` GB in `dir`. Time and disk space both
+grow with the number of fits, so 500 replications per design would need ten
+times as much: about `r fmt(10 * res$run_minutes / 60, 0)` hours and
+`r fmt(10 * gigabytes, 0)` GB.
 
 ## What the check does not tell you
 
 - **Whether your values are right.** The rates hold for the values in `pars`,
   `sds` and `effect_sds`. If the true effect is smaller than you think, the
-  design finds it less often. It is a good idea to run a second check with the
-  smallest effect you would still care about.
+  design finds it less often. Run a second check with the smallest effect you
+  would still care about.
 - **How real data behave.** The simulated data come from the same model that
   is fitted to them. Real people lose attention, guess, or drop out, and the
   check knows nothing of that.
-- **What more trials would do.** Every design here has `r trials` trials per
-  condition.
 - **What another rule would find.** *Detected* means that the 95 % interval
   does not contain 0. If you plan to decide in another way, for instance with
   a Bayes factor, these rates do not apply.
@@ -601,8 +668,8 @@ message before you settle on the number of replications.
 [`vignettes/articles/precompute/design-check.R`](`r script_url`) runs the
 check and writes the results that this page reads, to
 `vignettes/articles/assets/design-check.rds`. It also says why each value was
-chosen. It needs bmm, brms, cmdstanr and CmdStan, and a copy of the bmmtools
-source. Run it from the package's root folder with
+chosen. It needs bmm, brms, cmdstanr, CmdStan and devtools, and a copy of the
+bmmtools source. Run it from the package's root folder with
 `Rscript vignettes/articles/precompute/design-check.R`.
 
 ## Session information
