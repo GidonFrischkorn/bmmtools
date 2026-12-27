@@ -6,9 +6,29 @@ derived_fields <- c(
 )
 
 # what the run stored and re-judging must leave as it is: the plan, the
-# run record, the stage table and every stage's result
+# run record and every stage's result; the stage table has tests of its own
 kept_fields <- function(result) {
-  setdiff(names(result), c(derived_fields, "judged_by"))
+  setdiff(names(result), c(derived_fields, "judged_by", "stages"))
+}
+
+# A result as a bmmtools without these stages stores it: the plan names each
+# of them "not built", with the issue that will build it, and the run has
+# nothing for them
+without_stages <- function(result, stages) {
+  not_built <- function(rows) {
+    at <- rows$stage %in% stages
+    rows$status[at] <- "not built"
+    rows$issue[at] <- 99L
+    rows$reason[at] <- "not run yet"
+    rows
+  }
+  result$plan$stages <- not_built(result$plan$stages)
+  result$stages <- not_built(result$stages)
+  at <- result$stages$stage %in% stages
+  result$stages$message[at] <- "not run yet"
+  result$stages$seconds[at] <- NA
+  result[stages] <- NULL
+  result
 }
 
 stored_card <- function(model) {
@@ -213,4 +233,135 @@ test_that("a re-judged stored card labels ezdm's bound at 50 x 30 limited", {
   # the median of the ten per-fit r, by an independent script: 0.79985
   expect_equal(guidance$value[at], 0.79985, tolerance = 1e-4)
   expect_identical(guidance$label[at], "limited")
+})
+
+test_that("a stage newer than the run is not run, and only its row moves", {
+  # bmmtools 0.3.0 made both cards; it had no posterior checks, and no
+  # bmmtools has model recovery
+  why <- "the run by bmmtools 0.3.0 had no such stage"
+  for (model in c("ezdm", "mixture2p")) {
+    stored <- stored_card(model)
+    at <- stored$stages$stage == "posterior_checks"
+    expect_identical(stored$stages$status[at], "not built", info = model)
+    out <- rejudge_validation(stored)
+
+    expected <- stored$stages
+    expected$status[at] <- "not run"
+    expected$issue[at] <- NA_integer_
+    expected$reason[at] <- why
+    expected$message[at] <- why
+    expect_identical(out$stages, expected, info = model)
+    other <- out$stages$stage == "model_recovery"
+    expect_identical(out$stages$status[other], "not built", info = model)
+
+    row <- out$verdicts[out$verdicts$stage == "posterior_checks", ]
+    expect_identical(row$status, "not run", info = model)
+    expect_identical(row$pass, NA, info = model)
+    expect_identical(row$note, why, info = model)
+    expect_match(
+      format(out), paste0("posterior_checks +not run +", why, "$"),
+      all = FALSE, info = model
+    )
+
+    # judged a second time it is the same result
+    expect_identical(rejudge_validation(out), out, info = model)
+    # nothing moved, and a stage without a result has no number to compare
+    changes <- compare_validations(stored, out)
+    expect_false(any(changes$moved, na.rm = TRUE), info = model)
+    expect_false("posterior_checks" %in% changes$stage, info = model)
+  }
+})
+
+test_that("a run without a recorded version still says why it had no stage", {
+  skip_validation_run()
+  fresh <- mock_validation(
+    small_validation_plan(), withr::local_tempdir(), validation_mock_fitter()
+  )
+  old <- without_stages(fresh, "posterior_checks")
+  unknown <- "the run by the bmmtools that made this result had no such stage"
+  missing <- absent <- named <- old
+  missing$run_info$bmmtools_version <- NA_character_
+  absent$run_info$bmmtools_version <- NULL
+  named$run_info$bmmtools_version <- "0.2.0"
+  cases <- list(
+    missing = list(result = missing, why = unknown),
+    absent = list(result = absent, why = unknown),
+    named = list(
+      result = named, why = "the run by bmmtools 0.2.0 had no such stage"
+    )
+  )
+  for (case in names(cases)) {
+    stages <- rejudge_validation(cases[[case]]$result)$stages
+    row <- stages[stages$stage == "posterior_checks", ]
+    expect_identical(row$status, "not run", info = case)
+    expect_identical(row$reason, cases[[case]]$why, info = case)
+    expect_identical(row$message, cases[[case]]$why, info = case)
+  }
+})
+
+test_that("a stage the run did not have leaves the headline to the others", {
+  skip_validation_run()
+  # with its SBC made to pass and two replications judged, every criterion of
+  # the mock run holds; without that its SBC fails
+  plan <- small_validation_plan(criteria = list(reps_min = 2))
+  failing <- mock_validation(
+    plan, withr::local_tempdir(), validation_mock_fitter()
+  )
+  results <- list(
+    validated = with_passing_sbc(failing), `not validated` = failing
+  )
+  # a required stage whose verdicts gate by default, and one that is not
+  # required and that the plan lets gate
+  gating <- list(
+    computation = NULL, posterior_checks = c(posterior_checks = TRUE)
+  )
+  for (stage in names(gating)) {
+    for (state in names(results)) {
+      info <- paste(stage, state)
+      old <- without_stages(results[[state]], stage)
+      old$plan$gating <- gating[[stage]]
+      out <- rejudge_validation(old)
+      row <- out$verdicts[out$verdicts$stage == stage, ]
+      expect_identical(row$status, "not run", info = info)
+      expect_true(row$gates, info = info)
+      expect_identical(out$headline$state, state, info = info)
+      expect_false(stage %in% out$headline$stages, info = info)
+    }
+  }
+})
+
+test_that("a run goes on from a re-judged result in its directory", {
+  skip_validation_run()
+  skip_if_not_installed("loo")
+  skip_if_not_installed("priorsense")
+  dir <- withr::local_tempdir()
+  mock <- validation_mock_fitter()
+  plan <- small_validation_plan()
+  old_plan <- plan
+  at <- old_plan$stages$stage == "posterior_checks"
+  old_plan$stages$status[at] <- "not built"
+  old_plan$stages$reason[at] <- "not run yet"
+  old <- mock_validation(old_plan, dir, mock)
+  fits <- mock$calls$n
+  judged <- rejudge_validation(old)
+  expect_identical(judged$stages$status[at], "not run")
+  saveRDS(judged, file.path(dir, "result.rds"))
+
+  # the old plan still leaves the stage out, whatever result.rds says; a plan
+  # made again runs it on the stored fits
+  cases <- list(
+    old = list(plan = old_plan, status = "not built"),
+    new = list(plan = plan, status = "ok")
+  )
+  for (case in names(cases)) {
+    again <- mock_validation(cases[[case]]$plan, dir, mock, previous = dir)
+    expect_identical(mock$calls$n, fits, info = case)
+    status <- again$stages$status
+    expect_identical(status[at], cases[[case]]$status, info = case)
+    expect_identical(status[!at], old$stages$status[!at], info = case)
+    ran <- old$stages$status == "ok" & old$stages$stage != "run_record"
+    expect_true(all(again$stages$resumed[ran]), info = case)
+    expect_identical(again$headline$state, old$headline$state, info = case)
+    expect_false(any(again$changes$moved, na.rm = TRUE), info = case)
+  }
 })

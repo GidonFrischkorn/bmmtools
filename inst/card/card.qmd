@@ -94,7 +94,8 @@ verdict_word <- function(pass) {
 gates <- stats::setNames(stages$required, stages$stage)
 if (!is.null(verdicts$gates)) gates[verdicts$stage] <- verdicts$gates
 # a stage that does not run here is not said to gate or not
-runs <- !stages$status %in% c("not built", "not applicable", "excluded")
+runs <- !stages$status %in%
+  c("not built", "not run", "not applicable", "excluded")
 ungated <- names(gates)[runs & stages$required & !gates]
 # a stage the plan names is ungated as the plan says, any other by default
 by_plan <- intersect(ungated, names(plan$gating))
@@ -273,7 +274,7 @@ prior_rows_lines <- function(whose) {
 }
 # the calibration's section describes its prior when the calibration was
 # planned to run: it ran, or it failed, was skipped or is stale; not when
-# it is excluded, not applicable or not built
+# it is excluded, not applicable, not built or not run
 sbc_status <- stages$status[stages$stage == "sbc"]
 sbc_listed <- length(sbc_status) == 1L &&
   sbc_status %in% c("ok", "failed", "skipped", "stale")
@@ -649,7 +650,7 @@ for (i in seq_len(nrow(stages))) {
     cat("*", status, "*: ", why, "\n", sep = "")
     # what the calibration was planned under, when it was planned to run:
     # a failed, skipped or stale stage, not one that is excluded, not
-    # applicable or not built
+    # applicable, not built or not run
     if (identical(stage, "sbc") && sbc_listed) {
       sbc_prior_lines(identical(status, "stale"))
     }

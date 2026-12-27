@@ -991,3 +991,21 @@ test_that("results compared on different cells stay unmatched", {
   ]
   expect_true(all(is.na(rows$moved)))
 })
+
+test_that("a stage the run did not have is not run, with its reason", {
+  skip_card_summary()
+  assets <- test_path("..", "..", "vignettes", "articles", "assets", "cards")
+  file <- file.path(assets, "ezdm.rds")
+  skip_if_not(file.exists(file))
+  json <- summary_of(rejudge_validation(readRDS(file)), card = "ezdm")
+  # the card was run by bmmtools 0.3.0, which had no posterior checks
+  stage <- summary_stage(json, "posterior_checks")
+  expect_identical(stage$status, "not run")
+  expect_identical(
+    stage$reason, "the run by bmmtools 0.3.0 had no such stage"
+  )
+  expect_null(stage$verdict)
+  expect_length(stage$numbers, 0L)
+  # ezdm meets every criterion of the stages that ran
+  expect_identical(json$headline$state, "validated")
+})

@@ -1545,3 +1545,40 @@ test_that("the card prints a reference's text as text and a gap as a dash", {
   expect_match(text, "fit(@cite, R^2^, a", fixed = TRUE)
   expect_match(text, "b) second paragraph", fixed = TRUE)
 })
+
+test_that("a stage the run did not have is said to be not run, nothing more", {
+  skip_card_render()
+  result <- mock_validation(
+    small_validation_plan(), withr::local_tempdir(), validation_mock_fitter()
+  )
+  # a result of a bmmtools without these stages: identifiability is required
+  # and does not gate by default, and the plan lets the posterior checks gate
+  absent <- c("identifiability", "posterior_checks")
+  at <- result$stages$stage %in% absent
+  result$stages$status[at] <- "not built"
+  result$stages$message[at] <- result$stages$reason[at] <- "not run yet"
+  result[absent] <- NULL
+  result$run_info$bmmtools_version <- "0.2.0"
+  result$plan$gating <- c(posterior_checks = TRUE)
+  result <- rejudge_validation(result)
+  out <- withr::local_tempfile(fileext = ".html")
+  render_card(result, out)
+  text <- card_visible_text(out)
+  expect_no_match(text, "not run yet", fixed = TRUE)
+  why <- "not run : the run by bmmtools 0.2.0 had no such stage"
+  sections <- list(
+    card_section(text, "Identifiability", "Individual differences"),
+    card_section(text, "Posterior checks", "What each design supports")
+  )
+  for (section in sections) {
+    expect_match(section, gsub(" ", " *", why))
+    expect_no_match(section, "Reported without gating", fixed = TRUE)
+  }
+  # the lists of what gates name only stages that the run had
+  expect_match(
+    text, "without gating the headline, by default: Prior predictive.",
+    fixed = TRUE
+  )
+  expect_no_match(text, "Gating the headline although", fixed = TRUE)
+  expect_identical(card_unexplained_numbers(out, result), character())
+})
