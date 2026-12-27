@@ -987,7 +987,7 @@ test_that("format notes the natural-scale reading of true_value", {
 
 # summary
 
-test_that("summary has one row per term x estimator x scale, and its columns", {
+test_that("summary gives fixed columns, one row per term x estimator x scale", {
   input <- three_reps()
   fits <- dplyr::bind_rows(
     input$fits, dplyr::mutate(input$fits, estimator = "point")
@@ -1139,9 +1139,9 @@ test_that("rows without the chosen truth are dropped with a message", {
 test_that("at rho = 0 with a posterior trade-off, point is biased, draws not", {
   skip_on_cran()
   withr::local_seed(20260914)
-  # the cell rho = 0, rel = .5, c_err = -.5 of an independent conjugate-normal
-  # simulation, in which point is biased and draws is not: known
-  # hyperparameters, so the posterior is exact
+  # rho = 0, reliability .5, error correlation -.5 and known hyperparameters, so
+  # the posterior is exact. The posterior means have covariance
+  # solve(I + psi), a correlation of .25; the draws have covariance I, so 0.
   n <- 50L
   n_iter <- 100L
   n_chain <- 2L

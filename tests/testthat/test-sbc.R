@@ -622,8 +622,8 @@ test_that("the cor level ranks the correlation under brms's own name", {
 
 test_that("an uncorrelated formula never asks a fit for a cor_ draw", {
   # the default `recovery_formula()` writes one `(1 | id)` per parameter, which
-  # brms fits without a correlation. Deciding what to *draw* from the levels the
-  # caller asks to *rank* would leave `cor` in the drawn set whenever `level`
+  # brms fits without a correlation. Checking only the levels the caller asks to
+  # *rank* for missing draws would leave `cor` in the drawn set whenever `level`
   # omits it, so the commonest call of all --- the default formula at the
   # default level --- would ask the prior fit for a `cor_` draw it does not
   # have, and only after the fit had run. The mock carries no cor_ draw here,
@@ -1943,8 +1943,7 @@ task_data <- function() {
   out
 }
 
-# A proper prior on the cell means, which brms's default leaves flat and
-# `check_improper_priors()` would otherwise warn about
+# A prior on the cell means, one row per coefficient
 task_prior <- function() {
   brms::set_prior(
     "normal(0, 1)",

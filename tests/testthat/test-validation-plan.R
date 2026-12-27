@@ -1,5 +1,6 @@
-# validation_defaults() and validation_plan(). A plan fits nothing, so none of
-# these tests needs bmm, except the ones that build a model from its name.
+# validation_defaults() and validation_plan(). A plan fits nothing, so these
+# tests run on stand-in models; the ones that build a model from its name or use
+# bmm's own functions need bmm.
 
 # A bmmodel-shaped stand-in of the class an adapter is looked up by
 plan_model <- function(name = "mixture2p",

@@ -1,7 +1,6 @@
-# One mock answers every reader the stages apply to a fit. It does not behave
-# like a sampler: estimates are 0 in -10 to 10, so coverage is 1 where the truth
-# lies inside, and the draws are sequences, so SBC's Rhat is high on every fit.
-# Tests assert on the runner, not stage numbers.
+# One mock serves every stage, no sampler: draws are sequences, so SBC's Rhat is
+# high. Population estimates are 0 in -10 to 10 unless `population_miss`;
+# subject estimates follow the truth in truth_generator()'s data.
 
 # Prior draws for every variable a correlated mixture2p fit has
 validation_prior_draws <- function(n_draws = 60L) {
@@ -92,6 +91,8 @@ extract_estimates_valfit <- function(fit, level = "population", ...) {
   rows <- extract_estimates_mockfit(fit, level = setdiff(level, "cor"), ...)
   if (!"level" %in% names(rows)) rows$level <- character()
   rows$post_sd_link <- rep(fit$post_sd, nrow(rows))
+  # every population interval below 0, so no positive generating value is
+  # covered
   if (isTRUE(fit$population_miss) && "population" %in% rows$level) {
     at <- rows$level == "population"
     rows$estimate[at] <- -1.5

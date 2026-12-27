@@ -222,9 +222,9 @@ test_that("a stored card is judged again by the reference design", {
     reported <- verdicts$stage %in%
       c("prior_predictive", "identifiability", "data_requirements")
     expect_false(any(verdicts$gates[reported]), info = card)
-    # the rows whose rules are the same under both are the stored rows: the SBC
-    # band row, the population coverage row and the stages the reference design
-    # does not read
+    # the rows whose rules the reference design leaves alone are the stored
+    # rows: the SBC band row, the population coverage row and the stages it does
+    # not read
     same <- c(
       "prior_predictive", "identifiability", "individual_differences",
       "data_requirements", "agreement", "model_recovery"

@@ -525,8 +525,8 @@ test_that("a name that contains prior but does not abbreviate it is taken", {
 })
 
 test_that("a run directory keyed with the reasons reruns two stages once", {
-  # a directory written with the reasons hashed into the stage keys has those
-  # keys in its status files
+  # a directory whose keys hash the reasons too holds other keys for the two
+  # stages a reason would enter, the prior check and the calibration
   skip_validation_run()
   mock <- validation_mock_fitter()
   dir <- withr::local_tempdir()

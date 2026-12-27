@@ -95,7 +95,7 @@ joint_mock_fitter <- function(yrep) {
 
 # bmm's declaration for a class, as `bmm::pp_observables()` returns it:
 # `observed` maps each observable to its standata slot, `checks` lists those bmm
-# compares with data (names are read)
+# compares with data (only the names are read)
 observable_declaration <- function(observed, checks) {
   list(
     observed = observed,
