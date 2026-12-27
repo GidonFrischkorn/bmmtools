@@ -100,6 +100,7 @@ conflicts with that work.
 ## Check
 
 `Rscript .github/scripts/check-conventions.R`, run from the package root, counts what the package requirements
-and rules 4, 8, 9, 11 and 17 forbid, and issue numbers written outside `NEWS.md` and outside a link. It fails
+and rules 4, 8, 9, 11 and 17 forbid, issue numbers written outside `NEWS.md` and outside a link, and lines in
+`man/` with a character not known to print in the PDF manual (write a formula as `\eqn{latex}{ascii}`). It fails
 when a count is above its pin in `.github/scripts/conventions-pins.txt`; CI runs it on every pull request. A pin
 is lowered by the pull request that removes the lines and is never raised.
