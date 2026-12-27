@@ -1,5 +1,11 @@
 # bmmtools (development version)
 
+* The package website has a new page, "Validation cards", with its own entry
+  in the navigation bar. It explains what a card says and lists each published
+  card with its model, headline, bmm and bmmtools versions and run date, and
+  links to the card and to its JSON summary. Cards of development builds of
+  bmm are listed apart. No card is published yet (#9).
+
 * The validation card and the file from `write_card_summary()` now name the
   reference implementation the agreement stage compared with, and the fit that
   was compared. The card says so before the agreement table. The file has a
