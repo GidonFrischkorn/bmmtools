@@ -2,8 +2,8 @@
 # bmm's EZ diffusion model with a manipulation that lowers the drift rate,
 # at 20, 50 and 100 subjects and 50 trials per condition.
 #
-# Needs bmm (1.4.1 or later), brms, cmdstanr and CmdStan. Run by hand from
-# the package root, when the machine is otherwise idle:
+# Needs bmm (1.4.2 or later), brms, cmdstanr, CmdStan and devtools. Run by
+# hand from the package root, when the machine is otherwise idle:
 #   Rscript vignettes/articles/precompute/design-check.R
 # Fits go to precompute/fits/design-check-ezdm/, which is not tracked; a
 # second run with the same arguments reads them. The result is stored as
@@ -67,13 +67,27 @@ calls <- calls[calls$n_cells > calls$n_reused, ]
 run_minutes <- sum(as.double(
   difftime(calls$ended, calls$started, units = "mins")
 ))
-individual <- summary(x[x$level == "subject" & x$converged %in% TRUE, ])
-individual <- as.data.frame(individual)[
+subjects <- x[x$level == "subject" & x$converged %in% TRUE, ]
+individual <- as.data.frame(summary(subjects))[
   c(
-    "n_subjects", "term", "n_replications", "r", "r_low", "r_high",
-    "reliability_true"
+    "condition", "n_subjects", "term", "n_replications", "r", "r_low",
+    "r_high", "reliability_true"
   )
 ]
+# r of the summary is an average over the replications, and its interval that
+# of the average. What one study gives is the spread of r over the
+# replications, here its middle 90 %.
+per_study <- vapply(
+  split(subjects, ~ condition + term + replication, drop = TRUE),
+  function(d) stats::cor(d$estimate, d$true_value), 1
+)
+study <- strsplit(names(per_study), ".", fixed = TRUE)
+study <- vapply(study, function(s) paste(s[[1]], s[[2]]), "")
+spread <- tapply(per_study, study, stats::quantile, probs = c(0.05, 0.95))
+spread <- spread[paste(individual$condition, individual$term)]
+individual$study_low <- vapply(spread, `[[`, 1, 1L, USE.NAMES = FALSE)
+individual$study_high <- vapply(spread, `[[`, 1, 2L, USE.NAMES = FALSE)
+fit_files <- list.files(fits_dir, recursive = TRUE, full.names = TRUE)
 small <- x[x$level %in% c("effect", "population"), ]
 attr(small, "subject_means") <- NULL
 attr(small, "run_info") <- NULL
@@ -90,6 +104,7 @@ results <- list(
   report = report,
   individual = individual,
   run_minutes = run_minutes,
+  disk_bytes = sum(file.size(fit_files)),
   toolchain = c(
     R = as.character(getRversion()),
     bmmtools = info$bmmtools_version,
