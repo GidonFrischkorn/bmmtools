@@ -75,7 +75,7 @@ difference from it and \code{covered} says the fit's interval contains it;
 neither asserts that the reference is correct. Where the two disagree,
 the reference is as much a candidate for the error as the fit is, and
 a reference derived under assumptions the fit does not make (an
-equal-variance d′ against an unequal-variance fit, say) will disagree
+equal-variance d' against an unequal-variance fit, say) will disagree
 for reasons that are nobody's bug.
 
 A reference term the fit did not estimate is a warning listing what
@@ -84,9 +84,10 @@ is dropped in silence, because a fit routinely estimates more than a
 reference covers. No term matching at all is an error rather than an
 empty result. At the subject level the same holds for ids.
 
-\strong{d′ and d_a.} \code{bmm::sdt_d()} returns the equal-variance d′. bmm's
-\code{sdt_yn} model estimates d_a = √2·δ/√(1 + r²), which equals d′ only
-when \code{sdratio} is fixed at 0. Against a fit with a free \code{sdratio} the
+\strong{d' and d_a.} \code{bmm::sdt_d()} returns the equal-variance d'. bmm's
+\code{sdt_yn} model estimates
+\eqn{d_a = \sqrt{2}\,\delta / \sqrt{1 + r^2}}{d_a = sqrt(2) * delta / sqrt(1 + r^2)},
+which equals d' only when \code{sdratio} is fixed at 0. Against a fit with a free \code{sdratio} the
 reference is converted by the user, \verb{d_a = d' * sqrt(2 / (1 + exp(sdratio)^2))}; \code{cross_check()} compares what it is given and does
 not guess a conversion, because the right one depends on which
 \code{sdratio} the fit used.
