@@ -178,6 +178,7 @@ test_that("a column bmm adds under the task column's name is refused", {
 })
 
 test_that("a formula is refused for a model bmm simulates", {
+  skip_if_not_installed("bmm")
   fake <- fake_simulate_data()
   local_fake_route(fake)
   expect_error(
@@ -192,6 +193,7 @@ test_that("a formula is refused for a model bmm simulates", {
 
 test_that("a model no route reaches is refused with the way out named", {
   # bmm exports the function and has no method for this class
+  skip_if_not_installed("bmm")
   local_simulate_data_export(TRUE)
   err <- expect_error(
     simulate_recovery(
