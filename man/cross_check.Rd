@@ -85,9 +85,9 @@ reference covers. No term matching at all is an error rather than an
 empty result. At the subject level the same holds for ids.
 
 \strong{d' and d_a.} \code{bmm::sdt_d()} returns the equal-variance d'. bmm's
-\code{sdt_yn} model estimates
-\eqn{d_a = \sqrt{2}\,\delta / \sqrt{1 + r^2}}{d_a = sqrt(2) * delta / sqrt(1 + r^2)},
-which equals d' only when \code{sdratio} is fixed at 0. Against a fit with a free \code{sdratio} the
+\code{sdt_yn} model estimates \eqn{d_a = \sqrt{2}\,\delta /
+\sqrt{1 + r^2}}{d_a = sqrt(2) * delta / sqrt(1 + r^2)}, which equals d'
+only when \code{sdratio} is fixed at 0. Against a fit with a free \code{sdratio} the
 reference is converted by the user, \verb{d_a = d' * sqrt(2 / (1 + exp(sdratio)^2))}; \code{cross_check()} compares what it is given and does
 not guess a conversion, because the right one depends on which
 \code{sdratio} the fit used.

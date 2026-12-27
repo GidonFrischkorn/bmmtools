@@ -351,9 +351,9 @@ cross_check_rows <- function(estimates, reference, level, scale,
 #' empty result. At the subject level the same holds for ids.
 #'
 #' **d' and d_a.** `bmm::sdt_d()` returns the equal-variance d'. bmm's
-#' `sdt_yn` model estimates
-#' \eqn{d_a = \sqrt{2}\,\delta / \sqrt{1 + r^2}}{d_a = sqrt(2) * delta / sqrt(1 + r^2)},
-#' which equals d' only when `sdratio` is fixed at 0. Against a fit with a free `sdratio` the
+#' `sdt_yn` model estimates \eqn{d_a = \sqrt{2}\,\delta /
+#' \sqrt{1 + r^2}}{d_a = sqrt(2) * delta / sqrt(1 + r^2)}, which equals d'
+#' only when `sdratio` is fixed at 0. Against a fit with a free `sdratio` the
 #' reference is converted by the user, `d_a = d' * sqrt(2 / (1 +
 #' exp(sdratio)^2))`; `cross_check()` compares what it is given and does
 #' not guess a conversion, because the right one depends on which
