@@ -1,15 +1,8 @@
-# Tests for the correlation scorer, written against
-# local/dev/spec-milestone-5-correlation-recovery.md section 5.3 (stage
-# 5.3a: extract_subject_draws(), extract_correlations(),
-# recover_correlations(), the bmmtools_cor_recovery class and the
-# plot_recovery() generic).
-#
-# Everything except the tests marked "fixture" runs on hand-built subject
-# draws, the same way the estimates tests run on fake_draws(): the core
-# takes an array, a cor-estimates tibble and a covariate table, so no fit
-# is needed.
+# Everything except the tests marked "fixture" runs on hand-built subject draws:
+# the core takes an array, a cor-estimates tibble and a covariate table, so no
+# fit is needed.
 
-# helpers ------------------------------------------------------------------
+# helpers
 
 # Per-draw correlation of two terms across subjects, the slow way.
 oracle_draw_cors <- function(x, a, b, transform_a = identity,
@@ -87,7 +80,7 @@ mock_fit <- function(parameters = c("kappa", "thetat"), ids = 1:6,
   )
 }
 
-# extract_subject_draws() -------------------------------------------------
+# tests of extract_subject_draws()
 
 subject_level_draws <- function(n_subjects = 3L, seed = 3) {
   withr::local_seed(seed)
@@ -165,7 +158,7 @@ test_that("fixture: extract_subject_draws reads a real fit", {
   expect_error(extract_subject_draws(fit, bogus = 1), "bogus")
 })
 
-# extract_correlations(): the draws and point estimators ------------------
+# extract_correlations(): the draws and point estimators
 
 test_that("draws is the median and ETI of the per-draw correlations", {
   x <- fake_subject_draws(n_subjects = 7L)
@@ -229,7 +222,7 @@ test_that("the natural scale transforms each term before correlating", {
   )
 })
 
-test_that("the returned columns follow the spec order and types", {
+test_that("the returned columns come in a fixed order with fixed types", {
   x <- fake_subject_draws()
   out <- correlations_from_parts(x, converged = TRUE)
   expect_named(out, c(
@@ -281,9 +274,9 @@ test_that("NA, never 0, with fewer than three subjects or no spread", {
   expect_false(any(out$estimate %in% 0))
 })
 
-# extract_correlations(): the model estimator ------------------------------
+# extract_correlations(): the model estimator
 
-test_that("model rows are the 5.2 cor rows, whichever name order brms used", {
+test_that("model rows are the fit's cor rows, whichever name order brms used", {
   withr::local_seed(5)
   values <- list(
     b_kappa_Intercept = stats::rnorm(80),
@@ -371,7 +364,7 @@ test_that("fixture: the model estimator on the correlated fixture", {
   expect_true(out$ci_low >= -1 && out$ci_high <= 1)
 })
 
-# covariates --------------------------------------------------------------
+# covariates
 
 test_that("covariate pairs use the same vector in every draw, no model row", {
   x <- fake_subject_draws(n_subjects = 6L)
@@ -464,7 +457,7 @@ test_that("the subject-draws array is validated", {
   expect_error(correlations_from_parts(bad), "dimnames")
 })
 
-# extract_correlations() on fit objects ----------------------------------
+# extract_correlations() on fit objects
 
 test_that("extract_correlations reads a mock fit through the generics", {
   data <- data.frame(
@@ -544,7 +537,7 @@ test_that("fixture: extract_correlations on a real fit", {
   )
 })
 
-# recover_correlations() --------------------------------------------------
+# tests of recover_correlations()
 
 three_reps <- function(scale = "link") {
   subjects <- dplyr::bind_rows(
@@ -907,7 +900,7 @@ test_that("recover_correlations validates fits and truth", {
   expect_error(recover_correlations(input$fits, old), "correlation")
 })
 
-# the class ---------------------------------------------------------------
+# the class
 
 test_that("the constructor checks the contract", {
   input <- three_reps()
@@ -923,10 +916,9 @@ test_that("the constructor checks the contract", {
 })
 
 test_that("the estimator column is still required here, not defaulted", {
-  # The recovery contract gained an `estimator` column in milestone 8 with
-  # a different vocabulary ("bayes"/"ml"). Its fill deliberately sits in
-  # new_bmmtools_recovery() rather than in fill_optional_columns(), which
-  # is shared with this constructor --- a fill in the shared helper would
+  # The recovery contract's `estimator` column has another vocabulary
+  # ("bayes"/"ml"). Its fill sits in new_bmmtools_recovery(), not in
+  # fill_optional_columns(), which this constructor shares: a fill there would
   # stop this error and stamp a malformed correlation object "bayes".
   input <- three_reps()
   x <- tibble::as_tibble(recover_correlations(input$fits, input$truth))
@@ -993,9 +985,9 @@ test_that("format notes the natural-scale reading of true_value", {
   expect_true(any(grepl("sample_value", format(out), fixed = TRUE)))
 })
 
-# summary -----------------------------------------------------------------
+# summary
 
-test_that("summary has one row per term x estimator x scale, spec columns", {
+test_that("summary has one row per term x estimator x scale, and its columns", {
   input <- three_reps()
   fits <- dplyr::bind_rows(
     input$fits, dplyr::mutate(input$fits, estimator = "point")
@@ -1094,7 +1086,7 @@ test_that("summary splits by condition when there is one", {
   expect_equal(s$true_value, c(0.5, 0))
 })
 
-# plot_recovery() -------------------------------------------------------
+# tests of plot_recovery()
 
 test_that("plot_recovery dispatches on both recovery classes", {
   skip_if_not_installed("ggplot2")
@@ -1144,12 +1136,11 @@ test_that("rows without the chosen truth are dropped with a message", {
   expect_s3_class(p, "ggplot")
 })
 
-# the trade-off property (spec 5.3; local/dev/sim/cor_estimators.R) --------
-
 test_that("at rho = 0 with a posterior trade-off, point is biased, draws not", {
   skip_on_cran()
   withr::local_seed(20260914)
-  # the cor_estimators.R cell rho = 0, rel = .5, c_err = -.5: known
+  # the cell rho = 0, rel = .5, c_err = -.5 of an independent conjugate-normal
+  # simulation, in which point is biased and draws is not: known
   # hyperparameters, so the posterior is exact
   n <- 50L
   n_iter <- 100L
@@ -1189,7 +1180,7 @@ test_that("at rho = 0 with a posterior trade-off, point is biased, draws not", {
   expect_lt(abs(mean(reps["draws", ])), 0.05)
 })
 
-# the 50 % interval (Milestone 12, D46, D51) ------------------------------
+# the 50 % interval
 
 test_that("draws gives the quartiles of the per-draw correlations", {
   x <- fake_subject_draws(n_subjects = 7L)
@@ -1247,7 +1238,7 @@ test_that("a cor table without inner bounds scores NA, not 0", {
 })
 
 test_that("a softmax term is correlated on the link scale, with a message", {
-  # D56: no elementwise inverse, so its values stay on the link scale
+  # no elementwise inverse, so its values stay on the link scale
   x <- fake_subject_draws()
   links <- c(kappa = "log", thetat = "softmax")
   expect_message(
@@ -1270,7 +1261,7 @@ test_that("a softmax term is correlated on the link scale, with a message", {
   ))
 })
 
-# the posterior moments (Milestone 22, D63) -------------------------------
+# the posterior moments
 
 test_that("draws rows carry the moments of the per-draw correlations", {
   x <- fake_subject_draws(n_subjects = 7L)
@@ -1316,7 +1307,7 @@ test_that("correlation recovery rows carry the moments", {
   expect_true(all(is.na(plain$post_sd_link)))
 })
 
-# posterior z (Milestone 22.2, D63: z only, no contraction) ----------------
+# posterior z: z only, no contraction
 
 test_that("correlation rows carry z against the generating correlation", {
   contract <- names(cor_recovery_contract())

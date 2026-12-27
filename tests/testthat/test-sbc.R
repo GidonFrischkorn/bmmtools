@@ -1,18 +1,8 @@
-# Tests for the SBC naming layer, written against
-# local/dev/spec-milestone-6-sbc-cross-check.md section 1.
-#
-# This is the stage where a mistake is silent. SBC matches the
-# generator's truth names against the fit's draws matrix; a name that
-# matches nothing is not an error there, it is a variable that never
-# gets ranked. Measured 2026-09-16:
-# `posterior::subset_draws(variable = "^zzz$", regex = TRUE)` returns a
-# zero-column draws object and says nothing. So the patterns are tested
-# against the committed fixtures --- real brms names, not hand-written
-# guesses --- and check_variable_names() errors rather than proceeding.
-#
-# No test compiles Stan.
+# A truth name that matches nothing is not an error in SBC: the variable is
+# never ranked. So the patterns are tested against the committed fixtures' real
+# brms names. No test compiles Stan.
 
-# sbc_variables() --------------------------------------------------------
+# tests of sbc_variables()
 
 test_that("sbc_variables builds one pattern per level and free parameter", {
   patterns <- sbc_variables(
@@ -95,7 +85,7 @@ test_that("sbc_variables validates its arguments", {
   expect_error(sbc_variables(sbc_model(), "id", "nonsense"))
 })
 
-# the patterns against the committed fixtures ----------------------------
+# the patterns against the committed fixtures
 
 test_that("the population and sd patterns match the fixture's own names", {
   skip_if_not_installed("brms")
@@ -128,7 +118,7 @@ test_that("the subject pattern matches the fixture's r_id__ names", {
     patterns, function(p) grep(p, available, value = TRUE)
   ))
   expect_true("r_id__kappa[1,Intercept]" %in% matched)
-  # eight subjects x two varying parameters, measured on the fixture
+  # eight subjects x two varying parameters, in the fixture
   expect_length(matched, 16L)
   expect_true(all(grepl("^r_id__", matched)))
 })
@@ -149,7 +139,7 @@ test_that("the cor pattern matches the committed cor fixture in both orders", {
   expect_true(any(vapply(patterns, grepl, logical(1), x = reversed)))
 })
 
-# check_variable_names() -------------------------------------------------
+# tests of check_variable_names()
 
 test_that("check_variable_names passes when the two sets agree", {
   names <- c("b_kappa_Intercept", "sd_id__kappa_Intercept")
@@ -188,7 +178,7 @@ test_that("check_variable_names never warns and never returns quietly", {
   expect_error(check_variable_names("b_kappa_Intercept", character(0)))
 })
 
-# check_sbc_formula() ----------------------------------------------------
+# tests of check_sbc_formula()
 
 test_that("an intercept-only formula with a group term is accepted", {
   out <- check_sbc_formula(fake_bmmformula(
@@ -302,8 +292,8 @@ test_that("check_sbc_formula refuses something that is not a bmmformula", {
 })
 
 test_that("the group name alone is readable without the restriction", {
-  # what sbc(generator = ) needs in 6.4: the group, with no check on the
-  # fixed part, because bmmtools never interprets the draw row there
+  # what sbc(generator = ) needs: the group, with no check on the fixed part,
+  # because bmmtools never interprets the draw row there
   out <- sbc_formula_groups(fake_bmmformula(
     kappa = kappa ~ 0 + task + (0 + task | p | id)
   ))
@@ -311,7 +301,7 @@ test_that("the group name alone is readable without the restriction", {
   expect_true(out$correlated)
 })
 
-# sbc_layout() -----------------------------------------------------------
+# tests of sbc_layout()
 
 test_that("sbc_layout reads the subjects and the trials per subject", {
   data <- data.frame(id = rep(c("a", "b", "c"), each = 5L), y = 0)
@@ -351,7 +341,7 @@ test_that("a factor group column is read by its levels", {
   expect_equal(out$n_trials, 3L)
 })
 
-# check_sbc_dots() -------------------------------------------------------
+# tests of check_sbc_dots()
 
 test_that("check_sbc_dots refuses each argument and says where it belongs", {
   expected <- c(
@@ -385,7 +375,7 @@ test_that("check_sbc_dots refuses an unnamed argument", {
   expect_error(check_sbc_dots(list(1)), "named")
 })
 
-# prior_parameter_draws() ------------------------------------------------
+# tests of prior_parameter_draws()
 
 test_that("prior_parameter_draws subsets and samples the committed fixture", {
   skip_if_not_installed("brms")
@@ -434,8 +424,8 @@ test_that("the same seed gives the same rows and no seed leaves the stream", {
 })
 
 test_that("a pattern that matches nothing is an error, not an empty matrix", {
-  # measured 2026-09-16: subset_draws() returns a zero-column object and
-  # says nothing, which is the silent failure this layer exists to close
+  # subset_draws() returns a zero-column object and says nothing, which is the
+  # silent failure this layer exists to close
   skip_if_not_installed("brms")
   fit <- mixture2p_fit()
   err <- expect_error(
@@ -445,9 +435,9 @@ test_that("a pattern that matches nothing is an error, not an empty matrix", {
 })
 
 test_that("a partial mismatch errors instead of returning a narrower matrix", {
-  # the guard that matters: three patterns right and one wrong used to
-  # come back three columns wide with nothing said, which is a run that
-  # ranks `population` while the user asked for `population` and `sd`
+  # the guard that matters: without it, three patterns right and one wrong come
+  # back three columns wide with nothing said, which is a run that ranks
+  # `population` while the user asked for `population` and `sd`
   skip_if_not_installed("brms")
   fit <- mixture2p_fit()
   patterns <- sbc_variables(fit$bmm$model, "id", c("population", "sd"))
@@ -493,8 +483,6 @@ test_that("the generic dispatches to a registered method", {
   )
 })
 
-# what SBC itself sees ---------------------------------------------------
-
 test_that("SBC reads the fixture through its brmsfit method", {
   skip_if_not_installed("SBC")
   skip_if_not_installed("brms")
@@ -511,7 +499,7 @@ test_that("SBC reads the fixture through its brmsfit method", {
   }
 })
 
-# sbc() -------------------------------------------------------------------
+# tests of sbc()
 #
 # The wiring, over the mock fitter of helper-sbc.R. The model is a real
 # bmm model, because the generator runs `simulate_recovery()` for real;
@@ -527,12 +515,9 @@ sbc_data <- function(n_subjects = 3L, n_trials = 4L, group = "id") {
   out
 }
 
-#' The mock fits carry one deterministic sequence of draws, so their Rhat
-#' says nothing and the N2 warning fires on every run. Only that warning
-#' is muffled, by its class, so a run that warns about anything else
-#' still shows it. `quiet` drops the cache and SBC's own progress
-#' messages, which every run repeats; the two tests that assert on a
-#' message pass `quiet = FALSE`.
+# The mock fits carry one deterministic sequence of draws, so their Rhat says
+# nothing and the sbc_diagnostics() warning fires on every run; only it is
+# muffled, by its class. `quiet` drops the cache and SBC's progress messages.
 sbc_run <- function(mock, ..., n_sims = 5L, formula = NULL, data = NULL,
                     quiet = TRUE) {
   model <- bmm::mixture2p(resp_error = "y")
@@ -636,13 +621,13 @@ test_that("the cor level ranks the correlation under brms's own name", {
 })
 
 test_that("an uncorrelated formula never asks a fit for a cor_ draw", {
-  # the default `recovery_formula()` writes one `(1 | id)` per parameter,
-  # which brms fits without a correlation. Deciding what to *draw* from
-  # the levels the caller asked to *rank* left `cor` in the drawn set
-  # whenever `level` omitted it, so the commonest call of all --- the
-  # default formula at the default level --- asked the prior fit for a
-  # `cor_` draw it does not have, and only after the fit had run. The
-  # mock carries no cor_ draw here, exactly as a real fit would not.
+  # the default `recovery_formula()` writes one `(1 | id)` per parameter, which
+  # brms fits without a correlation. Deciding what to *draw* from the levels the
+  # caller asks to *rank* would leave `cor` in the drawn set whenever `level`
+  # omits it, so the commonest call of all --- the default formula at the
+  # default level --- would ask the prior fit for a `cor_` draw it does not
+  # have, and only after the fit had run. The mock carries no cor_ draw here,
+  # exactly as a real fit would not.
   skip_if_not_installed("SBC")
   skip_if_not_installed("bmm")
   skip_on_cran()
@@ -667,8 +652,8 @@ test_that("an uncorrelated formula never asks a fit for a cor_ draw", {
 })
 
 test_that("a correlated formula draws the cor_ value even when not ranked", {
-  # the other half of N5: `level` chooses what is ranked, and a
-  # correlation the formula does imply is still drawn and simulated from
+  # `level` chooses what is ranked, and a correlation the formula does imply is
+  # still drawn and simulated from
   skip_if_not_installed("bmm")
   model <- bmm::mixture2p(resp_error = "y")
   groups <- check_sbc_formula(recovery_formula(model, re_cor = "all"))
@@ -766,11 +751,11 @@ test_that("keep_fits keeps the fits and FALSE keeps none", {
 
   dropped <- sbc_run(sbc_mock_fitter(), n_sims = 3L)
   expect_true(all(vapply(dropped$fits, is.null, logical(1))))
-  # the diagnostics N2 reads survive keep_fits = FALSE (measured 2026-09-16)
+  # the diagnostics sbc_diagnostics() reads survive keep_fits = FALSE
   expect_false(is.null(dropped$default_diagnostics))
 })
 
-# the per-chain diagnostics ------------------------------------------------
+# the per-chain diagnostics
 
 # Rhat and ESS of each variable on its iterations x chains matrix, the
 # definition the record states, reduced over the variables
@@ -959,7 +944,7 @@ test_that("a fit whose draws cannot be read gets NA, not an error", {
   expect_identical(nrow(results$default_diagnostics), 3L)
 })
 
-# what sbc() refuses ------------------------------------------------------
+# what sbc() refuses
 
 test_that("sbc refuses each argument that collides or is set here", {
   skip_if_not_installed("SBC")
@@ -1025,7 +1010,7 @@ test_that("unbalanced data is an error naming the odd subject", {
 
 test_that("an NA in the grouping column is refused, not counted away", {
   # table() drops NA silently, so the layout would otherwise be read off
-  # the rows that happen to have an id (6.2 review, LOW, deferred to 6.3)
+  # the rows that happen to have an id
   skip_if_not_installed("SBC")
   skip_if_not_installed("bmm")
   skip_on_cran()
@@ -1075,7 +1060,7 @@ test_that("sbc validates model, data, n_sims, seed and .fitter", {
   )
 })
 
-# levels a formula has no draws for --------------------------------------
+# levels a formula has no draws for
 
 test_that("sd and subject levels are dropped when nothing varies", {
   skip_if_not_installed("SBC")
@@ -1139,7 +1124,7 @@ test_that("a level the formula does imply is an error, not a drop", {
 })
 
 test_that("level selects what is ranked, not what is drawn", {
-  # N5: holding the SDs at zero while the fitted model has a prior on
+  # holding the SDs at zero while the fitted model has a prior on
   # them breaks the joint p(theta) p(y | theta), and the population ranks
   # stop being calibrated too. So a group term is simulated from whether
   # or not "sd" is ranked.
@@ -1162,7 +1147,7 @@ test_that("level selects what is ranked, not what is drawn", {
   }
 })
 
-# sbc_generator() --------------------------------------------------------
+# tests of sbc_generator()
 
 test_that("the generator reproduces the prior rows and the layout", {
   skip_if_not_installed("SBC")
@@ -1233,7 +1218,7 @@ test_that("a non-default grouping factor names the generated column", {
   }
 })
 
-# sbc_backend() ----------------------------------------------------------
+# tests of sbc_backend()
 
 test_that("the backend lambda takes cores and passes the fit's arguments", {
   skip_if_not_installed("SBC")
@@ -1290,7 +1275,7 @@ test_that("SBC's own mock backend accepts the generator's data sets", {
   expect_equal(nrow(results$stats), 4L * 2L)
 })
 
-# sbc_diagnostics() (N2) -------------------------------------------------
+# tests of sbc_diagnostics()
 
 test_that("sbc_diagnostics counts the fits past each bar and warns once", {
   results <- list(default_diagnostics = data.frame(
@@ -1576,7 +1561,7 @@ test_that("the warning fires from sbc() and the counts reach the attribute", {
   expect_identical(diagnostics$n_fits, 3L)
 })
 
-# sbc_pattern_sets() and its neighbours, without SBC ---------------------
+# sbc_pattern_sets() and its neighbours, without SBC
 
 test_that("the cor level is dropped when only one parameter varies", {
   expect_message(
@@ -1588,7 +1573,7 @@ test_that("the cor level is dropped when only one parameter varies", {
     "Dropping"
   )
   expect_identical(sets$level, c("population", "sd"))
-  # N5: the sd pattern is built for the parameter that varies and not
+  # the sd pattern is built for the parameter that varies and not
   # for the one that does not, whose sd_ draw no fit of this formula has
   expect_setequal(
     names(sets$draw),
@@ -1629,10 +1614,10 @@ test_that("check_group_ids leaves a missing column to sbc_layout", {
 })
 
 test_that("a draw the model cannot generate from names the draw", {
-  # measured 2026-09-16 on the first real Stan run: the default of a bmm
-  # development build (1.4.1.9000), a half-student_t(3, 0, 2.5) on the group-level SD of `kappa` draws
-  # values near 9.5 on the log scale, and `rmixture2p()` then dies with
-  # `node stack overflow`, naming neither the simulation nor a parameter
+  # the default of a bmm development build (1.4.1.9000), a half-student_t(3, 0,
+  # 2.5) on the group-level SD of `kappa`, draws values near 9.5 on the log
+  # scale, and `rmixture2p()` then dies with `node stack overflow`, naming
+  # neither the simulation nor a parameter
   skip_if_not_installed("bmm")
   skip_if_not_installed("SBC")
   model <- bmm::mixture2p(resp_error = "y")
@@ -1655,10 +1640,10 @@ test_that("a draw the model cannot generate from names the draw", {
   expect_match(message, "prior")
 })
 
-# the subject level (6.4) ------------------------------------------------
+# the subject level
 #
 # brms's `r_<g>__<par>[<label>,Intercept]` draws are deviations from the
-# intercept --- measured on the fixture 2026-09-16: the eight
+# intercept --- on the committed fixture the eight
 # `r_id__kappa[i,Intercept]` posterior means average -0.0278 against a
 # `b_kappa_Intercept` of 1.8692 --- while `simulate_recovery()`'s
 # `truth$subjects` are absolute. Emitting the absolute values would give
@@ -1735,10 +1720,9 @@ test_that("a subject the truth has no row for is left out, not invented", {
 })
 
 test_that("the generator emits deviations, under the prior fit's own labels", {
-  # the regression test for the deviation trap, on the committed fixture:
-  # the same seed reproduces the generator's simulation outside it, so
-  # the emitted subject truths can be compared with the simulation's
-  # absolute values exactly, not statistically
+  # on the committed fixture the same seed reproduces the generator's simulation
+  # outside it, so the emitted subject truths can be compared with the
+  # simulation's absolute values exactly, not statistically
   skip_if_not_installed("SBC")
   skip_if_not_installed("brms")
   skip_if_not_installed("bmm")
@@ -1799,10 +1783,10 @@ test_that("the generator emits deviations, under the prior fit's own labels", {
 })
 
 test_that("a label the prior fit did not see is an error naming both sets", {
-  # the trap of the 6.3 handoff: the prior fit is fitted to the user's
-  # data and carries its labels, the simulation numbers subjects 1..n.
-  # A layout whose labels differ from the fit's cannot be ranked, and the
-  # error has to come from the name check, not from SBC ranking nothing
+  # the prior fit is fitted to the user's data and carries its labels, the
+  # simulation numbers subjects 1..n. A layout whose labels differ from the
+  # fit's cannot be ranked, and the error has to come from the name check, not
+  # from SBC ranking nothing
   skip_if_not_installed("SBC")
   skip_if_not_installed("bmm")
   skip_on_cran()
@@ -1917,7 +1901,7 @@ test_that("the subject level is ranked but never drawn from the prior row", {
   )
 })
 
-# the user generator (6.4, spec (d) under open question (i) = A) --------
+# the user generator
 #
 # With a `generator`, bmmtools never interprets the prior draw row: the
 # generator receives every b_, sd_, cor_ and r_ draw of the prior fit
@@ -1928,9 +1912,9 @@ test_that("the subject level is ranked but never drawn from the prior row", {
 # rather than built from the formula --- which is what makes a
 # cell-means formula's `b_kappa_task1` rankable.
 
-#' Draws a fit of `kappa ~ 0 + task + (1 | id), thetat ~ 1 + (1 | id)`
-#' would carry, plus two names that must never be handed over or ranked:
-#' a fixed parameter's constant and the log density.
+# Draws a fit of `kappa ~ 0 + task + (1 | id), thetat ~ 1 + (1 | id)` would
+# carry, plus two names that must never be handed over or ranked: a fixed
+# parameter's constant and the log density
 task_draws <- function(n = 60L, subjects = c("1", "2", "3")) {
   k <- seq_len(n)
   values <- cbind(
@@ -1959,11 +1943,8 @@ task_data <- function() {
   out
 }
 
-#' A proper prior on the cell means, which brms's default leaves flat and
-#' `check_improper_priors()` would otherwise warn about. Per coefficient,
-#' because that check reads the coefficient rows, which brms leaves empty
-#' when a class-level prior covers them (a false positive of Milestone
-#' 4's check, noted in STATE-milestone-6.md, not fixed here).
+# A proper prior on the cell means, which brms's default leaves flat and
+# `check_improper_priors()` would otherwise warn about
 task_prior <- function() {
   brms::set_prior(
     "normal(0, 1)",
@@ -1975,8 +1956,8 @@ task_prior <- function() {
     )
 }
 
-#' A generator that records what it was given and returns the layout
-#' with fresh responses
+# A generator that records what it was given and returns the layout with fresh
+# responses
 recording_generator <- function() {
   seen <- new.env(parent = emptyenv())
   seen$draws <- list()
@@ -2328,12 +2309,11 @@ test_that("the user generator refuses to be asked for more rows than it has", {
   expect_error(SBC::generate_datasets(generator, 4L), "3")
 })
 
-# trial design (D55) -------------------------------------------------------
+# trial design
 
 test_that("the default generator passes the design data describes", {
-  # no built-in adapter reads a design until 21.2, so a test adapter
-  # stands in for one, through the two tables simulate_recovery() and
-  # sbc() look adapters up in
+  # a test adapter that reads a design stands in for a built-in one, through the
+  # two tables simulate_recovery() and sbc() look adapters up in
   skip_if_not_installed("SBC")
   skip_if_not_installed("bmm")
   skip_on_cran() # a whole sbc() run, as in every sbc() test here
@@ -2401,7 +2381,7 @@ test_that("an adapter that reads no design gets none from data", {
   }
 })
 
-test_that("the data set fits are reproducible from the seed (Milestone 34, D112)", {
+test_that("the data set fits are reproducible from the seed", {
   # SBC's future.seed derives each fit's stream from the caller's state;
   # the mock draws inside every fit, as bmm's initial values do
   skip_if_not_installed("SBC")
@@ -2441,7 +2421,7 @@ test_that("a model with no generator is refused before the prior fit", {
   skip_if_not_installed("SBC")
   skip_if_not_installed("bmm")
   local_simulate_data_export(FALSE)
-  # refused late, the no-generator error came out of simulate_from_draw()
+  # refused late, the no-generator error comes out of simulate_from_draw()
   # as a prior too wide to simulate from, after a Stan prior fit
   # bmm 1.4 has no variable-precision model; there the flag is set by hand
   model <- if ("variable_precision" %in% names(formals(bmm::mixture2p))) {
@@ -2464,11 +2444,11 @@ test_that("a model with no generator is refused before the prior fit", {
   expect_identical(mock$calls$n, 0L)
 })
 
-# accept: data sets refused together with their prior draw -----------------
+# accept: data sets refused together with their prior draw
 
-#' A generator whose data set carries its draw: `y` holds the draw's
-#' `b_kappa_Intercept`, which is `log(4) + 0.01 * k` in row `k` of
-#' `sbc_prior_draws()`
+# A generator whose data set carries its draw: `y` holds the draw's
+# `b_kappa_Intercept`, which is `log(4) + 0.01 * k` in row `k` of the
+# matrix `sbc_prior_draws()` returns
 draw_carrying_generator <- function() {
   seen <- new.env(parent = emptyenv())
   seen$k <- integer()
@@ -2481,7 +2461,7 @@ draw_carrying_generator <- function() {
   list(f = f, seen = seen)
 }
 
-#' The row `k` of `sbc_prior_draws()` a `b_kappa_Intercept` value comes from
+# The row `k` of `sbc_prior_draws()` a `b_kappa_Intercept` value comes from
 draw_index <- function(value) as.integer(round((value - log(4)) / 0.01))
 
 test_that("a refused data set and its draw are both absent, the rest in order", {

@@ -1,14 +1,10 @@
-# run_validation(), card_numbers(), verdict_table(), compare_validations()
-# (Milestone 26, spec 26 § Functions). Every stage runs through the
-# `.fitter` mock of helper-validation.R; nothing is compiled. The mock's
-# draws are sequences, so its SBC diagnostics always fail: a run against
-# it is "complete, not validated" unless a test edits the result.
+# Every stage runs through the `.fitter` mock of helper-validation.R; nothing is
+# compiled. The mock's draws are sequences, so its SBC diagnostics always fail:
+# a run against it is "complete, not validated" unless a test edits the result.
 
-#' Which stage a mock call belongs to, by its design point
-#'
-#' small_validation_plan() gives the prior check 3 subjects, the
-#' calibration 4, and the grid 5 and 6.
-#' @noRd
+# Which stage a mock call belongs to, by its design point.
+# small_validation_plan() gives the prior check 3 subjects, the calibration 4,
+# and the grid 5 and 6.
 call_stage <- function(calls) {
   vapply(calls$log, function(entry) {
     n <- length(entry$ids)
@@ -24,7 +20,7 @@ stage_status_of <- function(result) {
   stats::setNames(result$stages$status, result$stages$stage)
 }
 
-# a full run --------------------------------------------------------------
+# a full run
 
 test_that("a run gives every stage a status and keeps every result", {
   skip_validation_run()
@@ -133,7 +129,7 @@ test_that("every stage writes its status, and the run its record", {
   expect_identical(readRDS(file.path(dir, "plan.rds"))$hash, result$plan$hash)
 })
 
-# resuming ----------------------------------------------------------------
+# resuming
 
 test_that("a second run reads every stage and fits nothing", {
   skip_validation_run()
@@ -295,7 +291,7 @@ test_that("a late error after the stages keeps what was computed before it", {
   expect_match(stored$headline$text, "boom")
 })
 
-# stored text carries no local path ---------------------------------------
+# stored text carries no local path
 
 test_that("text a run stores holds no local path and still says what failed", {
   skip_validation_run()
@@ -379,7 +375,7 @@ test_that("a failed posterior check leaves no local path in its note", {
   expect_false(any(grepl(tempdir(), notes, fixed = TRUE)))
 })
 
-# failures ----------------------------------------------------------------
+# failures
 
 test_that("a stage that fails is recorded and the others still run", {
   skip_validation_run()
@@ -446,8 +442,8 @@ test_that("an SBC result without bmmtools' record or band is not judged", {
 })
 
 test_that("a prior in ... is refused before anything runs", {
-  # a prior given here reached the recovery fits only, and collided with
-  # the prior the prior check and the calibration pass themselves
+  # a prior given here would reach the recovery fits only, and collide with the
+  # prior the prior check and the calibration pass themselves
   skip_if_not_installed("bmm")
   mock <- validation_mock_fitter()
   # an abbreviation reaches bmm::bmm()'s `prior` by partial matching; a
@@ -529,8 +525,8 @@ test_that("a name that contains prior but does not abbreviate it is taken", {
 })
 
 test_that("a run directory keyed with the reasons reruns two stages once", {
-  # before the reasons left the stage keys, they were hashed with the
-  # fields; a directory written then has those keys in its status files
+  # a directory written with the reasons hashed into the stage keys has those
+  # keys in its status files
   skip_validation_run()
   mock <- validation_mock_fitter()
   dir <- withr::local_tempdir()
@@ -675,7 +671,7 @@ test_that("an unreadable stored result is run again, not trusted", {
   expect_s3_class(result$computation, "tbl_df")
 })
 
-# refit -------------------------------------------------------------------
+# refit
 
 test_that("refit = 'never' reads what is stored and skips the rest", {
   skip_validation_run()
@@ -731,7 +727,7 @@ test_that("refit = 'always' reruns every stage and refits the prior fits", {
   expect_identical(sum(stage == "recovery" & kind == "fit"), 0L)
 })
 
-# applicability and agreement --------------------------------------------
+# applicability and agreement
 
 test_that("one subject-varying parameter runs no correlations", {
   skip_validation_run()
@@ -841,7 +837,7 @@ test_that("the ezdm entry runs through the grid with its correlation", {
   )
 })
 
-# card_numbers -------------------------------------------------------------
+# card_numbers
 
 test_that("card_numbers is one long tibble over every stage that ran", {
   skip_validation_run()
@@ -905,7 +901,7 @@ test_that("the MCSE helpers follow their closed forms", {
   expect_true(is.na(bias_mcse(0.3, 0.5, 1)))
 })
 
-# verdicts and the headline -----------------------------------------------
+# verdicts and the headline
 
 # A mock result that is validated when nothing else fails: its SBC passes
 # and the plan's two replications are judged
@@ -1001,7 +997,7 @@ test_that("a criterion that cannot be evaluated is named, not failed", {
   expect_true(is.na(row$pass))
   expect_match(row$note, "no floor or ceiling")
   headline <- validation_headline(result)
-  # D80: "validated" needs every required criterion met, so one that
+  # "validated" needs every required criterion met, so one that
   # could not be evaluated withholds it
   expect_identical(headline$state, "not judged")
   expect_identical(headline$stages, "prior_predictive")
@@ -1073,7 +1069,7 @@ test_that("the coverage criterion is stated as the pooled test", {
   )
 })
 
-# compare_validations ------------------------------------------------------
+# compare_validations
 
 test_that("a run compared with itself moved nowhere", {
   skip_validation_run()
@@ -1142,8 +1138,6 @@ test_that("previous makes the changes of a run", {
   expect_null(first$changes)
 })
 
-# arguments and printing --------------------------------------------------
-
 test_that("run_validation checks its arguments", {
   skip_validation_run()
   plan <- small_validation_plan()
@@ -1164,7 +1158,7 @@ test_that("run_validation checks its arguments", {
   expect_error(run_validation(plan, dir, previous = other), "not a validation result")
 })
 
-# workers ------------------------------------------------------------------
+# workers
 
 test_that("workers is checked before anything is written", {
   skip_validation_run()
@@ -1178,7 +1172,7 @@ test_that("workers is checked before anything is written", {
     )
     expect_false(dir.exists(dir))
   }
-  # a count is no longer refused: the call goes on to its next check
+  # a count is taken: the call goes on to its next check
   expect_error(
     run_validation(plan, withr::local_tempdir(), workers = 2, .fitter = 1),
     "must be a function"
@@ -1307,7 +1301,7 @@ test_that("print shows the headline and every stage", {
   expect_output(print(result), "<bmmtools validation>")
 })
 
-# data requirements (D83, amended 2026-10-25) -------------------------------
+# data requirements
 
 test_that("data requirements reads off r_low at 0.70, 0.80 and 0.90", {
   skip_validation_run()
@@ -1489,7 +1483,7 @@ test_that("verdicts of a plan stored before a criterion existed", {
   expect_identical(verdicts, result$verdicts)
 })
 
-# posterior checks ----------------------------------------------------------
+# posterior checks
 
 test_that("only the posterior checks key on loo and priorsense", {
   skip_if_not_installed("bmm")
@@ -1656,8 +1650,7 @@ test_that("the posterior checks fail as a stage without loo or priorsense", {
   expect_null(result$posterior_checks)
 })
 
-#' A posterior-checks result of two replications per design, built by hand
-#' @noRd
+# A posterior-checks result of two replications per design, built by hand
 two_replication_checks <- function() {
   list(
     loo = tibble::tibble(
