@@ -31,6 +31,13 @@
 #' `benchmark` record given to `render_card()`. It only formats them
 #' (microseconds as milliseconds, counts of rows), so a card always
 #' describes the run it was rendered from.
+#'
+#' The reference the agreement stage compared with is named by the
+#' `source`, `package`, `version`, `call` and `date` that
+#' [write_card_summary()] writes: a local path in one of them is replaced by
+#' its file name, or by `<path>` for a directory. `result` and its file keep
+#' them as they are.
+#'
 #' A result that [rejudge_validation()] judged with another bmmtools than
 #' the one of the run has its `judged_by`, and the card names that version
 #' beside the run's software.
@@ -43,7 +50,10 @@
 #' @param template `NULL` for the card bmmtools ships
 #'   (`system.file("card", "card.qmd", package = "bmmtools")`), or the
 #'   path to a Quarto document of your own that takes the parameter
-#'   `result`, the path to a `result.rds`. A template of your own gets the
+#'   `result`, the path to a copy of `result` as an `.rds` file, in which the
+#'   `source`, `package`, `version`, `call` and `date` of the plan's
+#'   reference are text without local paths (see Details). A template of
+#'   your own gets the
 #'   figures of the card when it declares `figures: ""` among its `params`;
 #'   otherwise it is rendered without them. When figures were drawn, or
 #'   ggplot2 is missing, `figures` is a list: `files`, the PNG file of each
@@ -126,7 +136,17 @@ render_card <- function(result, output, format = "html", template = NULL,
   input <- file.path(work, "card.qmd")
   file.copy(template, input)
   path <- file.path(work, "result.rds")
-  saveRDS(result, path)
+  # the template calls no bmmtools function, so the copy it reads holds the
+  # reference as the page may show it
+  shown <- result
+  reference <- result$plan[["reference"]]
+  if (!is.null(reference)) {
+    published <- published_reference(reference)
+    published <- published[lengths(published) > 0L]
+    reference[names(published)] <- published
+    shown$plan$reference <- reference
+  }
+  saveRDS(shown, path)
   params <- list(result = path)
   if (!is.null(benchmark)) {
     params$benchmark <- file.path(work, "benchmark.rds")

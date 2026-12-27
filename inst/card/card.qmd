@@ -588,21 +588,17 @@ md_code <- function(x) {
   }, character(1), USE.NAMES = FALSE)
 }
 # what the agreement stage compared the fit with, said before its table: the
-# reference's provenance, and the recovery cell the fit comes from, as the
-# result stored it (a result stored before it was recorded names none)
+# reference's provenance, which render_card() hands over as text without
+# local paths, and the recovery cell the fit comes from, as the result
+# stored it (a result stored before it was recorded names none)
 agreement_lines <- function() {
   reference <- plan[["reference"]]
   if (is.null(reference)) {
     return(invisible(NULL))
   }
-  # a missing value and an empty string are not values; a date is a day
+  # a missing value and an empty string are not values
   distinct <- function(column) {
-    value <- reference[[column]]
-    value <- if (inherits(value, c("Date", "POSIXt"))) {
-      format(value, "%Y-%m-%d", tz = "UTC")
-    } else {
-      as.character(value)
-    }
+    value <- as.character(reference[[column]])
     unique(value[!is.na(value) & nzchar(trimws(value))])
   }
   joined <- function(column, how = md_escape) {

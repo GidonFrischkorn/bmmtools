@@ -254,35 +254,23 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
     )
   }
 
-  # a column of the reference may hold several values; the array's type
-  # does not depend on how many
   reference <- plan[["reference"]]
-  distinct <- function(column) {
-    value <- reference[[column]]
-    value <- if (inherits(value, c("Date", "POSIXt"))) {
-      format(value, "%Y-%m-%d", tz = "UTC")
-    } else {
-      as.character(value)
-    }
-    value <- redact_local_paths(value)
-    I(unique(value[!is.na(value) & nzchar(trimws(value))]))
-  }
   compared <- result$compared_cell
   summary_agreement <- if (!is.null(reference)) {
-    list(
-      source = distinct("source"),
-      package = distinct("package"),
-      version = distinct("version"),
-      call = distinct("call"),
-      date = distinct("date"),
-      compared = if (!is.null(compared)) {
+    c(
+      # a column of the reference may hold several values; the array's type
+      # does not depend on how many
+      lapply(published_reference(reference), function(value) {
+        I(unique(value[!is.na(value) & nzchar(trimws(value))]))
+      }),
+      list(compared = if (!is.null(compared)) {
         list(
           condition = string_or_na(compared$condition),
           n_subjects = json_number(compared$n_subjects),
           n_trials = json_number(compared$n_trials),
           replication = json_number(compared$replication)
         )
-      }
+      })
     )
   }
 

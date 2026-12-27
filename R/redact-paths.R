@@ -1,3 +1,19 @@
+# The fields of a plan's reference that a card and its JSON print, as both
+# print them: text, a date as its day (in UTC), and no local path. A field the
+# reference lacks is empty.
+published_reference <- function(reference) {
+  fields <- c("source", "package", "version", "call", "date")
+  lapply(stats::setNames(nm = fields), function(field) {
+    value <- reference[[field]]
+    value <- if (inherits(value, c("Date", "POSIXt"))) {
+      format(value, "%Y-%m-%d", tz = "UTC")
+    } else {
+      as.character(value)
+    }
+    redact_local_paths(value)
+  })
+}
+
 # Text a validation result stores is published with its card, so a message
 # names a file by its base name ("<path>" for a directory) and never says where
 # it lies. A path whose name holds spaces is only matched whole under `dir`, the

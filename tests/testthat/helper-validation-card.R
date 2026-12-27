@@ -136,7 +136,8 @@ card_unexplained_numbers <- function(file, result, benchmark = NULL) {
     )]),
     plan$sbc$prior_reason, plan$prior_check$range_reason,
     plan[["reference_trials_reason"]],
-    # the reference the agreement stage compared, printed as stored
+    # the reference the agreement stage compared, printed as stored but for
+    # its local paths
     card_strings(plan[["reference"]][c(
       "source", "package", "version", "call", "date"
     )]),
