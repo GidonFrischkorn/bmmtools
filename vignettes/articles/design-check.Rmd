@@ -508,8 +508,8 @@ knitr::kable(
 )
 ```
 
-With `r sizes[[1]]` subjects, a single study can recover people's own effects
-hardly at all. More people make the `r` of your one study less a matter of luck,
+With `r sizes[[1]]` subjects, a single study may hardly recover people's own
+effects at all. More people make the `r` of your one study less a matter of luck,
 but they do not raise its average, which is `r fmt(drift_r[[1]])` for `drift` in
 all three designs. More trials per person raise it. The article on
 [recovering the EZ diffusion model](recovery-ezdm.html) shows this for a task
