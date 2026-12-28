@@ -1,20 +1,13 @@
-# Tests for extract_estimates().
-#
-# Two kinds of test live here. Those that need the *structure* of a real
-# bmm fit read the saved fixture and skip when brms is absent; those that
-# need a structure the fixture does not have (two grouping factors, a
-# chain with a missing draw) build a draws object by hand and need no
-# suggested package at all. Nothing here compiles Stan.
-#
-# Every expected number comes from an oracle computed in the test ---
-# posterior::summarise_draws() or posterior::as_draws_df() on the same
-# object --- never from a typed constant.
+# Tests needing the structure of a real bmm fit read the saved fixture and skip
+# without brms; the rest build draws by hand. Nothing compiles Stan. Every
+# expected number comes from an oracle computed in the test (posterior on the
+# same object), not a constant.
 
 probs_from <- function(ci_level) {
   c((1 - ci_level) / 2, 1 - (1 - ci_level) / 2)
 }
 
-# the contract ----------------------------------------------------------
+# the contract
 
 test_that("extract_estimates returns the contract columns in order", {
   skip_if_not_installed("brms")
@@ -49,7 +42,7 @@ test_that("ci_method and ci_level are carried through", {
   expect_true(all(out$ci_level == 0.89))
 })
 
-# the numbers -----------------------------------------------------------
+# the numbers
 
 test_that("population estimates match summarise_draws on the same fit", {
   skip_if_not_installed("brms")
@@ -97,7 +90,7 @@ test_that("ci_level moves the bounds to the matching quantiles", {
   expect_equal(narrow$ci_high, oracle$q94.5)
 })
 
-# constants -------------------------------------------------------------
+# constants
 
 test_that("drop_constants removes the parameters bmm fixes", {
   skip_if_not_installed("brms")
@@ -141,7 +134,7 @@ test_that("dropping every term warns and returns a zero-row tibble", {
   expect_named(out, names(estimates_contract()))
 })
 
-# subject level ---------------------------------------------------------
+# subject level
 
 test_that("subject level returns one row per subject and parameter", {
   skip_if_not_installed("brms")
@@ -223,7 +216,7 @@ test_that("group-level SDs are absent unless requested", {
   expect_true(all(sds$level == "sd"))
 })
 
-# grouping factors ------------------------------------------------------
+# grouping factors
 
 test_that("an ambiguous grouping factor is an error that lists them", {
   draws <- fake_draws(list(
@@ -269,10 +262,9 @@ test_that("a named group resolves without ambiguity", {
   expect_equal(out$id, "1")
 })
 
-# term naming -----------------------------------------------------------
+# term naming
 
 test_that("split_coefficient separates the parameter from the coefficient", {
-  # the four names the retired strip_design_suffix() test pinned
   parts <- split_coefficient(
     c("kappa_Intercept", "thetat_Intercept", "kappa_setsize2", "Intercept")
   )
@@ -283,7 +275,7 @@ test_that("split_coefficient separates the parameter from the coefficient", {
 test_that("a lone coefficient keeps the bare parameter name", {
   # seeded: an unseeded draw now and then caps the ESS with a warning
   withr::local_seed(1)
-  # one non-Intercept coefficient reads back as the parameter, as before 5.4
+  # one non-Intercept coefficient reads back as the parameter
   draws <- fake_draws(list(
     b_kappa_setsize2 = seq_len(80) / 10,
     b_Intercept = stats::rnorm(80)
@@ -307,7 +299,7 @@ test_that("terms that do not reduce to unique names are an error", {
 test_that("an intercept with other coefficients is a contrast design", {
   # what `coding = "contrast"` fits: the intercept is the parameter's
   # population value and every other coefficient is an effect. Seeded:
-  # some unseeded draws made posterior cap the ESS with a warning.
+  # some unseeded draws make posterior cap the ESS with a warning.
   withr::local_seed(1)
   draws <- fake_draws(list(
     b_kappa_Intercept = seq_len(80) / 10,
@@ -344,7 +336,7 @@ test_that("an intercept with other coefficients is a contrast design", {
   expect_equal(nrow(none), 0L)
 })
 
-# argument checking -----------------------------------------------------
+# argument checking
 
 test_that("extract_estimates rejects a non-brmsfit", {
   expect_error(extract_estimates(1:10), "brmsfit")
@@ -380,7 +372,7 @@ test_that("an unknown level is refused", {
   expect_error(estimates_from_draws(draws, character(0), level = "bogus"))
 })
 
-# the apabayes contract -------------------------------------------------
+# the apabayes contract
 
 test_that("the estimates tibble satisfies the apabayes parameters contract", {
   skip_if_not_installed("brms")
@@ -428,7 +420,7 @@ test_that("estimates_from_draws fills converged without a fit", {
   expect_true(all(is.na(default$converged)))
 })
 
-# error attribution ------------------------------------------------------
+# error attribution
 
 test_that("a bad argument is blamed on extract_estimates, not a helper", {
   # The validation runs inside estimates_from_draws(), several frames

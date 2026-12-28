@@ -1,18 +1,13 @@
-# Tests for the VM launcher in inst/templates/vm (D118, D119).
-#
-# The templates are files a user copies, so the suite checks what can
-# be checked without a grid: they ship, they parse, `grid-slice.R info`
-# does the arithmetic the launcher relies on, and the launcher refuses
-# more slices than the machine has cores for. A run of the launcher
-# itself, on a real grid, is a scratch check (local/dev/STATE-milestone-25.md,
-# 25.3); here it runs on a stub `grid-slice.R`, which needs no bmm.
+# The templates are files a user copies, so the suite checks what can be checked
+# without a grid: they ship and parse, `info` does the launcher's arithmetic,
+# more slices than the cores hold are refused, and launches run on a stub
+# `grid-slice.R`, which needs no bmm.
 
 vm_template <- function(file) {
   system.file("templates", "vm", file, package = "bmmtools", mustWork = TRUE)
 }
 
-#' A grid-args file that needs no package: what `info` reads
-#' @noRd
+# A grid-args file that needs no package: what `info` reads
 write_args <- function(dir, chains = NULL, threads = NULL, reps = 2) {
   path <- file.path(dir, "grid-args.R")
   writeLines(c(
@@ -29,8 +24,7 @@ write_args <- function(dir, chains = NULL, threads = NULL, reps = 2) {
   path
 }
 
-#' What `grid-slice.R info` answers: the fields of its marked line
-#' @noRd
+# What `grid-slice.R info` answers: the fields of its marked line
 slice_info <- function(args) {
   out <- system2(
     file.path(R.home("bin"), "Rscript"),
@@ -114,20 +108,11 @@ test_that("launch.sh refuses more slices than the cores hold", {
   expect_false(dir.exists(file.path(dir, "fits", "grid", "logs")))
 })
 
-# the launcher on a stub ------------------------------------------------------
+# the launcher on a stub
 
-#' A launcher beside a stub grid-slice.R, in folders with spaces
-#'
-#' The stub answers `info` with the real grid-slice.R, after a
-#' grid-args.R that prints without a newline. Its setup starts a child
-#' with processx when `setup_child` is TRUE and writes its pid to
-#' `setup-child.pid`, waits while a file `hold-setup` exists, exits 4
-#' when a file `fail-setup` exists, and makes the grid folder. Slice k
-#' starts a child process when `child[k]` is "shell" or "processx" and
-#' writes its pid to `child-k.pid`, waits while a file `hold-k` exists,
-#' exits 3 when k is in `fail`, and writes `cell-k-est.rds`. The hold
-#' files are looked for in `hold_dir`, the grid folder by default.
-#' @noRd
+# A launcher beside a stub grid-slice.R, in folders with spaces. `info` goes to
+# the real grid-slice.R; the setup call and each slice wait while a hold file
+# exists, looked for in `hold_dir`, the grid folder by default.
 stub_launcher <- function(root, fail = integer(0), chains = 1L,
                           dir = "fits/my grid", child = character(0),
                           setup_child = FALSE, hold_dir = NULL, reps = 2L) {
@@ -147,6 +132,9 @@ stub_launcher <- function(root, fail = integer(0), chains = 1L,
     "hold <- function(name) {",
     "  while (file.exists(file.path(hold_dir, name))) Sys.sleep(0.1)",
     "}",
+    # the setup call: with `setup_child` it starts a child with processx (pid in
+    # setup-child.pid), waits on hold-setup, exits 4 when fail-setup exists,
+    # makes the folder
     "if (args[[2L]] == 'setup') {",
     "  if (isTRUE(grid_args$setup_child)) {",
     "    p <- processx::process$new('sleep', '300')",
@@ -160,6 +148,9 @@ stub_launcher <- function(root, fail = integer(0), chains = 1L,
     "  dir.create(dir, recursive = TRUE, showWarnings = FALSE)",
     "  quit(save = 'no')",
     "}",
+    # slice k: starts a child when child[k] is "shell" or "processx" (pid in
+    # child-k.pid), waits on hold-k, exits 3 when k is in `fail`, writes
+    # cell-k-est.rds
     "k <- as.integer(args[[2L]])",
     "pid_file <- file.path(dir, sprintf('child-%d.pid', k))",
     "kind <- grid_args$child[k]",
@@ -175,6 +166,7 @@ stub_launcher <- function(root, fail = integer(0), chains = 1L,
   ), file.path(vm, "grid-slice.R"))
   args <- file.path(vm, "grid-args.R")
   writeLines(c(
+    # grid-args.R prints without a newline ahead of what `info` answers
     "cat('a line from grid-args.R')",
     sprintf(
       paste(
@@ -207,8 +199,7 @@ run_launcher <- function(root, launcher, ...) {
   )))
 }
 
-#' Start the launcher in the background; its output goes to `out`
-#' @noRd
+# Start the launcher in the background; its output goes to `out`
 launch_bg <- function(root, launcher, ..., out = file.path(root, "bg.out")) {
   args <- c(shQuote(launcher$launch), ..., shQuote(launcher$args))
   withr::with_dir(root, system2(
@@ -218,12 +209,10 @@ launch_bg <- function(root, launcher, ..., out = file.path(root, "bg.out")) {
   out
 }
 
-#' What --status says of the setup call
-#' @noRd
+# What --status says of the setup call
 setup_line <- function(status) grep("^setup.log: ", status, value = TRUE)
 
-#' The pids in a launch's lock once its setup call has started
-#' @noRd
+# The pids in a launch's lock once its setup call has started
 lock_pids <- function(launcher) {
   lock <- file.path(launcher$logs, "launch.lock")
   files <- file.path(lock, c("pid", "setup-pid"))
@@ -239,8 +228,7 @@ lock_pids <- function(launcher) {
   )
 }
 
-#' The last line of a slice's log once it has an exit line, or NULL
-#' @noRd
+# The last line of a slice's log once it has an exit line, or NULL
 exit_line <- function(launcher, k, wait = 60) {
   log <- file.path(launcher$logs, sprintf("slice-%d.log", k))
   deadline <- Sys.time() + wait
@@ -255,8 +243,7 @@ exit_line <- function(launcher, k, wait = 60) {
   NULL
 }
 
-#' The process id the launcher recorded for slice k, last start first
-#' @noRd
+# The process id the launcher recorded for slice k, last start first
 pid_of_slice <- function(launcher, k) {
   pids <- read.table(file.path(launcher$logs, "pids"))
   utils::tail(pids[[2L]][pids[[1L]] == k], 1L)
@@ -267,9 +254,8 @@ skip_without_launcher <- function() {
   skip_if(Sys.which("bash") == "", "no bash")
 }
 
-#' The launcher finds a slice's processes with ps; without a working ps
-#' it counts any live process group, and it cannot see what R started
-#' @noRd
+# The launcher finds a slice's processes with ps; without a working ps it counts
+# any live process group, and it cannot see what R started
 skip_without_ps <- function() {
   status <- system2(
     "ps", c("-p", Sys.getpid()), stdout = FALSE, stderr = FALSE
@@ -277,8 +263,7 @@ skip_without_ps <- function() {
   skip_if(status != 0L, "no working ps")
 }
 
-#' Wait until `cond()` holds; FALSE when it does not within `wait` seconds
-#' @noRd
+# Wait until `cond()` holds; FALSE when it does not within `wait` seconds
 wait_for <- function(cond, wait = 60) {
   deadline <- Sys.time() + wait
   while (Sys.time() < deadline) {
@@ -292,16 +277,14 @@ wait_for <- function(cond, wait = 60) {
 
 pid_alive <- function(pid) isTRUE(tools::pskill(pid, 0L))
 
-#' Send a signal to a process group (the launcher records group ids)
-#' @noRd
+# Send a signal to a process group (the launcher records group ids)
 kill_group <- function(pgid, signal = "TERM") {
   cmd <- sprintf("kill -%s -- -%d 2>/dev/null", signal, pgid)
   invisible(system2("bash", c("-c", shQuote(cmd))))
 }
 
-#' An `nproc` on PATH that counts `cores`, or OMP_NUM_THREADS when set,
-#' as GNU nproc does
-#' @noRd
+# An `nproc` on PATH that counts `cores`, or OMP_NUM_THREADS when set, as GNU
+# nproc does
 local_nproc <- function(root, cores, env = parent.frame()) {
   bin <- file.path(root, "bin")
   dir.create(bin)
@@ -313,8 +296,7 @@ local_nproc <- function(root, cores, env = parent.frame()) {
   withr::local_path(bin, action = "prefix", .local_envir = env)
 }
 
-#' A `ps` on PATH that fails, as where ps is refused
-#' @noRd
+# A `ps` on PATH that fails, as where ps is refused
 local_broken_ps <- function(root, env = parent.frame()) {
   bin <- file.path(root, "bin")
   dir.create(bin)
@@ -323,8 +305,7 @@ local_broken_ps <- function(root, env = parent.frame()) {
   withr::local_path(bin, action = "prefix", .local_envir = env)
 }
 
-#' The pids whose parent is `pid`
-#' @noRd
+# The pids whose parent is `pid`
 children_of <- function(pid) {
   rows <- system2("ps", c("-A", "-o", "pid=", "-o", "ppid="), stdout = TRUE)
   rows <- utils::read.table(text = rows)
@@ -810,11 +791,9 @@ test_that("a launch.sh killed with -9 in setup holds the lock while it runs", {
   expect_identical(exit_line(launcher, 2L), "EXIT 0")
 })
 
-#' A grid folder with an U-umlaut in its name, and the C locale for the
-#' launcher and what it starts: ps then prints the folder's path escaped
-#' (macOS) or with ? (Linux), so the launcher cannot find its processes
-#' by that path
-#' @noRd
+# A grid folder with an U-umlaut in its name, and the C locale for the launcher
+# and what it starts: ps then prints the folder's path escaped (macOS) or with ?
+# (Linux), so the launcher cannot find its processes by that path
 local_c_locale_dir <- function(env = parent.frame()) {
   withr::local_envvar(LC_ALL = "C", LANG = "C", .local_envir = env)
   "fits/\u00dcbung"
@@ -1055,9 +1034,8 @@ test_that("a recorded pid that another grid's slice has now does not count", {
   expect_true("slice-1.log: stopped without an exit line" %in% status)
 })
 
-#' A lock of grid `a` as a launch.sh killed with -9 leaves it, whose
-#' setup-pid is now `setup_pid`; returns the lock's path
-#' @noRd
+# A lock of grid `a` as a launch.sh killed with -9 leaves it, whose setup-pid is
+# now `setup_pid`; returns the lock's path
 stale_setup_lock <- function(a, setup_pid) {
   lock <- file.path(a$logs, "launch.lock")
   dir.create(lock, recursive = TRUE)
