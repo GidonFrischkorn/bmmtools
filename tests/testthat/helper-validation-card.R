@@ -63,7 +63,8 @@ card_numeric_values <- function(x) {
 # The strings of a list, recursively, with dates and times formatted
 card_strings <- function(x) {
   if (inherits(x, c("POSIXt", "Date"))) {
-    return(format(x))
+    # the card prints its times in UTC
+    return(format(x, tz = "UTC"))
   }
   if (is.data.frame(x)) x <- as.list(x)
   if (is.list(x)) {

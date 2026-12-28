@@ -1664,3 +1664,63 @@ test_that("a stage the run did not have is said to be not run, nothing more", {
   expect_no_match(text, "Gating the headline although", fixed = TRUE)
   expect_identical(card_unexplained_numbers(out, result), character())
 })
+
+test_that("the card prints the plan's values and the run's time as they are", {
+  skip_card_render()
+  # whole numbers that three significant digits would change, and a sampler
+  # setting that they would turn into 1
+  plan <- small_validation_plan(
+    grid = data.frame(n_subjects = c(5L, 6L), n_trials = c(10L, 1024L)),
+    seed = 2603,
+    sampler = list(
+      iter = 100000, adapt_delta = 0.9995,
+      control = list(max_treedepth = 100000)
+    )
+  )
+  dir <- withr::local_tempdir()
+  result <- mock_validation(plan, dir, validation_mock_fitter())
+  result$verdicts$value[1:2] <- c(123456, 0.123456)
+  # an instant without a time zone of its own, as Sys.time() records it
+  started <- as.POSIXct("2026-01-01 12:00:00", tz = "UTC")
+  attr(started, "tzone") <- ""
+  result$run_info$timestamp[] <- started
+
+  shown <- c(
+    seed = "under the seed 2603:",
+    "trials in the grid" = " 6 1024 ",
+    "reference design" = "1024 trials and more",
+    iterations = "iter 100000 ",
+    "sampler setting" = "adapt_delta 0.9995 ",
+    "nested sampler setting" = "control max_treedepth = 100000 ",
+    "whole number" = " 123456 ",
+    "rounded estimate" = " 0.123 ",
+    started = "Started 2026-01-01 12:00:00 UTC "
+  )
+  resumed_sentence <- paste(
+    "The run was resumed: Started and Seconds are those of its last call,",
+    "and each stage below gives its own time."
+  )
+  # one render per row: the time zone of the rendering machine, and whether
+  # a stage was read from an earlier run
+  cases <- data.frame(
+    tz = c("Pacific/Auckland", "America/New_York"), resumed = c(FALSE, TRUE)
+  )
+  for (i in seq_len(nrow(cases))) {
+    withr::local_envvar(TZ = cases$tz[[i]])
+    result$stages$resumed <- result$stages$stage == "recovery" &
+      cases$resumed[[i]]
+    out <- file.path(dir, paste0("card-", i, ".html"))
+    render_card(result, out)
+    text <- card_visible_text(out)
+    for (case in names(shown)) {
+      expect_match(
+        text, shown[[case]],
+        fixed = TRUE, info = paste(case, cases$tz[[i]])
+      )
+    }
+    expect_identical(
+      grepl(resumed_sentence, text, fixed = TRUE), cases$resumed[[i]],
+      info = paste("resumed sentence", cases$resumed[[i]])
+    )
+  }
+})

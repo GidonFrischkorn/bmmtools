@@ -29,9 +29,16 @@ verdicts <- as.data.frame(result$verdicts)
 numbers <- as.data.frame(result$numbers)
 changes <- if (!is.null(result$changes)) as.data.frame(result$changes)
 
+# a whole number is a count, a seed or a setting and is read in full
 fmt <- function(x) {
   vapply(x, function(v) {
-    if (is.na(v)) "–" else format(signif(v, 3), trim = TRUE)
+    if (is.na(v)) {
+      "–"
+    } else if (is.finite(v) && v == round(v)) {
+      format(v, trim = TRUE, scientific = FALSE, digits = 15)
+    } else {
+      format(signif(v, 3), trim = TRUE)
+    }
   }, character(1), USE.NAMES = FALSE)
 }
 text <- function(x) ifelse(is.na(x) | !nzchar(x), "–", as.character(x))
@@ -153,10 +160,17 @@ md_table(data.frame(
     plan$owner, start$bmm_version, start$bmmtools_version,
     if (!is.null(judged_by)) paste("bmmtools", judged_by), start$brms_version,
     start$cmdstanr_version, start$cmdstan_version, start$r_version,
-    start$platform, start$cpu_model, format(start$timestamp),
+    start$platform, start$cpu_model,
+    format(start$timestamp, "%Y-%m-%d %H:%M:%S UTC", tz = "UTC"),
     fmt(end$seconds)
   ))
 ))
+if (any(stages$resumed %in% TRUE)) {
+  cat(
+    "\nThe run was resumed: Started and Seconds are those of its last call,",
+    "and each stage below gives its own time.\n"
+  )
+}
 ```
 
 ```{r generator}
@@ -178,12 +192,27 @@ The plan's designs, each run `r fmt(plan$reps)` times under the seed
 md_table(data.frame(
   subjects = fmt(plan$grid$n_subjects), trials = fmt(plan$grid$n_trials)
 ))
+# a setting of the sampler is what the fitter was given, so none is rounded;
+# a list such as `control` names its entries
+setting <- function(v) {
+  if (is.list(v)) {
+    return(paste(
+      names(v), vapply(v, setting, character(1)),
+      sep = " = ", collapse = ", "
+    ))
+  }
+  if (is.numeric(v)) {
+    v <- vapply(
+      v, format, character(1),
+      trim = TRUE, scientific = FALSE, digits = 15
+    )
+  }
+  text(paste(v, collapse = ", "))
+}
 sampler <- plan$sampler
 md_table(data.frame(
   setting = names(sampler),
-  value = vapply(sampler, function(v) {
-    if (is.numeric(v)) fmt(v) else text(paste(v, collapse = ", "))
-  }, character(1), USE.NAMES = FALSE)
+  value = vapply(sampler, setting, character(1), USE.NAMES = FALSE)
 ))
 ```
 
