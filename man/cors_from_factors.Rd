@@ -21,9 +21,10 @@ A correlation matrix with the terms as dimnames.
 The model-implied correlation matrix of a factor model, for the \code{cors}
 argument of \code{\link[=simulate_recovery]{simulate_recovery()}} and \code{\link[=recovery_grid]{recovery_grid()}}: tasks that
 load on a common ability, parameters that share a latent source, or a
-covariate that measures the factor. The result is \verb{L Φ Lᵀ} with its
-diagonal set to 1, so each term's unique variance is one minus its
-communality.
+covariate that measures the factor. The result is
+\eqn{L \Phi L^\top}{L Phi L'}, for loadings \eqn{L}{L} and factor
+correlations \eqn{\Phi}{Phi}, with its diagonal set to 1, so each term's
+unique variance is one minus its communality.
 }
 \details{
 This is the \strong{population} matrix. A simulation that instead takes the

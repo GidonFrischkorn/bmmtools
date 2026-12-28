@@ -302,7 +302,7 @@ cross_check_rows <- function(estimates, reference, level, scale,
 #' neither asserts that the reference is correct. Where the two disagree,
 #' the reference is as much a candidate for the error as the fit is, and
 #' a reference derived under assumptions the fit does not make (an
-#' equal-variance d′ against an unequal-variance fit, say) will disagree
+#' equal-variance d' against an unequal-variance fit, say) will disagree
 #' for reasons that are nobody's bug.
 #'
 #' @param fit A fit with an [extract_estimates()] method, so a `brmsfit`
@@ -350,9 +350,10 @@ cross_check_rows <- function(estimates, reference, level, scale,
 #' reference covers. No term matching at all is an error rather than an
 #' empty result. At the subject level the same holds for ids.
 #'
-#' **d′ and d_a.** `bmm::sdt_d()` returns the equal-variance d′. bmm's
-#' `sdt_yn` model estimates d_a = √2·δ/√(1 + r²), which equals d′ only
-#' when `sdratio` is fixed at 0. Against a fit with a free `sdratio` the
+#' **d' and d_a.** `bmm::sdt_d()` returns the equal-variance d'. bmm's
+#' `sdt_yn` model estimates \eqn{d_a = \sqrt{2}\,\delta /
+#' \sqrt{1 + r^2}}{d_a = sqrt(2) * delta / sqrt(1 + r^2)}, which equals d'
+#' only when `sdratio` is fixed at 0. Against a fit with a free `sdratio` the
 #' reference is converted by the user, `d_a = d' * sqrt(2 / (1 +
 #' exp(sdratio)^2))`; `cross_check()` compares what it is given and does
 #' not guess a conversion, because the right one depends on which

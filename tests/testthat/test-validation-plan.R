@@ -513,6 +513,7 @@ test_that("the ezdm prior check judges mean RT against a plausible range", {
   expect_match(entry$prior_check$range_reason, "plausib")
   expect_match(entry$prior_check$range_reason, "not a bound")
   expect_null(validation_defaults("mixture2p")$prior_check$range_reason)
+  skip_if_no_bmm_model("ezdm")
   plan <- validation_plan("ezdm", seed = 1)
   expect_identical(plan$prior_check$range, c(0.15, 5))
   expect_identical(

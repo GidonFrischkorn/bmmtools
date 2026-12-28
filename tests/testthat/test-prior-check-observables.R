@@ -348,6 +348,7 @@ test_that("the observables component enters the key only where it applies", {
 })
 
 test_that("the new rates carry an error and the verdict does not read them", {
+  skip_if_no_bmm_model("mixture2p")
   plan <- small_validation_plan()
   rows <- tibble::tibble(
     prior = "default", response = c("a", "a", "rt", "var_angle"),
