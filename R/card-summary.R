@@ -75,8 +75,11 @@
 #' distinct values of that column of the reference that are neither
 #' missing, empty nor white space only, in order of appearance (an array
 #' also when there is one, and an empty array when there is none). A `Date`
-#' or time is written as its day (`YYYY-MM-DD`, in UTC), and a local path
-#' in any of the five is replaced as in a stored message. `compared` is the
+#' or time is written as its day (`YYYY-MM-DD`, in UTC). In all five a path
+#' under a home or temporary directory is replaced by its file name, or by
+#' `<path>` when that has no extension. Another local path can remain, such
+#' as one on a shared or external drive: look for it before you publish the
+#' file. `compared` is the
 #' recovery cell of that fit, with `condition` (the design as the `numbers`
 #' rows of the stage label it), `n_subjects`, `n_trials` and `replication`.
 #' `compared` is `null` when the stage did not run or the result was stored
@@ -254,35 +257,23 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
     )
   }
 
-  # a column of the reference may hold several values; the array's type
-  # does not depend on how many
   reference <- plan[["reference"]]
-  distinct <- function(column) {
-    value <- reference[[column]]
-    value <- if (inherits(value, c("Date", "POSIXt"))) {
-      format(value, "%Y-%m-%d", tz = "UTC")
-    } else {
-      as.character(value)
-    }
-    value <- redact_local_paths(value)
-    I(unique(value[!is.na(value) & nzchar(trimws(value))]))
-  }
   compared <- result$compared_cell
   summary_agreement <- if (!is.null(reference)) {
-    list(
-      source = distinct("source"),
-      package = distinct("package"),
-      version = distinct("version"),
-      call = distinct("call"),
-      date = distinct("date"),
-      compared = if (!is.null(compared)) {
+    c(
+      # a column of the reference may hold several values; the array's type
+      # does not depend on how many
+      lapply(published_reference(reference), function(value) {
+        I(unique(value[!is.na(value) & nzchar(trimws(value))]))
+      }),
+      list(compared = if (!is.null(compared)) {
         list(
           condition = string_or_na(compared$condition),
           n_subjects = json_number(compared$n_subjects),
           n_trials = json_number(compared$n_trials),
           replication = json_number(compared$replication)
         )
-      }
+      })
     )
   }
 

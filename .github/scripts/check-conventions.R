@@ -104,6 +104,23 @@ for (place in names(places)) {
 # Rule 9: roxygen on internal functions.
 found$noRd <- lines_of$R[grepl("^\\s*#'\\s*@noRd\\b", lines_of$R$text, perl = TRUE, useBytes = TRUE), ]
 
+# The PDF manual is typeset with LaTeX, which stops at a character it has no
+# definition for. These code points are known to print. Others may print too,
+# and one that does is added here when a help page needs it.
+latin_a_missing <- c(
+  0x126, 0x127, 0x138, 0x13F, 0x140, 0x149, 0x166, 0x167, 0x17F
+)
+printable <- c(
+  0x9, 0x20:0x7E, 0xA0:0xFF, setdiff(0x100:0x17E, latin_a_missing),
+  0x2010:0x2016, 0x2018:0x201A, 0x201C:0x201E, 0x2020:0x2022, 0x2026,
+  0x2030:0x2031, 0x2039:0x203A, 0x2044, 0x20AC, 0x2122, 0x2190:0x2193
+)
+man <- lines_of$man
+unprintable <- vapply(
+  man$text, function(x) !all(utf8ToInt(x) %in% printable), logical(1)
+)
+found$unprintable.man <- man[unprintable, ]
+
 tok_r <- tok$R
 tok_t <- tok$tests
 
@@ -148,13 +165,14 @@ news_long <- function(max_words = 100L) {
 }
 found$news_dev_long <- news_long()
 
-zero_rules <- c("bmm_internal", "set_seed", "news_dev_long")
+zero_rules <- c("bmm_internal", "set_seed", "news_dev_long", "unprintable.man")
 what <- c(
   milestone = "names a milestone",
   decision = "names a decision id",
   date = "carries a date",
   pointer = "points to material outside the repository",
   issue = "carries an issue number outside a link",
+  unprintable = "holds a character not known to print in the PDF manual",
   noRd = "roxygen block on an internal function (@noRd)",
   superassign = "`<<-` in R/",
   test_title = "test title names a milestone or decision",
@@ -172,7 +190,20 @@ if (length(list_rule)) {
     stop("unknown rule '", list_rule, "'; rules: ", paste(names(found), collapse = ", "), call. = FALSE)
   }
   d <- found[[list_rule]]
-  cat(sprintf("%s:%d: %s", d$file, d$line, trimws(d$text)), sep = "\n")
+  # a line that is not valid UTF-8 stops trimws()
+  text <- iconv(d$text, "UTF-8", "UTF-8", sub = "byte")
+  if (list_rule == "unprintable.man") {
+    # some of these characters are invisible in the line
+    hits <- vapply(d$text, function(x) {
+      cp <- utf8ToInt(x)
+      if (anyNA(cp)) {
+        return("not UTF-8")
+      }
+      paste(sprintf("U+%04X", setdiff(cp, printable)), collapse = " ")
+    }, "")
+    text <- paste0("[", hits, "] ", text)
+  }
+  cat(sprintf("%s:%d: %s", d$file, d$line, trimws(text)), sep = "\n")
   quit(status = 0)
 }
 

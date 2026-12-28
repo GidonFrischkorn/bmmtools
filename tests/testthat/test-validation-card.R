@@ -1,7 +1,5 @@
-# render_card(): the validation card of a stored result (spec 26, D82).
-# Rendering needs the quarto package and the Quarto CLI; every test that
-# renders skips without them, and the tests that do not render run on
-# every runner.
+# Rendering needs the quarto package and the Quarto CLI; every test that renders
+# skips without them, and the tests that do not render run on every runner.
 
 skip_card_render <- function() {
   skip_validation_run()
@@ -10,8 +8,7 @@ skip_card_render <- function() {
   skip_if(is.null(quarto::quarto_path()), "the Quarto CLI is not installed")
 }
 
-#' A result with an earlier run to compare with and one model section
-#' @noRd
+# A result with an earlier run to compare with and one model section
 card_result <- function(dir) {
   plan <- small_validation_plan()
   plan$sections <- list(
@@ -123,7 +120,7 @@ rendered <- local({
   }
 })
 
-# arguments ----------------------------------------------------------------
+# arguments
 
 test_that("render_card checks its arguments before it renders", {
   expect_error(render_card(NULL, tempfile()), "not `NULL`")
@@ -153,7 +150,7 @@ test_that("render_card names quarto and its CLI when either is missing", {
   expect_error(render_card(result, tempfile()), "Quarto CLI")
 })
 
-# the template ---------------------------------------------------------------
+# the template
 
 test_that("the template's prose carries no literal number", {
   template <- system.file("card", "card.qmd", package = "bmmtools")
@@ -173,17 +170,14 @@ test_that("card_template_prose drops chunks and inline code only", {
   expect_identical(prose, c("title: card", "Coverage  of 3.", "Done."))
 })
 
-#' One stage's section of a card's text: from the title's last occurrence
-#' (the contents and the verdicts table come first) to the next stage's
-#' @noRd
+# One stage's section of a card's text: from the title's last occurrence (the
+# contents and the verdicts table come first) to the next stage's
 card_section <- function(text, title, next_title) {
   pieces <- strsplit(text, title, fixed = TRUE)[[1L]]
   strsplit(pieces[[length(pieces)]], next_title, fixed = TRUE)[[1L]][[1L]]
 }
 
-#' The small plan run against the mock under this calibration prior, and
-#' its card
-#' @noRd
+# The small plan run against the mock under this calibration prior, and its card
 render_prior_card <- function(sbc, envir = parent.frame()) {
   dir <- withr::local_tempdir(.local_envir = envir)
   design <- list(
@@ -197,7 +191,7 @@ render_prior_card <- function(sbc, envir = parent.frame()) {
   list(result = result, out = out, text = card_visible_text(out))
 }
 
-# rendered -------------------------------------------------------------------
+# rendered
 
 test_that("render_card writes one self-contained HTML file", {
   skip_card_render()
@@ -399,7 +393,7 @@ test_that("a calibration under bmm's defaults says so in both sections", {
     section, "The calibration's prior: bmm's default priors.",
     fixed = TRUE
   )
-  # the entry's reason went with its prior
+  # the entry's reason goes with its prior
   expect_no_match(section, "overflows", fixed = TRUE)
   expect_no_match(section, "No reason was given", fixed = TRUE)
   expect_match(
@@ -431,8 +425,7 @@ test_that("an own prior without a reason is printed, and says it has none", {
   expect_identical(card_unexplained_numbers(card$out, card$result), character())
 })
 
-#' The rendered card's result changed by `change`, rendered again
-#' @noRd
+# The rendered card's result changed by `change`, rendered again
 rerender <- function(change, envir = parent.frame()) {
   result <- change(rendered()$result)
   out <- file.path(withr::local_tempdir(.local_envir = envir), "card.html")
@@ -647,7 +640,7 @@ test_that("the data requirements section prints the read-off and its bar", {
   pieces <- strsplit(text, "Data requirements", fixed = TRUE)[[1L]]
   section <- sub(" Agreement .*", "", pieces[[length(pieces)]])
   expect_lt(nchar(section), nchar(text) / 2)
-  # D83: the bar is stated as a convention in the section itself
+  # the bar is stated as a convention in the section itself
   expect_match(
     section, "The read-off at r_low 0.8 is a convention, not a finding",
     fixed = TRUE
@@ -675,7 +668,7 @@ test_that("a bar no design reaches keeps its column of dashes", {
   expect_match(section, "subject\\s+all\\s+10\\s+40\\s+\u2013")
 })
 
-# the number check -----------------------------------------------------------
+# the number check
 
 test_that("the visible text decodes entities and smart quotes", {
   file <- withr::local_tempfile(fileext = ".html")
@@ -782,7 +775,7 @@ test_that("a calibration without a rule says nothing about one", {
   ))
 })
 
-# posterior checks -------------------------------------------------------------
+# posterior checks
 
 test_that("the posterior checks name their sources and their flags", {
   skip_card_render()
@@ -973,7 +966,7 @@ test_that("a re-judged stored card prints the reference design and guidance", {
   expect_identical(card_unexplained_numbers(out, result), character())
 })
 
-# the benchmark -------------------------------------------------------------
+# the benchmark
 
 # A number as the card prints it: three significant digits
 card_printed <- function(x) format(signif(x, 3), trim = TRUE)
@@ -1544,4 +1537,130 @@ test_that("the card prints a reference's text as text and a gap as a dash", {
   # it; card_visible_text() decodes the entity, so only its ends are matched
   expect_match(text, "fit(@cite, R^2^, a", fixed = TRUE)
   expect_match(text, "b) second paragraph", fixed = TRUE)
+})
+
+# A reference with a local path in each of the five fields that a card and its
+# JSON print, and what each reads without it: a file by its name
+reference_with_paths <- function() {
+  reference <- summary_reference()
+  reference$source <- "/Users/someone/papers/source-table.csv"
+  reference$package <- "mixtur from /Users/someone/lib/package-build.zip"
+  reference$version <- "1.2.3 (/Users/someone/lib/version-note.txt)"
+  reference$call <- "fit_mixtur(readRDS(\"/Users/someone/data/trials.rds\"))"
+  reference$date <- "2026-10-24, see /Users/someone/log/date-log.txt"
+  reference
+}
+reference_without_paths <- list(
+  source = "source-table.csv",
+  package = "mixtur from package-build.zip",
+  version = "1.2.3 (version-note.txt)",
+  call = "fit_mixtur(readRDS(\"trials.rds\"))",
+  date = "2026-10-24, see date-log.txt"
+)
+
+test_that("the template reads the reference without its local paths", {
+  skip_validation_run()
+  skip_if_not_installed("quarto")
+  skip_if_no_bmm_model("mixture2p")
+  dir <- withr::local_tempdir()
+  given <- mock_validation(
+    small_validation_plan(reference = reference_with_paths()),
+    dir, validation_mock_fitter()
+  )
+  file <- file.path(dir, "result.rds")
+  stored <- tools::md5sum(file)
+  shown <- NULL
+  local_mocked_bindings(quarto_cli_path = function() "quarto")
+  local_mocked_bindings(
+    quarto_render = function(input, execute_params, ...) {
+      shown <<- readRDS(execute_params$result)
+      file.create(file.path(dirname(input), "card.html"))
+    },
+    .package = "quarto"
+  )
+  render_card(file, withr::local_tempfile(fileext = ".html"))
+  expect_identical(tools::md5sum(file), stored)
+
+  fields <- names(reference_without_paths)
+  for (field in fields) {
+    expect_identical(
+      unique(shown$plan$reference[[field]]), reference_without_paths[[field]],
+      info = field
+    )
+  }
+  # the five fields are all that is replaced
+  shown$plan$reference[fields] <- given$plan$reference[fields]
+  expect_equal(shown, readRDS(file))
+})
+
+test_that("a card shows no local path of its reference, as its JSON", {
+  skip_card_render()
+  skip_if_not_installed("jsonlite")
+  skip_if_no_bmm_model("mixture2p")
+  result <- mock_validation(
+    small_validation_plan(reference = reference_with_paths()),
+    withr::local_tempdir(), validation_mock_fitter()
+  )
+  before <- result
+  dir <- withr::local_tempdir()
+  out <- file.path(dir, "card.html")
+  render_card(result, out)
+  expect_identical(result, before)
+  html <- paste(readLines(out, warn = FALSE), collapse = "\n")
+  expect_no_match(html, "someone", fixed = TRUE)
+  text <- card_visible_text(out)
+  expect_match(text, result$plan$hash, fixed = TRUE)
+
+  json <- file.path(dir, "card.json")
+  write_card_summary(result, json)
+  agreement <- jsonlite::read_json(json)$agreement
+  for (field in names(reference_without_paths)) {
+    expect_identical(
+      agreement[[field]], list(reference_without_paths[[field]]),
+      info = field
+    )
+    # Pandoc sets the quotes of a text, not of a call, as typographic ones,
+    # which card_visible_text() turns back
+    expect_match(
+      text, reference_without_paths[[field]],
+      fixed = TRUE, info = field
+    )
+  }
+})
+
+test_that("a stage the run did not have is said to be not run, nothing more", {
+  skip_card_render()
+  result <- mock_validation(
+    small_validation_plan(), withr::local_tempdir(), validation_mock_fitter()
+  )
+  # a result of a bmmtools without these stages: identifiability is required
+  # and does not gate by default, and the plan lets the posterior checks gate
+  absent <- c("identifiability", "posterior_checks")
+  at <- result$stages$stage %in% absent
+  result$stages$status[at] <- "not built"
+  result$stages$message[at] <- result$stages$reason[at] <- "not run yet"
+  result[absent] <- NULL
+  result$run_info$bmmtools_version <- "0.2.0"
+  result$plan$gating <- c(posterior_checks = TRUE)
+  result <- rejudge_validation(result)
+  out <- withr::local_tempfile(fileext = ".html")
+  render_card(result, out)
+  text <- card_visible_text(out)
+  expect_no_match(text, "not run yet", fixed = TRUE)
+  why <- "not run : the run by bmmtools 0.2.0 had no such stage"
+  sections <- list(
+    card_section(text, "Identifiability", "Individual differences"),
+    card_section(text, "Posterior checks", "What each design supports")
+  )
+  for (section in sections) {
+    expect_match(section, gsub(" ", " *", why))
+    expect_no_match(section, "Reported without gating", fixed = TRUE)
+  }
+  # the lists of what gates name only stages that the run had
+  expect_match(
+    text, "without gating the headline, by default: Prior predictive.",
+    fixed = TRUE
+  )
+  expect_no_match(text, "Gating the headline although", fixed = TRUE)
+  expect_identical(card_unexplained_numbers(out, result), character())
 })

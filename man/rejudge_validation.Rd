@@ -35,8 +35,15 @@ agreement stage compared), \code{numbers} (\code{\link[=card_numbers]{card_numbe
 \code{headline}. The plan is judged as \code{\link[=verdict_table]{verdict_table()}} judges it: by its own
 \code{criteria}, \code{gating} and \code{reference_trials}, and by the installed
 defaults for whatever it does not set. Kept as stored: the plan, the run
-record (\code{run_info}), the stage table, every stage's result and
-\code{changes}, the comparison with the earlier result of the run.
+record (\code{run_info}), every stage's result and \code{changes}, the comparison
+with the earlier result of the run.
+
+The stage table (\code{stages}) is kept too, except for a stage that is
+stored as \code{"not built"} and that the installed bmmtools has: its \code{status}
+becomes \code{"not run"}, its \code{issue} \code{NA}, and its \code{reason} and \code{message} say
+that the run had no such stage. Such a stage does not enter the headline.
+To run it, make the plan again with \code{\link[=validation_plan]{validation_plan()}}: the stored plan
+still leaves the stage out.
 
 Nothing is fitted, no bmm function is called, nothing in the run
 directory is read but \code{result.rds} (when you pass its path or the

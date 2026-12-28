@@ -1,19 +1,11 @@
-# A mock fitter for fit_ml().
-#
-# fit_ml() runs ONE no-pooling fit whose per-subject estimates arrive as
-# population coefficients named `<par>_<by><level>`. The mock returns an
-# object shaped like that, so the formula reduction, the rename back to
-# (term, id) and the convergence rule can be tested without a compiler.
-# It registers extract_estimates.mlmockfit the way helper-generate.R
-# registers extract_estimates.mockfit.
+# fit_ml() runs one no-pooling fit whose per-subject estimates are population
+# coefficients named `<par>_<by><level>`. The mock returns that shape, so the
+# formula reduction, the rename to (term, id) and the convergence rule are
+# tested without a compiler.
 
-#' Build a mock fitter for `fit_ml()`
-#'
-#' @param estimates Optional named numeric vector keyed by the coefficient
-#'   name (`"kappa_id1"`). Anything not named is 0.
-#' @param sd The half-width used for the interval of every row.
-#' @return A list with `fitter` and `calls`, as [mock_fitter()].
-#' @noRd
+# A mock fitter for `fit_ml()`. `estimates` is keyed by coefficient name
+# (`"kappa_id1"`), anything not named is 0; `sd` is the half-width of every
+# row's interval.
 ml_mock_fitter <- function(estimates = NULL, sd = 0.5) {
   calls <- new.env(parent = emptyenv())
   calls$n <- 0L
@@ -36,14 +28,9 @@ ml_mock_fitter <- function(estimates = NULL, sd = 0.5) {
   list(fitter = fitter, calls = calls)
 }
 
-#' The coefficient names a no-pooling fit of `formula` would carry
-#'
-#' `<par>_<by><level>` per parameter and level, which is what brms names
-#' the columns of `model.matrix(~ 0 + id)`. With a single level there is
-#' one coefficient per parameter and `coefficient_terms()` leaves the bare
-#' parameter name, which is the edge case the rename has to handle.
-#'
-#' @noRd
+# The coefficient names brms gives a no-pooling fit, `<par>_<by><level>`, as the
+# columns of `model.matrix(~ 0 + id)`. With one level `coefficient_terms()`
+# leaves the bare parameter name, the edge case the rename has to handle.
 ml_mock_coefficients <- function(formula, data) {
   pars <- names(formula)
   by <- all.vars(formula[[1L]][[3L]])[1L]
@@ -60,8 +47,7 @@ ml_mock_coefficients <- function(formula, data) {
   out[, c("par", "level", "term")]
 }
 
-#' Population estimates for a mock no-pooling fit
-#' @noRd
+# Population estimates for a mock no-pooling fit
 extract_estimates_mlmockfit <- function(fit,
                                         level = "population",
                                         group = NULL,
@@ -107,8 +93,7 @@ registerS3method(
   envir = asNamespace("bmmtools")
 )
 
-#' A two-parameter stand-in model with the shape `model_parameters()` reads
-#' @noRd
+# A two-parameter stand-in model with the shape `model_parameters()` reads
 fake_ml_model <- function(free = c("kappa", "thetat"),
                           fixed = list(mu1 = 0)) {
   links <- as.list(stats::setNames(
@@ -117,8 +102,7 @@ fake_ml_model <- function(free = c("kappa", "thetat"),
   stub_bmmodel(names(links), links = links, fixed = fixed)
 }
 
-#' A data set with `n` subjects and `n_trials` rows each
-#' @noRd
+# A data set with `n` subjects and `n_trials` rows each
 fake_ml_data <- function(n = 4L, n_trials = 5L, by = "id", levels = NULL) {
   levels <- levels %||% as.character(seq_len(n))
   out <- data.frame(
@@ -131,37 +115,19 @@ fake_ml_data <- function(n = 4L, n_trials = 5L, by = "id", levels = NULL) {
 
 # Helpers for the optim route.
 
-#' An objective whose optimum and curvature are known in closed form
-#'
-#' `sum((theta - y)^2) / 2` on the link scale, so the minimum is `mean(y)`
-#' and the Hessian is the number of rows --- giving a standard error of
-#' `1 / sqrt(n)`. The toy model's link is `log`, so `log(pars$kappa)` is
-#' `theta` and the objective is written through the natural-scale value it
-#' is handed, exactly as a real density would be.
-#'
-#' @noRd
+# A closed-form optimum: `sum((theta - y)^2) / 2` on the link scale has its
+# minimum at `mean(y)` and a standard error of `1 / sqrt(n)`. The toy link is
+# `log`, so `theta` is `log(pars$kappa)`, read off the natural-scale value as a
+# real density would.
 ml_square_nll <- function(par = "kappa") {
   function(pars, data, model) {
     sum((log(pars[[par]]) - data$y)^2) / 2
   }
 }
 
-#' One case per model that has both a generator and a density adapter
-#'
-#' Each case carries a `raw` closure that calls the same bmm density with
-#' `log = FALSE`, so the adapter can be checked against it. That is the
-#' check for the trap recorded in R/densities.R: dmixture2p(), dsdm(),
-#' dsdt_yn() and dsdt_mafc() default to `log = FALSE` while dddm(),
-#' dezdm() and dcswald() default to TRUE, so an adapter that leaves the
-#' argument out is wrong for four of the seven and right for the other
-#' three.
-#'
-#' The signal-detection cases appear only when the installed bmm has them;
-#' CRAN bmm 1.3.2 does not, and the six that remain are what a runner
-#' exercises. cswald needs no such guard: released 1.3.2 exports the
-#' model and both its distribution functions (measured 2026-09-17).
-#'
-#' @noRd
+# One case per model that has a generator and a density adapter. `raw` gives the
+# same bmm density on the probability scale, to check the adapter against: the
+# bmm densities disagree on the default of `log` (see R/densities.R).
 ml_density_cases <- function() {
   cases <- list(
     list(
@@ -258,6 +224,8 @@ ml_density_cases <- function() {
       }
     )
   )
+  # a bmm without the signal-detection models, as CRAN 1.3.2 is, has only the
+  # cases above
   if (!exists("sdt_yn", envir = asNamespace("bmm"), inherits = FALSE)) {
     return(cases)
   }
@@ -304,11 +272,8 @@ ml_density_cases <- function() {
   ))
 }
 
-#' Population rows as `extract_estimates(level = "population")` returns them
-#'
-#' The input `ml_subject_rows()` renames. Only the columns it reads matter.
-#'
-#' @noRd
+# Population rows as `extract_estimates(level = "population")` returns them, the
+# input of `ml_subject_rows()`; only the columns it reads matter
 fake_ml_population <- function(terms) {
   tibble::tibble(
     term = terms,

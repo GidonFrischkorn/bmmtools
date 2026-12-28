@@ -1,6 +1,5 @@
-# Tests for subject_table(), written against
-# local/dev/spec-milestone-5-correlation-recovery.md section 5.3. The mock
-# fit and its extract_subject_draws() method come from helper-generate.R.
+# The mock fit and its extract_subject_draws() method come from
+# helper-generate.R.
 
 # A simulation carrying only what subject_table() reads: five subjects,
 # kappa varying, thetat fixed at its population value, one covariate.

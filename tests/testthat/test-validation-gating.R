@@ -1,8 +1,7 @@
-# #63, item 2: per-stage gating of the headline, validation_plan(gating =).
-# Nothing here fits: the plans are stand-ins and the results are
-# constructed.
+# Per-stage gating of the headline, validation_plan(gating =). Nothing here
+# fits: the plans are stand-ins and the results are constructed.
 
-# gating: validation and keys ---------------------------------------------
+# gating: validation and keys
 
 test_that("gating is a named logical vector of known stages", {
   plan <- function(gating) {
@@ -45,13 +44,11 @@ test_that("gating is stored as it differs from the default, outside keys", {
   expect_identical(all_stage_keys(gated), all_stage_keys(plan))
 })
 
-# gating: the headline -----------------------------------------------------
+# gating: the headline
 
-#' A result whose stages ran (agreement too) with these verdicts
-#'
-#' `stage_verdicts()` is mocked by the caller to read `result$pass_by`, so
-#' the headline can be tested without any stage's data.
-#' @noRd
+# A result whose stages ran (agreement too) with these verdicts. The caller
+# mocks `stage_verdicts()` to read `result$pass_by`, so no stage's data is
+# needed.
 gated_result <- function(pass_by, gating = NULL, status = list()) {
   table <- validation_stage_table()
   stages <- tibble::tibble(
@@ -173,10 +170,8 @@ test_that("a stage set to gate that does not by default now gates", {
   expect_identical(validation_headline(open)$state, "not judged")
 })
 
-# stored results -----------------------------------------------------------
-
-# The two cards stored with the article were judged by the defaults of their
-# day. Judged again, their verdicts are recomputed from the stored stages;
+# The two cards stored with the article were judged under other defaults. Judged
+# again, their verdicts are recomputed from the stored stages;
 # the expected values are counted independently of bmmtools: ezdm's SD
 # coverage of ndt is 53 of 60 intervals, its largest absolute mean z-score
 # over the 40 fits at 100 and 300 trials 0.223 (drift), its smallest mean
@@ -227,9 +222,9 @@ test_that("a stored card is judged again by the reference design", {
     reported <- verdicts$stage %in%
       c("prior_predictive", "identifiability", "data_requirements")
     expect_false(any(verdicts$gates[reported]), info = card)
-    # the rows whose rules did not change are the stored rows: the SBC band
-    # row, the population coverage row and the stages the reference design
-    # does not read
+    # the rows whose rules the reference design leaves alone are the stored
+    # rows: the SBC band row, the population coverage row and the stages it does
+    # not read
     same <- c(
       "prior_predictive", "identifiability", "individual_differences",
       "data_requirements", "agreement", "model_recovery"

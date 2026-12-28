@@ -1,20 +1,11 @@
-# Helpers for the prior-check tests (spec 4).
-#
-# The mock *backend* cannot stand in here: bmm::bmm(backend = "mock")
-# returns a bmmfit whose $fit is the scalar mock_fit, so
-# brms::posterior_predict() fails on it (measured 2026-09-08). The
-# prediction step is therefore reached through the internal generic
-# prior_predict_draws(), for which this file registers a method, in the
-# same way helper-generate.R registers extract_estimates.mockfit.
+# bmm::bmm(backend = "mock") returns a bmmfit whose $fit is the scalar mock_fit,
+# so brms::posterior_predict() fails on it. The prediction step is reached
+# through the internal generic prior_predict_draws(), for which this file
+# registers a method.
 
-#' A mock fitter whose fits carry prior-predictive draws
-#'
-#' @param yrep The matrix `prior_predict_draws()` will subset.
-#' @param fail_on A function of the call number; `TRUE` makes that call
-#'   error, so the failure path can be tested.
-#' @return A list with `fitter` to inject and `calls`, an environment
-#'   holding `n`, the call log, and the `ndraws` last asked for.
-#' @noRd
+# A mock fitter whose fits carry the prior-predictive draws `yrep`. `fail_on` is
+# a function of the call number; TRUE makes that call error. `calls` holds the
+# count, the log and `ndraws`.
 prior_mock_fitter <- function(yrep = NULL, fail_on = NULL) {
   calls <- new.env(parent = emptyenv())
   calls$n <- 0L
@@ -43,8 +34,7 @@ prior_mock_fitter <- function(yrep = NULL, fail_on = NULL) {
   list(fitter = fitter, calls = calls)
 }
 
-#' Prior-predictive draws for a mock fit: the first `ndraws` rows
-#' @noRd
+# Prior-predictive draws for a mock fit: the first `ndraws` rows
 mock_prior_draws <- function(fit, ndraws, seed = NULL, ...) {
   fit$calls$ndraws <- ndraws
   fit$yrep[seq_len(min(ndraws, nrow(fit$yrep))), , drop = FALSE]
@@ -55,13 +45,9 @@ registerS3method(
   envir = asNamespace("bmmtools")
 )
 
-#' A stand-in brmsprior
-#'
-#' `prior_sets()` must recognise a `brmsprior` before it recognises a
-#' list, because a brmsprior is a data frame and a data frame is a list.
-#' Building one by hand keeps the class tests free of brms.
-#'
-#' @noRd
+# A stand-in brmsprior, built by hand so the class tests need no brms:
+# `prior_sets()` must recognise a brmsprior before a list, as a brmsprior is a
+# data frame and so a list
 fake_prior <- function(prior = "normal(0, 1)") {
   structure(
     data.frame(prior = prior, class = "b", stringsAsFactors = FALSE),
@@ -69,8 +55,7 @@ fake_prior <- function(prior = "normal(0, 1)") {
   )
 }
 
-#' Run prior_check() against the mock fitter with the fake model
-#' @noRd
+# Run prior_check() against the mock fitter with the fake model
 mock_prior_check <- function(mock, ...) {
   prior_check(
     fake_model(),
@@ -81,13 +66,8 @@ mock_prior_check <- function(mock, ...) {
   )
 }
 
-#' A matrix whose statistics can be written down
-#'
-#' Twelve values 0 to 9 and two at 10: with `range = c(0, 10)` the floor
-#' rate is 1/12, the ceiling rate 2/12, and the type-7 quantiles are
-#' 5.5, 9.9 and 10.
-#'
-#' @noRd
+# Twelve values, 0 to 9 and two at 10: with `range = c(0, 10)` the floor rate is
+# 1/12, the ceiling rate 2/12, and the type-7 quantiles are 5.5, 9.9 and 10
 known_yrep <- function() {
   matrix(c(0:9, 10, 10), nrow = 4L, ncol = 3L)
 }
@@ -106,19 +86,16 @@ if (requireNamespace("brms", quietly = TRUE)) {
   )
 }
 
-#' A fitter whose fits take the joint-observables path of the default method
-#' @noRd
+# A fitter whose fits take the joint-observables path of the default method
 joint_mock_fitter <- function(yrep) {
   function(formula, data, model, prior = NULL, ...) {
     structure(list(yrep = yrep), class = c("mockjointfit", "mockfit"))
   }
 }
 
-#' bmm's declaration for a class: what `bmm::pp_observables()` returns
-#'
-#' `observed` maps each observable to its standata slot and `checks` lists
-#' the observables bmm compares with data; only their names are read.
-#' @noRd
+# bmm's declaration for a class, as `bmm::pp_observables()` returns it:
+# `observed` maps each observable to its standata slot, `checks` lists those bmm
+# compares with data (only the names are read)
 observable_declaration <- function(observed, checks) {
   list(
     observed = observed,
@@ -126,11 +103,9 @@ observable_declaration <- function(observed, checks) {
   )
 }
 
-#' Run prior_check() with bmm's joint simulator replaced by `sims`
-#'
-#' `sims` is what `bmm::pp_simulate()` returns, one matrix per observable;
-#' with `fail` it errors instead. `posterior` is what the plain draw gives.
-#' @noRd
+# Run prior_check() with bmm's joint simulator replaced by `sims`, what
+# `bmm::pp_simulate()` returns (one matrix per observable); with `fail` it
+# errors. `posterior` is the plain draw's.
 joint_prior_check <- function(sims, declaration, ..., fail = NULL,
                               posterior = sims[[1L]], n_draws = nrow(posterior),
                               env = parent.frame()) {
