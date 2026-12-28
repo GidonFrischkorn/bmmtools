@@ -1,3 +1,19 @@
+# The fields of a plan's reference that a card and its JSON print, as both
+# print them: text, a date as its day (in UTC), local paths redacted. A field
+# the reference lacks is empty.
+published_reference <- function(reference) {
+  fields <- c("source", "package", "version", "call", "date")
+  lapply(stats::setNames(nm = fields), function(field) {
+    value <- reference[[field]]
+    value <- if (inherits(value, c("Date", "POSIXt"))) {
+      format(value, "%Y-%m-%d", tz = "UTC")
+    } else {
+      as.character(value)
+    }
+    redact_local_paths(value)
+  })
+}
+
 # Text a validation result stores is published with its card, so a message
 # names a file by its base name ("<path>" for a directory) and never says where
 # it lies. A path whose name holds spaces is only matched whole under `dir`, the
@@ -41,8 +57,16 @@ redact_local_paths <- function(x, dir = NULL) {
   )
   user <- Sys.info()[["user"]]
   if (!is.na(user) && nchar(user) >= 3L) {
+    # An account on a web site often has the user's name, so an address is
+    # passed over whole. A file address, one without a host (`scheme:///`) and
+    # a drive (`D://`) are local. A comma, semicolon or bracket ends the
+    # address: a path may follow it.
+    address <- paste0(
+      "(?<![[:alnum:]+.-])(?!(?i:file):)[[:alpha:]][[:alnum:]+.-]+://(?!/)",
+      "[^\\s'\"`<>|,;()]*(*SKIP)(*FAIL)"
+    )
     patterns <- c(patterns, paste0(
-      after_word, "(?:/", word, ")*?/\\Q", user, "\\E",
+      address, "|", after_word, "(?:/", word, ")*?/\\Q", user, "\\E",
       "(?=[/\\s'\"`<>|)]|[.,;:!?]*(?:\\s|$))(?:/", below, ")?"
     ))
   }

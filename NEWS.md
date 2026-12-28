@@ -1,5 +1,14 @@
 # bmmtools (development version)
 
+* A result of an older bmmtools, judged again with `rejudge_validation()`, no
+  longer calls a stage "not built" that your bmmtools has: its status is
+  `"not run"`, the card and its JSON say that the run had no such stage, and
+  the stage does not enter the headline. A new `validation_plan()` runs it.
+  `render_card()` now shows the reference's `source`, `package`, `version`,
+  `call` and `date` as `write_card_summary()` writes them: a path under a
+  home or temporary directory becomes its file name. Other local paths can
+  remain, so look for them before you publish a card (#9).
+
 * The validation card and the file from `write_card_summary()` now name the
   reference implementation the agreement stage compared with, and the fit that
   was compared. The card says so before the agreement table. The file has a

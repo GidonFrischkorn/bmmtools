@@ -1538,3 +1538,129 @@ test_that("the card prints a reference's text as text and a gap as a dash", {
   expect_match(text, "fit(@cite, R^2^, a", fixed = TRUE)
   expect_match(text, "b) second paragraph", fixed = TRUE)
 })
+
+# A reference with a local path in each of the five fields that a card and its
+# JSON print, and what each reads without it: a file by its name
+reference_with_paths <- function() {
+  reference <- summary_reference()
+  reference$source <- "/Users/someone/papers/source-table.csv"
+  reference$package <- "mixtur from /Users/someone/lib/package-build.zip"
+  reference$version <- "1.2.3 (/Users/someone/lib/version-note.txt)"
+  reference$call <- "fit_mixtur(readRDS(\"/Users/someone/data/trials.rds\"))"
+  reference$date <- "2026-10-24, see /Users/someone/log/date-log.txt"
+  reference
+}
+reference_without_paths <- list(
+  source = "source-table.csv",
+  package = "mixtur from package-build.zip",
+  version = "1.2.3 (version-note.txt)",
+  call = "fit_mixtur(readRDS(\"trials.rds\"))",
+  date = "2026-10-24, see date-log.txt"
+)
+
+test_that("the template reads the reference without its local paths", {
+  skip_validation_run()
+  skip_if_not_installed("quarto")
+  skip_if_no_bmm_model("mixture2p")
+  dir <- withr::local_tempdir()
+  given <- mock_validation(
+    small_validation_plan(reference = reference_with_paths()),
+    dir, validation_mock_fitter()
+  )
+  file <- file.path(dir, "result.rds")
+  stored <- tools::md5sum(file)
+  shown <- NULL
+  local_mocked_bindings(quarto_cli_path = function() "quarto")
+  local_mocked_bindings(
+    quarto_render = function(input, execute_params, ...) {
+      shown <<- readRDS(execute_params$result)
+      file.create(file.path(dirname(input), "card.html"))
+    },
+    .package = "quarto"
+  )
+  render_card(file, withr::local_tempfile(fileext = ".html"))
+  expect_identical(tools::md5sum(file), stored)
+
+  fields <- names(reference_without_paths)
+  for (field in fields) {
+    expect_identical(
+      unique(shown$plan$reference[[field]]), reference_without_paths[[field]],
+      info = field
+    )
+  }
+  # the five fields are all that is replaced
+  shown$plan$reference[fields] <- given$plan$reference[fields]
+  expect_equal(shown, readRDS(file))
+})
+
+test_that("a card shows no local path of its reference, as its JSON", {
+  skip_card_render()
+  skip_if_not_installed("jsonlite")
+  skip_if_no_bmm_model("mixture2p")
+  result <- mock_validation(
+    small_validation_plan(reference = reference_with_paths()),
+    withr::local_tempdir(), validation_mock_fitter()
+  )
+  before <- result
+  dir <- withr::local_tempdir()
+  out <- file.path(dir, "card.html")
+  render_card(result, out)
+  expect_identical(result, before)
+  html <- paste(readLines(out, warn = FALSE), collapse = "\n")
+  expect_no_match(html, "someone", fixed = TRUE)
+  text <- card_visible_text(out)
+  expect_match(text, result$plan$hash, fixed = TRUE)
+
+  json <- file.path(dir, "card.json")
+  write_card_summary(result, json)
+  agreement <- jsonlite::read_json(json)$agreement
+  for (field in names(reference_without_paths)) {
+    expect_identical(
+      agreement[[field]], list(reference_without_paths[[field]]),
+      info = field
+    )
+    # Pandoc sets the quotes of a text, not of a call, as typographic ones,
+    # which card_visible_text() turns back
+    expect_match(
+      text, reference_without_paths[[field]],
+      fixed = TRUE, info = field
+    )
+  }
+})
+
+test_that("a stage the run did not have is said to be not run, nothing more", {
+  skip_card_render()
+  result <- mock_validation(
+    small_validation_plan(), withr::local_tempdir(), validation_mock_fitter()
+  )
+  # a result of a bmmtools without these stages: identifiability is required
+  # and does not gate by default, and the plan lets the posterior checks gate
+  absent <- c("identifiability", "posterior_checks")
+  at <- result$stages$stage %in% absent
+  result$stages$status[at] <- "not built"
+  result$stages$message[at] <- result$stages$reason[at] <- "not run yet"
+  result[absent] <- NULL
+  result$run_info$bmmtools_version <- "0.2.0"
+  result$plan$gating <- c(posterior_checks = TRUE)
+  result <- rejudge_validation(result)
+  out <- withr::local_tempfile(fileext = ".html")
+  render_card(result, out)
+  text <- card_visible_text(out)
+  expect_no_match(text, "not run yet", fixed = TRUE)
+  why <- "not run : the run by bmmtools 0.2.0 had no such stage"
+  sections <- list(
+    card_section(text, "Identifiability", "Individual differences"),
+    card_section(text, "Posterior checks", "What each design supports")
+  )
+  for (section in sections) {
+    expect_match(section, gsub(" ", " *", why))
+    expect_no_match(section, "Reported without gating", fixed = TRUE)
+  }
+  # the lists of what gates name only stages that the run had
+  expect_match(
+    text, "without gating the headline, by default: Prior predictive.",
+    fixed = TRUE
+  )
+  expect_no_match(text, "Gating the headline although", fixed = TRUE)
+  expect_identical(card_unexplained_numbers(out, result), character())
+})

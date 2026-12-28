@@ -89,11 +89,13 @@
 #' "never"` read a result made from other inputs or software versions
 #' than this plan's (the result is kept, but it is not this plan's); or
 #' the plan's own status for a stage that does not run (`"not built"`,
-#' `"not applicable"`, `"excluded"`). A failed stage is never an error of
-#' `run_validation()`.
+#' `"not applicable"`, `"excluded"`). [rejudge_validation()] adds
+#' `"not run"`: the run had no such stage, and the bmmtools that judged it
+#' again has it. A failed stage is never an error of `run_validation()`.
 #'
-#' The headline is `"incomplete"` while a required stage that
-#' exists is not `"ok"`; `"not validated"` when a criterion of a stage
+#' The headline is `"incomplete"` while a required stage is not `"ok"`,
+#' other than one that is `"not built"`, `"not run"` or `"not applicable"`;
+#' `"not validated"` when a criterion of a stage
 #' that gates the headline failed; `"not judged"` when none failed but one
 #' could not be evaluated (a response without a known range, say); and
 #' `"validated"`, printed with the plan version and hash, only when every
@@ -2426,14 +2428,15 @@ verdict_posterior_checks <- function(result) {
   )
 }
 
-# Complete when every required stage that exists ran to a stored result;
+# Complete when every required stage the run could run has a stored result;
 # validated, with the plan's version and hash, when in addition every criterion
 # of a stage that gates the headline was met.
 validation_headline <- function(result) {
   stages <- result$stages
   plan <- result$plan
   required <- stages[
-    stages$required & !stages$status %in% c("not built", "not applicable"),
+    stages$required &
+      !stages$status %in% c("not built", "not run", "not applicable"),
   ]
   missing <- required$stage[required$status != "ok"]
   titles <- function(s) stages$title[match(s, stages$stage)]

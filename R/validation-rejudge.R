@@ -14,8 +14,15 @@
 #' `headline`. The plan is judged as [verdict_table()] judges it: by its own
 #' `criteria`, `gating` and `reference_trials`, and by the installed
 #' defaults for whatever it does not set. Kept as stored: the plan, the run
-#' record (`run_info`), the stage table, every stage's result and
-#' `changes`, the comparison with the earlier result of the run.
+#' record (`run_info`), every stage's result and `changes`, the comparison
+#' with the earlier result of the run.
+#'
+#' The stage table (`stages`) is kept too, except for a stage that is
+#' stored as `"not built"` and that the installed bmmtools has: its `status`
+#' becomes `"not run"`, its `issue` `NA`, and its `reason` and `message` say
+#' that the run had no such stage. Such a stage does not enter the headline.
+#' To run it, make the plan again with [validation_plan()]: the stored plan
+#' still leaves the stage out.
 #'
 #' Nothing is fitted, no bmm function is called, nothing in the run
 #' directory is read but `result.rds` (when you pass its path or the
@@ -45,6 +52,26 @@
 #' @export
 rejudge_validation <- function(result) {
   result <- read_previous_validation(result, "result", allow_null = FALSE)
+  table <- validation_stage_table()
+  newer <- result$stages$status == "not built" &
+    result$stages$stage %in% table$stage[table$built]
+  if (any(newer)) {
+    # said of the run, not of its bmmtools: a bmmtools that has the stage may
+    # have run a plan that was made without it
+    version <- run_versions(result$run_info)[["bmmtools_version"]]
+    why <- sprintf(
+      "the run by %s had no such stage",
+      if (is.na(version)) {
+        "the bmmtools that made this result"
+      } else {
+        paste("bmmtools", version)
+      }
+    )
+    result$stages$status[newer] <- "not run"
+    result$stages$issue[newer] <- NA
+    result$stages$reason[newer] <- why
+    result$stages$message[newer] <- why
+  }
   derived <- derive_validation(result)
   if (!is.null(derived$error)) {
     # the cause keeps its message and drops its call, which names an
