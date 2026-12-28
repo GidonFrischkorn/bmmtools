@@ -178,6 +178,14 @@
   every rate with its Wilson 95 % interval. `plot()` draws it. It takes
   the models `recovery_grid()` simulates.
 
+* The new article "Is my design good enough?" goes through one
+  `design_check()` for a reader who has never used bmmtools. It plans a
+  response time study with the EZ diffusion model at 20, 50 and 100
+  subjects: one design is too small, one stays undecided and one is large
+  enough. It says what to put in, how to read each number of the report,
+  how `smallest_design()` names the design, how long the run takes and
+  what the check does not tell you (#5).
+
 * `simulate_recovery()`, `recovery_grid()` and `recovery_component()`
   refuse a `task_col` that `recovery_formula()` cannot use, such as a
   reserved word (`"if"`, `"NA"`) or a name with non-ASCII letters, at the
