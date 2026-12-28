@@ -1,17 +1,15 @@
-# validation_defaults() and validation_plan() (Milestone 26, spec 26
-# § Functions). A plan fits nothing, so none of these tests needs bmm,
-# except the ones that build a model from its name.
+# validation_defaults() and validation_plan(). A plan fits nothing, so these
+# tests run on stand-in models; the ones that build a model from its name or use
+# bmm's own functions need bmm.
 
-#' A bmmodel-shaped stand-in of the class an adapter is looked up by
-#' @noRd
+# A bmmodel-shaped stand-in of the class an adapter is looked up by
 plan_model <- function(name = "mixture2p",
                        links = list(kappa = "log", thetat = "logit")) {
   stub_bmmodel(names(links), links = links, class = c("circular", name))
 }
 
-#' The same with variable precision: the flag bmm 1.4 sets, and the `tau`
-#' by which bmm's specification shows it
-#' @noRd
+# The same with variable precision: the flag bmm 1.4 sets, and the `tau`
+# by which bmm's specification shows it
 plan_model_vp <- function(name = "mixture2p") {
   model <- plan_model(
     name,
@@ -21,8 +19,7 @@ plan_model_vp <- function(name = "mixture2p") {
   model
 }
 
-#' The ezdm stand-in: a plan of it fills from the ezdm entry without bmm
-#' @noRd
+# The ezdm stand-in: a plan of it fills from the ezdm entry without bmm
 ezdm_model <- function() {
   plan_model(
     "ezdm",
@@ -30,7 +27,7 @@ ezdm_model <- function() {
   )
 }
 
-# validation_defaults() --------------------------------------------------
+# tests of validation_defaults()
 
 test_that("validation_defaults lists the mixture2p and ezdm entries", {
   entries <- validation_defaults()
@@ -42,7 +39,7 @@ test_that("validation_defaults lists the mixture2p and ezdm entries", {
   for (entry in entries) expect_true(all(fields %in% names(entry)))
 })
 
-test_that("an entry holds the standard grid of D81", {
+test_that("an entry holds the standard grid and sampling budget", {
   entry <- validation_defaults("mixture2p")
   expect_identical(entry$reps, 10L)
   expect_identical(nrow(entry$grid), 6L)
@@ -65,9 +62,9 @@ test_that("the mixture2p entry carries the truth and its SBC prior", {
   expect_equal(entry$pars, c(kappa = log(8), thetat = stats::qlogis(0.75)))
   expect_equal(entry$sds, c(kappa = 0.3, thetat = 0.5))
   expect_null(entry$cors)
-  # the article's narrowed prior: the overflow it was measured against
-  # came from a bmm development build's SD prior, and the reason says which
-  # build that was and what CRAN bmm 1.4.1's defaults are
+  # the article's narrowed prior: the overflow it is narrowed against comes
+  # from a bmm development build's SD prior, and the reason says which build
+  # that is and what CRAN bmm 1.4.1's defaults are
   expect_identical(
     entry$sbc$prior$prior,
     c("normal(2, 0.5)", "normal(0, 0.3)", "normal(0, 0.5)")
@@ -94,8 +91,7 @@ test_that("the mixture2p SBC prior has one set of values in two forms", {
     coef = c("Intercept", "", ""),
     nlpar = c("kappa", "kappa", "thetat")
   )
-  # the 1.4 form is what the entry has always been, so a plan's SBC stage
-  # key does not move on bmm 1.4
+  # a plan's SBC stage key on bmm 1.4 rests on the 1.4 form staying as it is
   expect_identical(mixture2p_sbc_prior("nlpar"), old)
   new <- mixture2p_sbc_prior("dpar")
   expect_identical(new$prior, old$prior)
@@ -126,7 +122,7 @@ test_that("the mixture2p SBC prior matches the installed bmm default", {
   expect_identical(anyDuplicated(entry_keys), 0L)
 })
 
-test_that("the ezdm entry carries Milestone 31's generating values", {
+test_that("the ezdm entry carries the generating values", {
   entry <- validation_defaults("ezdm")
   expect_equal(entry$pars, c(drift = 1.5, bound = 0, ndt = log(0.3)))
   expect_equal(entry$sds, c(drift = 0.3, bound = 0.2, ndt = 0.2))
@@ -141,7 +137,7 @@ test_that("the ezdm entry calibrates under a narrower prior and says why", {
   skip_if_not_installed("bmm")
   # bmm 1.4's cauchy(0, 1) drift intercept and exponential SD priors draw
   # parameter values at which some fits fail the card's convergence
-  # criterion (measured on 8 simulations)
+  # criterion (in 8 simulations)
   entry <- validation_defaults("ezdm")
   expect_identical(
     entry$sbc$prior$prior,
@@ -482,9 +478,8 @@ test_that("every row of an entry's SBC prior names a parameter of the model", {
       if (is.null(prior[[column]])) prior[[column]] <- ""
     }
     # bmm 1.5.0 fits these parameters as dpars and translates the 1.4
-    # form (nlpar; class "b", coef "Intercept") with a deprecation warning
-    # (measured on develop c13dd2c5, #52), so both tables are compared in
-    # one form
+    # form (nlpar; class "b", coef "Intercept") with a deprecation warning,
+    # so both tables are compared in one form
     target <- function(df) {
       df[] <- lapply(df, function(v) ifelse(is.na(v), "", as.character(v)))
       par <- ifelse(nzchar(df$nlpar), df$nlpar, df$dpar)
@@ -536,7 +531,7 @@ test_that("validation_defaults takes a name or a model and is NULL without", {
   expect_error(validation_defaults(1), "bmmodel")
 })
 
-test_that("a circular version no adapter simulates takes no entry (#52)", {
+test_that("a circular version no adapter simulates takes no entry", {
   # bmm's develop gives a slot model the class mixture2p_slot and sets
   # `$version`; a hand-made model may carry either alone, and neither
   # may resolve to the simple model's mixture2p entry
@@ -565,7 +560,7 @@ test_that("a circular version no adapter simulates takes no entry (#52)", {
   expect_identical(validation_model_name(simple), "mixture2p")
 })
 
-# validation_plan(): resolution ------------------------------------------
+# resolution by validation_plan()
 
 test_that("a plan fills every field from the entry", {
   plan <- validation_plan(plan_model(), seed = 1)
@@ -666,7 +661,7 @@ test_that("the hint names no bmm call for a name bmm cannot build", {
   expect_no_match(conditionMessage(err), "bmm::", fixed = TRUE)
 })
 
-# validation_plan(): checks ------------------------------------------------
+# checks by validation_plan()
 
 test_that("seed is required and must be one number", {
   expect_error(validation_plan(plan_model()), "`seed` is required")
@@ -702,8 +697,8 @@ test_that("a circular version no adapter simulates is refused at plan time", {
   )
   expect_identical(plan$model_name, "mixture2p_slot")
   expect_identical(plan$defaults, "none")
-  # a model with no adapter that is not a circular version is planned as
-  # before: it may have a generator by the time it runs
+  # a model with no adapter that is not a circular version is planned: it
+  # may have a generator by the time it runs
   expect_s3_class(
     validation_plan(
       plan_model("toy", links = list(a = "identity")),
@@ -819,7 +814,7 @@ test_that("a list argument must be a named list", {
   )
 })
 
-# validation_plan(): stages ------------------------------------------------
+# stages of validation_plan()
 
 test_that("the stage table lists the eleven stages with their status", {
   plan <- validation_plan(plan_model(), seed = 1)
@@ -831,10 +826,8 @@ test_that("the stage table lists the eleven stages with their status", {
     unname(status[c("run_record", "prior_predictive", "sbc", "recovery")]),
     rep("planned", 4L)
   )
-  # Milestone 22 has landed, so identifiability runs
   expect_identical(status[["identifiability"]], "planned")
   expect_identical(status[["individual_differences"]], "planned")
-  # #17 has landed (Milestone 24), so data requirements runs
   expect_identical(status[["data_requirements"]], "planned")
   expect_identical(status[["model_recovery"]], "not built")
   expect_identical(status[["posterior_checks"]], "planned")
@@ -879,7 +872,7 @@ test_that("data requirements needs a varying parameter and trials to read", {
   expect_identical(status_of(none), "not applicable")
   expect_identical(reason_of(none), "no subject-varying parameter")
 
-  # D83 reads off at 50 subjects, which this grid does not have
+  # the read-off is at 50 subjects, which this grid does not have
   no_fifty <- validation_plan(plan_model(),
     grid = data.frame(n_subjects = 20L, n_trials = c(30L, 100L)), seed = 1
   )
@@ -931,7 +924,7 @@ test_that("stages selects, always keeps the run record, and checks readers", {
   )
 })
 
-# validation_plan(): seeds, hash, print, files -------------------------
+# validation_plan(): seeds, hash, print, files
 
 test_that("every stage derives its seed from the master seed", {
   plan <- validation_plan(plan_model(), seed = 10)
@@ -1065,7 +1058,7 @@ test_that("a formula enters the hash, and the print names a reference", {
   expect_true(any(grepl("^Sampler: chains = 4", empty)))
 })
 
-# sbc$accept ---------------------------------------------------------------
+# sbc$accept
 
 test_that("a plan without a rule has no accept fields", {
   # absent, not NULL entries: a NULL entry would enter every plan's hash

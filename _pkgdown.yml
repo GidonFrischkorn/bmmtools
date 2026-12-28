@@ -149,6 +149,7 @@ articles:
 - title: Running studies
   navbar: Running studies
   contents:
+  - articles/design-check
   - articles/recovery-grid
   - articles/recovery-ezdm
   - articles/recovery-ezdm-explorer

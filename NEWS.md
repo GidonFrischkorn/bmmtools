@@ -1,5 +1,14 @@
 # bmmtools (development version)
 
+* A result of an older bmmtools, judged again with `rejudge_validation()`, no
+  longer calls a stage "not built" that your bmmtools has: its status is
+  `"not run"`, the card and its JSON say that the run had no such stage, and
+  the stage does not enter the headline. A new `validation_plan()` runs it.
+  `render_card()` now shows the reference's `source`, `package`, `version`,
+  `call` and `date` as `write_card_summary()` writes them: a path under a
+  home or temporary directory becomes its file name. Other local paths can
+  remain, so look for them before you publish a card (#9).
+
 * The validation card and the file from `write_card_summary()` now name the
   reference implementation the agreement stage compared with, and the fit that
   was compared. The card says so before the agreement table. The file has a
@@ -177,6 +186,14 @@
   where there is no effect, and how well subject values are recovered,
   every rate with its Wilson 95 % interval. `plot()` draws it. It takes
   the models `recovery_grid()` simulates.
+
+* The new article "Is my design good enough?" goes through one
+  `design_check()` for a reader who has never used bmmtools. It plans a
+  response time study with the EZ diffusion model at 20, 50 and 100
+  subjects: one design is too small, one stays undecided and one is large
+  enough. It says what to put in, how to read each number of the report,
+  how `smallest_design()` names the design, how long the run takes and
+  what the check does not tell you (#5).
 
 * `simulate_recovery()`, `recovery_grid()` and `recovery_component()`
   refuse a `task_col` that `recovery_formula()` cannot use, such as a

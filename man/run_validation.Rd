@@ -109,11 +109,13 @@ resumed by calling it again.
 \code{refit = "never"} found nothing stored; \code{"stale"}, when \code{refit = "never"} read a result made from other inputs or software versions
 than this plan's (the result is kept, but it is not this plan's); or
 the plan's own status for a stage that does not run (\code{"not built"},
-\code{"not applicable"}, \code{"excluded"}). A failed stage is never an error of
-\code{run_validation()}.
+\code{"not applicable"}, \code{"excluded"}). \code{\link[=rejudge_validation]{rejudge_validation()}} adds
+\code{"not run"}: the run had no such stage, and the bmmtools that judged it
+again has it. A failed stage is never an error of \code{run_validation()}.
 
-The headline is \code{"incomplete"} while a required stage that
-exists is not \code{"ok"}; \code{"not validated"} when a criterion of a stage
+The headline is \code{"incomplete"} while a required stage is not \code{"ok"},
+other than one that is \code{"not built"}, \code{"not run"} or \code{"not applicable"};
+\code{"not validated"} when a criterion of a stage
 that gates the headline failed; \code{"not judged"} when none failed but one
 could not be evaluated (a response without a known range, say); and
 \code{"validated"}, printed with the plan version and hash, only when every

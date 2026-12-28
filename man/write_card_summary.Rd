@@ -89,8 +89,11 @@ the reference implementation the agreement stage compared the fit with:
 distinct values of that column of the reference that are neither
 missing, empty nor white space only, in order of appearance (an array
 also when there is one, and an empty array when there is none). A \code{Date}
-or time is written as its day (\code{YYYY-MM-DD}, in UTC), and a local path
-in any of the five is replaced as in a stored message. \code{compared} is the
+or time is written as its day (\code{YYYY-MM-DD}, in UTC). In all five a path
+under a home or temporary directory is replaced by its file name, or by
+\verb{<path>} when that has no extension. Another local path can remain, such
+as one on a shared or external drive: look for it before you publish the
+file. \code{compared} is the
 recovery cell of that fit, with \code{condition} (the design as the \code{numbers}
 rows of the stage label it), \code{n_subjects}, \code{n_trials} and \code{replication}.
 \code{compared} is \code{null} when the stage did not run or the result was stored
