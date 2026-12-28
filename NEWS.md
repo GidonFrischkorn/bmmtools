@@ -4,7 +4,13 @@
   in the navigation bar. It explains what a card says and lists each published
   card with its model, headline, bmm and bmmtools versions and run date, and
   links to the card and to its JSON summary. Cards of development builds of
-  bmm are listed apart. No card is published yet (#9).
+  bmm are listed apart. The first two cards are those of `ezdm` and
+  `mixture2p` (#9).
+
+* `render_card()` printed whole numbers and sampler settings rounded to three
+  digits: a seed of 2603 read 2600, and `adapt_delta = 0.9995` read 1. Both
+  are now printed in full. The card also gives its start time in UTC and says
+  when a run was resumed. Render a card again to correct it (#9).
 
 * A result of an older bmmtools, judged again with `rejudge_validation()`, no
   longer calls a stage "not built" that your bmmtools has: its status is
