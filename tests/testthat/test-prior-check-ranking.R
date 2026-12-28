@@ -1,10 +1,7 @@
-# The default prior-check summary on a ranking design whose set size is
-# a column. A row of sdt_ranking(m = "mm") ranks only its first `mm`
-# items; the rank columns beyond are structural zeros, or NA, and are no
-# prediction at all. Counted as draws they read as floor performance
-# (measured 2026-10-25: k3 and k4 at a floor rate of 0.5 and a median of
-# 2.5 for draws that were all 5). Every expected value below is written
-# down from the cells a row actually predicts.
+# A row of sdt_ranking(m = "mm") ranks only its first `mm` items: the rank
+# columns beyond are structural zeros, or NA, and no prediction. Counted as
+# draws they read as floor performance. Expected values are written down from
+# the cells a row predicts.
 
 # A mock fit that hands back a 3-D array whole. helper-prior-check.R's
 # method subsets with two indices, so it cannot carry one, and replacing

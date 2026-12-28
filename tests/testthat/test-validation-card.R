@@ -1,7 +1,5 @@
-# render_card(): the validation card of a stored result (spec 26, D82).
-# Rendering needs the quarto package and the Quarto CLI; every test that
-# renders skips without them, and the tests that do not render run on
-# every runner.
+# Rendering needs the quarto package and the Quarto CLI; every test that renders
+# skips without them, and the tests that do not render run on every runner.
 
 skip_card_render <- function() {
   skip_validation_run()
@@ -10,8 +8,7 @@ skip_card_render <- function() {
   skip_if(is.null(quarto::quarto_path()), "the Quarto CLI is not installed")
 }
 
-#' A result with an earlier run to compare with and one model section
-#' @noRd
+# A result with an earlier run to compare with and one model section
 card_result <- function(dir) {
   plan <- small_validation_plan()
   plan$sections <- list(
@@ -123,7 +120,7 @@ rendered <- local({
   }
 })
 
-# arguments ----------------------------------------------------------------
+# arguments
 
 test_that("render_card checks its arguments before it renders", {
   expect_error(render_card(NULL, tempfile()), "not `NULL`")
@@ -153,7 +150,7 @@ test_that("render_card names quarto and its CLI when either is missing", {
   expect_error(render_card(result, tempfile()), "Quarto CLI")
 })
 
-# the template ---------------------------------------------------------------
+# the template
 
 test_that("the template's prose carries no literal number", {
   template <- system.file("card", "card.qmd", package = "bmmtools")
@@ -173,17 +170,14 @@ test_that("card_template_prose drops chunks and inline code only", {
   expect_identical(prose, c("title: card", "Coverage  of 3.", "Done."))
 })
 
-#' One stage's section of a card's text: from the title's last occurrence
-#' (the contents and the verdicts table come first) to the next stage's
-#' @noRd
+# One stage's section of a card's text: from the title's last occurrence (the
+# contents and the verdicts table come first) to the next stage's
 card_section <- function(text, title, next_title) {
   pieces <- strsplit(text, title, fixed = TRUE)[[1L]]
   strsplit(pieces[[length(pieces)]], next_title, fixed = TRUE)[[1L]][[1L]]
 }
 
-#' The small plan run against the mock under this calibration prior, and
-#' its card
-#' @noRd
+# The small plan run against the mock under this calibration prior, and its card
 render_prior_card <- function(sbc, envir = parent.frame()) {
   dir <- withr::local_tempdir(.local_envir = envir)
   design <- list(
@@ -197,7 +191,7 @@ render_prior_card <- function(sbc, envir = parent.frame()) {
   list(result = result, out = out, text = card_visible_text(out))
 }
 
-# rendered -------------------------------------------------------------------
+# rendered
 
 test_that("render_card writes one self-contained HTML file", {
   skip_card_render()
@@ -399,7 +393,7 @@ test_that("a calibration under bmm's defaults says so in both sections", {
     section, "The calibration's prior: bmm's default priors.",
     fixed = TRUE
   )
-  # the entry's reason went with its prior
+  # the entry's reason goes with its prior
   expect_no_match(section, "overflows", fixed = TRUE)
   expect_no_match(section, "No reason was given", fixed = TRUE)
   expect_match(
@@ -431,8 +425,7 @@ test_that("an own prior without a reason is printed, and says it has none", {
   expect_identical(card_unexplained_numbers(card$out, card$result), character())
 })
 
-#' The rendered card's result changed by `change`, rendered again
-#' @noRd
+# The rendered card's result changed by `change`, rendered again
 rerender <- function(change, envir = parent.frame()) {
   result <- change(rendered()$result)
   out <- file.path(withr::local_tempdir(.local_envir = envir), "card.html")
@@ -647,7 +640,7 @@ test_that("the data requirements section prints the read-off and its bar", {
   pieces <- strsplit(text, "Data requirements", fixed = TRUE)[[1L]]
   section <- sub(" Agreement .*", "", pieces[[length(pieces)]])
   expect_lt(nchar(section), nchar(text) / 2)
-  # D83: the bar is stated as a convention in the section itself
+  # the bar is stated as a convention in the section itself
   expect_match(
     section, "The read-off at r_low 0.8 is a convention, not a finding",
     fixed = TRUE
@@ -675,7 +668,7 @@ test_that("a bar no design reaches keeps its column of dashes", {
   expect_match(section, "subject\\s+all\\s+10\\s+40\\s+\u2013")
 })
 
-# the number check -----------------------------------------------------------
+# the number check
 
 test_that("the visible text decodes entities and smart quotes", {
   file <- withr::local_tempfile(fileext = ".html")
@@ -782,7 +775,7 @@ test_that("a calibration without a rule says nothing about one", {
   ))
 })
 
-# posterior checks -------------------------------------------------------------
+# posterior checks
 
 test_that("the posterior checks name their sources and their flags", {
   skip_card_render()
@@ -973,7 +966,7 @@ test_that("a re-judged stored card prints the reference design and guidance", {
   expect_identical(card_unexplained_numbers(out, result), character())
 })
 
-# the benchmark -------------------------------------------------------------
+# the benchmark
 
 # A number as the card prints it: three significant digits
 card_printed <- function(x) format(signif(x, 3), trim = TRUE)

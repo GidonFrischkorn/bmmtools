@@ -1,14 +1,9 @@
-# Tests for inverse_link(), written against
-# local/dev/spec-milestone-1-score-layer.md section 1.
-#
-# The closed forms below are written out independently of the
-# implementation on purpose: a test that calls the function it is testing
-# to compute its own expectation cannot fail. The vocabulary and the
-# closed forms come from bmm:::link_transform()
-# (bmm/R/helpers-parameters.R:81-121, bmm 1.4.1.9000, read 2026-09-07);
-# the agreement test near the bottom is what keeps the two from drifting.
+# The closed forms are written out independently of the implementation: a test
+# that calls the function under test for its expectation cannot fail. Vocabulary
+# and forms are those of bmm's link_transform(); the agreement test keeps the
+# two from drifting.
 
-# One test per link ------------------------------------------------------
+# One test per link
 
 test_that("identity returns its input unchanged", {
   x <- c(-2.5, 0, 1, 7.25)
@@ -34,9 +29,8 @@ test_that("log1p inverts to expm1", {
 })
 
 test_that("logm1 inverts to exp(x) + 1", {
-  # Measured 2026-09-07 on brms 2.23.0: brms::expp1(x) is exp(x) + 1 and
-  # brms::logm1(x) is log(x - 1). NOT log(exp(x) + 1), which the name
-  # suggests and which a first draft of the spec assumed.
+  # brms::expp1(x) is exp(x) + 1 and brms::logm1(x) is log(x - 1) (brms 2.23.0),
+  # NOT log(exp(x) + 1), which the name suggests
   x <- c(-1, 0, 2)
   expect_equal(inverse_link(x, "logm1"), exp(x) + 1)
   # The natural scale of a logm1 link is bounded below by 1. The bound is
@@ -90,7 +84,7 @@ test_that("cloglog inverts to 1 - exp(-exp(x))", {
   expect_true(all(out > 0 & out < 1))
 })
 
-# Round trips ------------------------------------------------------------
+# Round trips
 
 test_that("each link round-trips against its forward transform", {
   # forward transforms, written out from link_transform()'s
@@ -131,7 +125,7 @@ test_that("the vocabulary is the twelve links bmm's link_transform() covers", {
   )
 })
 
-# Agreement with bmm -----------------------------------------------------
+# Agreement with bmm
 
 test_that("inverse_link() agrees with bmm's own link_transform()", {
   # This is the test that catches divergence between the two tables. It
@@ -220,7 +214,7 @@ test_that("bmm_exports() is FALSE, not an error, without the package", {
   )
 })
 
-# Edge cases -------------------------------------------------------------
+# Edge cases
 
 test_that("NA is passed through at its own position", {
   x <- c(1, NA, 3)
@@ -251,13 +245,13 @@ test_that("integer input is accepted and returns double", {
 
 test_that("values outside a link's domain are passed through, not NA-ed", {
   # Deliberate: silently substituting NA would corrupt a recovery metric
-  # more quietly than an Inf a user can see (spec section 1, Errors).
+  # more quietly than an Inf a user can see
   expect_equal(inverse_link(0, "inverse"), Inf)
   expect_equal(inverse_link(-2, "sqrt"), 4)
   expect_false(is.na(inverse_link(-800, "log")))
 })
 
-# Errors -----------------------------------------------------------------
+# Errors
 
 test_that("an unknown link errors, naming the value and the vocabulary", {
   expect_error(inverse_link(1, "cauchit"), "cauchit")
@@ -284,8 +278,6 @@ test_that("a logical x errors rather than coercing silently", {
   expect_error(inverse_link(c(TRUE, FALSE), "log"), "numeric")
 })
 
-# link_of (spec 5, naming D27) -------------------------------------------
-
 test_that("link_of finds a term's link by name, then by prefix", {
   links <- c(kappa = "log", kappa2 = "softplus", thetat = "logit")
 
@@ -305,7 +297,7 @@ test_that("link_of finds a term's link by name, then by prefix", {
   )
 })
 
-# a joint link (D56) ----------------------------------------------------
+# a joint link
 
 test_that("natural_value leaves a softmax term on the link scale", {
   expect_identical(natural_value(c(-1, 0.5), "softmax"), c(-1, 0.5))

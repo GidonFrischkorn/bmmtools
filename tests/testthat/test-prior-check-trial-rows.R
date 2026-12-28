@@ -1,8 +1,7 @@
 # The per-subject prior-predictive default for models fitted to one row per
-# trial (#62). Every expected value below is worked out by hand from the
-# definitions (a (draw, subject) pair at the ceiling or floor), not read off
-# the code. Models are built by hand: bmm 1.4.2 has no trial-row model, and
-# a test against bmm's own constructors runs only where bmm has them.
+# trial. Every expected value is worked out by hand from the definitions (a
+# (draw, subject) pair at the ceiling or floor). Models are built by hand: bmm
+# 1.4.2 has no such model.
 
 trial_model <- function(cls, ..., trial_level = TRUE, response = "y") {
   stub_bmmodel(
@@ -55,7 +54,7 @@ test_that("is_trial_row() reads bmm's marker, and only it", {
   expect_false(is_trial_row(aggregated))
 })
 
-test_that("sdt_yn: the ceiling is a conjunction, all 'old' is a floor (1)", {
+test_that("sdt_yn: the ceiling is a conjunction, all 'old' is a floor", {
   model <- trial_model(c("sdt", "sdt_yn"), stimulus = "s")
   yrep <- draws_matrix(
     c(1, 1, 0, 0, 1, 1, 1, 1),
@@ -80,7 +79,7 @@ test_that("sdt_yn: the ceiling is a conjunction, all 'old' is a floor (1)", {
   expect_equal(stat(rows, "index_q95"), 0.85)
 })
 
-test_that("sdt_yn: a false alarm on a perfect hit rate is no ceiling (2)", {
+test_that("sdt_yn: a false alarm on a perfect hit rate is no ceiling", {
   model <- trial_model(c("sdt", "sdt_yn"), stimulus = "s")
   yrep <- draws_matrix(
     c(1, 1, 1, 0, 1, 1, 1, 1),
@@ -90,7 +89,7 @@ test_that("sdt_yn: a false alarm on a perfect hit rate is no ceiling (2)", {
   expect_identical(stat(rows, "ceiling_rate"), 0)
 })
 
-test_that("sdt_yn: all 'old' and all 'new' are both floor (3)", {
+test_that("sdt_yn: all 'old' and all 'new' are both floor", {
   model <- trial_model(c("sdt", "sdt_yn"), stimulus = "s")
   rows <- per_subject(model, draws_matrix(c(1, 1, 1, 1, 0, 0, 0, 0)), yn_data())
   expect_identical(stat(rows, "floor_rate"), 1)
@@ -100,7 +99,7 @@ test_that("sdt_yn: all 'old' and all 'new' are both floor (3)", {
   expect_identical(stat(rows, "floor_rate"), 0.5)
 })
 
-test_that("sdt_mafc: all correct, all wrong, mixed (4)", {
+test_that("sdt_mafc: all correct, all wrong, mixed", {
   model <- trial_model(c("sdt", "sdt_mafc"), m = 4)
   data <- data.frame(id = factor(rep(1:3, each = 2L)))
   rows <- per_subject(model, draws_matrix(c(1, 1, 0, 0, 1, 0)), data)
@@ -109,7 +108,7 @@ test_that("sdt_mafc: all correct, all wrong, mixed (4)", {
   expect_identical(stat(rows, "index_q50"), 0.5)
 })
 
-test_that("sdt_rating: AUC with ties counted one half (5)", {
+test_that("sdt_rating: AUC with ties counted one half", {
   model <- trial_model(c("sdt", "sdt_rating", "sdt_rating_standard"),
     stimulus = "s"
   )
@@ -123,7 +122,7 @@ test_that("sdt_rating: AUC with ties counted one half (5)", {
   expect_identical(stat(rows, "index_q50"), 0.875)
 })
 
-test_that("sdt_ranking: one row per rate, last rank from the draws (6)", {
+test_that("sdt_ranking: one row per rate, last rank from the draws", {
   # `m` names a column: the last rank must come from the array, not here
   model <- trial_model(c("sdt", "sdt_ranking"),
     m = "set_size",
@@ -140,7 +139,7 @@ test_that("sdt_ranking: one row per rate, last rank from the draws (6)", {
   expect_identical(stat(rows, "index_q50"), 0.5)
 })
 
-test_that("rates count subjects, not pooled trials (7)", {
+test_that("rates count subjects, not pooled trials", {
   model <- trial_model(c("sdt", "sdt_mafc"), m = 2)
   data <- data.frame(id = factor(rep(1:2, each = 3L)))
   rows <- per_subject(model, draws_matrix(c(1, 1, 1, 0, 0, 0)), data)
@@ -149,7 +148,7 @@ test_that("rates count subjects, not pooled trials (7)", {
   expect_identical(stat(rows, "floor_rate"), 0.5)
 })
 
-test_that("mpt: a floor, no ceiling and no index (8)", {
+test_that("mpt: a floor, no ceiling and no index", {
   model <- stub_bmmodel(
     "d",
     links = list(d = "logit"),
@@ -194,7 +193,7 @@ test_that("sdt_cdp: old judgments are every category but new<k>", {
   expect_identical(stat(rows, "index_q50"), 0.5)
 })
 
-test_that("a trial-row model with no entry gets NA rates (9)", {
+test_that("a trial-row model with no entry gets NA rates", {
   model <- trial_model("psychometric_function", intensity = "x")
   data <- data.frame(id = factor(rep(1:2, each = 2L)))
   yrep <- draws_matrix(c(0, 1, 1, 1), c(1, 1, 0, 0))
@@ -208,7 +207,7 @@ test_that("a trial-row model with no entry gets NA rates (9)", {
   expect_identical(stat(rows, "q95"), 1)
 })
 
-test_that("prior_check(): per subject, said once per call, no n_trials (10)", {
+test_that("prior_check(): per subject, said once per call, no n_trials", {
   model <- trial_model(c("sdt", "sdt_yn"), stimulus = "s")
   # subject 2 has no noise trial
   data <- data.frame(
@@ -242,7 +241,7 @@ test_that("prior_check(): per subject, said once per call, no n_trials (10)", {
   expect_identical(unique(out$response), "per subject")
 })
 
-test_that("an aggregated sdt_yn keeps its per-cell rows (11)", {
+test_that("an aggregated sdt_yn keeps its per-cell rows", {
   data <- data.frame(id = factor(1:2), n = c(4L, 4L), y = 0L)
   yrep <- matrix(c(0, 2, 4, 4), nrow = 2L)
   # counts 0, 2, 4, 4 out of 4: floor 1/4, ceiling 2/4; type-7 quantiles
@@ -266,7 +265,7 @@ test_that("an aggregated sdt_yn keeps its per-cell rows (11)", {
   }
 })
 
-test_that("a range given on trial rows keeps the per-cell meaning (12)", {
+test_that("a range given on trial rows keeps the per-cell meaning", {
   model <- trial_model(c("sdt", "sdt_yn"), stimulus = "s")
   data <- yn_data()
   data$y <- 0L
@@ -299,7 +298,7 @@ test_that("a user summary has no rate unit, and no n_trials message", {
   expect_identical(attr(out, "rate_unit"), NA_character_)
 })
 
-test_that("no single grouping factor gives NA rates and says so (13)", {
+test_that("no single grouping factor gives NA rates and says so", {
   model <- trial_model(c("sdt", "sdt_mafc"), m = 2)
   data <- data.frame(id = factor(rep(1:2, each = 2L)), session = 1L)
   yrep <- draws_matrix(c(1, 1, 0, 0))
@@ -328,7 +327,7 @@ test_that("formula_groups() reads bars, double bars, IDs and gr()", {
   expect_identical(formula_groups(y ~ 1), character())
 })
 
-test_that("a subject without noise trials is left out, said once (14)", {
+test_that("a subject without noise trials is left out, said once", {
   model <- trial_model(c("sdt", "sdt_yn"), stimulus = "s")
   data <- data.frame(
     id = factor(rep(1:3, each = 4L)),
@@ -364,7 +363,7 @@ test_that("one draw and one subject give rates of 0 or 1", {
   expect_identical(stat(rows, "floor_rate"), 0)
 })
 
-test_that("a new bmmtools version changes every stage key (22)", {
+test_that("a new bmmtools version changes every stage key", {
   skip_if_not_installed("bmm")
   plan <- small_validation_plan()
   key <- function(version, stage) {
@@ -378,7 +377,7 @@ test_that("a new bmmtools version changes every stage key (22)", {
   }
 })
 
-test_that("the verdict says per simulated subject (23)", {
+test_that("the verdict says per simulated subject", {
   rows <- tibble::tibble(
     prior = "default", response = "per subject",
     statistic = c("floor_rate", "ceiling_rate", "bound_rate_any"),
@@ -431,7 +430,7 @@ test_that("bmm's own trial-row constructors reach the entries", {
   expect_identical(stat(rows, "ceiling_rate"), 0.25)
 })
 
-test_that("sdt_cdp: categories are read by position, not by name (fix 1)", {
+test_that("sdt_cdp: categories are read by position, not by name", {
   model <- trial_model(c("sdt", "sdt_cdp"),
     stimulus = "s", n_new = 2, n_old = 1
   )
@@ -447,7 +446,7 @@ test_that("sdt_cdp: categories are read by position, not by name (fix 1)", {
   expect_identical(stat(reference, "index_q50"), 0.5)
 })
 
-test_that("sdt_ranking: a set-size column sets each trial's last rank (fix 2)", {
+test_that("sdt_ranking: a set-size column sets each trial's last rank", {
   model <- trial_model(c("sdt", "sdt_ranking"), m = "set_size", response = "k")
   data <- data.frame(id = factor(c(1, 1)), set_size = c(3L, 4L))
   # four categories; the target is ranked last on both trials (3rd of 3,
@@ -463,7 +462,7 @@ test_that("sdt_ranking: a set-size column sets each trial's last rank (fix 2)", 
   )
 })
 
-test_that("array models over several draws (fix: one_hot_category)", {
+test_that("array models are read over several draws", {
   model <- trial_model(c("sdt", "sdt_ranking"), m = 3, response = "k")
   data <- data.frame(id = factor(rep(1:2, each = 2L)))
   one <- function(category) one_hot(category, 3L)
@@ -482,7 +481,7 @@ test_that("array models over several draws (fix: one_hot_category)", {
   expect_identical(stat(rows, "index_q50"), 0.75)
 })
 
-test_that("the verdict text names the unit once, with single spaces (fix 3)", {
+test_that("the verdict text names the unit once, with single spaces", {
   cell <- structure(
     tibble::tibble(
       prior = "default", response = "y",

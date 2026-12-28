@@ -13,11 +13,11 @@ decision.R         35
 date.R             17
 pointer.R          3
 issue.R            12
-milestone.tests    36
-decision.tests     29
-date.tests         25
-pointer.tests      26
-issue.tests        30
+milestone.tests    15
+decision.tests     14
+date.tests         11
+pointer.tests      10
+issue.tests        22
 milestone.man      0
 decision.man       0
 date.man           2
@@ -30,4 +30,4 @@ pointer.docs       0
 issue.docs         6
 noRd               171
 superassign        9
-test_title         4
+test_title         1
