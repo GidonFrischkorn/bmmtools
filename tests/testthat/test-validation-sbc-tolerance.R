@@ -1,8 +1,7 @@
-# #63, item 1: a per-fit SBC tolerance, criteria$sbc_flagged_fits_max.
-# Nothing here fits: the plans are stand-ins and the SBC results are
-# constructed.
+# A per-fit SBC tolerance, criteria$sbc_flagged_fits_max. Nothing here fits: the
+# plans are stand-ins and the SBC results are constructed.
 
-# the SBC tolerance: validation and keys ---------------------------------
+# the SBC tolerance: validation and keys
 
 test_that("sbc_flagged_fits_max is a single share between 0 and 1", {
   for (bad in list("a", NA_real_, c(0.1, 0.2))) {
@@ -93,11 +92,10 @@ test_that("the tolerance moves the plan's hash and no stage's key", {
   expect_identical(names(moved)[moved], "data_requirements")
 })
 
-# the SBC tolerance: the verdict -----------------------------------------
+# the SBC tolerance: the verdict
 
-#' A stored SBC result with these per-fit diagnostics, and bmmtools'
-#' record of them under the bars 1.05 and 0.5
-#' @noRd
+# A stored SBC result with these per-fit diagnostics, and bmmtools' record of
+# them under the bars 1.05 and 0.5
 sbc_with_fits <- function(max_rhat, min_ess_to_rank) {
   fits <- data.frame(max_rhat = max_rhat, min_ess_to_rank = min_ess_to_rank)
   sbc <- list(default_diagnostics = fits)
@@ -110,8 +108,7 @@ sbc_with_fits <- function(max_rhat, min_ess_to_rank) {
   list(sbc = sbc)
 }
 
-#' The fits row of the SBC verdict under a tolerance
-#' @noRd
+# The fits row of the SBC verdict under a tolerance
 fits_row <- function(result, tolerated) {
   criteria <- default_validation_criteria()
   criteria$sbc_flagged_fits_max <- tolerated
@@ -146,12 +143,12 @@ test_that("the tolerance passes iff the share of flagged fits is within it", {
   expect_false(fits_row(all_bad, 0.75)$pass)
 })
 
-test_that("a tolerance of 0 judges as before: any failed check fails", {
+test_that("a tolerance of 0 fails on any failed check", {
   result <- sbc_with_fits(c(1.2, NA, rep(1.01, 18L)), rep(0.9, 20L))
   criteria <- default_validation_criteria()
   criteria$sbc_flagged_fits_max <- 0
   row <- verdict_sbc(result, criteria)[2L, ]
-  # the row of 0.3.x: the number of failed checks, no fit tolerated
+  # the number of failed checks, no fit tolerated
   expect_identical(row$value, 2)
   expect_false(row$pass)
   expect_match(row$criterion, "counts failed checks, not fits", fixed = TRUE)
@@ -180,7 +177,7 @@ test_that("without per-fit diagnostics a tolerance is not judged", {
   expect_identical(row$note, "not judged: no per-fit SBC diagnostics")
 })
 
-# the source of the per-fit checks: validation and keys -------------------
+# the source of the per-fit checks: validation and keys
 
 test_that("sbc_diagnostics_source is \"sbc\" or \"chains\"", {
   for (bad in list("x", NA_character_, 1, c("sbc", "chains"), NULL)) {
@@ -236,7 +233,7 @@ test_that("the source moves the plan's hash under chains and no stage's key", {
   expect_identical(all_stage_keys(both), all_stage_keys(plan))
 })
 
-# the source of the per-fit checks: the verdict ---------------------------
+# the source of the per-fit checks: the verdict
 
 # A stored SBC result of 20 fits whose SBC table flags none and whose
 # per-chain table flags three: fit 1 past both bars, fit 2 past the Rhat

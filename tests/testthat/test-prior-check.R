@@ -1,19 +1,11 @@
-# Tests for prior_check() and plot_prior_check(), written against the
-# spec local/dev/spec-milestone-4-prior-check.md in full.
-#
-# Three routes, and the split is deliberate. The pure functions are
-# tested on hand-built matrices with values that can be written down.
-# The wiring is tested with the mock fitter of Milestone 2 plus the
-# prior_predict_draws() method helper-prior-check.R registers, because
-# the mock *backend* has no draws (measured 2026-09-08). The prediction
-# step itself is tested on the committed fixture, which is a posterior
-# fit, not a prior-only one: it exercises the same
-# fit -> posterior_predict() -> matrix path, and nothing here claims it
-# came from a prior.
+# The pure functions run on hand-built matrices. The wiring uses the mock fitter
+# and helper-prior-check.R's prior_predict_draws() method, as the mock *backend*
+# has no draws. The prediction step runs on the committed fixture, a posterior
+# fit.
 
-# 1. the default summary ------------------------------------------------
+# the default summary
 
-test_that("default_prior_summary computes the statistics of the spec", {
+test_that("default_prior_summary computes boundary rates and quantiles", {
   out <- default_prior_summary(c(0, 10), fake_model())(known_yrep(), NULL)
 
   expect_s3_class(out, "tbl_df")
@@ -57,7 +49,7 @@ test_that("an unknown range gives NA rates and finite quantiles", {
   expect_true(all(is.finite(out$value[startsWith(out$statistic, "q")])))
 })
 
-# 2. the response range -------------------------------------------------
+# the response range
 
 test_that("response_range knows the count models by their own columns", {
   skip_if_not_installed("bmm")
@@ -94,10 +86,8 @@ test_that("response_range says NA where it has no boundary to give", {
   expect_message(unknown <- response_range(fake_model(), fake_data()))
   expect_true(is.na(unknown$ceiling))
 
-  # cswald is a response-time model too. It joined adapter_classes() in
-  # 0.2.0, and an entry there without an entry here would have sent it to
-  # the count branch, which would have reported a missing `n_trials`
-  # column rather than an absent range.
+  # cswald is a response-time model: without its name in response_range(), the
+  # count branch reports a missing `n_trials` column rather than an absent range
   for (version in c("simple", "crisk")) {
     cswald <- bmm::cswald(rt = "rt", response = "resp", version = version)
     expect_message(
@@ -118,7 +108,7 @@ test_that("a count model without its n_trials column degrades to NA", {
   expect_true(is.na(out$ceiling))
 })
 
-# 3. shaping the draws --------------------------------------------------
+# shaping the draws
 
 test_that("yrep_list names a matrix after the model's response", {
   skip_if_not_installed("bmm")
@@ -147,7 +137,7 @@ test_that("yrep_list refuses what it cannot shape", {
   expect_error(yrep_list(list(1, 2), fake_model()), "list")
 })
 
-# 4. prior sets ---------------------------------------------------------
+# prior sets
 
 test_that("prior_sets names the sets", {
   expect_identical(prior_sets(NULL), list(default = NULL))
@@ -169,7 +159,7 @@ test_that("a list of prior sets must be named", {
   )
 })
 
-# 5. wiring -------------------------------------------------------------
+# wiring
 
 test_that("one prior set fits once from the prior and records the seed", {
   mock <- prior_mock_fitter()
@@ -314,7 +304,7 @@ test_that("a failing fitter names the set and keeps the cause", {
   expect_match(conditionMessage(err$parent), "mock sampler failure")
 })
 
-# 6. validation ---------------------------------------------------------
+# validation
 
 test_that("prior_check validates its arguments", {
   mock <- prior_mock_fitter()
@@ -370,13 +360,10 @@ test_that("n_draws above what the fit holds is reported, not refused", {
   expect_s3_class(out, "bmmtools_prior_check")
 })
 
-#' The class `b` rows bmm's `default_prior()` returns for `kappa ~ 1 +
-#' cond`, with the class-level `kappa` row left empty, so that `condb` is
-#' flat by construction
-#'
-#' bmm 1.4.1 gives slopes a proper class-level prior (measured 2026-10-24:
-#' `normal(0, 1)`, from `mixture2p`'s `kappa` effects) and refills an
-#' empty user prior with it, so no real prior set leaves a slope flat.
+# The class `b` rows of bmm's `default_prior()` for `kappa ~ 1 + cond`, the
+# `kappa` class row left empty so `condb` is flat. By hand: bmm 1.4.1 gives
+# slopes a proper class-level prior and refills an empty user prior with it, so
+# no real prior set leaves a slope flat.
 flat_slope_table <- function(...) {
   data.frame(
     prior = c("", "", "", "normal(2, 1)", "logistic(0, 1)"),
@@ -426,7 +413,7 @@ test_that("a flat population-level slope is warned about", {
   )
 })
 
-# 7. the class ----------------------------------------------------------
+# the class
 
 test_that("dplyr verbs keep the class only while the contract holds", {
   mock <- prior_mock_fitter()
@@ -441,7 +428,6 @@ test_that("dplyr verbs keep the class only while the contract holds", {
 })
 
 test_that("the recovery class still round-trips through dplyr", {
-  # demote_if_incomplete() gained an argument; Milestone 1 must not move
   recovery <- recover(
     fake_estimates(c("kappa", "thetat"), estimate = c(1, 2)),
     fake_truth(c("kappa", "thetat"), true_value = c(1, 2)),
@@ -470,7 +456,7 @@ test_that("print names the model and the sets", {
   expect_match(text, "range")
 })
 
-# 8. the prediction step, on the fixture ---------------------------------
+# the prediction step, on the fixture
 
 test_that("prior_predict_draws reaches brms::posterior_predict", {
   skip_if_not_installed("brms")
@@ -554,7 +540,7 @@ test_that("the default summary reads a real predictive matrix", {
   expect_identical(unique(out$response), "y")
 })
 
-# 9. the plot -----------------------------------------------------------
+# the plot
 
 test_that("plot_prior_check returns a ggplot for every type", {
   skip_if_not_installed("ggplot2")
@@ -617,10 +603,10 @@ test_that("two prior sets give a colour scale with two levels", {
   expect_length(unique(built$data[[1L]]$colour), 2L)
 })
 
-# check_improper_priors() ------------------------------------------------
+# tests of check_improper_priors()
 
-#' A formula with cell means on one parameter, so brms writes coefficient
-#' rows that a class-level prior can cover.
+# A formula with cell means on one parameter, so brms writes coefficient rows
+# that a class-level prior can cover
 task_prior_data <- function() {
   data.frame(
     id = rep(1:3, each = 4L),
@@ -646,8 +632,8 @@ test_that("a class-level prior covers its coefficient rows", {
 })
 
 test_that("bmm's own defaults leave no slope flat", {
-  # the premise of the tests above changed with bmm 1.4.1: every slope now
-  # has a proper class-level default, so the check's silence is asserted
+  # from bmm 1.4.1 every slope has a proper class-level default, so the check's
+  # silence is asserted
   skip_if_not_installed("bmm")
   model <- bmm::mixture2p(resp_error = "y")
   skip_if(
@@ -670,8 +656,8 @@ test_that("bmm's own defaults leave no slope flat", {
   )
 })
 
-#' A prior table of cell-means coefficients for `kappa` and `thetat`, with
-#' the class-level rows given
+# A prior table of cell-means coefficients for `kappa` and `thetat`, with the
+# class-level rows given
 task_prior_table <- function(kappa = "", thetat = "") {
   data.frame(
     prior = c("", "", "", "", kappa, thetat),
@@ -698,7 +684,7 @@ test_that("a coefficient with no prior at either level is still flat", {
 })
 
 test_that("a flat slope of a dpar names its parameter too", {
-  # bmm 1.5.0 fits kappa and thetat as dpars (#52)
+  # bmm 1.5.0 fits kappa and thetat as dpars
   table <- task_prior_table()
   table$dpar <- table$nlpar
   table$nlpar <- ""
@@ -735,7 +721,7 @@ test_that("the slope check reads nothing from a table it cannot use", {
   expect_identical(improper_prior_slopes(table), character())
 })
 
-test_that("per-coefficient priors are covered as before", {
+test_that("per-coefficient priors leave no slope flat", {
   skip_if_not_installed("bmm")
 
   expect_no_warning(

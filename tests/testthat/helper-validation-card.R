@@ -1,9 +1,7 @@
-# The typed-number check of spec 26 (render_card(), 26.2 and 26.3): every
-# number a rendered card prints must come from the result it was rendered
-# from. 26.3 sources this file to check the article cards.
+# The typed-number check of render_card(): every number a rendered card prints
+# must come from the result it was rendered from
 
-#' The text a reader sees: no head, scripts, styles or tags
-#' @noRd
+# The text a reader sees: no head, scripts, styles or tags
 card_visible_text <- function(file) {
   html <- paste(readLines(file, warn = FALSE), collapse = "\n")
   html <- gsub("(?s)<head>.*?</head>", " ", html, perl = TRUE)
@@ -22,16 +20,14 @@ card_visible_text <- function(file) {
   gsub("[[:space:]]+", " ", html)
 }
 
-#' The numbers in a text, leaving out those inside names, versions,
-#' issue references and decision numbers
-#' @noRd
+# The numbers in a text, leaving out those inside names, versions, issue
+# references and decision numbers
 card_number_tokens <- function(text) {
   pattern <- "(?<![\\w.#-])-?[0-9]+(?:\\.[0-9]+)?(?:[eE][-+]?[0-9]+)?(?![\\w.])"
   unlist(regmatches(text, gregexpr(pattern, text, perl = TRUE)))
 }
 
-#' Whether a printed token is one of `values` rounded to its precision
-#' @noRd
+# Whether a printed token is one of `values` rounded to its precision
 card_token_explained <- function(token, values) {
   values <- values[is.finite(values)]
   if (length(values) == 0L) {
@@ -55,8 +51,7 @@ card_token_explained <- function(token, values) {
   any(abs(values - t) <= tol)
 }
 
-#' The numeric values of a list, recursively
-#' @noRd
+# The numeric values of a list, recursively
 card_numeric_values <- function(x) {
   if (is.data.frame(x)) x <- as.list(x)
   if (is.list(x)) {
@@ -65,8 +60,7 @@ card_numeric_values <- function(x) {
   if (is.numeric(x) || is.logical(x)) as.double(x) else numeric()
 }
 
-#' The strings of a list, recursively, with dates and times formatted
-#' @noRd
+# The strings of a list, recursively, with dates and times formatted
 card_strings <- function(x) {
   if (inherits(x, c("POSIXt", "Date"))) {
     return(format(x))
@@ -78,15 +72,10 @@ card_strings <- function(x) {
   if (is.character(x) || is.factor(x)) as.character(x) else character()
 }
 
-#' The numbers on a rendered card that the result does not explain
-#'
-#' A number is explained when it rounds a stored value (the numbers, the
-#' verdicts, the stage times, the run record and the plan's scalar
-#' fields) or appears in a string the result stores (versions, dates,
-#' criteria, notes, design labels, the calibration's prior rows). With a
-#' benchmark record, its numbers explain the Performance section: the
-#' summary, its times in milliseconds, the design and the machine.
-#' @noRd
+# The numbers on a rendered card that the result does not explain. A number is
+# explained when it rounds a stored value or appears in a string the result
+# stores; with a benchmark record, that record's numbers explain the Performance
+# section.
 card_unexplained_numbers <- function(file, result, benchmark = NULL) {
   plan <- result$plan
   changes <- result$changes
@@ -162,9 +151,8 @@ card_unexplained_numbers <- function(file, result, benchmark = NULL) {
   tokens[!explained]
 }
 
-#' The prose of a Quarto template: no code chunks, no inline code, no
-#' front-matter fences, no blank lines
-#' @noRd
+# The prose of a Quarto template: no code chunks, no inline code, no
+# front-matter fences, no blank lines
 card_template_prose <- function(file) {
   lines <- readLines(file, warn = FALSE)
   fence <- grepl("^```", lines)
