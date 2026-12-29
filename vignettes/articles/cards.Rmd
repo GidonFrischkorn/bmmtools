@@ -14,12 +14,19 @@ from_root <- function(path) {
 read_card <- function(file) {
   read <- function() {
     summary <- jsonlite::read_json(file, simplifyVector = FALSE)
+    object <- function(value) is.list(value) && !is.null(names(value))
+    if (!object(summary)) stop("it is not a JSON object.")
     # `[[ ]]` throughout: `$` would take model_version for a missing model
     field <- function(value, name) {
+      if (is.null(value)) stop("it lacks the field ", name, ".")
       if (!is.character(value) || length(value) != 1L || !nzchar(value)) {
-        stop("it lacks the field ", name, ".")
+        stop("the field ", name, " is not one non-empty string.")
       }
       value
+    }
+    schema <- field(summary[["schema_version"]], "schema_version")
+    if (schema != "1") {
+      stop("its schema_version is ", schema, ", and this page reads 1 only.")
     }
     # written by every summary, null when there is nothing to say
     optional <- function(name) {
@@ -31,9 +38,18 @@ read_card <- function(file) {
       value
     }
     headline <- summary[["headline"]]
-    start <- Filter(
-      function(row) identical(row[["when"]], "start"), summary[["run_record"]]
-    )
+    if (is.null(headline)) stop("it lacks the field headline.")
+    if (!object(headline)) stop("the field headline is not an object.")
+    stages <- summary[["stages"]]
+    if (is.null(stages)) stop("it lacks the field stages.")
+    # when the last stage finished: the run record times the last call, which
+    # after a resume may have read everything
+    finished <- unlist(lapply(stages, function(stage) {
+      if (!identical(stage[["stage"]], "run_record") &&
+            !is.null(stage[["finished"]])) {
+        field(stage[["finished"]], "stages.finished")
+      }
+    }))
     card <- list(
       model = field(summary[["model"]], "model"),
       state = field(headline[["state"]], "headline.state"),
@@ -42,13 +58,7 @@ read_card <- function(file) {
       bmm_ref = optional("bmm_ref"),
       bmmtools = field(summary[["bmmtools_version"]], "bmmtools_version"),
       judged_by = optional("judged_by"),
-      date = substr(
-        field(
-          if (length(start)) start[[1L]][["timestamp"]],
-          "run_record.timestamp"
-        ),
-        1L, 10L
-      )
+      date = if (length(finished)) substr(max(finished), 1L, 10L) else "\u2013"
     )
     if (!file.exists(sub("\\.json$", ".html", file))) {
       stop("it has no card page (.html) beside it.")
@@ -87,8 +97,9 @@ card_table <- function(folder) {
           paste0(", judged by ", judged)
         }
       ),
-      Run = card$date,
-      Links = paste0("[page](", link, ".html), [JSON](", link, ".json)")
+      `Run finished` = card$date,
+      Links = paste0("[page](", link, ".html), [JSON](", link, ".json)"),
+      check.names = FALSE
     )
   })
   do.call(rbind, rows)
@@ -97,39 +108,39 @@ released <- card_table("")
 development <- card_table("develop")
 ```
 
-A validation card is a report on checks of one measurement model. Such a model
+A validation card reports checks of one measurement model. Such a model
 describes the responses in a task with a few parameters, such as how strong a
 memory is. The checks simulate data from known parameter values, fit the model
-and compare. The card asks: does the fitted model give back what went into the
-data?
+and compare. The card asks: does the fitted model give back what went in?
 
 A validation plan sets the simulated study designs (numbers of participants
-and trials), the true values and the criteria. A criterion is a bar that a
-number must meet. Each check is one stage of the run. One stage, the
-calibration, tests whether the stated uncertainty is right. A plan can set
-priors (assumptions about parameters before seeing data) for the calibration.
-The recovery stage, which compares estimates with true values, uses bmm's
-default priors. The headline sums up the stages.
+and trials), the true values and the criteria, the bars that numbers must
+meet. Each check is one stage of the run. The calibration stage tests whether
+the stated uncertainty is right. Its method is simulation-based calibration
+(SBC), and a headline calls it "Implementation (SBC)". A plan can set priors
+(assumptions about parameters before seeing data) for it. The recovery stage,
+which compares estimates with true values, uses bmm's default priors.
 
 **Validated** means that every stage that counts for the headline met its
 criteria. A plan has a version and a hash (a code that identifies its
 content). It can leave a criterion, or which stages count, open. The bmmtools
-version that judged the result then fills it in. The table names that version
-where it differs from the run's ("judged by"). So *validated* holds for the
-named plan and that version, not for others. The card prints every
-criterion and says which stages are reported without counting.
+version that judges the result fills these in and decides how each criterion
+is computed, so a later version can give the same run another verdict. The
+card then gives both headlines, and the table names the later version ("judged
+by"). So *validated* holds for the named plan and judging version only. The
+card prints every criterion and which stages are reported without counting.
 
 **Not validated** means that the run finished and a counting stage did not
 meet a criterion. The headline names the stage. This is not a verdict on every
 use of the model.
 
-A headline can also read *incomplete*, when a required stage that applies to
-the model did not run to a result for this plan. It reads *not judged* when no
+A headline can read *incomplete*, when a required stage that applies to the
+model did not run to a result for this plan. It reads *not judged* when no
 criterion of a counting stage failed but at least one could not be evaluated.
 A validated card can hold criteria that were not evaluated, in stages that do
 not count.
 
-All data behind a card are simulated, so a card does not show that the model
+All data behind a card are simulated, so it does not show that the model
 describes how people behave.
 
 ```{r released, echo = FALSE, results = "asis"}

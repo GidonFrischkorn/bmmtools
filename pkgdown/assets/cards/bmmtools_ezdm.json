@@ -8,7 +8,7 @@
   "bmmtools_version": "0.3.0",
   "contract_version": null,
   "prior_set_version": null,
-  "generated": "2026-12-28",
+  "generated": "2026-12-29",
   "written_by": "0.3.1.9000",
   "judged_by": "0.3.1.9000",
   "plan": {
@@ -23,6 +23,11 @@
     "state": "validated",
     "stages": [],
     "text": "validated at plan 0.2.0 (hash b9cd0863)"
+  },
+  "run_headline": {
+    "state": "not validated",
+    "stages": ["sbc", "computation"],
+    "text": "complete, not validated (stages Implementation (SBC), Computation)"
   },
   "stages": [
     {
@@ -186,7 +191,7 @@
           "criterion": "at most a share of 0.05 of the fits with a failed check (Rhat above 1.05, rank ESS ratio below 0.5, or missing diagnostics, from SBC's Rhat and ESS of each fit's draws taken as one chain); the value is the share of fits flagged, and a fit that fails two checks counts once",
           "value": 0.05,
           "pass": true,
-          "note": "5 of 100 fits flagged; the plan allows up to 0.05 (5 of 100)"
+          "note": "5 of 100 fits flagged; the criterion allows up to 0.05 (5 of 100)"
         }
       ],
       "numbers": [

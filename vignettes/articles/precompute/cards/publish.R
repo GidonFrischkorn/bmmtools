@@ -10,9 +10,10 @@
 # or for one other stored result:
 #   Rscript <this script> <id> <result> [develop]
 #
-# Both files are made in a temporary directory and checked there for paths
-# and names of a machine. They are copied to the website only when both pass,
-# so a run that fails leaves an earlier publication as it was.
+# The two files of a card are made in a temporary directory and checked there
+# for paths and names of a machine. They are copied to the website only when
+# both pass. Each card is published or not on its own, and one that is not
+# leaves an earlier publication of it as it was.
 
 stopifnot(file.exists("DESCRIPTION"))
 devtools::load_all()
@@ -40,7 +41,8 @@ if (length(args) > 0L) {
 # doubles the backslash
 paths <- c(
   normalizePath("."), normalizePath("~"), tempdir(), normalizePath(tempdir()),
-  "/Users/", "/home/", "/private/", "/var/folders/", "/tmp/", "C:\\Users",
+  "/Users/", "/home/", "/private/", "/var/folders/", "/tmp/", "/Volumes/",
+  "/mnt/", "/root/", "C:\\Users",
   "C:\\\\Users"
 )
 # whole words only: a short node name such as "Mac" is part of "Machine"
@@ -106,7 +108,8 @@ publish_card <- function(id, folder, result) {
     found <- machine_strings(staged[[i]])
     if (length(found) > 0L) {
       stop(targets[[i]], " would contain ",
-        paste0("\"", found, "\"", collapse = ", "), "; nothing is published.",
+        paste0("\"", found, "\"", collapse = ", "),
+        "; this card is not published.",
         call. = FALSE
       )
     }

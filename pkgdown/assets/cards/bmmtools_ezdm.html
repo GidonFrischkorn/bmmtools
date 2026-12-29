@@ -2224,6 +2224,7 @@ vertical-align: -.125em;
 
 
 <p><strong>ezdm</strong>: validated at plan 0.2.0 (hash b9cd0863).</p>
+<p>When it was run, bmmtools 0.3.0 judged it: complete, not validated (stages Implementation (SBC), Computation).</p>
 <p>The word <em>validated</em> means every stage below that gates the headline met the criterion printed beside it, under the plan whose version and hash are named here; it is not a claim about any other plan.</p>
 <section id="run-and-plan" class="level2">
 <h2 class="anchored" data-anchor-id="run-and-plan">Run and plan</h2>
@@ -2313,8 +2314,8 @@ vertical-align: -.125em;
 </tr>
 </tbody>
 </table>
-<p>The run was resumed: Started and Seconds are those of its last call, and each stage below gives its own time.</p>
-<p>The plan’s designs, each run 10 times under the seed 2603:</p>
+<p>The run was resumed: Started and Seconds are those of its last call. The time of a stage below is that of the call that finished it, without fits read from an earlier call.</p>
+<p>The designs of the recovery grid, each run 10 times under the seed 2603:</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -2349,6 +2350,7 @@ vertical-align: -.125em;
 </tr>
 </tbody>
 </table>
+<p>The sampler settings of the recovery fits:</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -2382,6 +2384,7 @@ vertical-align: -.125em;
 </section>
 <section id="verdicts" class="level2">
 <h2 class="anchored" data-anchor-id="verdicts">Verdicts</h2>
+<p>The run was made with bmmtools 0.3.0 and is judged here by bmmtools 0.3.1.9000. Criteria that the plan does not set, and the way each criterion is computed, are those of the judging version, so a verdict can differ from the one given when the run was made.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 5%">
@@ -2429,7 +2432,7 @@ vertical-align: -.125em;
 <td style="text-align: left;">at most a share of 0.05 of the fits with a failed check (Rhat above 1.05, rank ESS ratio below 0.5, or missing diagnostics, from SBC’s Rhat and ESS of each fit’s draws taken as one chain); the value is the share of fits flagged, and a fit that fails two checks counts once</td>
 <td style="text-align: left;">0.05</td>
 <td style="text-align: left;">met</td>
-<td style="text-align: left;">5 of 100 fits flagged; the plan allows up to 0.05 (5 of 100)</td>
+<td style="text-align: left;">5 of 100 fits flagged; the criterion allows up to 0.05 (5 of 100)</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Recovery</td>
@@ -2572,6 +2575,7 @@ vertical-align: -.125em;
 <h3 class="anchored" data-anchor-id="prior-predictive">Prior predictive</h3>
 <p>Reported without gating the headline, by default.</p>
 <p>Ran in 1.44 seconds.</p>
+<p>The plan’s design and sampler for this check: 20 subjects, 50 trials, 500 draws, 2 chains, 1000 iterations, seed 2604.</p>
 <p>Mean RT is judged against a plausibility range of 0.15 to 5 s, the owner’s convention and not a bound of the response: bmm’s predictions for ezdm give mean RT only, not accuracy.</p>
 <p>The verdict is judged on the draws under the calibration’s prior (listed in the calibration’s section); the draws under bmm’s default priors are reported, not judged.</p>
 <table class="caption-top table">
@@ -2620,7 +2624,8 @@ vertical-align: -.125em;
 <section id="implementation-sbc" class="level3">
 <h3 class="anchored" data-anchor-id="implementation-sbc">Implementation (SBC)</h3>
 <p>Ran in 304 seconds.</p>
-<p>The plan lets a share of the calibration’s fits fail a convergence check (an Rhat or rank ESS past its bar, or a missing diagnostic); a fit that fails two checks counts once. Here: 5 of 100 fits flagged; the plan allows up to 0.05 (5 of 100).</p>
+<p>The plan’s design and sampler for this check: 20 subjects, 50 trials, 100 simulated data sets, 2 chains, 500 iterations, seed 2605.</p>
+<p>The criterion lets a share of the calibration’s fits fail a convergence check (an Rhat or rank ESS past its bar, or a missing diagnostic); a fit that fails two checks counts once. The plan does not set this share; it is the default of bmmtools 0.3.1.9000. Here: 5 of 100 fits flagged; the criterion allows up to 0.05 (5 of 100).</p>
 <p>The per-fit checks read SBC’s statistics, which join a fit’s chains into one sequence; chains that settle in different places can pass them.</p>
 <p>The calibration’s prior: these rows, in place of bmm’s defaults for the parameters they name.</p>
 <table class="caption-top table">
