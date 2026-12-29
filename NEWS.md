@@ -2,15 +2,24 @@
 
 * The package website has a new page, "Validation cards", with its own entry
   in the navigation bar. It explains what a card says and lists each published
-  card with its model, headline, bmm and bmmtools versions and run date, and
+  card with its model, headline, bmm and bmmtools versions and the date its run finished, and
   links to the card and to its JSON summary. Cards of development builds of
   bmm are listed apart. The first two cards are those of `ezdm` and
   `mixture2p` (#9).
 
 * `render_card()` printed whole numbers and sampler settings rounded to three
   digits: a seed of 2603 read 2600, and `adapt_delta = 0.9995` read 1. Both
-  are now printed in full. The card also gives its start time in UTC and says
-  when a run was resumed. Render a card again to correct it (#9).
+  are now printed in full. The card also gives its start time in UTC, says
+  when a run was resumed, whether the plan set the calibration's tolerance,
+  what a judgement by another version means, and the design of the prior check
+  and the calibration. The verdict note says "the criterion allows", not "the
+  plan allows". Render a card again to correct it (#9).
+
+* A result judged again with `rejudge_validation()` keeps the headline the run
+  was given, as `run_headline`. `render_card()` prints it under the headline,
+  and `write_card_summary()` writes it beside `headline`. A result judged and
+  saved by an earlier bmmtools has none: judge the run's own result again
+  (#9).
 
 * A result of an older bmmtools, judged again with `rejudge_validation()`, no
   longer calls a stage "not built" that your bmmtools has: its status is
