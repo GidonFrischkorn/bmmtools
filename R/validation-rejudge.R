@@ -32,8 +32,11 @@
 #' @param result A `bmmtools_validation`, its `result.rds`, or the
 #'   directory it was run in.
 #'
-#' @return The result, with the recomputed parts and `judged_by`, the
-#'   version of bmmtools that judged it (a string). The run's own version
+#' @return The result, with the recomputed parts, `judged_by`, the
+#'   version of bmmtools that judged it (a string), and `run_headline`, the
+#'   `headline` the result had when it came from the run. Judging it again
+#'   keeps that first one. A result judged before by a bmmtools that did not
+#'   keep it gets no `run_headline`. The run's own version
 #'   stays in `run_info$bmmtools_version`; the card prints "Judged by
 #'   bmmtools" with `judged_by` when the two differ, and
 #'   [write_card_summary()] writes it as `judged_by`. An error while
@@ -87,6 +90,9 @@ rejudge_validation <- function(result) {
     )
   }
   out <- derived$result
+  # the headline the run was given, taken once: a result judged before without
+  # keeping it no longer says what that headline was
+  if (is.null(result[["judged_by"]])) out$run_headline <- result$headline
   out$judged_by <- package_version_string("bmmtools")
   out
 }

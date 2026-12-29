@@ -62,6 +62,23 @@ test_that("judged_by is the judge the result stored, or null", {
   expect_identical(summary_of(stored)$judged_by, "99.0.0")
 })
 
+test_that("the summary gives the headline the run was given, or null", {
+  skip_card_summary()
+  fresh <- summary_base_result()
+  json <- summary_of(fresh)
+  expect_true("run_headline" %in% names(json))
+  expect_null(json$run_headline)
+
+  stored <- fresh
+  stored$run_headline <- list(
+    state = "not validated", stages = "sbc", text = "the run's"
+  )
+  expect_identical(
+    summary_of(stored)$run_headline,
+    list(state = "not validated", stages = list("sbc"), text = "the run's")
+  )
+})
+
 test_that("the summary has the schema's keys, in order, with their types", {
   skip_card_summary()
   result <- summary_base_result()
@@ -70,7 +87,8 @@ test_that("the summary has the schema's keys, in order, with their types", {
   expect_named(json, c(
     "schema_version", "card", "model", "model_version", "bmm_version",
     "bmm_ref", "bmmtools_version", "contract_version", "prior_set_version",
-    "generated", "written_by", "judged_by", "plan", "headline", "stages",
+    "generated", "written_by", "judged_by", "plan", "headline", "run_headline",
+    "stages",
     "data_requirements", "guidance", "agreement", "run_record", "changes",
     "benchmark"
   ))

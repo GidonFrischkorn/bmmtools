@@ -896,6 +896,7 @@ test_that("the card names a judging bmmtools other than the run's", {
     small_validation_plan(), dir, validation_mock_fitter()
   )
   run <- result$run_info$bmmtools_version[[1L]]
+  result$run_headline <- result$headline
   cases <- list(
     absent = list(judged_by = NULL, shown = FALSE),
     same = list(judged_by = run, shown = FALSE),
@@ -915,6 +916,10 @@ test_that("the card names a judging bmmtools other than the run's", {
     )
     expect_identical(
       grepl("Judged by", text, fixed = TRUE), cases[[case]]$shown,
+      info = case
+    )
+    expect_identical(
+      grepl("When it was run", text, fixed = TRUE), cases[[case]]$shown,
       info = case
     )
     # the run's own version is printed whatever judged it
@@ -1674,16 +1679,19 @@ test_that("the card prints the plan's values and the run's time as they are", {
     seed = 2603,
     sampler = list(
       iter = 100000, adapt_delta = 0.9995,
-      control = list(max_treedepth = 100000)
+      control = list(max_treedepth = 100000),
+      stages = list(2, 3), extra = list(), mixed = list(a = 1, 2)
     )
   )
   dir <- withr::local_tempdir()
   result <- mock_validation(plan, dir, validation_mock_fitter())
-  result$verdicts$value[1:2] <- c(123456, 0.123456)
+  result$verdicts$value[1:4] <- c(123456, 0.123456, 200000.4, 1.234e-7)
   # an instant without a time zone of its own, as Sys.time() records it
   started <- as.POSIXct("2026-01-01 12:00:00", tz = "UTC")
   attr(started, "tzone") <- ""
   result$run_info$timestamp[] <- started
+  result$run_info$timestamp[result$run_info$when == "end"] <- started + 3600
+  version <- result$run_info$bmmtools_version[[1L]]
 
   shown <- c(
     seed = "under the seed 2603:",
@@ -1692,25 +1700,57 @@ test_that("the card prints the plan's values and the run's time as they are", {
     iterations = "iter 100000 ",
     "sampler setting" = "adapt_delta 0.9995 ",
     "nested sampler setting" = "control max_treedepth = 100000 ",
+    "unnamed list" = "stages 2, 3 ",
+    "empty list" = paste0("extra ", "\u2013", " "),
+    "partly named list" = "mixed a = 1, 2 ",
+    "large number that is not whole" = " 200000 ",
+    "small number" = " 1.23e-07 ",
+    "grid's owner" = "designs of the recovery grid",
+    "sampler's owner" = "The sampler settings of the recovery fits",
+    "tolerance note" = "the criterion allows up to 0.05",
     "whole number" = " 123456 ",
     "rounded estimate" = " 0.123 ",
     started = "Started 2026-01-01 12:00:00 UTC "
   )
   resumed_sentence <- paste(
-    "The run was resumed: Started and Seconds are those of its last call,",
-    "and each stage below gives its own time."
+    "The run was resumed: Started and Seconds are those of its last call.",
+    "The time of a stage below is that of the call that finished it,",
+    "without fits read from an earlier call."
   )
-  # one render per row: the time zone of the rendering machine, and whether
-  # a stage was read from an earlier run
+  plan_does_not_set <- paste(
+    "The plan does not set this share; it is the default of bmmtools",
+    version
+  )
+  judged <- paste0(
+    "The run was made with bmmtools ", version,
+    " and is judged here by bmmtools 9.9.9."
+  )
+  # one render per row: the time zone of the rendering machine; whether a
+  # stage was read from an earlier run; and, in the second, a result judged
+  # by another version under a plan that sets the tolerance, lacks the prior
+  # check's entry and lacks the calibration's iterations
   cases <- data.frame(
-    tz = c("Pacific/Auckland", "America/New_York"), resumed = c(FALSE, TRUE)
+    tz = c("Pacific/Auckland", "America/New_York"), second = c(FALSE, TRUE)
   )
+  seeds <- plan$seeds
+  design <- "The plan's design and sampler for this check: "
   for (i in seq_len(nrow(cases))) {
     withr::local_envvar(TZ = cases$tz[[i]])
-    result$stages$resumed <- result$stages$stage == "recovery" &
-      cases$resumed[[i]]
+    second <- cases$second[[i]]
+    case_result <- result
+    case_result$stages$resumed <- result$stages$stage == "recovery" & second
+    if (second) {
+      case_result$judged_by <- "9.9.9"
+      case_result$plan$criteria$sbc_flagged_fits_max <- 0.05
+      case_result$plan$prior_check <- NULL
+      case_result$plan$sbc$sampler$iter <- NULL
+    }
+    # carried by both; only the judged one has a sentence for it
+    case_result$run_headline <- list(
+      state = "not validated", stages = "sbc", text = "the run's headline"
+    )
     out <- file.path(dir, paste0("card-", i, ".html"))
-    render_card(result, out)
+    render_card(case_result, out)
     text <- card_visible_text(out)
     for (case in names(shown)) {
       expect_match(
@@ -1718,9 +1758,50 @@ test_that("the card prints the plan's values and the run's time as they are", {
         fixed = TRUE, info = paste(case, cases$tz[[i]])
       )
     }
-    expect_identical(
-      grepl(resumed_sentence, text, fixed = TRUE), cases$resumed[[i]],
-      info = paste("resumed sentence", cases$resumed[[i]])
+    present <- c(
+      resumed_sentence, judged, "The plan sets this share.", paste0(
+        "When it was run, bmmtools ", version, " judged it: the run's headline."
+      ), paste0(
+        design, "4 subjects, 4 trials, 5 simulated data sets, 2 chains, ",
+        "seed ", seeds[["sbc"]], "."
+      )
     )
+    absent <- c(
+      plan_does_not_set, paste0(
+        design, "3 subjects, 4 trials, 8 draws, 2 chains, 1000 iterations, ",
+        "seed ", seeds[["prior_predictive"]], "."
+      ), paste0(
+        design, "4 subjects, 4 trials, 5 simulated data sets, 2 chains, ",
+        "500 iterations, seed ", seeds[["sbc"]], "."
+      )
+    )
+    if (!second) {
+      swap <- present
+      present <- absent
+      absent <- swap
+    }
+    for (sentence in present) {
+      expect_match(text, sentence, fixed = TRUE, info = cases$tz[[i]])
+    }
+    for (sentence in absent) {
+      expect_no_match(text, sentence, fixed = TRUE, info = cases$tz[[i]])
+    }
   }
+})
+
+test_that("the card says of a setting that is a function only that it is one", {
+  skip_card_render()
+  plan <- small_validation_plan(
+    sampler = list(init = function() 0, nested = list(f = function() 1))
+  )
+  dir <- withr::local_tempdir()
+  result <- mock_validation(plan, dir, validation_mock_fitter())
+  # judged by another version, without the run's headline: none is guessed
+  result$judged_by <- "9.9.9"
+  out <- file.path(dir, "card.html")
+  render_card(result, out)
+  text <- card_visible_text(out)
+  expect_no_match(text, "When it was run", fixed = TRUE)
+  expect_match(text, "init a function ", fixed = TRUE)
+  expect_match(text, "nested f = a function ", fixed = TRUE)
 })

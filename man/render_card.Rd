@@ -87,7 +87,9 @@ The template prints no number of its own: every number on the card is
 read off the result or, in the "Performance" section, off the
 \code{benchmark} record given to \code{render_card()}. It only formats them
 (microseconds as milliseconds, counts of rows), so a card always
-describes the run it was rendered from.
+describes the run it was rendered from. Whole numbers and sampler settings
+are printed in full, other numbers to three significant digits, or to more
+where a label needs it.
 
 The reference the agreement stage compared with is named by the
 \code{source}, \code{package}, \code{version}, \code{call} and \code{date} that
@@ -99,7 +101,9 @@ five as they are.
 
 A result that \code{\link[=rejudge_validation]{rejudge_validation()}} judged with another bmmtools than
 the one of the run has its \code{judged_by}, and the card names that version
-beside the run's software.
+beside the run's software. It says under the verdicts what a judgement by
+another version means, and under the headline which headline the run was
+given, when the result has its \code{run_headline}.
 }
 \section{Requirements}{
 

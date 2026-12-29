@@ -126,7 +126,7 @@ test_that("the tolerance passes iff the share of flagged fits is within it", {
   expect_identical(at$value, 2 / 20)
   expect_true(at$pass) # the boundary: 2 / 20 == 0.10 passes
   expect_identical(
-    at$note, "2 of 20 fits flagged; the plan allows up to 0.1 (2 of 20)"
+    at$note, "2 of 20 fits flagged; the criterion allows up to 0.1 (2 of 20)"
   )
   expect_match(at$criterion, "a fit that fails two checks counts once")
   expect_false(fits_row(result, 0.05)$pass) # allows 1 of 20
@@ -162,7 +162,7 @@ test_that("a tolerance of 0 fails on any failed check", {
   expect_identical(row$value, 0.1)
   expect_false(row$pass)
   expect_identical(
-    row$note, "2 of 20 fits flagged; the plan allows up to 0.05 (1 of 20)"
+    row$note, "2 of 20 fits flagged; the criterion allows up to 0.05 (1 of 20)"
   )
   # 1 of 20, the most the default allows, passes
   one <- sbc_with_fits(c(1.2, rep(1.01, 19L)), rep(0.9, 20L))
@@ -265,9 +265,9 @@ test_that("the source is the only thing that changes the checks row", {
     "sbc", 0, 0, TRUE, NA,
     "chains", 0, 4, FALSE, NA,
     "sbc", 0.1, 0, TRUE,
-    "0 of 20 fits flagged; the plan allows up to 0.1 (2 of 20)",
+    "0 of 20 fits flagged; the criterion allows up to 0.1 (2 of 20)",
     "chains", 0.1, 3 / 20, FALSE,
-    "3 of 20 fits flagged; the plan allows up to 0.1 (2 of 20)"
+    "3 of 20 fits flagged; the criterion allows up to 0.1 (2 of 20)"
   )
   for (i in seq_len(nrow(cases))) {
     case <- cases[i, ]

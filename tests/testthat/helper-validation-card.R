@@ -140,6 +140,7 @@ card_unexplained_numbers <- function(file, result, benchmark = NULL) {
     card_strings(result$verdicts[c("title", "criterion", "note")]),
     result$headline$text,
     result$judged_by,
+    result$run_headline$text,
     card_strings(result$numbers[c("condition", "level", "term", "metric")]),
     if (!is.null(changes)) {
       c(attr(changes, "old_bmm"), attr(changes, "new_bmm"))

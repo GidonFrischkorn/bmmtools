@@ -30,7 +30,9 @@
 #' read off the result or, in the "Performance" section, off the
 #' `benchmark` record given to `render_card()`. It only formats them
 #' (microseconds as milliseconds, counts of rows), so a card always
-#' describes the run it was rendered from.
+#' describes the run it was rendered from. Whole numbers and sampler settings
+#' are printed in full, other numbers to three significant digits, or to more
+#' where a label needs it.
 #'
 #' The reference the agreement stage compared with is named by the
 #' `source`, `package`, `version`, `call` and `date` that
@@ -42,7 +44,9 @@
 #'
 #' A result that [rejudge_validation()] judged with another bmmtools than
 #' the one of the run has its `judged_by`, and the card names that version
-#' beside the run's software.
+#' beside the run's software. It says under the verdicts what a judgement by
+#' another version means, and under the headline which headline the run was
+#' given, when the result has its `run_headline`.
 #'
 #' @param result A `bmmtools_validation`, its `result.rds`, or the
 #'   directory it was run in.

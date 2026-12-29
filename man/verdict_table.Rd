@@ -34,8 +34,8 @@ without a known range.
 ECDF band, and at most a share \code{sbc_flagged_fits_max} (0.05) of the
 fits failing a check (a high Rhat, a low rank ESS or missing
 diagnostics), a fit failing two counted once; the value is that share
-and the note gives the count ("3 of 100 fits flagged; the plan allows
-up to 0.05 (5 of 100)"). With \code{sbc_flagged_fits_max = 0} the second
+and the note gives the count ("3 of 100 fits flagged; the criterion
+allows up to 0.05 (5 of 100)"). With \code{sbc_flagged_fits_max = 0} the second
 row asks for no failed check in any fit, and its value is the number
 of failed checks, so a fit that fails two counts twice. The checks
 read the Rhat and ESS that

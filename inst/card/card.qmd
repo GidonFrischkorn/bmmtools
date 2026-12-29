@@ -37,7 +37,11 @@ fmt <- function(x) {
     } else if (is.finite(v) && v == round(v)) {
       format(v, trim = TRUE, scientific = FALSE, digits = 15)
     } else {
-      format(signif(v, 3), trim = TRUE)
+      # from 1 up, a rounded number is not written as a power of ten
+      format(
+        signif(v, 3),
+        trim = TRUE, scientific = if (abs(v) >= 1) FALSE else NA
+      )
     }
   }, character(1), USE.NAMES = FALSE)
 }
@@ -109,6 +113,12 @@ by_plan <- intersect(ungated, names(plan$gating))
 by_default <- setdiff(ungated, by_plan)
 extra_gated <- names(gates)[runs & !stages$required & gates]
 regated <- length(ungated) + length(extra_gated) > 0L
+# a result judged again after the run by another bmmtools says which one
+# made its numbers and verdicts; the run's own version stays beside it
+judged_by <- result$judged_by
+if (identical(as.character(judged_by), as.character(start$bmmtools_version))) {
+  judged_by <- NULL
+}
 scope <- if (regated) {
   "every stage below that gates the headline"
 } else {
@@ -117,6 +127,19 @@ scope <- if (regated) {
 ```
 
 **`r plan$model_name`**: `r result$headline$text`.
+
+```{r run-headline}
+#| results: asis
+# a judged result keeps the headline the run was given, unless it was judged
+# before that was recorded
+if (!is.null(judged_by) && !is.null(result$run_headline)) {
+  cat(
+    "\nWhen it was run, bmmtools ", as.character(start$bmmtools_version),
+    " judged it: ", result$run_headline$text, ".\n",
+    sep = ""
+  )
+}
+```
 
 The word *validated* means `r scope` met the criterion
 printed beside it, under the plan whose version and hash are named here;
@@ -140,12 +163,6 @@ reference <- if (!is.null(result$reference_trials)) {
   }
   paste0(fmt(result$reference_trials), " trials and more (", why, ")")
 }
-# a result judged again after the run by another bmmtools says which one
-# made its numbers and verdicts; the run's own version stays beside it
-judged_by <- result$judged_by
-if (identical(as.character(judged_by), as.character(start$bmmtools_version))) {
-  judged_by <- NULL
-}
 md_table(data.frame(
   field = c(
     "Model", "Plan version", "Plan hash", "Defaults",
@@ -167,8 +184,9 @@ md_table(data.frame(
 ))
 if (any(stages$resumed %in% TRUE)) {
   cat(
-    "\nThe run was resumed: Started and Seconds are those of its last call,",
-    "and each stage below gives its own time.\n"
+    "\nThe run was resumed: Started and Seconds are those of its last call.",
+    "The time of a stage below is that of the call that finished it,",
+    "without fits read from an earlier call.\n"
   )
 }
 ```
@@ -184,8 +202,8 @@ if (identical(result$generator, "bmm::simulate_data")) {
 }
 ```
 
-The plan's designs, each run `r fmt(plan$reps)` times under the seed
-`r fmt(plan$seed)`:
+The designs of the recovery grid, each run `r fmt(plan$reps)` times under the
+seed `r fmt(plan$seed)`:
 
 ```{r grid}
 #| results: asis
@@ -193,13 +211,20 @@ md_table(data.frame(
   subjects = fmt(plan$grid$n_subjects), trials = fmt(plan$grid$n_trials)
 ))
 # a setting of the sampler is what the fitter was given, so none is rounded;
-# a list such as `control` names its entries
+# a list such as `control` names the entries that have names
 setting <- function(v) {
+  if (is.function(v)) {
+    return("a function")
+  }
+  if (length(v) == 0L) {
+    return("\u2013")
+  }
   if (is.list(v)) {
-    return(paste(
-      names(v), vapply(v, setting, character(1)),
-      sep = " = ", collapse = ", "
-    ))
+    entries <- unname(vapply(v, setting, character(1)))
+    named <- names(v)
+    if (is.null(named)) named <- character(length(v))
+    entries <- ifelse(nzchar(named), paste(named, entries, sep = " = "), entries)
+    return(paste(entries, collapse = ", "))
   }
   if (is.numeric(v)) {
     v <- vapply(
@@ -210,6 +235,7 @@ setting <- function(v) {
   text(paste(v, collapse = ", "))
 }
 sampler <- plan$sampler
+cat("\nThe sampler settings of the recovery fits:\n")
 md_table(data.frame(
   setting = names(sampler),
   value = vapply(sampler, setting, character(1), USE.NAMES = FALSE)
@@ -220,6 +246,16 @@ md_table(data.frame(
 
 ```{r verdicts}
 #| results: asis
+if (!is.null(judged_by)) {
+  cat(
+    "\nThe run was made with bmmtools ", as.character(start$bmmtools_version),
+    " and is judged here by bmmtools ", as.character(judged_by), ". Criteria",
+    " that the plan does not set, and the way each criterion is computed,",
+    " are those of the judging version, so a verdict can differ from the one",
+    " given when the run was made.\n",
+    sep = ""
+  )
+}
 md_table(data.frame(
   stage = verdicts$title,
   required = ifelse(verdicts$required, "yes", "no"),
@@ -378,9 +414,20 @@ sbc_tolerance_lines <- function() {
   }
   note <- verdicts$note[sbc_tolerant][[1L]]
   cat(
-    "\nThe plan lets a share of the calibration's fits fail a convergence",
+    "\nThe criterion lets a share of the calibration's fits fail a convergence",
     " check (an Rhat or rank ESS past its bar, or a missing diagnostic); a",
-    " fit that fails two checks counts once.",
+    " fit that fails two checks counts once. ",
+    if (is.null(plan$criteria[["sbc_flagged_fits_max"]])) {
+      paste0(
+        "The plan does not set this share; it is the default of bmmtools ",
+        as.character(
+          if (is.null(judged_by)) start$bmmtools_version else judged_by
+        ),
+        "."
+      )
+    } else {
+      "The plan sets this share."
+    },
     if (isTRUE(grepl(" fits flagged; ", note))) paste0(" Here: ", note, "."),
     "\n",
     sep = ""
@@ -523,6 +570,37 @@ reasons <- list(
     )
   }
 )
+# the prior check and the calibration have a design and a sampler of their own,
+# as the plan stores them; what it does not store is left out
+design_line <- function(stage, stale = FALSE) {
+  entry <- plan[[if (stage == "sbc") "sbc" else "prior_check"]]
+  if (is.null(entry)) {
+    return(invisible(NULL))
+  }
+  count <- function(n, word) {
+    if (!is.null(n)) paste0(fmt(n), " ", word, if (n != 1) "s")
+  }
+  parts <- c(
+    count(entry[["n_subjects"]], "subject"),
+    count(entry[["n_trials"]], "trial"),
+    if (stage == "sbc") {
+      count(entry[["n_sims"]], "simulated data set")
+    } else {
+      count(entry[["n_draws"]], "draw")
+    },
+    count(entry[["sampler"]][["chains"]], "chain"),
+    count(entry[["sampler"]][["iter"]], "iteration"),
+    if (stage %in% names(plan$seeds)) paste("seed", fmt(plan$seeds[[stage]]))
+  )
+  if (length(parts) > 0L) {
+    cat(
+      "\n", if (stale) "The current plan's" else "The plan's",
+      " design and sampler for this check: ", paste(parts, collapse = ", "),
+      ".\n",
+      sep = ""
+    )
+  }
+}
 # the benchmark passed beside the result, read as stored: its medians over
 # the recorded runs, its machine and whether it was publishable. The record
 # holds microseconds per gradient; the card prints milliseconds
@@ -673,6 +751,11 @@ for (i in seq_len(nrow(stages))) {
     why <- text(stages$reason[[i]])
     if (identical(why, "–")) why <- text(stages$message[[i]])
     cat("*", status, "*: ", why, "\n", sep = "")
+    if ((identical(stage, "sbc") && sbc_listed) ||
+          (identical(stage, "prior_predictive") &&
+             status %in% c("failed", "skipped", "stale"))) {
+      design_line(stage, identical(status, "stale"))
+    }
     # what the calibration was planned under, when it was planned to run:
     # a failed, skipped or stale stage, not one that is excluded, not
     # applicable, not built or not run
@@ -687,6 +770,7 @@ for (i in seq_len(nrow(stages))) {
     ".\n",
     sep = ""
   )
+  if (stage %in% c("prior_predictive", "sbc")) design_line(stage)
   for (reason in reasons[[stage]]) cat("\n", reason, "\n", sep = "")
   # the prior the check drew under, when no calibration section lists it
   if (identical(stage, "prior_predictive") && pp_drew_sbc && !sbc_listed) {

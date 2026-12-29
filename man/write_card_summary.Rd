@@ -51,8 +51,11 @@ that computed the numbers and verdicts again with \code{\link[=rejudge_validatio
 as the result stored it; \code{null} for a result never re-judged), \code{plan}
 (\code{version}, \code{hash}, \code{seed}, \code{defaults}, \code{generator},
 \code{reference_trials}), \code{headline}
-(\code{state}, \code{stages}, \code{text}, as \code{\link[=run_validation]{run_validation()}} stored them),
-\code{stages}, \code{data_requirements}, \code{guidance}, \code{agreement}, \code{run_record},
+(\code{state}, \code{stages}, \code{text}, as the result stores them), \code{run_headline}
+(the same three of the headline the run was given, which
+\code{\link[=rejudge_validation]{rejudge_validation()}} keeps; \code{null} for a result never re-judged, or
+re-judged before that headline was kept), \code{stages}, \code{data_requirements},
+\code{guidance}, \code{agreement}, \code{run_record},
 \code{changes} and \code{benchmark}. \code{reference_trials} is the number of trials
 from which bias and computation were judged, as the result stored it;
 \code{null} for a result stored before it was recorded.

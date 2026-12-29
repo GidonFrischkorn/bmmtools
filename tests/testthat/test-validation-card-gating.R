@@ -62,7 +62,7 @@ test_that("the card names the per-chain source after the tolerance", {
   result$headline <- validation_headline(result)
   card <- render_gating_card(result)
   tolerance <- regexpr(
-    "The plan lets a share of the calibration's fits fail", card$text,
+    "The criterion lets a share of the calibration's fits fail", card$text,
     fixed = TRUE
   )
   source <- regexpr(
@@ -103,7 +103,7 @@ test_that("the card names the ungated stages and states the tolerance", {
   # rank ESS ratio, 5 fits in all, so the default 0.05 of its 100 fits passes
   sbc <- result$verdicts[result$verdicts$stage == "sbc", ]
   expect_identical(sbc$note[[2L]], paste(
-    "5 of 100 fits flagged; the plan allows up to 0.05 (5 of 100)"
+    "5 of 100 fits flagged; the criterion allows up to 0.05 (5 of 100)"
   ))
   expect_true(all(sbc$pass))
   expect_match(result$headline$text, "^validated at plan ")
@@ -154,14 +154,14 @@ test_that("the card names the ungated stages and states the tolerance", {
   expect_match(
     card$text,
     paste(
-      "The plan lets a share of the calibration's fits fail a convergence",
+      "The criterion lets a share of the calibration's fits fail a convergence",
       "check"
     ),
     fixed = TRUE
   )
   expect_match(
     card$text,
-    "Here: 5 of 100 fits flagged; the plan allows up to 0.05 (5 of 100).",
+    "Here: 5 of 100 fits flagged; the criterion allows up to 0.05 (5 of 100).",
     fixed = TRUE
   )
   expect_identical(card_unexplained_numbers(card$out, result), character())

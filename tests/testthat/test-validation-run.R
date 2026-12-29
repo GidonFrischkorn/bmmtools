@@ -943,7 +943,8 @@ test_that("the mock's SBC diagnostics leave it complete, not validated", {
   expect_identical(sbc$value[[2L]], 1)
   expect_false(sbc$pass[[2L]])
   expect_identical(
-    sbc$note[[2L]], "5 of 5 fits flagged; the plan allows up to 0.05 (0 of 5)"
+    sbc$note[[2L]],
+    "5 of 5 fits flagged; the criterion allows up to 0.05 (0 of 5)"
   )
 })
 

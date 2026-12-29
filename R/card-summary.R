@@ -37,8 +37,11 @@
 #' as the result stored it; `null` for a result never re-judged), `plan`
 #' (`version`, `hash`, `seed`, `defaults`, `generator`,
 #' `reference_trials`), `headline`
-#' (`state`, `stages`, `text`, as [run_validation()] stored them),
-#' `stages`, `data_requirements`, `guidance`, `agreement`, `run_record`,
+#' (`state`, `stages`, `text`, as the result stores them), `run_headline`
+#' (the same three of the headline the run was given, which
+#' [rejudge_validation()] keeps; `null` for a result never re-judged, or
+#' re-judged before that headline was kept), `stages`, `data_requirements`,
+#' `guidance`, `agreement`, `run_record`,
 #' `changes` and `benchmark`. `reference_trials` is the number of trials
 #' from which bias and computation were judged, as the result stored it;
 #' `null` for a result stored before it was recorded.
@@ -298,11 +301,10 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
       generator = string_or_na(result$generator),
       reference_trials = json_number(result$reference_trials)
     ),
-    headline = list(
-      state = string_or_na(result$headline$state),
-      stages = I(as.character(result$headline$stages)),
-      text = string_or_na(result$headline$text)
-    ),
+    headline = summary_headline(result$headline),
+    run_headline = if (!is.null(result[["run_headline"]])) {
+      summary_headline(result[["run_headline"]])
+    },
     stages = summary_stages,
     data_requirements = list(
       n_subjects = json_number(criteria$read_off_n_subjects),
@@ -325,4 +327,13 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
   )
   write_json_file(summary, path, digits = NA, pretty = TRUE)
   invisible(path)
+}
+
+# the headline as the summary writes it, the result's own and the run's
+summary_headline <- function(headline) {
+  list(
+    state = string_or_na(headline$state),
+    stages = I(as.character(headline$stages)),
+    text = string_or_na(headline$text)
+  )
 }
