@@ -42,6 +42,10 @@ read_card <- function(file) {
     if (!object(headline)) stop("the field headline is not an object.")
     stages <- summary[["stages"]]
     if (is.null(stages)) stop("it lacks the field stages.")
+    if (!is.list(stages) || !is.null(names(stages)) ||
+          !all(vapply(stages, object, logical(1)))) {
+      stop("the field stages is not a list of objects.")
+    }
     # when the last stage finished: the run record times the last call, which
     # after a resume may have read everything
     finished <- unlist(lapply(stages, function(stage) {
@@ -115,7 +119,7 @@ and compare. The card asks: does the fitted model give back what went in?
 
 A validation plan sets the simulated study designs (numbers of participants
 and trials), the true values and the criteria, the bars that numbers must
-meet. Each check is one stage of the run. The calibration stage tests whether
+meet. Each check is one stage. The calibration stage tests whether
 the stated uncertainty is right. Its method is simulation-based calibration
 (SBC), and a headline calls it "Implementation (SBC)". A plan can set priors
 (assumptions about parameters before seeing data) for it. The recovery stage,
@@ -126,9 +130,10 @@ criteria. A plan has a version and a hash (a code that identifies its
 content). It can leave a criterion, or which stages count, open. The bmmtools
 version that judges the result fills these in and decides how each criterion
 is computed, so a later version can give the same run another verdict. The
-card then gives both headlines, and the table names the later version ("judged
-by"). So *validated* holds for the named plan and judging version only. The
-card prints every criterion and which stages are reported without counting.
+card then gives both headlines, if kept, and the table names the later version
+("judged by"). So *validated* holds for the named plan and judging version
+only. The card prints every criterion and which stages are reported without
+counting.
 
 **Not validated** means that the run finished and a counting stage did not
 meet a criterion. The headline names the stage. This is not a verdict on every
