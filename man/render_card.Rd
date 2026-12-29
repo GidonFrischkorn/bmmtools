@@ -89,7 +89,9 @@ read off the result or, in the "Performance" section, off the
 (microseconds as milliseconds, counts of rows), so a card always
 describes the run it was rendered from. Whole numbers and sampler settings
 are printed in full, other numbers to three significant digits, or to more
-where a label needs it.
+where a label needs it. The designs and sampler settings on the card are the
+plan's: arguments passed to \code{\link[=run_validation]{run_validation()}} through \code{...} replace them in
+the run and are not on the card.
 
 The reference the agreement stage compared with is named by the
 \code{source}, \code{package}, \code{version}, \code{call} and \code{date} that

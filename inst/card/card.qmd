@@ -202,8 +202,8 @@ if (identical(result$generator, "bmm::simulate_data")) {
 }
 ```
 
-The designs of the recovery grid, each run `r fmt(plan$reps)` times under the
-seed `r fmt(plan$seed)`:
+The plan's recovery grid, each design `r fmt(plan$reps)` times under the seed
+`r fmt(plan$seed)`:
 
 ```{r grid}
 #| results: asis
@@ -235,7 +235,7 @@ setting <- function(v) {
   text(paste(v, collapse = ", "))
 }
 sampler <- plan$sampler
-cat("\nThe sampler settings of the recovery fits:\n")
+cat("\nThe plan's sampler settings for the recovery fits:\n")
 md_table(data.frame(
   setting = names(sampler),
   value = vapply(sampler, setting, character(1), USE.NAMES = FALSE)
@@ -571,7 +571,8 @@ reasons <- list(
   }
 )
 # the prior check and the calibration have a design and a sampler of their own,
-# as the plan stores them; what it does not store is left out
+# as the plan stores them; the line gives the design, the chains, the iterations
+# and the seed it stores, and no other setting of that sampler
 design_line <- function(stage, stale = FALSE) {
   entry <- plan[[if (stage == "sbc") "sbc" else "prior_check"]]
   if (is.null(entry)) {

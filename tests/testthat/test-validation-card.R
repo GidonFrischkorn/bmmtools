@@ -483,7 +483,7 @@ test_that("a prior without coef, dpar or nlpar columns prints", {
 test_that("a stale calibration does not claim the plan's prior ran", {
   skip_card_render()
   card <- rerender(function(result) {
-    at <- result$stages$stage == "sbc"
+    at <- result$stages$stage %in% c("prior_predictive", "sbc")
     result$stages$status[at] <- "stale"
     result$stages$message[at] <- paste(
       "read under `refit = \"never\"`, made from other inputs or",
@@ -498,6 +498,20 @@ test_that("a stale calibration does not claim the plan's prior ran", {
   expect_no_match(section, "The calibration's prior:", fixed = TRUE)
   for (row in card$result$plan$sbc$prior$prior) {
     expect_match(section, row, fixed = TRUE)
+  }
+  # the design is the current plan's too
+  designs <- c(
+    "3 subjects, 4 trials, 8 draws, " = card_section(
+      card$text, "Prior predictive", "Implementation (SBC)"
+    ),
+    "4 subjects, 4 trials, 5 simulated data sets, " = section
+  )
+  for (design in names(designs)) {
+    expect_match(
+      designs[[design]],
+      paste0("The current plan's design and sampler for this check: ", design),
+      fixed = TRUE, info = design
+    )
   }
 })
 
@@ -518,6 +532,7 @@ test_that("an excluded calibration's prior is listed by the prior check", {
   expect_match(section, "excluded", fixed = TRUE)
   expect_no_match(section, "prior:", fixed = TRUE)
   expect_no_match(section, "A calibration speaks for", fixed = TRUE)
+  expect_no_match(section, "design and sampler", fixed = TRUE)
   expect_no_match(section, plan$sbc$prior$prior[[1L]], fixed = TRUE)
   # the prior check drew and was judged under that prior, so its section
   # lists the rows and the reason, and points nowhere else
@@ -541,7 +556,7 @@ test_that("a failed or skipped calibration still names its prior", {
   skip_card_render()
   for (status in c("failed", "skipped")) {
     card <- rerender(function(result) {
-      at <- result$stages$stage == "sbc"
+      at <- result$stages$stage %in% c("prior_predictive", "sbc")
       result$stages$status[at] <- status
       result$stages$message[at] <- "mock sampler failure"
       result
@@ -553,6 +568,19 @@ test_that("a failed or skipped calibration still names its prior", {
       expect_match(section, row, fixed = TRUE)
     }
     expect_match(section, "A calibration speaks for", fixed = TRUE)
+    designs <- c(
+      "3 subjects, 4 trials, 8 draws, " = card_section(
+        card$text, "Prior predictive", "Implementation (SBC)"
+      ),
+      "4 subjects, 4 trials, 5 simulated data sets, " = section
+    )
+    for (design in names(designs)) {
+      expect_match(
+        designs[[design]],
+        paste0("The plan's design and sampler for this check: ", design),
+        fixed = TRUE, info = paste(status, design)
+      )
+    }
   }
 })
 
@@ -1705,8 +1733,10 @@ test_that("the card prints the plan's values and the run's time as they are", {
     "partly named list" = "mixed a = 1, 2 ",
     "large number that is not whole" = " 200000 ",
     "small number" = " 1.23e-07 ",
-    "grid's owner" = "designs of the recovery grid",
-    "sampler's owner" = "The sampler settings of the recovery fits",
+    "grid's owner" = paste(
+      "The plan's recovery grid, each design 2 times under the seed 2603:"
+    ),
+    "sampler's owner" = "The plan's sampler settings for the recovery fits:",
     "tolerance note" = "the criterion allows up to 0.05",
     "whole number" = " 123456 ",
     "rounded estimate" = " 0.123 ",
@@ -1804,4 +1834,6 @@ test_that("the card says of a setting that is a function only that it is one", {
   expect_no_match(text, "When it was run", fixed = TRUE)
   expect_match(text, "init a function ", fixed = TRUE)
   expect_match(text, "nested f = a function ", fixed = TRUE)
+  # the share the plan leaves open is the judging version's
+  expect_match(text, "it is the default of bmmtools 9.9.9.", fixed = TRUE)
 })
