@@ -24,6 +24,7 @@ class FakeNode {
   querySelector(what) { return this.found[what] || null; }
   querySelectorAll(what) { return this.found[what] || []; }
   closest(what) { return this.found[what] || null; }
+  getBoundingClientRect() { return { width: 0, height: 0 }; }
   getContext() { return { measureText: (text) => ({ width: 6 * text.length }) }; }
   // every node below this one
   get all() { return this.children.flatMap((c) => (c instanceof FakeNode ? [c, ...c.all] : [])); }
@@ -77,10 +78,11 @@ function cardPage(change = {}) {
   };
   const root = new FakeNode("html");
   const main = new FakeNode("main");
+  const body = new FakeNode("body");
   const watched = [];
   Object.assign(globalThis, {
     document: {
-      documentElement: root, body: new FakeNode("body"),
+      documentElement: root, body,
       createElement: (name) => new FakeNode(name), createElementNS: (_, name) => new FakeNode(name),
       getElementById: (id) => ids[id] || null, querySelector: () => main,
       querySelectorAll: (what) => ({ ".returned": [box], "table[data-filter]": tables }[what] || [])
@@ -95,10 +97,10 @@ function cardPage(change = {}) {
         });
       }
     },
-    addEventListener: () => {}, location: { hash: "" }
+    addEventListener: () => {}, location: { hash: "" }, innerWidth: 1280
   });
   return {
-    root, main, ids, plot, title,
+    root, main, body, ids, plot, title,
     // node runs a module once, so each page's script is one of its own
     run: () => import(`data:text/javascript;base64,${
       Buffer.from(`${script}\n// page ${++pages}`).toString("base64")}`),
@@ -113,7 +115,18 @@ test("a page that is built shows the script's view and draws its charts", async 
   await page.run();
   assert.deepEqual(written(page), [true, undefined]);
   page.layOut();
-  assert.equal(page.plot.all.filter((n) => n.name === "circle").length, 2);
+  const drawn = (name) => page.plot.all.filter((n) => n.name === name);
+  // the first interval misses the true value and has the cross, the second contains it
+  assert.deepEqual(drawn("circle").map((n) => n.attributes.fill), ["var(--bad)", "var(--accent)"]);
+  assert.equal(drawn("path").length, 1);
+  const said = drawn("rect").map((area) => {
+    area.on.pointermove({ clientX: 0, clientY: 0 });
+    return page.body.children[0].children.map((n) => n.words);
+  });
+  assert.deepEqual(said, [
+    ["kappa, 20 subjects, 30 trials, data set 1", "7 (6 to 7.5)", "misses the true value 8"],
+    ["kappa, 50 subjects, 30 trials, data set 1", "8 (7 to 9)", "contains the true value 8"]
+  ]);
 });
 
 test("after an error the page stands as the template wrote it", async () => {

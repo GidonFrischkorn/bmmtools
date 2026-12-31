@@ -986,7 +986,7 @@ check_row <- function(stage) {
     para(
       "Stage “", row$title, "” of the run",
       if (!is.na(row$seconds)) paste0(", ran in ", fmt(row$seconds), " seconds"),
-      if (ran(stage) && row$resumed %in% TRUE) ", read from an earlier run", ".",
+      if (row$resumed %in% TRUE) ", read from an earlier run", ".",
       class = "note"
     ),
     lead = el("span", icon(check$tone), attrs = list(
@@ -1595,7 +1595,7 @@ section_folds <- vapply(plan$sections, function(section) {
 changes_fold <- if (is.null(changes)) {
   fold(
     "Changes since an earlier result",
-    para("No earlier result was given, so nothing is compared."),
+    para("The result holds no comparison with an earlier one."),
     result = "None compared"
   )
 } else {

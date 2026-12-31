@@ -386,9 +386,13 @@ test_that("a result without numbers or verdicts renders and says why", {
       info = case
     )
     # and no sentence is left without what it speaks of
+    text <- card_visible_text(out)
     expect_no_match(
-      card_visible_text(out), "Criterion: [.]|the table above gives",
-      info = case
+      text, "Criterion: [.]|the table above gives", info = case
+    )
+    # a comparison that failed is stored like one that was not asked for
+    expect_match(
+      text, "holds no comparison with an earlier one", fixed = TRUE, info = case
     )
   }
 })
@@ -433,6 +437,10 @@ test_that("a stale check shows nothing of the inputs it was made from", {
   expect_match(
     text, "\u2013 the recovery has no result for this plan (stale)",
     fixed = TRUE
+  )
+  expect_match(
+    card_part(out, "recovery")$text,
+    "of the run, ran in [0-9.e-]+ seconds, read from an earlier run[.]$"
   )
   # neither an estimate nor a number of the old fits, in the page or its data
   for (pattern in c(
@@ -485,6 +493,14 @@ distinct_card <- local({
       result$numbers <- card_numbers(result)
       power <- result$numbers$metric == "power"
       result$numbers$value[power] <- c(0.1, 0.3, 0.6, 0.9)
+      # in one design the sampler's three outcomes, each another number of times
+      sampler <- which(result$numbers$condition %in% "8 x 20")
+      counts <- c(
+        n_cells = 6, n_converged = 3, n_low_ess_only = 2,
+        n_failed_rhat_divergent = 1
+      )
+      at <- match(names(counts), result$numbers$metric[sampler])
+      result$numbers$value[sampler[at]] <- counts
       result$guidance <- card_guidance(result)
       # the criteria of one check, no two alike and most not judged as the first
       rows <- which(result$verdicts$stage == "recovery")
@@ -560,6 +576,51 @@ test_that("the charts of the estimates draw the stored fits", {
     matrix(as.numeric(unlist(said)), ncol = 3L, byrow = TRUE),
     unname(as.matrix(fits[c("estimate", "ci_low", "ci_high")])),
     tolerance = 0.005
+  )
+  # the table marks the intervals without the true value, and no other
+  expect_setequal(fits$covered, c(TRUE, FALSE))
+  html <- card_part(card$out, "What went in, what came back")$html
+  tables <- regmatches(
+    html, gregexpr("(?s)<table.*?</table>", html, perl = TRUE)
+  )[[1L]]
+  printed <- lapply(tables, function(table) {
+    rows <- do.call(rbind, card_table_rows(table))
+    cells <- rows[-1L, -(1:2), drop = FALSE]
+    designs <- gsub(" \u00d7 ", " x ", rows[-1L, 1L], fixed = TRUE)
+    stats::setNames(
+      as.vector(cells),
+      paste(rep(rows[1L, -(1:2)], each = nrow(cells)), designs, rows[-1L, 2L])
+    )
+  })
+  names(printed) <- c("population", "sd")
+  for (level in names(printed)) {
+    at <- fits$level == level
+    expect_mapequal(
+      printed[[level]],
+      stats::setNames(
+        paste0(drawn$text[at], ifelse(fits$covered[at], "", " misses")),
+        paste(fits$term, fits$design, fits$replication)[at]
+      )
+    )
+  }
+})
+
+test_that("the sampler's panel counts and marks the fits of each design", {
+  skip_card_render()
+  card <- distinct_card()
+  html <- card_part(card$out, "Does the sampler work reliably?")$html
+  box <- regmatches(html, regexpr(
+    "(?s)<div data-design=\"8 x 20\">.*?</p>", html,
+    perl = TRUE
+  ))
+  expect_match(
+    card_visible_text(html = box), "3 of 6 passed, 2 low ESS, 1 failed",
+    fixed = TRUE
+  )
+  marks <- regmatches(box, gregexpr("<i class=\"[a-z]+\"", box))[[1L]]
+  expect_identical(
+    gsub("<i class=|\"", "", marks),
+    rep(c("passed", "low", "failed"), c(3L, 2L, 1L))
   )
 })
 
@@ -638,6 +699,14 @@ test_that("each calibration curve is drawn from the ranks of its variable", {
     }, numeric(1))
     expect_equal(
       unlist(curve$line), share - z,
+      tolerance = 1e-4, info = variable
+    )
+    # uniform ranks are as likely too low at z as too high at 1 - z, so the
+    # upper limit is the lower one turned around
+    low <- unlist(curve$low)
+    expect_true(all(low <= 0) && any(low < 0), info = variable)
+    expect_equal(
+      unlist(curve$high), -rev(low),
       tolerance = 1e-4, info = variable
     )
   }
@@ -1351,7 +1420,7 @@ test_that("a run with no earlier result says so, and a path is read", {
   # a directory is read as its result.rds
   render_card(dir, out)
   text <- card_visible_text(out)
-  expect_match(text, "No earlier result was given", fixed = TRUE)
+  expect_match(text, "holds no comparison with an earlier one", fixed = TRUE)
   expect_identical(
     card_unexplained_numbers(out, readRDS(file.path(dir, "result.rds"))),
     character()
