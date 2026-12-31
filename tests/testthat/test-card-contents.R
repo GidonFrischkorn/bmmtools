@@ -69,6 +69,17 @@ judged_run <- function(missed = character(), open = character(),
   result
 }
 
+# The run with the headline run_validation() writes when the numbers or verdicts
+# could not be computed from the stages, or not compared with an earlier run
+undone_run <- function(message) {
+  result <- judged_run()
+  result$headline <- list(
+    state = "incomplete", stages = character(),
+    text = paste("incomplete (no verdicts:", message, ")")
+  )
+  result
+}
+
 test_that("the sentence under the verdict says what the headline rests on", {
   skip_card_contents()
   fewer <- "not judged: fewer than 10 replications"
@@ -141,7 +152,7 @@ test_that("the sentence under the verdict says what the headline rests on", {
     "one stage without a result" = list(
       judged_run(absent = c(sbc = "stale")),
       paste(
-        "No verdict yet: 1 required check has no result. Stale:",
+        "No verdict yet: 1 required check has no result for this plan. Stale:",
         "Simulation-based calibration."
       )
     ),
@@ -153,10 +164,19 @@ test_that("the sentence under the verdict says what the headline rests on", {
         individual_differences = "skipped"
       )),
       paste(
-        "No verdict yet: 5 required checks have no result. Failed: Parameter",
-        "recovery. Skipped: Computation, Identifiability and Individual",
-        "differences. Excluded: Prior predictive check."
+        "No verdict yet: 5 required checks have no result for this plan.",
+        "Failed: Parameter recovery. Skipped: Computation, Identifiability and",
+        "Individual differences. Excluded: Prior predictive check."
       )
+    ),
+    # every stage ran, and what is read off them failed
+    "nothing to judge by" = list(
+      undone_run("`x` must be a number.\n(not text)"),
+      "No verdict yet: `x` must be a number.\n(not text)."
+    ),
+    "nothing to judge by, in a sentence" = list(
+      undone_run("The table has no rows."),
+      "No verdict yet: The table has no rows."
     ),
     "one check counts" = list(
       judged_run(gating = replace(none, "recovery", TRUE)),
@@ -212,6 +232,21 @@ test_that("a missed calibration names its parameters under the verdict", {
       words[[1L]], "; ", words[[2L]], "; ", length(ranked) - 2L, " more"
     ))
   )
+})
+
+test_that("a rank of one subject is named by its subject", {
+  skip_card_contents()
+  result <- contents_run()
+  at <- which(result$numbers$metric == "outside_band")
+  result$numbers$term[at[1:3]] <- c(
+    "r_id__kappa[1,Intercept]", "r_id__kappa[12,Intercept]",
+    "cor_id__kappa_Intercept__thetat_Intercept"
+  )
+  variables <- card_given(result)$card$variables
+  expect_identical(variables$text[1:3], c(
+    "kappa, subject 1", "kappa, subject 12",
+    "kappa \u2013 thetat, correlation"
+  ))
 })
 
 test_that("the checks are grouped by what they mean for the verdict", {

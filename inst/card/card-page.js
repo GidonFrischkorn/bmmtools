@@ -7,6 +7,21 @@ const data = JSON.parse(document.getElementById("card-data").textContent);
 const byId = (id) => document.getElementById(id);
 const SVG = "http://www.w3.org/2000/svg";
 
+// Whatever changes the page goes through here: after an error it stands again as the template
+// wrote it, with its tables, as it does without a script.
+const root = document.documentElement;
+const main = document.querySelector("main");
+const written = main.cloneNode(true);
+function guarded(change) {
+  try {
+    change();
+  } catch (error) {
+    root.classList.remove("js");
+    main.replaceWith(written);
+    throw error;
+  }
+}
+
 function el(name, attributes = {}, ...children) {
   const node = name.startsWith("svg:")
     ? document.createElementNS(SVG, name.slice(4))
@@ -23,9 +38,7 @@ const widthOf = (text) => measure.measureText(text).width;
 const choice = { term: null, subjects: null, trials: null };
 const designsLeft = () => shownDesigns(data.designs, choice);
 const updates = [];
-const refresh = () => updates.forEach((update) => update());
-
-// ---- buttons ----
+const refresh = () => guarded(() => updates.forEach((update) => update()));
 
 const group = (label, buttons) =>
   el("div", { class: "choice", role: "group", "aria-label": label },
@@ -85,8 +98,6 @@ function filterBar() {
   });
 }
 
-// ---- tables ----
-
 const termsOf = (node) => (node.dataset.terms || node.dataset.term || "").split(" ").filter(Boolean);
 
 // Rows and columns that name a design, a parameter or a level follow the filter; a table with
@@ -129,8 +140,11 @@ function filterTable(table) {
     });
     area.hidden = shown === 0;
     none.hidden = shown > 0;
-    if (title && fold.querySelectorAll("table").length === 1) {
-      title.textContent = shown === rows.length ? words : `${words}, ${shown} shown`;
+    if (title) {
+      // the title counts the rows of every table in the fold
+      const every = [...fold.querySelectorAll("tbody tr")];
+      const left = every.filter((row) => !row.hidden).length;
+      title.textContent = left === every.length ? words : `${words}, ${left} shown`;
     }
   });
 
@@ -153,8 +167,6 @@ function filterTable(table) {
   controls.append(group("Columns", switches));
   area.before(controls);
 }
-
-// ---- charts ----
 
 const tip = el("div", { class: "tip", "aria-hidden": "true", hidden: "" });
 document.body.append(tip);
@@ -181,7 +193,7 @@ function draw(box, force = false) {
   const width = Math.floor(box.clientWidth);
   if (!chart || width === 0 || (!force && chart.width === width)) return;
   chart.width = width;
-  box.replaceChildren(...chart.make(width));
+  guarded(() => box.replaceChildren(...chart.make(width)));
 }
 function chart(box, make) {
   drawn.set(box, { make, width: 0 });
@@ -207,41 +219,33 @@ function shape(kind, x, y, r, attributes) {
 }
 
 // The estimates of one parameter: a group per design, a line per data set
-function returnedChart(entry, rows, label, width) {
-  const designs = designsLeft().filter((d) => rows.some((r) => r.design === d.key));
-  if (designs.length === 0) return [el("p", { class: "note" }, "Nothing here matches the filter.")];
+function returnedChart(term, groups, label, width) {
+  if (groups.length === 0) return [el("p", { class: "note" }, "Nothing here matches the filter.")];
   const height = 152;
   const top = 12;
   const floor = height - 28;
-  const inRange = rows.filter((r) => designs.some((d) => d.key === r.design));
-  const truthOf = (design) => {
-    const i = data.designs.indexOf(design);
-    return { value: entry.truth[i], text: entry.truth_text[i] };
-  };
-  const values = [...inRange.flatMap((r) => [r.low, r.high, r.estimate]),
-    ...designs.map((d) => truthOf(d).value)].filter((v) => v !== null);
+  const values = groups.flatMap(({ truth, sets }) =>
+    [truth.value, ...sets.flatMap((r) => [r.low, r.high, r.estimate])]).filter((v) => v !== null);
   const [low, high] = extent(values, { room: 0.04 });
   const y = (v) => top + ((high - v) / (high - low)) * (floor - top);
   const steps = ticks(low, high, 5);
   const left = Math.ceil(Math.max(...steps.map((t) => widthOf(t.text)))) + 16;
-  const most = Math.max(...designs.map((d) => inRange.filter((r) => r.design === d.key).length));
+  const most = Math.max(...groups.map((d) => d.sets.length));
   const names = (d, room) => (widthOf(d.long) + 16 <= room ? d.long : d.short);
-  const least = Math.max(3 * most + 16, ...designs.map((d) => widthOf(d.short) + 8));
+  const least = Math.max(3 * most + 16, ...groups.map((d) => widthOf(d.design.short) + 8));
 
-  return lines(designs, width - left, Math.min(least, width - left)).map((group, g) => {
+  return lines(groups, width - left, Math.min(least, width - left)).map((group, g) => {
     const part = svg(width, height, g === 0 ? label : `${label}, continued`);
     for (const t of steps) {
       part.append(write(left - 12, y(t.value) + 4, t.text, "end"),
         line(left, y(t.value), width, y(t.value), { stroke: "var(--grid)" }));
     }
     const room = (width - left) / group.length;
-    group.forEach((design, i) => {
+    group.forEach(({ design, truth, sets }, i) => {
       const x0 = left + i * room;
-      const sets = inRange.filter((r) => r.design === design.key).sort((a, b) => a.estimate - b.estimate);
       const step = Math.min(12, (room - 16) / Math.max(1, sets.length));
       const first = x0 + (room - step * (sets.length - 1)) / 2;
       const thin = step < 7;
-      const truth = truthOf(design);
       if (i > 0) part.append(line(x0, top, x0, floor + 8, { stroke: "var(--grid)" }));
       part.append(write(x0 + room / 2, height - 8, names(design, room)));
       sets.forEach((set, k) => {
@@ -266,7 +270,7 @@ function returnedChart(entry, rows, label, width) {
         const area = el("svg:rect", {
           x: x - step / 2, y: 0, width: step, height: floor, fill: "transparent"
         });
-        hover(area, [`${entry.term}, ${design.long}, data set ${set.set}`, set.text,
+        hover(area, [`${term}, ${design.long}, data set ${set.set}`, set.text,
           ...(set.covered === null ? [] : [`${missed ? "misses" : "contains"} the true value ${truth.text}`])]);
         part.append(area);
       });
@@ -292,13 +296,14 @@ function returned() {
   byId("returned-controls").classList.add("controls");
   for (const box of boxes) {
     const plot = box.querySelector(".plot");
+    const overAll = box.querySelector(".over-all");
     const entry = data.fits.find((f) => f.level === box.dataset.level && f.term === box.dataset.term);
-    const rows = rowsOf(entry.sets).map((r) => ({ ...r, design: data.designs[r.design].key }));
-    chart(plot, (width) => returnedChart(entry, rows, plot.dataset.alt, width));
+    // the chart's name says what the caption above it does
+    const label = () => plot.dataset.alt + (overAll.hidden ? "" : overAll.textContent);
+    chart(plot, (width) => returnedChart(entry.term, drawnFits(data, entry, choice), label(), width));
     updates.push(() => {
       box.hidden = box.dataset.level !== level || !shownTerms([box.dataset.term], choice);
-      box.querySelector(".over-all").hidden =
-        designsLeft().length === data.designs.length;
+      overAll.hidden = designsLeft().length === data.designs.length;
       draw(plot, true);
     });
   }
@@ -323,10 +328,8 @@ function changeChart(rows, all, term, metric, width) {
   const room = (width - left - 8) / along.length;
   const x = (i) => left + (i + 0.5) * room;
   const apart = Math.min(12, (room - 8) / Math.max(1, each.length));
-  const at = (lineValue, alongValue) => {
-    const design = shown.find((d) => d[axes.line] === lineValue && d[axes.along] === alongValue);
-    return design && rows.find((r) => r.design === design.key);
-  };
+  const at = (lineValue, alongValue) =>
+    rows.find((r) => r.design[axes.line] === lineValue && r.design[axes.along] === alongValue);
   const say = (value, kind) => `${value} ${kind === "trials" ? "trials" : "subjects"}`;
   const label = `${metric.name} of ${term} by ${axes.title}. ` + each.map((v) =>
     `${say(v, axes.line)}: ` + along.map((a) => {
@@ -421,24 +424,22 @@ function change() {
   } else {
     byId("change-legend").remove();
   }
-  const chosen = (r) => r.level === now.level && r.metric === now.metric;
-  const keep = (r) => chosen(r) && designsLeft().some((d) => d.key === r.design);
   for (const term of terms) {
     const plot = el("div", { class: "plot" });
     const box = el("div", { class: "facet" }, el("h4", {}, term), plot);
     plots.append(box);
     chart(plot, (width) => {
-      const same = all.filter((r) => keep(r) && shownTerms([r.term], choice));
+      const same = drawnChange(data, now, choice);
       return changeChart(same.filter((r) => r.term === term), same, term, data.metrics[now.metric], width);
     });
     updates.push(() => {
-      box.hidden = !shownTerms([term], choice) || !all.some((r) => keep(r) && r.term === term);
+      box.hidden = !drawnChange(data, now, choice).some((r) => r.term === term);
       draw(plot, true);
     });
   }
   updates.push(() => {
     const m = data.metrics[now.metric];
-    const errors = all.some((r) => chosen(r) && r.error > 0);
+    const errors = all.some((r) => r.level === now.level && r.metric === now.metric && r.error > 0);
     byId("change-note").textContent = `${m.name}: ${m.note}.` +
       (errors ? " Vertical lines are ± one Monte Carlo standard error." : "") +
       (m.ideal === null ? "" : ` The dashed line is the ideal value, ${m.ideal_text}.`);
@@ -474,20 +475,21 @@ function curveChart(curve, width) {
   return [part];
 }
 
-// ---- the page ----
-
-document.documentElement.classList.add("js");
-filterBar();
-returned();
-change();
-document.querySelectorAll("table[data-filter]").forEach(filterTable);
-document.querySelectorAll(".plot[data-curve]").forEach((box) => {
-  chart(box, (width) => curveChart(data.curves[box.dataset.curve], width));
+guarded(() => {
+  filterBar();
+  returned();
+  change();
+  document.querySelectorAll("table[data-filter]").forEach(filterTable);
+  document.querySelectorAll(".plot[data-curve]").forEach((box) => {
+    chart(box, (width) => curveChart(data.curves[box.dataset.curve], width));
+  });
+  document.querySelectorAll(".units > [data-design]").forEach((box) => updates.push(() => {
+    box.hidden = !designsLeft().some((d) => d.key === box.dataset.design);
+  }));
+  refresh();
+  // the charts are drawn once their boxes show
+  root.classList.add("js");
 });
-document.querySelectorAll(".units > [data-design]").forEach((box) => updates.push(() => {
-  box.hidden = !designsLeft().some((d) => d.key === box.dataset.design);
-}));
-refresh();
 
 // a link to a fold opens it
 function openTarget() {

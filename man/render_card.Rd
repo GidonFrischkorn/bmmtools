@@ -25,15 +25,16 @@ missing, and an existing file is replaced.}
 \item{template}{\code{NULL} for the card bmmtools ships
 (\code{system.file("card", "card.qmd", package = "bmmtools")}), or the
 path to a Quarto document of your own that takes the parameter
-\code{result}, the path to a copy of \code{result} as an \code{.rds} file. In the copy
-the \code{source}, \code{package}, \code{version}, \code{call} and \code{date} of the plan's
-reference are the text the card shows (see Details), and the element
-\code{card} holds what the shipped card says in words, such as the sentence
-under the verdict and the checks in their groups. Your template is
-rendered as \code{card.qmd} in a temporary directory, beside copies of the
-shipped template's helper functions, style and scripts, so a changed
-copy of the shipped template finds them. The element \code{card} and these
-files can change with a new version of bmmtools.}
+\code{result}, the path to a copy of \code{result} as an \code{.rds} file. In the
+copy the \code{source}, \code{package}, \code{version}, \code{call} and \code{date} of the
+plan's reference are the text the card shows (see Details), the
+results of a stale check are left out, and the element \code{card} holds
+what the shipped card says in words, such as the sentence under the
+verdict and the checks in their groups. Your template is rendered as
+\code{card.qmd} in a temporary directory, beside copies of the shipped
+template's helper functions, style and scripts, so a changed copy of
+the shipped template finds them. The element \code{card} and these files
+can change with a new version of bmmtools.}
 
 \item{quiet}{Passed to \code{\link[quarto:quarto_render]{quarto::quarto_render()}}.}
 
@@ -86,8 +87,9 @@ sections, the numbers that moved since the earlier result the run was
 compared with, and what "validated" means.
 }
 
-A browser without JavaScript shows the same numbers in tables, without
-the filter and the charts.
+Without JavaScript the card has no filter and no charts. Its tables hold
+the same numbers; of the calibration's curves it says whether they stay in
+their range.
 
 The card holds every interval of the recovery fits, so a very large plan
 makes a large file: about 3 MB for twelve parameters, twelve designs and

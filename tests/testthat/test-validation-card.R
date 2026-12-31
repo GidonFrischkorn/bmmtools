@@ -284,12 +284,12 @@ test_that("the top of the card gives state, reason and three facts", {
     incomplete = list(
       incomplete, "Incomplete",
       paste(
-        "No verdict yet: 5 required checks have no result. Failed: Parameter",
-        "recovery. Skipped: Computation, Identifiability, Individual",
-        "differences and Data requirements."
+        "No verdict yet: 5 required checks have no result for this plan.",
+        "Failed: Parameter recovery. Skipped: Computation, Identifiability,",
+        "Individual differences and Data requirements."
       ),
-      "\u2013 the check has no result (skipped)",
-      "\u2013 the recovery has no result (failed)"
+      "\u2013 the check has no result for this plan (skipped)",
+      "\u2013 the recovery has no result for this plan (failed)"
     )
   )
   info <- base$run_info[base$run_info$when == "start", ]
@@ -321,11 +321,365 @@ test_that("the top of the card gives state, reason and three facts", {
     card_visible_text(out),
     paste(
       "Results by design There are none: the recovery, which every design",
-      "needs, has no result (failed)."
+      "needs, has no result for this plan (failed)."
     ),
     fixed = TRUE
   )
   expect_match(card_part(out, "recovery")$text, "Failed : cell 3 stopped")
+})
+
+test_that("a result without numbers or verdicts renders and says why", {
+  skip_card_render()
+  dir <- withr::local_tempdir()
+  whole <- mock_validation(
+    readoff_validation_plan(), dir, validation_mock_fitter()
+  )
+  # the order in which a run computes them: an error leaves the later ones out
+  fields <- c(
+    "reference_trials", "compared_cell", "numbers", "guidance", "verdicts"
+  )
+  cases <- lapply(stats::setNames(nm = c(fields, "headline")), function(step) {
+    result <- whole
+    result[fields[seq_along(fields) >= match(step, fields, nomatch = 6L)]] <-
+      NULL
+    result$headline <- list(
+      state = "incomplete", stages = character(),
+      text = "incomplete (no verdicts: boom )"
+    )
+    result
+  })
+  # and from a run of its own, in which the numbers fail
+  failed_run <- function() {
+    local_mocked_bindings(card_numbers = function(result) stop("boom"))
+    suppressWarnings(mock_validation(
+      readoff_validation_plan(), withr::local_tempdir(),
+      validation_mock_fitter()
+    ))
+  }
+  cases$run <- failed_run()
+  expect_null(cases$run$numbers)
+  for (case in names(cases)) {
+    out <- file.path(dir, "card.html")
+    render_card(cases[[case]], out)
+    expect_match(
+      card_part(out, "Incomplete")$text,
+      paste(
+        "^Incomplete No verdict yet: boom[.] Trials per person to score",
+        "individuals",
+        if (case == "headline") "20 for" else "not judged for"
+      ),
+      info = case
+    )
+    recovery <- card_part(out, "recovery")$text
+    judged <- grepl("Criteria of this check", recovery, fixed = TRUE)
+    unknown <- grepl(
+      "The verdicts of this check could not be computed.", recovery,
+      fixed = TRUE
+    )
+    expect_identical(c(judged, unknown), (case == "headline") == c(TRUE, FALSE),
+      info = case
+    )
+    # what was computed is there
+    expect_length(card_data(out)$fits, 4L)
+    expect_identical(
+      is.null(card_data(out)$change), is.null(cases[[case]]$numbers),
+      info = case
+    )
+    # and no sentence is left without what it speaks of
+    expect_no_match(
+      card_visible_text(out), "Criterion: [.]|the table above gives",
+      info = case
+    )
+  }
+})
+
+test_that("a stale check shows nothing of the inputs it was made from", {
+  skip_card_render()
+  dir <- withr::local_tempdir()
+  plan <- function(reps) {
+    plan <- small_validation_plan(reps = reps)
+    plan$sections <- list(list(title = "Mixture weights", numbers = "recovery"))
+    plan
+  }
+  first <- mock_validation(plan(2L), dir, validation_mock_fitter())
+  result <- suppressWarnings(mock_validation(
+    plan(3L), dir, validation_mock_fitter(),
+    refit = "never", previous = first
+  ))
+  stale <- result$stages$stage[result$stages$status == "stale"]
+  expect_true(all(c("recovery", "computation") %in% stale))
+  # the result keeps what it was made from
+  expect_false(is.null(result$recovery))
+  out <- file.path(dir, "card.html")
+  render_card(result, out)
+  text <- card_visible_text(out)
+  expect_match(
+    text,
+    paste(
+      "No verdict yet: 4 required checks have no result for this plan. Stale:",
+      "Parameter recovery, Computation, Identifiability and Individual",
+      "differences."
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    text,
+    paste(
+      "Results by design There are none: the recovery, which every design",
+      "needs, has no result for this plan (stale)."
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    text, "\u2013 the recovery has no result for this plan (stale)",
+    fixed = TRUE
+  )
+  # neither an estimate nor a number of the old fits, in the page or its data
+  for (pattern in c(
+    "contained in", "[-0-9.]+ \\([-0-9.]+ to [-0-9.]+\\)", "of [0-9]+ passed",
+    "by design \\("
+  )) {
+    expect_no_match(text, pattern, info = pattern)
+  }
+  data <- card_data(out)
+  expect_null(data$fits)
+  expect_null(data$change)
+  expect_match(
+    card_part(out, "Mixture weights")$text,
+    "The result has no numbers for this section."
+  )
+  # the comparison with the earlier run leaves them out as well
+  compared <- result$changes[!result$changes$stage %in% stale, ]
+  expect_lt(nrow(compared), nrow(result$changes))
+  expect_match(
+    text,
+    sprintf(
+      "%d of %d numbers compared", sum(compared$moved, na.rm = TRUE),
+      sum(!is.na(compared$moved))
+    ),
+    fixed = TRUE
+  )
+  # the calibration ran under this plan, and shows its result
+  expect_length(data$curves, 4L)
+})
+
+# The read-off run with values that differ from row to row and from design to
+# design, so that a value in another's place is another value
+distinct_card <- local({
+  cache <- NULL
+  function() {
+    if (is.null(cache)) {
+      result <- mock_validation(
+        readoff_validation_plan(), tempfile("bmmtools-card-"),
+        validation_mock_fitter()
+      )
+      fits <- result$recovery
+      k <- seq_len(nrow(fits))
+      off <- 0.004 * k * cos(k)
+      fits$estimate <- fits$true_value + off * fits$true_value
+      fits$ci_low <- fits$estimate - 0.01 - 0.003 * k
+      fits$ci_high <- fits$estimate + 0.03 + 0.005 * k
+      fits$covered <- fits$ci_low <= fits$true_value &
+        fits$ci_high >= fits$true_value
+      result$recovery <- fits
+      result$numbers <- card_numbers(result)
+      power <- result$numbers$metric == "power"
+      result$numbers$value[power] <- c(0.1, 0.3, 0.6, 0.9)
+      result$guidance <- card_guidance(result)
+      # the criteria of one check, no two alike and most not judged as the first
+      rows <- which(result$verdicts$stage == "recovery")
+      result$verdicts$pass[rows] <- c(TRUE, FALSE, NA, TRUE, FALSE)
+      result$verdicts$shown[rows] <- c("61%", "62%", "0.63", "64%", "65")
+      result$verdicts$note[rows] <- c(NA, "one", "two", NA, "three")
+      out <- tempfile("bmmtools-card-", fileext = ".html")
+      render_card(result, out)
+      cache <<- list(result = result, out = out)
+    }
+    cache
+  }
+})
+
+# The design of a recovery row, "8 x 10", from the grid's row it names
+design_of <- function(result, condition) {
+  grid <- result$plan$grid
+  paste(grid$n_subjects, "x", grid$n_trials)[
+    as.integer(sub("row-", "", condition, fixed = TRUE))
+  ]
+}
+
+test_that("the criteria of a check stand row by row as they were judged", {
+  skip_card_render()
+  card <- distinct_card()
+  verdicts <- card$result$verdicts
+  for (stage in c("sbc", "recovery", "identifiability", "data_requirements")) {
+    rows <- verdicts[verdicts$stage == stage, ]
+    word <- ifelse(rows$pass, "Passed", "Not passed")
+    expected <- cbind(
+      ifelse(is.na(rows$note), rows$label, paste(rows$label, rows$note)),
+      rows$shown, rows$needed, ifelse(is.na(word), "Not judged", word)
+    )
+    shown <- card_table_rows(card_part(card$out, stage)$html)
+    expect_identical(
+      do.call(rbind, shown),
+      rbind(c("Criterion", "Result", "Needed", "Verdict"), expected),
+      info = stage
+    )
+  }
+})
+
+test_that("the charts of the estimates draw the stored fits", {
+  skip_card_render()
+  card <- distinct_card()
+  data <- card_data(card$out)
+  keys <- vapply(data$designs, `[[`, "", "key")
+  drawn <- do.call(rbind, lapply(data$fits, function(chart) {
+    sets <- as.data.frame(lapply(chart$sets, unlist))
+    place <- sets$design + 1L
+    data.frame(
+      level = chart$level, term = chart$term, design = keys[place],
+      replication = as.integer(sets$set), estimate = sets$estimate,
+      ci_low = sets$low, ci_high = sets$high,
+      true_value = unlist(chart$truth)[place], covered = sets$covered == 1,
+      text = sets$text
+    )
+  }))
+  fits <- as.data.frame(card$result$recovery)
+  fits <- fits[fits$level %in% c("population", "sd"), ]
+  fits$design <- design_of(card$result, fits$condition)
+  by_place <- function(rows) {
+    rows <- rows[order(rows$level, rows$term, rows$design, rows$replication), ]
+    rownames(rows) <- NULL
+    rows
+  }
+  drawn <- by_place(drawn)
+  fits <- by_place(fits)
+  expect_equal(drawn[-10L], fits[names(drawn)[-10L]], tolerance = 1e-4)
+  # a tooltip and the table say the same as the chart draws
+  said <- regmatches(drawn$text, gregexpr("-?[0-9][-0-9.e]*", drawn$text))
+  expect_equal(
+    matrix(as.numeric(unlist(said)), ncol = 3L, byrow = TRUE),
+    unname(as.matrix(fits[c("estimate", "ci_low", "ci_high")])),
+    tolerance = 0.005
+  )
+})
+
+test_that("the design charts draw the summaries of the stored fits", {
+  skip_card_render()
+  card <- distinct_card()
+  change <- as.data.frame(lapply(card_data(card$out)$change, unlist))
+  fits <- as.data.frame(card$result$recovery)
+  fits$design <- design_of(card$result, fits$condition)
+  miss <- function(x) x$estimate - x$true_value
+  measures <- list(
+    coverage = function(x) mean(x$covered), bias = function(x) mean(miss(x)),
+    rmse = function(x) sqrt(mean(miss(x)^2)),
+    ci_width = function(x) mean(x$ci_high - x$ci_low),
+    # in a typical single study
+    r_median = function(x) {
+      stats::median(vapply(split(x, x$replication), function(study) {
+        stats::cor(study$estimate, study$true_value)
+      }, numeric(1)))
+    }
+  )
+  # of two parameters in four designs: four measures of the population means and
+  # of the SDs, and coverage, error and median r of the subjects
+  expect_identical(nrow(change), (4L + 4L + 3L) * 2L * 4L)
+  for (i in seq_len(nrow(change))) {
+    row <- change[i, ]
+    at <- fits$level == row$level & fits$term == row$term &
+      fits$design == row$design
+    value <- measures[[row$metric]](fits[at, ])
+    case <- paste(row$level, row$term, row$design, row$metric)
+    expect_equal(row$value, value, tolerance = 1e-4, info = case)
+    expect_equal(as.numeric(sub(" .*", "", row$text)), value,
+      tolerance = 0.01, info = case
+    )
+  }
+})
+
+test_that("a shaded table gives the value of its parameter and design", {
+  skip_card_render()
+  card <- distinct_card()
+  numbers <- card$result$numbers
+  cases <- list(
+    list("Can I measure individual people?", "r_median", 1),
+    list("Can I detect correlations between parameters?", "power", 100)
+  )
+  for (case in cases) {
+    rows <- card_table_rows(card_part(card$out, case[[1L]])$html)
+    designs <- gsub(" \u00d7 ", " x ", rows[[1L]][-1L], fixed = TRUE)
+    expect_length(designs, 4L)
+    for (row in rows[-1L]) {
+      term <- sub(" \u2013 ", "__", row[[1L]], fixed = TRUE)
+      stored <- numbers[numbers$metric == case[[2L]] & numbers$term == term, ]
+      expect_equal(
+        as.numeric(sub("%? .*", "", row[-1L])),
+        case[[3L]] * stored$value[match(designs, stored$condition)],
+        tolerance = 0.002, info = paste(case[[2L]], term)
+      )
+    }
+  }
+})
+
+test_that("each calibration curve is drawn from the ranks of its variable", {
+  skip_card_render()
+  card <- distinct_card()
+  curves <- card_data(card$out)$curves
+  stats <- card$result$sbc$stats
+  expect_setequal(names(curves), unique(stats$variable))
+  for (variable in names(curves)) {
+    curve <- curves[[variable]]
+    ranks <- stats[stats$variable == variable, ]
+    z <- unlist(curve$z)
+    # the share of ranks at or below each point, less the share expected there
+    share <- vapply(z, function(at) {
+      # the page rounds the points, which are sixtieths
+      mean(ranks$rank / (ranks$max_rank + 1) < at - 1e-4)
+    }, numeric(1))
+    expect_equal(
+      unlist(curve$line), share - z,
+      tolerance = 1e-4, info = variable
+    )
+  }
+  # a chart is headed by the name of the variable it draws
+  html <- card_part(card$out, "sbc")$html
+  facets <- regmatches(html, gregexpr(
+    "(?s)<div class=\"facet\">.*?data-curve=\"[^\"]*\"", html,
+    perl = TRUE
+  ))[[1L]]
+  drawn <- sub("(?s).*data-curve=\"([^\"]*)\"", "\\1", facets, perl = TRUE)
+  expect_setequal(drawn, names(curves))
+  heads <- sub("(?s).*<h5>(.*?) <span.*", "\\1", facets, perl = TRUE)
+  expect_identical(
+    heads, vapply(drawn, function(v) curves[[v]]$name, "", USE.NAMES = FALSE)
+  )
+})
+
+test_that("the reading help of the calibration curves gives the right side", {
+  skip_card_render()
+  # draws that all lie above the value simulated, an estimate too high, give
+  # it the lowest rank
+  high <- posterior::as_draws_matrix(matrix(1:9, dimnames = list(NULL, "x")))
+  rank <- SBC::calculate_ranks_draws_matrix(c(x = 0), high)
+  expect_identical(as.numeric(rank), 0)
+  card <- rerender(function(result) {
+    at <- result$sbc$stats$variable == "b_kappa_Intercept"
+    result$sbc$stats$rank[at] <- 0L
+    result$numbers <- card_numbers(result)
+    result
+  })
+  curve <- card_data(card$out)$curves[["b_kappa_Intercept"]]
+  line <- unlist(curve$line)
+  expect_true(any(line > unlist(curve$high)))
+  expect_false(any(line < unlist(curve$low) - 1e-6))
+  expect_match(
+    card_part(card$out, "sbc")$text,
+    paste(
+      "A line that leaves it at the top means the model tends to estimate too",
+      "high; at the bottom, too low;"
+    ),
+    fixed = TRUE
+  )
 })
 
 test_that("the page is complete without its script and loads nothing", {
@@ -382,6 +736,48 @@ test_that("markup in a name or message is text, on the page and in the data", {
   skip_if_not_installed("jsonlite")
   odd <- "k</script><b>o</b>&`d`"
   message <- "<i>stopped</i> & `gone`"
+  # what a plan, a run and its verdicts hold as free text
+  tag <- function(field) sprintf("<u>%s</u>", field)
+  in_plan <- function(...) {
+    function(result, x) {
+      result$plan[[c(...)]] <- x
+      result
+    }
+  }
+  in_verdict <- function(column) {
+    function(result, x) {
+      result$verdicts[[column]][result$verdicts$stage == "recovery"][1L] <- x
+      result
+    }
+  }
+  marked <- list(
+    owner = in_plan("owner"), version = in_plan("version"),
+    defaults = in_plan("defaults"), backend = in_plan("sampler", "backend"),
+    reason = in_plan("reference_trials_reason"),
+    generator = function(result, x) {
+      result$generator <- x
+      result
+    },
+    cpu = function(result, x) {
+      result$run_info$cpu_model <- x
+      result
+    },
+    prior = function(result, x) {
+      result$plan$sbc$prior$prior[[1L]] <- x
+      result
+    },
+    citation = function(result, x) {
+      result$plan$model$citation <- x
+      result
+    },
+    headline = function(result, x) {
+      result$headline$text <- x
+      result
+    },
+    note = in_verdict("note"), criterion = in_verdict("criterion"),
+    label = in_verdict("label"), shown = in_verdict("shown"),
+    needed = in_verdict("needed")
+  )
   card <- rerender(function(result) {
     rename <- function(x) replace(x, x %in% "kappa", odd)
     result$recovery$term <- rename(result$recovery$term)
@@ -391,6 +787,9 @@ test_that("markup in a name or message is text, on the page and in the data", {
     result$plan$sections[[1L]]$title <- odd
     at <- result$stages$stage == "agreement"
     result$stages$reason[at] <- message
+    for (field in names(marked)) {
+      result <- marked[[field]](result, tag(field))
+    }
     result
   })
   html <- card_html(card$out)
@@ -404,15 +803,15 @@ test_that("markup in a name or message is text, on the page and in the data", {
     "Not applicable : <i>stopped</i> & gone",
     fixed = TRUE
   )
-  for (tag in c("<b>o</b>", "<i>stopped</i>")) {
-    expect_no_match(html, tag, fixed = TRUE)
+  for (raw in c("<b>o</b>", "<i>stopped</i>")) {
+    expect_no_match(html, raw, fixed = TRUE)
+  }
+  for (field in names(marked)) {
+    expect_match(page, tag(field), fixed = TRUE, info = field)
+    expect_no_match(html, tag(field), fixed = TRUE, info = field)
   }
   # the data element ends where the template ends it, and gives the name back
-  data <- sub(".*<script[^>]*id=\"card-data\"[^>]*>", "", html)
-  data <- sub("</script>.*", "", data)
-  # "</script" would end the element, and "<!--<script" would keep it open
-  expect_no_match(data, "<", fixed = TRUE)
-  data <- jsonlite::fromJSON(data, simplifyVector = FALSE)
+  data <- card_data(card$out)
   expect_true(odd %in% unlist(data$terms))
   expect_true(odd %in% vapply(data$fits, `[[`, "", "term"))
 })

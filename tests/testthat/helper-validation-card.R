@@ -46,6 +46,30 @@ card_part <- function(file, name) {
   list(html = parts[at], text = text[at])
 }
 
+# The rows of the first table in a piece of a card's HTML, its head first, each
+# the text of its cells
+card_table_rows <- function(html) {
+  find <- function(text, element) {
+    pattern <- sprintf("(?s)<%1$s[ >].*?</%1$s>", element)
+    regmatches(text, gregexpr(pattern, text, perl = TRUE))[[1L]]
+  }
+  lapply(find(find(html, "table")[[1L]], "tr"), function(row) {
+    trimws(vapply(find(row, "t[hd]"), function(cell) {
+      card_visible_text(html = cell)
+    }, character(1), USE.NAMES = FALSE))
+  })
+}
+
+# What the card's script draws from, as the page holds it
+card_data <- function(file) {
+  html <- card_html(file)
+  data <- sub(".*<script[^>]*id=\"card-data\"[^>]*>", "", html)
+  data <- sub("</script>.*", "", data)
+  # "</script" would end the element, and "<!--<script" would keep it open
+  testthat::expect_no_match(data, "<", fixed = TRUE)
+  jsonlite::fromJSON(data, simplifyVector = FALSE)
+}
+
 # The numbers in a text, leaving out those inside names, versions, issue
 # references and decision numbers
 card_number_tokens <- function(text) {

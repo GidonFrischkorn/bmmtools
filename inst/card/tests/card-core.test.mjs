@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  rowsOf, shownDesigns, shownTerms, ticks, extent, lines, chartAxes, lineColour, marker
+  rowsOf, shownDesigns, shownTerms, drawnFits, drawnChange, ticks, extent, lines, chartAxes,
+  lineColour, marker
 } from "../card-core.mjs";
 
 const designs = [["20", "30"], ["50", "30"], ["20", "100"], ["50", "100"]]
@@ -37,6 +38,48 @@ test("a row stays when it is about the parameter chosen, or about none", () => {
   assert.equal(shownTerms(["thetat", "kappa"], chosen), true);
   assert.equal(shownTerms([], chosen), true);
   assert.equal(shownTerms(["thetat"], all), true);
+});
+
+test("a chart of estimates draws the data sets of the designs the filter leaves", () => {
+  // two data sets of the first two designs, one of the third, none of the fourth
+  const entry = {
+    truth: [8, 8, 7, 8], truth_text: ["8", "8", "7", "8"],
+    sets: {
+      design: [0, 0, 1, 1, 2], set: ["1", "2", "1", "2", "1"], estimate: [9, 7, 8.5, 8.1, 6.9],
+      low: [8, 6, 8, 7, 6], high: [10, 8, 9, 9, 7.5]
+    }
+  };
+  const drawn = (choice) => drawnFits({ designs }, entry, { ...all, ...choice })
+    .map((g) => [g.design.key, g.truth.text, g.sets.map((s) => [s.set, s.low, s.estimate, s.high])]);
+  const first = ["20 x 30", "8", [["2", 6, 7, 8], ["1", 8, 9, 10]]];
+  const second = ["50 x 30", "8", [["2", 7, 8.1, 9], ["1", 8, 8.5, 9]]];
+  const third = ["20 x 100", "7", [["1", 6, 6.9, 7.5]]];
+  const cases = [
+    [{}, [first, second, third]], [{ subjects: "50" }, [second]], [{ trials: "30" }, [first, second]],
+    [{ subjects: "20", trials: "100" }, [third]], [{ subjects: "50", trials: "100" }, []]
+  ];
+  for (const [choice, expected] of cases) {
+    assert.deepEqual(drawn(choice), expected, JSON.stringify(choice));
+  }
+});
+
+test("a design chart draws one measure of the designs and parameters the filter leaves", () => {
+  const change = { level: [], metric: [], term: [], design: [], value: [] };
+  // every combination once, its value its place
+  for (const level of ["population", "sd"]) for (const metric of ["bias", "rmse"]) {
+    for (const term of ["kappa", "thetat"]) for (const { key } of designs) {
+      const row = { level, metric, term, design: key, value: change.value.length };
+      for (const column of Object.keys(change)) change[column].push(row[column]);
+    }
+  }
+  const drawn = (now, choice) => drawnChange({ designs, change }, now, { ...all, ...choice })
+    .map((r) => [r.term, r.design.subjects, r.design.trials, r.value]);
+  const now = { level: "sd", metric: "bias" };
+  assert.equal(drawn(now, {}).length, 8);
+  assert.deepEqual(drawn(now, { term: "thetat", subjects: "50" }),
+    [["thetat", "50", "30", 21], ["thetat", "50", "100", 23]]);
+  assert.deepEqual(drawn({ level: "population", metric: "rmse" }, { trials: "30" }),
+    [["kappa", "20", "30", 8], ["kappa", "50", "30", 9], ["thetat", "20", "30", 12], ["thetat", "50", "30", 13]]);
 });
 
 test("ticks stand at round steps inside the range, with one precision", () => {

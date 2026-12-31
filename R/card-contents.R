@@ -3,6 +3,25 @@
 # judged or put into words is done here, and render_card() hands it over with
 # the result.
 
+# The result as its card reads it. A stage that is not "ok" shows no result: a
+# stale one still holds one, made from other inputs than the plan's. A run whose
+# numbers or verdicts could not be computed is stored without them.
+card_result <- function(result) {
+  ran <- result$stages$stage[result$stages$status == "ok"]
+  result[setdiff(intersect(result$stages$stage, names(result)), ran)] <-
+    list(NULL)
+  numbers <- result$numbers %||% empty_card_numbers()
+  result$numbers <- numbers[numbers$stage %in% ran, ]
+  result$verdicts <- result$verdicts %||% empty_verdict_table()
+  # every item of the guidance is read off the recovery's fits
+  if (!"recovery" %in% ran) result$guidance <- NULL
+  if (!is.null(result$changes)) {
+    # not compared, as a number that only one of the two runs has
+    result$changes$moved[!result$changes$stage %in% ran] <- NA
+  }
+  result
+}
+
 card_contents <- function(result) {
   cuts <- r_label_cuts()
   variables <- card_variables(result)
@@ -191,12 +210,22 @@ card_lead <- function(result, checks, criteria, variables) {
   state <- result$headline$state
   behind <- checks[checks$behind, ]
   list_of <- function(x) cli::ansi_collapse(x, last = " and ")
+  if (identical(state, "incomplete") && nrow(behind) == 0L) {
+    # every stage ran, and what is read off them failed: run_validation()
+    # writes the error into the headline
+    return(sub(
+      "(?s)^incomplete \\(no verdicts: (.*?)[.\\s]*\\)$",
+      "No verdict yet: \\1.", result$headline$text,
+      perl = TRUE
+    ))
+  }
   if (identical(state, "incomplete")) {
     order <- unique(c("Failed", "Stale", "Skipped", behind$state))
     named <- split(behind$name, factor(behind$state, order), drop = TRUE)
     return(paste0(
       "No verdict yet: ", nrow(behind), " required ",
-      if (nrow(behind) == 1L) "check has" else "checks have", " no result. ",
+      if (nrow(behind) == 1L) "check has" else "checks have",
+      " no result for this plan. ",
       paste0(
         names(named), ": ", vapply(named, list_of, character(1)), ".",
         collapse = " "
@@ -316,11 +345,14 @@ card_variables <- function(result) {
   out <- sbc_variable_terms(result$plan$model, rows$term)
   kind <- c(
     population = "population mean", sd = "between-subject SD",
-    cor = "correlation", subject = "individual subject"
-  )
+    cor = "correlation"
+  )[out$level]
+  # "r_id__kappa[3,Intercept]" is the kappa of subject 3
+  subject <- sub("^.*\\[(.+),[^,]*\\]$", "subject \\1", out$variable)
+  kind <- ifelse(out$level %in% "subject", subject, kind)
   out$text <- ifelse(
     is.na(out$level), out$variable,
-    paste0(gsub("__", " \u2013 ", out$term), ", ", kind[out$level])
+    paste0(gsub("__", " \u2013 ", out$term), ", ", kind)
   )
   out$outside <- rows$value %in% 1
   out
@@ -331,8 +363,7 @@ card_variables <- function(result) {
 # by the SBC installed now; when it does not reproduce the stored rows, a
 # curve drawn from it would contradict the verdict beside it.
 card_calibration <- function(result) {
-  status <- result$stages$status[result$stages$stage == "sbc"]
-  if (is.null(result$sbc) || !identical(status, "ok")) {
+  if (is.null(result$sbc)) {
     return(NULL)
   }
   curves <- sbc_ecdf_curves(

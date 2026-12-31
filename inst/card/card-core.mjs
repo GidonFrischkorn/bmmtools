@@ -30,6 +30,26 @@ export function shownTerms(terms, choice) {
   return choice.term === null || terms.length === 0 || terms.includes(choice.term);
 }
 
+// What the chart of one parameter's estimates draws: the designs the filter leaves, each with its
+// true value and its data sets, by size of the estimate. `entry` is an element of data.fits, which
+// names a design by its place in data.designs.
+export function drawnFits(data, entry, choice) {
+  const left = shownDesigns(data.designs, choice);
+  return data.designs.map((design, i) => ({
+    design, truth: { value: entry.truth[i], text: entry.truth_text[i] },
+    sets: rowsOf(entry.sets, (r) => r.design === i).sort((a, b) => a.estimate - b.estimate)
+  })).filter((group) => left.includes(group.design) && group.sets.length > 0);
+}
+
+// What the design charts draw: the rows of one kind of estimate and one measure, as `now` names
+// them, that the filter leaves, each with its design.
+export function drawnChange(data, now, choice) {
+  const left = shownDesigns(data.designs, choice);
+  return rowsOf(data.change, (r) =>
+    r.level === now.level && r.metric === now.metric && shownTerms([r.term], choice)
+  ).map((r) => ({ ...r, design: left.find((d) => d.key === r.design) })).filter((r) => r.design);
+}
+
 // Ticks at round steps, at most `most` of them, with the text of each. The only numbers the script
 // writes itself.
 export function ticks(low, high, most) {

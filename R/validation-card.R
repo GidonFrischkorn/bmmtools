@@ -31,8 +31,9 @@
 #'   sections, the numbers that moved since the earlier result the run was
 #'   compared with, and what "validated" means.
 #'
-#' A browser without JavaScript shows the same numbers in tables, without
-#' the filter and the charts.
+#' Without JavaScript the card has no filter and no charts. Its tables hold
+#' the same numbers; of the calibration's curves it says whether they stay in
+#' their range.
 #'
 #' The card holds every interval of the recovery fits, so a very large plan
 #' makes a large file: about 3 MB for twelve parameters, twelve designs and
@@ -70,15 +71,16 @@
 #' @param template `NULL` for the card bmmtools ships
 #'   (`system.file("card", "card.qmd", package = "bmmtools")`), or the
 #'   path to a Quarto document of your own that takes the parameter
-#'   `result`, the path to a copy of `result` as an `.rds` file. In the copy
-#'   the `source`, `package`, `version`, `call` and `date` of the plan's
-#'   reference are the text the card shows (see Details), and the element
-#'   `card` holds what the shipped card says in words, such as the sentence
-#'   under the verdict and the checks in their groups. Your template is
-#'   rendered as `card.qmd` in a temporary directory, beside copies of the
-#'   shipped template's helper functions, style and scripts, so a changed
-#'   copy of the shipped template finds them. The element `card` and these
-#'   files can change with a new version of bmmtools.
+#'   `result`, the path to a copy of `result` as an `.rds` file. In the
+#'   copy the `source`, `package`, `version`, `call` and `date` of the
+#'   plan's reference are the text the card shows (see Details), the
+#'   results of a stale check are left out, and the element `card` holds
+#'   what the shipped card says in words, such as the sentence under the
+#'   verdict and the checks in their groups. Your template is rendered as
+#'   `card.qmd` in a temporary directory, beside copies of the shipped
+#'   template's helper functions, style and scripts, so a changed copy of
+#'   the shipped template finds them. The element `card` and these files
+#'   can change with a new version of bmmtools.
 #' @param quiet Passed to [quarto::quarto_render()].
 #' @param benchmark `NULL`, or a [benchmark_model()] result or its record
 #'   (as `readRDS()` gives back the `benchmark.rds` of
@@ -158,9 +160,9 @@ render_card <- function(result, output, format = "html", template = NULL,
   file.copy(shipped, work)
   file.copy(template, input)
   path <- file.path(work, "result.rds")
-  # the template calls no bmmtools function, so the copy it reads holds the
-  # reference as the page may show it
-  shown <- result
+  # the template calls no bmmtools function, so the copy it reads holds what
+  # the page may show: the results of this plan, and the reference redacted
+  shown <- card_result(result)
   reference <- result$plan[["reference"]]
   if (!is.null(reference)) {
     published <- published_reference(reference)
@@ -168,7 +170,7 @@ render_card <- function(result, output, format = "html", template = NULL,
     reference[names(published)] <- published
     shown$plan$reference <- reference
   }
-  shown$card <- card_contents(result)
+  shown$card <- card_contents(shown)
   saveRDS(shown, path)
   params <- list(result = path)
   if (!is.null(benchmark)) {

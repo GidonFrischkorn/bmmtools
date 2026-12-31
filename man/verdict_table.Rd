@@ -17,8 +17,11 @@ stage's), \code{criterion} (the bar in words), \code{value} (the number judged),
 \code{pass} (\code{TRUE}, \code{FALSE}, or \code{NA} when the stage did not run or the
 criterion cannot be evaluated), \code{note}, \code{label} (the criterion in a few
 words), \code{needed} (the bar, such as \code{"at least 80\%"}) and \code{shown} (the
-value as a card prints it beside the bar, \code{NA} when there is none). The
-last three are \code{NA} for a stage that did not run.
+value as a card prints it beside the bar, \code{NA} when there is none). A
+stage that did not run has one row, without a \code{shown}; its \code{label} and
+\code{needed} are those of the stage's first criterion for the SBC, recovery,
+computation, individual differences and data requirements stages, and
+\code{NA} for the others.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}

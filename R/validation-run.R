@@ -1785,8 +1785,11 @@ numbers_posterior_checks <- function(x) {
 #'   `pass` (`TRUE`, `FALSE`, or `NA` when the stage did not run or the
 #'   criterion cannot be evaluated), `note`, `label` (the criterion in a few
 #'   words), `needed` (the bar, such as `"at least 80%"`) and `shown` (the
-#'   value as a card prints it beside the bar, `NA` when there is none). The
-#'   last three are `NA` for a stage that did not run.
+#'   value as a card prints it beside the bar, `NA` when there is none). A
+#'   stage that did not run has one row, without a `shown`; its `label` and
+#'   `needed` are those of the stage's first criterion for the SBC, recovery,
+#'   computation, individual differences and data requirements stages, and
+#'   `NA` for the others.
 #'
 #' @details
 #' The criteria are the plan's (see [validation_plan()], "Criteria"):
@@ -1889,19 +1892,16 @@ verdict_table <- function(result) {
     judged$status <- status
     judged
   })
-  out <- dplyr::bind_rows(rows)
-  if (nrow(out) == 0L) {
-    return(tibble::tibble(
-      stage = character(), title = character(), required = logical(),
-      gates = logical(), status = character(), criterion = character(),
-      value = double(), pass = logical(), note = character(),
-      label = character(), needed = character(), shown = character()
-    ))
-  }
-  out[c(
-    "stage", "title", "required", "gates", "status", "criterion", "value",
-    "pass", "note", "label", "needed", "shown"
-  )]
+  dplyr::bind_rows(c(list(empty_verdict_table()), rows))
+}
+
+empty_verdict_table <- function() {
+  tibble::tibble(
+    stage = character(), title = character(), required = logical(),
+    gates = logical(), status = character(), criterion = character(),
+    value = double(), pass = logical(), note = character(),
+    label = character(), needed = character(), shown = character()
+  )
 }
 
 # `words` is a criterion_words(). `shown` is the value as a table prints

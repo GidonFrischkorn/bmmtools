@@ -478,10 +478,11 @@ if (length(model_name) != 1L || model_name %in% c(NA, "", "NA")) {
 }
 
 no_result <- function(stage) {
-  paste0("has no result (", checks[stage, "status"], ")")
+  paste0("has no result for this plan (", checks[stage, "status"], ")")
 }
 trials_fact <- if (ran("data_requirements")) {
-  shown <- criteria$shown[criteria$stage == "data_requirements"][[1L]]
+  # no row when the verdicts could not be computed
+  shown <- criteria$shown[criteria$stage == "data_requirements"][1L]
   c(if (is.na(shown)) "not judged" else shown, paste0(
     "for r ≥ ", fmt(card$read_off$read_off_r_low), " (lower limit), ",
     plural(fmt(card$read_off$read_off_n_subjects), "subject")
@@ -616,7 +617,7 @@ prior_fold <- if (checks["sbc", "planned"] || pp_drew_sbc) {
 # the rule that refuses data sets, when the plan has one: its code, its
 # reason, and from a result made under it, how many it refused
 rule_lines <- if (!is.null(plan$sbc[["accept"]])) {
-  record <- if (!stale_sbc) attr(result$sbc, "bmmtools_sbc")$accept
+  record <- attr(result$sbc, "bmmtools_sbc")$accept
   code <- either(
     record$rule, deparse(plan$sbc[["accept"]], width.cutoff = 500L)
   )
@@ -831,7 +832,9 @@ notes <- list(
     prose(attr(result$prior_predictive, "observable_reason")),
     # it is judged under the calibration's prior when it drew under it, under
     # bmm's defaults otherwise
-    if (!pp_judged) {
+    if (!"prior_predictive" %in% verdicts$stage) {
+      NULL
+    } else if (!pp_judged) {
       para("The draws were not judged; the table above gives the reason.")
     } else if (pp_drew_sbc) {
       el(
@@ -956,11 +959,13 @@ missing_of <- function(stage) {
         rule_lines
       )
     },
-    para(
-      "Criterion: ",
-      paste(verdicts$criterion[verdicts$stage == stage], collapse = "; "), ".",
-      class = "note"
-    )
+    if (stage %in% verdicts$stage) {
+      para(
+        "Criterion: ",
+        paste(verdicts$criterion[verdicts$stage == stage], collapse = "; "), ".",
+        class = "note"
+      )
+    }
   )
 }
 check_row <- function(stage) {
@@ -1420,9 +1425,10 @@ page_results <- paste(c(
     c(
       el(
         "p", "A design is written as subjects × trials per person.",
-        el("span", " The filter applies to every chart and table below.",
-          attrs = list(id = "filter-note", class = "scripted")
-        ),
+        el("span", paste0(
+          " The filter applies to all results in this part",
+          if (!is.null(bench)) " but the benchmark's", "."
+        ), attrs = list(id = "filter-note", class = "scripted")),
         attrs = list(class = "sub")
       ),
       slot("filter", "filter scripted"),
@@ -1597,7 +1603,7 @@ changes_fold <- if (is.null(changes)) {
   # the multiplier is the comparison's own, so the sentence cannot
   # state another rule than the one applied
   times <- attr(result$changes, "mcse_multiplier")
-  compared <- paste(nrow(moved), "of", attr(result$changes, "n_compared"))
+  compared <- paste(nrow(moved), "of", sum(!is.na(changes$moved)))
   fold(
     esc(paste("Changes since bmm", attr(result$changes, "old_bmm"))),
     para(

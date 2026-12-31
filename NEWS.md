@@ -3,11 +3,11 @@
 * The validation card has a new layout. It opens with the verdict, the reason
   for it and three facts. Each check is one line that unfolds to its criteria,
   and the checks that count for the verdict stand first. The results by design
-  have a filter, charts and tables; without JavaScript the tables show the same
-  numbers. Call `render_card()` on a stored result to get it. A `template` of
-  your own finds what the card says in words in the element `card` of its
-  `result`. `verdict_table()` gains `label`, `needed` and `shown`, the short
-  form of each criterion (#9).
+  have a filter, charts, and tables that also show without JavaScript. Call
+  `render_card()` on a stored result to get it. A `template` of your own finds
+  what the card says in words in the element `card` of its `result`.
+  `verdict_table()` gains `label`, `needed` and `shown`, the short form of each
+  criterion (#9).
 
 * The package website has a new page, "Validation cards", with its own entry in
   the navigation bar. It explains what a card says and lists each published card

@@ -277,7 +277,7 @@ validation_entries <- function() {
 #' iterations (1000 warmup) under cmdstanr; SBC runs 100 simulations at 20
 #' subjects by 50 trials with 2 chains of 500. Ten replications give a
 #' coverage a Monte Carlo standard error of about 0.07 to 0.1, which the
-#' card prints beside every rate in its tables by design.
+#' card prints beside each coverage in its tables by design.
 #'
 #' Two entries ship:
 #' * `mixture2p`: `kappa = log(8)`, `thetat = qlogis(0.75)`, SDs 0.3 and
