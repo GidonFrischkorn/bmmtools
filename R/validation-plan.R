@@ -114,7 +114,7 @@
 #'   they differ from their defaults.
 #'
 #' @section Stages:
-#' In card order: `run_record`, `prior_predictive`, `sbc`, `recovery`,
+#' In this order: `run_record`, `prior_predictive`, `sbc`, `recovery`,
 #' `computation`, `identifiability`, `individual_differences`,
 #' `data_requirements`, `agreement`, `model_recovery` and
 #' `posterior_checks`. A stage is `"planned"`; `"not built"` with the

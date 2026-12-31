@@ -151,14 +151,19 @@ card_guidance <- function(result) {
   out
 }
 
-# The words a card prints beside a median subject-level r. The cut points
-# are constants of the label, not criteria of a plan: they gate nothing
-# and are neither stored nor hashed.
+# The words a card prints beside a median subject-level r, each with the
+# lowest r it holds for; an r below them all is "not recommended". They are
+# constants of the label, not criteria of a plan: they gate nothing and are
+# neither stored nor hashed.
+r_label_cuts <- function() {
+  c(limited = 0.70, adequate = 0.80, good = 0.90)
+}
+
 r_label <- function(r) {
+  cuts <- r_label_cuts()
   as.character(cut(
     r,
-    breaks = c(-Inf, 0.70, 0.80, 0.90, Inf),
-    labels = c("not recommended", "limited", "adequate", "good"),
+    breaks = c(-Inf, cuts, Inf), labels = c("not recommended", names(cuts)),
     right = FALSE
   ))
 }

@@ -25,26 +25,23 @@ missing, and an existing file is replaced.}
 \item{template}{\code{NULL} for the card bmmtools ships
 (\code{system.file("card", "card.qmd", package = "bmmtools")}), or the
 path to a Quarto document of your own that takes the parameter
-\code{result}, the path to a copy of \code{result} as an \code{.rds} file, in which the
-\code{source}, \code{package}, \code{version}, \code{call} and \code{date} of the plan's
-reference are the text the card shows (see Details). A template of
-your own gets the
-figures of the card when it declares \code{figures: ""} among its \code{params};
-otherwise it is rendered without them. When figures were drawn, or
-ggplot2 is missing, \code{figures} is a list: \code{files}, the PNG file of each
-figure by name (\code{population}, \code{subject}, \code{convergence}) as a path
-relative to the document being rendered, and \code{needs}, \code{"ggplot2"} when
-it is missing and \code{""} otherwise. Without a recovery stage in the
-result, or when the figures could not be drawn, \code{figures} keeps the
-value the template declares.}
+\code{result}, the path to a copy of \code{result} as an \code{.rds} file. In the copy
+the \code{source}, \code{package}, \code{version}, \code{call} and \code{date} of the plan's
+reference are the text the card shows (see Details), and the element
+\code{card} holds what the shipped card says in words, such as the sentence
+under the verdict and the checks in their groups. Your template is
+rendered as \code{card.qmd} in a temporary directory, beside copies of the
+shipped template's helper functions, style and scripts, so a changed
+copy of the shipped template finds them. The element \code{card} and these
+files can change with a new version of bmmtools.}
 
 \item{quiet}{Passed to \code{\link[quarto:quarto_render]{quarto::quarto_render()}}.}
 
 \item{benchmark}{\code{NULL}, or a \code{\link[=benchmark_model]{benchmark_model()}} result or its record
 (as \code{readRDS()} gives back the \code{benchmark.rds} of
 \code{\link[=write_benchmark_record]{write_benchmark_record()}}) of the same model, run with the same bmm
-version and commit as \code{result}. The card then gets a section
-"Performance": the benchmark's design and data rows, and per
+version and commit as \code{result}. The card then shows under "Does the
+sampler work reliably?" the benchmark's design and data rows, and per
 implementation its threads per chain, the median milliseconds per
 gradient in sampling and in warmup, the median bulk and tail effective
 draws per chain and second of sampling, the speed-up over one thread
@@ -63,28 +60,41 @@ not changed; a template of your own then also takes the parameter
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
 }
 \details{
-Renders the card of a \code{\link[=run_validation]{run_validation()}} result to one self-contained
-HTML file: the headline verdict, the run record and the plan, the
-verdict of every stage beside its criterion, a section per stage in
-the order of the workflow (results, or why the stage did not run), the
-model's own sections, and the numbers that moved since the earlier
-result the run was compared with. With a \code{benchmark}, a section
-"Performance" follows the computation stage.
+Renders the card of a \code{\link[=run_validation]{run_validation()}} result to one HTML file that
+holds everything it shows: it loads nothing, and can be read without a
+connection.
 
-With ggplot2 installed, the card shows three figures drawn by
-\code{\link[=plot_design]{plot_design()}} from the recovery stage of the result: the population
-and the subject profiles in the recovery section, and the convergence
-tiles in the computation section. A plan with no parameter that varies
-between subjects has no subject profile. Without ggplot2 the card says
-that the figures need it. A result without a recovery stage has no
-figures. If drawing a figure fails, \code{render_card()} warns and renders the
-card without the figures. They are not written beside \code{output}: they are
-inside the HTML file. A template of your own gets the figures when it
-declares the parameter \code{figures} (see \code{template}); otherwise it is
-rendered without them.
+The card opens with the verdict, the reason for it, and three facts: from
+how many trials per person the model scores individuals, how many data
+sets were simulated for the recovery, and the version of bmm. Below them
+are three parts:
+\itemize{
+\item \emph{Checks at a glance}: one line per check, in groups: those that count
+for the verdict, those that are reported without changing it, and those
+that did not run or do not apply. A line unfolds to the check's criteria,
+each with its result and what was needed, to their exact wording, and to
+the numbers behind them.
+\item \emph{Results by design}: every estimate of a population mean or a
+between-subject SD with its interval, beside the true value; how well
+each design measures individuals and detects correlations; how the
+results change with the design; and how the sampler worked, with the
+\code{benchmark} when one is given. A filter shows one parameter, number of
+subjects or number of trials.
+\item \emph{How the check was run}: the plan, the sampler settings, the
+calibration's prior, the software and the machine, the model's own
+sections, the numbers that moved since the earlier result the run was
+compared with, and what "validated" means.
+}
+
+A browser without JavaScript shows the same numbers in tables, without
+the filter and the charts.
+
+The card holds every interval of the recovery fits, so a very large plan
+makes a large file: about 3 MB for twelve parameters, twelve designs and
+80 replications of each.
 
 The template prints no number of its own: every number on the card is
-read off the result or, in the "Performance" section, off the
+read off the result or, for the performance of the sampler, off the
 \code{benchmark} record given to \code{render_card()}. It only formats them
 (microseconds as milliseconds, counts of rows), so a card always
 describes the run it was rendered from. Whole numbers and sampler settings
@@ -103,9 +113,9 @@ five as they are.
 
 A result that \code{\link[=rejudge_validation]{rejudge_validation()}} judged with another bmmtools than
 the one of the run has its \code{judged_by}, and the card names that version
-beside the run's software. It says under the verdicts what a judgement by
-another version means, and under the headline which headline the run was
-given, when the result has its \code{run_headline}.
+beside the run's software. It says under "What 'validated' means" what a
+judgement by another version means, and under the verdict which headline
+the run was given, when the result has its \code{run_headline}.
 }
 \section{Requirements}{
 
@@ -122,8 +132,7 @@ render_card(result, "validation/ezdm/card.html")
 
 }
 \seealso{
-\code{\link[=plot_design]{plot_design()}}, \code{\link[=run_validation]{run_validation()}}, \code{\link[=verdict_table]{verdict_table()}},
-\code{\link[=card_numbers]{card_numbers()}},
-\code{\link[=compare_validations]{compare_validations()}}, \code{\link[=rejudge_validation]{rejudge_validation()}},
-\code{\link[=benchmark_model]{benchmark_model()}}.
+\code{\link[=run_validation]{run_validation()}}, \code{\link[=verdict_table]{verdict_table()}}, \code{\link[=card_numbers]{card_numbers()}},
+\code{\link[=card_guidance]{card_guidance()}}, \code{\link[=compare_validations]{compare_validations()}}, \code{\link[=rejudge_validation]{rejudge_validation()}},
+\code{\link[=benchmark_model]{benchmark_model()}}; \code{\link[=plot_design]{plot_design()}} for figures of a recovery grid.
 }

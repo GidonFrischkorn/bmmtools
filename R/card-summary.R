@@ -46,19 +46,19 @@
 #' from which bias and computation were judged, as the result stored it;
 #' `null` for a result stored before it was recorded.
 #'
-#' `stages` holds every stage of the plan in card order, also those that
-#' did not run. Each has `stage`, `title`, `order`, `required`, `gates`
-#' (whether its verdicts enter the headline), `judged` (`false` for a
-#' stage that reports numbers without a criterion: the run record, the
-#' agreement and the posterior checks), `status`, `reason` (why a stage is
-#' not `"ok"`), `verdict`, `seconds` and `finished` (of the run that made
-#' the stage), `resumed`, `verdicts` (the rows of [verdict_table()]:
-#' `criterion`, `value`, `pass`, `note`) and `numbers` (the rows of
-#' [card_numbers()]: `condition`, `level`, `term`, `metric`, `value`,
-#' `mcse`). `verdict` is `null` for a stage that is not `"ok"` or has no
-#' verdict rows, `"reported"` for a stage that is not judged, `"not met"`
-#' when a criterion failed, `"not judged"` when one could not be
-#' evaluated, and `"met"` otherwise.
+#' `stages` holds every stage of the plan in the order of
+#' [validation_plan()], also those that did not run. Each has `stage`,
+#' `title`, `order`, `required`, `gates` (whether its verdicts enter the
+#' headline), `judged` (`false` for a stage that reports numbers without a
+#' criterion: the run record, the agreement and the posterior checks),
+#' `status`, `reason` (why a stage is not `"ok"`), `verdict`, `seconds` and
+#' `finished` (of the run that made the stage), `resumed`, `verdicts` (the
+#' rows of [verdict_table()]: `criterion`, `value`, `pass`, `note`) and
+#' `numbers` (the rows of [card_numbers()]: `condition`, `level`, `term`,
+#' `metric`, `value`, `mcse`). `verdict` is `null` for a stage that is not
+#' `"ok"` or has no verdict rows, `"reported"` for a stage that is not
+#' judged, `"not met"` when a criterion failed, `"not judged"` when one
+#' could not be evaluated, and `"met"` otherwise.
 #'
 #' `data_requirements` has `n_subjects` and `bar`, the plan's read-off
 #' design and `r_low`, `grid_trials`, the numbers of trials in the grid,
@@ -161,8 +161,7 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
   message <- stages$message %||% stages$reason
   verdicts <- result$verdicts
   numbers <- result$numbers
-  table <- validation_stage_table()
-  reported <- table$stage[!table$judged]
+  outcomes <- stage_outcomes(stages, verdicts)
 
   summary_stages <- lapply(seq_len(nrow(stages)), function(i) {
     stage <- stages$stage[[i]]
@@ -170,40 +169,16 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
     rows <- if (!is.null(verdicts)) {
       verdicts[verdicts$stage == stage, , drop = FALSE]
     }
-    # as the card reads it: a result stored before `gates` existed, and a
-    # stage without verdict rows, gate when they are required
-    gates <- if ("gates" %in% names(rows) && nrow(rows) > 0L) {
-      rows$gates[[1L]]
-    } else {
-      stages$required[[i]]
-    }
-    judged <- !stage %in% reported
-    # the words the card prints per verdict row, lifted to the stage; a
-    # judged stage with no verdict rows is one whose verdicts could not be
-    # computed, and it has no verdict rather than "met"
-    verdict <- if (!identical(status, "ok")) {
-      NA_character_
-    } else if (!judged) {
-      "reported"
-    } else if (length(rows$pass) == 0L) {
-      NA_character_
-    } else if (any(rows$pass %in% FALSE)) {
-      "not met"
-    } else if (anyNA(rows$pass)) {
-      "not judged"
-    } else {
-      "met"
-    }
     list(
       stage = stage,
       title = stages$title[[i]],
       order = stages$order[[i]],
       required = stages$required[[i]],
-      gates = gates,
-      judged = judged,
+      gates = outcomes$gates[[i]],
+      judged = outcomes$judged[[i]],
       status = status,
       reason = if (identical(status, "ok")) NA_character_ else message[[i]],
-      verdict = verdict,
+      verdict = outcomes$verdict[[i]],
       seconds = stages$seconds[[i]],
       resumed = isTRUE(stages$resumed[[i]]),
       finished = stages$finished[[i]],

@@ -1,12 +1,17 @@
 # The typed-number check of render_card(): every number a rendered card prints
 # must come from the result it was rendered from
 
-# The text a reader sees: no head, scripts, styles or tags
-card_visible_text <- function(file) {
-  html <- paste(readLines(file, warn = FALSE), collapse = "\n")
+card_html <- function(file) {
+  paste(readLines(file, warn = FALSE), collapse = "\n")
+}
+
+# The text a reader sees of a card, or of a piece of its HTML: no head, scripts,
+# styles or tags. A <wbr> only marks where a long name may break.
+card_visible_text <- function(file, html = card_html(file)) {
   html <- gsub("(?s)<head>.*?</head>", " ", html, perl = TRUE)
   html <- gsub("(?s)<script.*?</script>", " ", html, perl = TRUE)
   html <- gsub("(?s)<style.*?</style>", " ", html, perl = TRUE)
+  html <- gsub("<wbr>", "", html, fixed = TRUE)
   html <- gsub("<[^>]+>", " ", html)
   entities <- c(
     "&gt;" = ">", "&lt;" = "<", "&quot;" = "\"", "&#39;" = "'", "&amp;" = "&"
@@ -18,6 +23,27 @@ card_visible_text <- function(file) {
   # Pandoc's smart quotes
   html <- gsub("\u2018|\u2019", "'", html)
   gsub("[[:space:]]+", " ", html)
+}
+
+# The HTML and the text of one part of a card: of a check's fold by its stage,
+# of a panel of results or a fold of the run by its title
+card_part <- function(file, name) {
+  html <- card_html(file)
+  starts <- gregexpr(
+    "<details class=\"check|<section class=\"panel|<h2|<h3 class=\"group", html
+  )[[1L]]
+  parts <- substring(html, starts, c(starts[-1L] - 1L, nchar(html)))
+  text <- trimws(vapply(parts, function(part) {
+    card_visible_text(html = part)
+  }, character(1), USE.NAMES = FALSE))
+  # a check's question can be the title of a panel as well
+  check <- grepl("id=\"check-", parts, fixed = TRUE)
+  at <- grepl(paste0("id=\"check-", name, "\""), parts, fixed = TRUE) |
+    (!check & startsWith(text, name))
+  if (sum(at) != 1L) {
+    stop(sum(at), " parts of the card are named '", name, "'", call. = FALSE)
+  }
+  list(html = parts[at], text = text[at])
 }
 
 # The numbers in a text, leaving out those inside names, versions, issue
@@ -73,13 +99,89 @@ card_strings <- function(x) {
   if (is.character(x) || is.factor(x)) as.character(x) else character()
 }
 
+# The text without the phrases of `pattern`. A phrase stands or falls as a
+# whole: where `explained()`, which gets its numbers as tokens, does not find
+# them together in the result, the phrase joins the attribute `unexplained`.
+card_without <- function(text, pattern, explained) {
+  at <- gregexpr(pattern, text, perl = TRUE)
+  phrases <- unique(regmatches(text, at)[[1L]])
+  ok <- vapply(phrases, function(phrase) {
+    isTRUE(explained(card_number_tokens(phrase)))
+  }, logical(1))
+  unexplained <- c(attr(text, "unexplained"), phrases[!ok])
+  regmatches(text, at) <- lapply(regmatches(text, at), gsub,
+    pattern = ".+", replacement = " "
+  )
+  structure(text, unexplained = unexplained)
+}
+
+# The card's text without its intervals, counts of intervals and of rows, and
+# shares in percent, as far as the recovery, the numbers and the criteria of the
+# result explain them
+card_text_to_explain <- function(text, result) {
+  numbers <- as.data.frame(result$numbers)
+  grid <- paste(result$plan$grid$n_subjects, "x", result$plan$grid$n_trials)
+  numbers <- numbers[numbers$condition %in% grid, , drop = FALSE]
+  rows <- vapply(split(numbers, numbers$stage), function(x) {
+    nrow(unique(x[c("condition", "level", "term")]))
+  }, integer(1))
+  if (!is.null(result$recovery)) {
+    fits <- as.data.frame(result$recovery)
+    fits <- fits[fits$level %in% c("population", "sd"), , drop = FALSE]
+    rows <- c(rows, nrow(unique(fits[c("level", "condition", "replication")])))
+    rounds <- function(token, values) {
+      vapply(values, card_token_explained, logical(1), token = token)
+    }
+    text <- card_without(
+      text, "[-0-9.e]+ \\([-0-9.e]+ to [-0-9.e]+\\)", function(tokens) {
+        near <- fits[rounds(tokens[[1L]], fits$estimate), , drop = FALSE]
+        any(
+          rounds(tokens[[2L]], near$ci_low) & rounds(tokens[[3L]], near$ci_high)
+        )
+      }
+    )
+    text <- card_without(
+      text, "true value [-0-9.e]+, contained in [0-9]+ of [0-9]+ intervals",
+      function(tokens) {
+        any(vapply(split(fits, paste(fits$level, fits$term)), function(x) {
+          card_token_explained(tokens[[1L]], x$true_value) &&
+            sum(x$covered, na.rm = TRUE) == as.numeric(tokens[[2L]]) &&
+            sum(!is.na(x$covered)) == as.numeric(tokens[[3L]])
+        }, logical(1)))
+      }
+    )
+    level <- attr(result$recovery, "ci_level")
+    text <- card_without(
+      text, "About [0-9.]+ of 100 intervals",
+      function(tokens) as.numeric(tokens[[1L]]) == 100 * level
+    )
+  }
+  text <- card_without(
+    text, "\\([0-9]+ rows?\\)", function(tokens) as.numeric(tokens) %in% rows
+  )
+  shares <- c(
+    result$verdicts$value,
+    numbers$value[numbers$metric %in% c("power", "false_positive_rate")],
+    card_numeric_values(result$plan$criteria)
+  )
+  card_without(
+    text, "(?<![-0-9.])[0-9.]+%",
+    function(tokens) card_token_explained(tokens, 100 * shares)
+  )
+}
+
 # The numbers on a rendered card that the result does not explain. A number is
 # explained when it rounds a stored value or appears in a string the result
-# stores; with a benchmark record, that record's numbers explain the Performance
-# section.
+# stores, and a phrase of card_text_to_explain() by its own source; with a
+# benchmark record, that record's numbers explain the Performance section.
 card_unexplained_numbers <- function(file, result, benchmark = NULL) {
   plan <- result$plan
   changes <- result$changes
+  cells <- attr(result$recovery, "cells")
+  first <- result$verdicts[!duplicated(result$verdicts$stage), ]
+  ran <- first$status == "ok"
+  gates <- if ("gates" %in% names(first)) first$gates else first$required
+  behind <- first$stage %in% result$headline$stages
   bench_times <- c(
     "us_per_gradient_median", "us_per_gradient_warmup_median"
   )
@@ -95,6 +197,18 @@ card_unexplained_numbers <- function(file, result, benchmark = NULL) {
     card_numeric_values(result$verdicts["value"]),
     card_numeric_values(result$stages[c("seconds", "issue")]),
     card_numeric_values(result$compared_cell),
+    # the simulated data sets: how many, their places in a design, and the
+    # values they were simulated with, on the scale of the estimates
+    if (!is.null(cells)) nrow(unique(cells[c("condition", "replication")])),
+    unique(result$recovery$replication),
+    unique(result$recovery$true_value[result$recovery$level != "subject"]),
+    # how many checks count, are reported, withhold the verdict or have no
+    # result, and how many variables the calibration ranked
+    table(paste(ran, gates)), table(paste(ran, behind)),
+    sum(result$numbers$metric == "outside_band"),
+    nrow(plan$grid),
+    # the lowest median r of each label, as the help of card_guidance() gives it
+    0.7, 0.8, 0.9,
     card_numeric_values(result$run_info),
     card_numeric_values(plan[c(
       "pars", "sds", "cors", "grid", "reps", "seed", "seeds", "sampler",
@@ -124,6 +238,7 @@ card_unexplained_numbers <- function(file, result, benchmark = NULL) {
       "model_name", "defaults", "owner", "version", "hash",
       "bmmtools_version", "sections"
     )]),
+    card_strings(plan$model[c("name", "citation")]),
     plan$sbc$prior_reason, plan$prior_check$range_reason,
     plan[["reference_trials_reason"]],
     # the reference the agreement stage compared, printed as stored but for
@@ -137,7 +252,10 @@ card_unexplained_numbers <- function(file, result, benchmark = NULL) {
     # the prior rows the card prints: "normal(0, 2)" types 0 and 2
     card_strings(plan$sbc$prior),
     card_strings(result$stages[c("title", "status", "reason", "message")]),
-    card_strings(result$verdicts[c("title", "criterion", "note")]),
+    card_strings(result$verdicts[intersect(
+      c("title", "criterion", "note", "label", "needed", "shown"),
+      names(result$verdicts)
+    )]),
     result$headline$text,
     result$judged_by,
     result$run_headline$text,
@@ -147,10 +265,11 @@ card_unexplained_numbers <- function(file, result, benchmark = NULL) {
     }
   )
   known <- card_number_tokens(paste(strings, collapse = " "))
-  tokens <- unique(card_number_tokens(card_visible_text(file)))
+  text <- card_text_to_explain(card_visible_text(file), result)
+  tokens <- unique(card_number_tokens(text))
   tokens <- setdiff(tokens, known)
   explained <- vapply(tokens, card_token_explained, logical(1), values)
-  tokens[!explained]
+  c(attr(text, "unexplained"), tokens[!explained])
 }
 
 # The prose of a Quarto template: no code chunks, no inline code, no
@@ -172,4 +291,23 @@ summary_reference <- function() {
     package = "mixtur", version = "1.2.3", call = "mixtur::fit_mixtur()",
     data_hash = "abc", date = "2026-10-24", source = "mixtur"
   )
+}
+
+# What render_card() hands the template: the copy of the result, with its
+# `card`. Quarto is replaced by a function that reads it and writes an empty
+# card, so this needs the quarto package for the binding, not the CLI.
+card_given <- function(result, ...) {
+  given <- NULL
+  testthat::local_mocked_bindings(
+    quarto_cli_path = function() "quarto", .package = "bmmtools"
+  )
+  testthat::local_mocked_bindings(
+    quarto_render = function(input, execute_params, ...) {
+      given <<- readRDS(execute_params$result)
+      file.create(file.path(dirname(input), "card.html"))
+    },
+    .package = "quarto"
+  )
+  render_card(result, withr::local_tempfile(fileext = ".html"), ...)
+  given
 }

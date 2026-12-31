@@ -15,14 +15,18 @@ the stage's verdicts enter the headline; see \code{gating} in
 \code{\link[=validation_plan]{validation_plan()}}), \code{status} (the
 stage's), \code{criterion} (the bar in words), \code{value} (the number judged),
 \code{pass} (\code{TRUE}, \code{FALSE}, or \code{NA} when the stage did not run or the
-criterion cannot be evaluated) and \code{note}.
+criterion cannot be evaluated), \code{note}, \code{label} (the criterion in a few
+words), \code{needed} (the bar, such as \code{"at least 80\%"}) and \code{shown} (the
+value as a card prints it beside the bar, \code{NA} when there is none). The
+last three are \code{NA} for a stage that did not run.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
 }
 \details{
 One row per criterion, with the bar written out, so a card can print
-the criterion next to its verdict rather than a bare pass or fail.
+the criterion next to its verdict rather than a bare pass or fail. The
+last three columns say the same in the short form a card opens with.
 
 The criteria are the plan's (see \code{\link[=validation_plan]{validation_plan()}}, "Criteria"):
 \itemize{

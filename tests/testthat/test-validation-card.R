@@ -100,6 +100,9 @@ test_that("the card fixture fixes its timings", {
   expect_identical(card_unexplained_numbers(typed, first), "0.731")
 })
 
+# A number as the card prints it: three significant digits
+card_printed <- function(x) format(signif(x, 3), trim = TRUE)
+
 # rendering once per file: each render costs seconds
 rendered <- local({
   cache <- NULL
@@ -119,6 +122,14 @@ rendered <- local({
     cache
   }
 })
+
+# The rendered card's result changed by `change`, rendered again
+rerender <- function(change, envir = parent.frame()) {
+  result <- change(rendered()$result)
+  out <- file.path(withr::local_tempdir(.local_envir = envir), "card.html")
+  render_card(result, out)
+  list(result = result, out = out, text = card_visible_text(out))
+}
 
 # arguments
 
@@ -170,13 +181,6 @@ test_that("card_template_prose drops chunks and inline code only", {
   expect_identical(prose, c("title: card", "Coverage  of 3.", "Done."))
 })
 
-# One stage's section of a card's text: from the title's last occurrence (the
-# contents and the verdicts table come first) to the next stage's
-card_section <- function(text, title, next_title) {
-  pieces <- strsplit(text, title, fixed = TRUE)[[1L]]
-  strsplit(pieces[[length(pieces)]], next_title, fixed = TRUE)[[1L]][[1L]]
-}
-
 # The small plan run against the mock under this calibration prior, and its card
 render_prior_card <- function(sbc, envir = parent.frame()) {
   dir <- withr::local_tempdir(.local_envir = envir)
@@ -205,6 +209,238 @@ test_that("render_card writes one self-contained HTML file", {
   expect_false(file.exists(file.path(shipped, "card.html")))
 })
 
+test_that("the top of the card gives state, reason and three facts", {
+  skip_card_render()
+  # four designs of two data sets each; the read-off is 20 trials
+  plan <- readoff_validation_plan()
+  dir <- withr::local_tempdir()
+  base <- mock_validation(plan, dir, validation_mock_fitter())
+  base$run_headline <- NULL
+  gating <- base$verdicts$gates & base$verdicts$status == "ok"
+  headline <- function(state, stages = character()) {
+    list(state = state, stages = stages, text = "the stored headline")
+  }
+  passed <- base
+  passed$verdicts$pass[gating] <- TRUE
+  passed$headline <- headline("validated")
+
+  missed <- passed
+  at <- which(missed$verdicts$stage == "recovery")[[1L]]
+  missed$verdicts[at, c("value", "pass", "shown")] <- list(0.6, FALSE, "60%")
+  # the read-off's bar was not reached, and its row says so
+  at <- which(missed$verdicts$stage == "data_requirements")[[1L]]
+  missed$verdicts[at, c("value", "pass", "shown")] <- list(
+    NA, FALSE, "not reached"
+  )
+  missed$headline <- headline("not validated", "recovery")
+
+  open <- passed
+  at <- which(open$verdicts$stage == "computation")[[1L]]
+  open$verdicts$pass[[at]] <- NA
+  open$verdicts$note[[at]] <- "not judged: no fit"
+  at <- which(open$verdicts$stage == "data_requirements")[[1L]]
+  open$verdicts[at, c("value", "pass", "shown")] <- list(NA, NA, NA)
+  open$headline <- headline("not judged", "computation")
+
+  stopped <- c(
+    "recovery", "computation", "identifiability", "individual_differences",
+    "data_requirements", "posterior_checks"
+  )
+  incomplete <- passed
+  incomplete[stopped] <- NULL
+  at <- incomplete$stages$stage %in% stopped
+  incomplete$stages$status[at] <- "skipped"
+  incomplete$stages$status[incomplete$stages$stage == "recovery"] <- "failed"
+  incomplete$stages$message[at] <- "cell 3 stopped"
+  incomplete$numbers <- card_numbers(incomplete)
+  incomplete$guidance <- card_guidance(incomplete)
+  incomplete$verdicts <- verdict_table(incomplete)
+  incomplete$headline <- headline("incomplete", stopped[-6L])
+
+  simulated <- "8 5 or 8 subjects, 10, 20 or 40 trials"
+  cases <- list(
+    validated = list(
+      passed, "Validated",
+      "All 4 checks that count for the verdict were passed.",
+      "20 for r \u2265 0.8 (lower limit), 8 subjects", simulated
+    ),
+    "not validated" = list(
+      missed, "Not validated",
+      paste(
+        "1 of 4 checks that count for the verdict was not passed: Parameter",
+        "recovery (intervals that contain the true value: population means,",
+        "60%, needed: not reliably below 95%). The other 3 were passed."
+      ),
+      "not reached for r \u2265 0.8 (lower limit), 8 subjects", simulated
+    ),
+    "not judged" = list(
+      open, "Not judged",
+      paste(
+        "1 of 4 checks that count for the verdict could not be judged:",
+        "Computation (no fit). The other 3 were passed."
+      ),
+      "not judged for r \u2265 0.8 (lower limit), 8 subjects", simulated
+    ),
+    incomplete = list(
+      incomplete, "Incomplete",
+      paste(
+        "No verdict yet: 5 required checks have no result. Failed: Parameter",
+        "recovery. Skipped: Computation, Identifiability, Individual",
+        "differences and Data requirements."
+      ),
+      "\u2013 the check has no result (skipped)",
+      "\u2013 the recovery has no result (failed)"
+    )
+  )
+  info <- base$run_info[base$run_info$when == "start", ]
+  for (case in names(cases)) {
+    shown <- cases[[case]]
+    out <- file.path(dir, "card.html")
+    render_card(shown[[1L]], out)
+    day <- format(
+      max(shown[[1L]]$stages$finished[-1L], na.rm = TRUE), "%Y-%m-%d",
+      tz = "UTC"
+    )
+    expect_identical(
+      card_part(out, shown[[2L]])$text,
+      paste(
+        shown[[2L]], shown[[3L]],
+        "Trials per person to score individuals", shown[[4L]],
+        "Data sets simulated for the recovery", shown[[5L]],
+        "Tested in bmm", info$bmm_version, "on", day
+      ),
+      info = case
+    )
+    expect_identical(
+      card_unexplained_numbers(out, shown[[1L]]), character(),
+      info = case
+    )
+  }
+  # the last one has no recovery: no panel, and a sentence in their place
+  expect_match(
+    card_visible_text(out),
+    paste(
+      "Results by design There are none: the recovery, which every design",
+      "needs, has no result (failed)."
+    ),
+    fixed = TRUE
+  )
+  expect_match(card_part(out, "recovery")$text, "Failed : cell 3 stopped")
+})
+
+test_that("the page is complete without its script and loads nothing", {
+  skip_card_render()
+  card <- rendered()
+  html <- card$html
+  # what a browser would fetch: no address and no file, only data in the page
+  loaded <- regmatches(html, gregexpr(
+    "(?<=[\\s<])(src|href|action|data)=\"[^\"]*\"", html,
+    perl = TRUE
+  ))[[1L]]
+  expect_identical(
+    grep("=\"(#|data:text/css)", loaded, value = TRUE, invert = TRUE),
+    character()
+  )
+  requests <- c(
+    "@import", "url\\((?!data:)", "\\bfetch\\(", "XMLHttpRequest",
+    "\\bimport[\\s(]"
+  )
+  for (pattern in requests) {
+    expect_no_match(html, pattern, perl = TRUE, info = pattern)
+  }
+
+  page <- gsub("(?s)<script.*?</script>", "", html, perl = TRUE)
+  text <- card_visible_text(html = page)
+  expect_match(text, "Not validated 1 of 4 checks", fixed = TRUE)
+  # every criterion stands in the page itself
+  verdicts <- card$result$verdicts
+  for (i in seq_len(nrow(verdicts))) {
+    expect_match(
+      text, gsub("\\s+", " ", verdicts$criterion[[i]]),
+      fixed = TRUE, info = verdicts$stage[[i]]
+    )
+  }
+  # every estimate of the recovery, and every number by design
+  fits <- card_part(card$out, "What went in, what came back")$html
+  recovery <- card$result$recovery
+  recovery <- recovery[recovery$level %in% c("population", "sd"), ]
+  sets <- unique(recovery[c("level", "condition", "replication")])
+  expect_length(
+    gregexpr("<tr data-design=", fits, fixed = TRUE)[[1L]], nrow(sets)
+  )
+  # what only the script can serve is not shown, and the page says why
+  expect_match(page, "html:not(.js) .scripted", fixed = TRUE)
+  expect_match(page, "id=\"filter\" class=\"filter scripted\"", fixed = TRUE)
+  expect_match(
+    page, "<noscript>.*The tables hold the same numbers.*</noscript>"
+  )
+  expect_no_match(page, "<table[^>]*(hidden|scripted)")
+})
+
+test_that("markup in a name or message is text, on the page and in the data", {
+  skip_card_render()
+  skip_if_not_installed("jsonlite")
+  odd <- "k</script><b>o</b>&`d`"
+  message <- "<i>stopped</i> & `gone`"
+  card <- rerender(function(result) {
+    rename <- function(x) replace(x, x %in% "kappa", odd)
+    result$recovery$term <- rename(result$recovery$term)
+    result$numbers$term <- rename(result$numbers$term)
+    names(result$plan$pars) <- rename(names(result$plan$pars))
+    result$plan$model$name <- paste("Model", odd)
+    result$plan$sections[[1L]]$title <- odd
+    at <- result$stages$stage == "agreement"
+    result$stages$reason[at] <- message
+    result
+  })
+  html <- card_html(card$out)
+  page <- card_visible_text(html = html)
+  expect_match(page, paste("Validation card Model", odd), fixed = TRUE)
+  expect_match(page, paste(odd, "true value"), fixed = TRUE)
+  expect_match(page, paste(odd, "Model section", odd), fixed = TRUE)
+  # a message sets what stands between backticks as code
+  expect_match(
+    card_part(card$out, "agreement")$text,
+    "Not applicable : <i>stopped</i> & gone",
+    fixed = TRUE
+  )
+  for (tag in c("<b>o</b>", "<i>stopped</i>")) {
+    expect_no_match(html, tag, fixed = TRUE)
+  }
+  # the data element ends where the template ends it, and gives the name back
+  data <- sub(".*<script[^>]*id=\"card-data\"[^>]*>", "", html)
+  data <- sub("</script>.*", "", data)
+  # "</script" would end the element, and "<!--<script" would keep it open
+  expect_no_match(data, "<", fixed = TRUE)
+  data <- jsonlite::fromJSON(data, simplifyVector = FALSE)
+  expect_true(odd %in% unlist(data$terms))
+  expect_true(odd %in% vapply(data$fits, `[[`, "", "term"))
+})
+
+test_that("a calibration whose band cannot be drawn says so, without a chart", {
+  skip_card_render()
+  drawn <- card_part(rendered()$out, "sbc")$html
+  ranked <- rendered()$result$numbers$metric == "outside_band"
+  expect_length(gregexpr("data-curve=", drawn)[[1L]], sum(ranked))
+  card <- rerender(function(result) {
+    at <- which(ranked)[[1L]]
+    result$numbers$value[[at]] <- 1 - result$numbers$value[[at]]
+    result
+  })
+  sbc <- card_part(card$out, "sbc")
+  expect_match(
+    sbc$text,
+    paste(
+      "The calibration curves are not on this card: the installed SBC gives",
+      "another expected range than the one the verdict was read from."
+    ),
+    fixed = TRUE
+  )
+  expect_no_match(sbc$html, "data-curve", fixed = TRUE)
+  # the verdict and its table stay
+  expect_match(sbc$text, "Simulation-based calibration, by parameter")
+})
+
 test_that("the card states the headline, the model and the plan", {
   skip_card_render()
   card <- rendered()
@@ -219,21 +455,32 @@ test_that("the card states the headline, the model and the plan", {
   expect_match(text, result$run_info$brms_version[[1L]], fixed = TRUE)
 })
 
-test_that("every stage has a section, run or not", {
+test_that("every stage has its fold, run or not", {
   skip_card_render()
   card <- rendered()
-  for (title in card$result$stages$title) {
-    expect_match(card$text, title, fixed = TRUE)
+  stages <- card$result$stages
+  for (stage in setdiff(stages$stage, "run_record")) {
+    expect_match(
+      card_part(card$out, stage)$text,
+      paste0(
+        "Stage \u201c", stages$title[stages$stage == stage], "\u201d of the run"
+      ),
+      fixed = TRUE, info = stage
+    )
   }
-  # in the stage's own section, not only in the verdicts' notes
-  expect_match(card$text, "not built\\s*:\\s*not run \\(#6\\)")
-  expect_match(
-    card$text,
-    "not applicable\\s*:\\s*the grid has no design with 50 subjects"
+  # a stage without a result says why, in its own fold
+  reasons <- c(
+    model_recovery = "Not built : not run (#6)",
+    data_requirements =
+      "Not applicable : the grid has no design with 50 subjects",
+    agreement = "Not applicable : no reference implementation"
   )
-  expect_match(
-    card$text, "not applicable\\s*:\\s*no reference implementation"
-  )
+  for (stage in names(reasons)) {
+    expect_match(
+      card_part(card$out, stage)$text, reasons[[stage]],
+      fixed = TRUE, info = stage
+    )
+  }
 })
 
 test_that("the verdicts print their criteria beside them", {
@@ -286,7 +533,7 @@ test_that("the changes section lists the moved rows and the count", {
   )
 })
 
-test_that("the guidance section prints each purpose and labels the median r", {
+test_that("each item of the guidance is on the card, median r labelled", {
   skip_card_render()
   # the read-off plan's generator gives the subjects a spread, so the mock's
   # subject estimates have an r to label
@@ -296,9 +543,7 @@ test_that("the guidance section prints each purpose and labels the median r", {
   )
   # median r set by hand at and around the cut points, each with the string
   # the card must print: three digits, or as many as keep the label
-  shown <- c(
-    "0.7998 (limited)", "0.8996 (adequate)", "0.85 (adequate)", "0.95 (good)"
-  )
+  shown <- c("0.7998 limited", "0.8996 adequate", "0.85 adequate", "0.95 good")
   at <- which(result$numbers$metric == "r_median")
   expect_true(length(at) >= length(shown))
   values <- c(0.79985, 0.8996, 0.85, 0.95)
@@ -306,36 +551,60 @@ test_that("the guidance section prints each purpose and labels the median r", {
   result$guidance <- card_guidance(result)
   out <- file.path(dir, "card.html")
   render_card(result, out)
-  card <- list(result = result, out = out, text = card_visible_text(out))
-  guidance <- result$guidance
-  section <- card_section(card$text, "What each design supports", "Changes")
-  headings <- c(
-    "population means" = "Population means: interval width",
-    "correlations" = "Correlations between parameters",
-    "subject estimates" = "Subject estimates: median r",
-    "sampling" = "Sampling: fits with problems"
-  )
-  expect_setequal(unique(guidance$purpose), names(headings))
-  for (heading in headings) expect_match(section, heading, fixed = TRUE)
+  people <- card_part(out, "Can I measure individual people?")$text
   for (string in shown) {
-    expect_match(section, string, fixed = TRUE, info = string)
+    expect_match(people, string, fixed = TRUE, info = string)
   }
-  expect_no_match(section, "0.8 (limited)", fixed = TRUE)
-  expect_no_match(section, "0.9 (adequate)", fixed = TRUE)
+  expect_no_match(people, "0.8 limited", fixed = TRUE)
+  expect_no_match(people, "0.9 adequate", fixed = TRUE)
   # the SDs the labels hold for, as the plan simulates them
-  sds <- card$result$plan$sds
+  sds <- result$plan$sds
   expect_match(
-    section,
+    people,
     paste(names(sds), format(signif(sds, 3), trim = TRUE), collapse = ", "),
     fixed = TRUE
   )
-  for (word in c("not met", "not judged", "validated")) {
-    expect_no_match(section, word, fixed = TRUE)
+  pairs <- card_part(out, "Can I detect correlations between parameters?")$text
+  for (section in c(people, pairs)) {
+    for (word in c("not met", "Not passed", "not judged", "validated")) {
+      expect_no_match(section, word, fixed = TRUE)
+    }
+    expect_match(section, "do not count for the verdict", fixed = TRUE)
   }
-  expect_identical(card_unexplained_numbers(card$out, card$result), character())
+  # the other items stand in the panel of what they measure
+  guidance <- result$guidance
+  places <- c(
+    ci_width = "How the results change with the design",
+    n_cells = "Does the sampler work reliably?",
+    n_failed_rhat_divergent = "Does the sampler work reliably?",
+    n_low_ess_only = "Does the sampler work reliably?"
+  )
+  for (metric in names(places)) {
+    rows <- guidance[
+      guidance$metric == metric & guidance$purpose != "correlations",
+    ]
+    expect_true(nrow(rows) > 0L, info = metric)
+    text <- card_part(out, places[[metric]])$text
+    for (value in unique(rows$value)) {
+      expect_match(
+        text, paste0(" ", card_printed(value), " "),
+        fixed = TRUE, info = metric
+      )
+    }
+  }
+  for (metric in c("power", "false_positive_rate")) {
+    rows <- guidance[guidance$metric == metric & !is.na(guidance$value), ]
+    for (value in unique(rows$value)) {
+      expect_match(
+        pairs, paste0(" ", card_printed(100 * value), "%"),
+        fixed = TRUE, info = metric
+      )
+    }
+  }
+  expect_identical(card_unexplained_numbers(out, result), character())
 })
 
-test_that("a result stored without guidance renders without its section", {
+test_that("a result stored without guidance renders without its panels", {
   skip_card_render()
   dir <- withr::local_tempdir()
   result <- card_result(dir)
@@ -343,26 +612,38 @@ test_that("a result stored without guidance renders without its section", {
   out <- file.path(dir, "card.html")
   render_card(result, out)
   text <- card_visible_text(out)
-  expect_no_match(text, "What each design supports", fixed = TRUE)
+  expect_no_match(text, "Can I measure individual people?", fixed = TRUE)
+  expect_no_match(text, "Can I detect correlations", fixed = TRUE)
+  expect_match(text, "How the results change with the design", fixed = TRUE)
   expect_match(text, "Mixture weights", fixed = TRUE)
 })
 
 test_that("a model section prints its title and its numbers", {
   skip_card_render()
   card <- rendered()
-  expect_match(card$text, "Mixture weights", fixed = TRUE)
+  section <- card_part(card$out, "Mixture weights")$text
+  # the section names the numbers of the computation stage
+  numbers <- card$result$numbers
+  shown <- c("n_cells", "n_converged", "median_fit_seconds")
+  rows <- numbers[
+    numbers$stage == "computation" & numbers$metric %in% shown,
+  ]
+  expect_setequal(rows$metric, shown)
+  for (value in unique(rows$value)) {
+    expect_match(section, paste0(" ", value, " "), fixed = TRUE)
+  }
 })
 
-test_that("the calibration's section prints the entry's prior and its scope", {
+test_that("the calibration's prior is printed once, with its scope", {
   skip_card_render()
   card <- rendered()
   plan <- card$result$plan
   # the small plan keeps the mixture2p entry's prior and reason
   expect_false(is.null(plan$sbc$prior))
-  section <- card_section(card$text, "Implementation (SBC)", "Recovery")
+  section <- card_part(card$out, "Prior of the calibration")$text
   for (row in plan$sbc$prior$prior) {
     expect_match(section, row, fixed = TRUE)
-    # listed once: the prior check points here instead of repeating them
+    # listed once: the two checks point here instead of repeating them
     expect_length(gregexpr(row, card$text, fixed = TRUE)[[1L]], 1L)
   }
   expect_length(plan$sbc$prior$prior, 3L)
@@ -373,34 +654,46 @@ test_that("the calibration's section prints the entry's prior and its scope", {
   expect_no_match(section, "prior: bmm's default priors", fixed = TRUE)
   expect_no_match(section, "No reason was given", fixed = TRUE)
   expect_match(
-    section, "the recovery stage fits under bmm's default priors",
+    section, "the recovery fits under bmm's default priors",
     fixed = TRUE
   )
+  link <- "<a href=\"#how-prior\">"
+  sbc <- card_part(card$out, "sbc")
+  expect_match(sbc$html, paste0(link, "a prior of its own</a>"), fixed = TRUE)
   # the prior check is judged under the same prior, and says so
-  pp <- card_section(card$text, "Prior predictive", "Implementation (SBC)")
+  pp <- card_part(card$out, "prior_predictive")
   expect_match(
-    pp, "judged on the draws under the calibration's prior",
+    pp$text, "judged on the draws under the calibration's prior",
+    fixed = TRUE
+  )
+  # Quarto writes the apostrophe as an entity
+  expect_match(
+    pp$html, paste0(link, "calibration&#39;s prior</a>"),
     fixed = TRUE
   )
 })
 
-test_that("a calibration under bmm's defaults says so in both sections", {
+test_that("a calibration under bmm's defaults says so wherever it is named", {
   skip_card_render()
   card <- render_prior_card(list(prior = NULL))
   expect_null(card$result$plan$sbc$prior)
-  section <- card_section(card$text, "Implementation (SBC)", "Recovery")
+  section <- card_part(card$out, "Prior of the calibration")$text
   expect_match(
     section, "The calibration's prior: bmm's default priors.",
     fixed = TRUE
   )
   # the entry's reason goes with its prior
-  expect_no_match(section, "overflows", fixed = TRUE)
+  expect_no_match(card$text, "overflows", fixed = TRUE)
   expect_no_match(section, "No reason was given", fixed = TRUE)
   expect_match(
-    section, "the recovery stage fits under bmm's default priors",
+    section, "the recovery fits under bmm's default priors",
     fixed = TRUE
   )
-  pp <- card_section(card$text, "Prior predictive", "Implementation (SBC)")
+  expect_match(
+    card_part(card$out, "sbc")$text, "It runs under bmm's default priors",
+    fixed = TRUE
+  )
+  pp <- card_part(card$out, "prior_predictive")$text
   expect_match(
     pp, "judged on the draws under bmm's default priors.",
     fixed = TRUE
@@ -417,21 +710,13 @@ test_that("an own prior without a reason is printed, and says it has none", {
   )
   card <- render_prior_card(list(prior = own))
   expect_null(card$result$plan$sbc$prior_reason)
-  section <- card_section(card$text, "Implementation (SBC)", "Recovery")
+  section <- card_part(card$out, "Prior of the calibration")$text
   expect_match(section, "normal(1.5, 0.4)", fixed = TRUE)
   expect_match(section, "No reason was given for this prior.", fixed = TRUE)
-  expect_no_match(section, "overflows", fixed = TRUE)
+  expect_no_match(card$text, "overflows", fixed = TRUE)
   expect_no_match(section, "prior: bmm's default priors", fixed = TRUE)
   expect_identical(card_unexplained_numbers(card$out, card$result), character())
 })
-
-# The rendered card's result changed by `change`, rendered again
-rerender <- function(change, envir = parent.frame()) {
-  result <- change(rendered()$result)
-  out <- file.path(withr::local_tempdir(.local_envir = envir), "card.html")
-  render_card(result, out)
-  list(result = result, out = out, text = card_visible_text(out))
-}
 
 test_that("a prior on dpars names the parameter of each row", {
   # the ezdm prior has three SD rows that differ only in their dpar
@@ -441,8 +726,8 @@ test_that("a prior on dpars names the parameter of each row", {
     result$plan$sbc$prior <- prior
     result
   })
-  section <- card_section(card$text, "Implementation (SBC)", "Recovery")
-  expect_match(section, "prior class dpar", fixed = TRUE)
+  section <- card_part(card$out, "Prior of the calibration")$text
+  expect_match(section, "Prior Class Parameter (dpar)", fixed = TRUE)
   rows <- paste(prior$prior, prior$class, prior$dpar)
   for (row in rows) expect_match(section, row, fixed = TRUE)
   expect_identical(card_unexplained_numbers(card$out, card$result), character())
@@ -458,14 +743,14 @@ test_that("a bounded brmsprior prints its bound", {
     )
     result
   })
-  section <- card_section(card$text, "Implementation (SBC)", "Recovery")
-  expect_match(section, "nlpar lb", fixed = TRUE)
+  section <- card_part(card$out, "Prior of the calibration")$text
+  expect_match(section, "Parameter (nlpar) Lower bound", fixed = TRUE)
   expect_match(
     section, "normal(1.5, 0.4) b Intercept kappa 0.1",
     fixed = TRUE
   )
   # brms' bookkeeping columns are not the prior
-  expect_no_match(section, "source", fixed = TRUE)
+  expect_no_match(section, "(?i)source", perl = TRUE)
   expect_identical(card_unexplained_numbers(card$out, card$result), character())
 })
 
@@ -475,9 +760,9 @@ test_that("a prior without coef, dpar or nlpar columns prints", {
     result$plan$sbc$prior <- data.frame(prior = "normal(0, 0.3)", class = "sd")
     result
   })
-  section <- card_section(card$text, "Implementation (SBC)", "Recovery")
-  expect_match(section, "prior class normal(0, 0.3) sd", fixed = TRUE)
-  expect_no_match(section, "coef", fixed = TRUE)
+  section <- card_part(card$out, "Prior of the calibration")$text
+  expect_match(section, "Prior Class normal(0, 0.3) sd", fixed = TRUE)
+  expect_no_match(section, "Coefficient", fixed = TRUE)
 })
 
 test_that("a stale calibration does not claim the plan's prior ran", {
@@ -491,31 +776,41 @@ test_that("a stale calibration does not claim the plan's prior ran", {
     )
     result
   })
-  section <- card_section(card$text, "Implementation (SBC)", "Recovery")
-  expect_match(section, "stale", fixed = TRUE)
-  expect_match(section, "may not be the one it ran under", fixed = TRUE)
-  expect_match(section, "The current plan's prior:", fixed = TRUE)
-  expect_no_match(section, "The calibration's prior:", fixed = TRUE)
+  prior <- card_part(card$out, "Prior of the calibration")$text
+  expect_match(prior, "may not be the one it ran under", fixed = TRUE)
+  expect_match(prior, "The current plan's prior:", fixed = TRUE)
+  expect_no_match(prior, "The calibration's prior:", fixed = TRUE)
   for (row in card$result$plan$sbc$prior$prior) {
-    expect_match(section, row, fixed = TRUE)
+    expect_match(prior, row, fixed = TRUE)
   }
+  expect_match(
+    card_part(card$out, "sbc")$text,
+    "Stale : read under refit = \"never\" , made from other inputs",
+    fixed = TRUE
+  )
+  expect_match(
+    card_part(card$out, "sbc")$text,
+    "The current plan runs it under a prior of its own",
+    fixed = TRUE
+  )
   # the design is the current plan's too
   designs <- c(
-    "3 subjects, 4 trials, 8 draws, " = card_section(
-      card$text, "Prior predictive", "Implementation (SBC)"
-    ),
-    "4 subjects, 4 trials, 5 simulated data sets, " = section
+    prior_predictive = "3 subjects, 4 trials, 8 draws, ",
+    sbc = "4 subjects, 4 trials, 5 simulated data sets, "
   )
-  for (design in names(designs)) {
+  for (stage in names(designs)) {
     expect_match(
-      designs[[design]],
-      paste0("The current plan's design and sampler for this check: ", design),
-      fixed = TRUE, info = design
+      card_part(card$out, stage)$text,
+      paste0(
+        "The current plan's design and sampler for this check: ",
+        designs[[stage]]
+      ),
+      fixed = TRUE, info = stage
     )
   }
 })
 
-test_that("an excluded calibration's prior is listed by the prior check", {
+test_that("an excluded calibration's prior is listed for the prior check", {
   skip_card_render()
   dir <- withr::local_tempdir()
   plan <- small_validation_plan(
@@ -528,24 +823,24 @@ test_that("an excluded calibration's prior is listed by the prior check", {
   out <- file.path(dir, "card.html")
   render_card(result, out)
   text <- card_visible_text(out)
-  section <- card_section(text, "Implementation (SBC)", "Recovery")
-  expect_match(section, "excluded", fixed = TRUE)
-  expect_no_match(section, "prior:", fixed = TRUE)
-  expect_no_match(section, "A calibration speaks for", fixed = TRUE)
+  section <- card_part(out, "sbc")$text
+  expect_match(section, "Excluded", fixed = TRUE)
+  expect_no_match(section, "a prior of its own", fixed = TRUE)
   expect_no_match(section, "design and sampler", fixed = TRUE)
   expect_no_match(section, plan$sbc$prior$prior[[1L]], fixed = TRUE)
-  # the prior check drew and was judged under that prior, so its section
-  # lists the rows and the reason, and points nowhere else
-  pp <- card_section(text, "Prior predictive", "Implementation (SBC)")
+  # the prior check drew and was judged under that prior, so the card lists
+  # the rows and the reason, without speaking for a calibration
   expect_match(
-    pp, "judged on the draws under the calibration's prior",
+    card_part(out, "prior_predictive")$text,
+    "judged on the draws under the calibration's prior",
     fixed = TRUE
   )
-  expect_no_match(pp, "listed in", fixed = TRUE)
-  expect_match(pp, "The calibration's prior:", fixed = TRUE)
-  expect_match(pp, plan$sbc$prior_reason, fixed = TRUE)
+  prior <- card_part(out, "Prior of the calibration")$text
+  expect_match(prior, "The calibration's prior:", fixed = TRUE)
+  expect_no_match(prior, "A calibration speaks for", fixed = TRUE)
+  expect_match(prior, plan$sbc$prior_reason, fixed = TRUE)
   for (row in plan$sbc$prior$prior) {
-    expect_match(pp, row, fixed = TRUE)
+    expect_match(prior, row, fixed = TRUE)
     # once on the card
     expect_length(gregexpr(row, text, fixed = TRUE)[[1L]], 1L)
   }
@@ -561,24 +856,32 @@ test_that("a failed or skipped calibration still names its prior", {
       result$stages$message[at] <- "mock sampler failure"
       result
     })
-    section <- card_section(card$text, "Implementation (SBC)", "Recovery")
-    expect_match(section, status, fixed = TRUE)
-    expect_match(section, "The calibration's prior:", fixed = TRUE)
-    for (row in card$result$plan$sbc$prior$prior) {
-      expect_match(section, row, fixed = TRUE)
-    }
-    expect_match(section, "A calibration speaks for", fixed = TRUE)
-    designs <- c(
-      "3 subjects, 4 trials, 8 draws, " = card_section(
-        card$text, "Prior predictive", "Implementation (SBC)"
-      ),
-      "4 subjects, 4 trials, 5 simulated data sets, " = section
+    sbc <- card_part(card$out, "sbc")$text
+    expect_match(
+      sbc, paste(tools::toTitleCase(status), ": mock sampler failure"),
+      fixed = TRUE
     )
-    for (design in names(designs)) {
+    expect_match(
+      sbc, "It was planned under a prior of its own",
+      fixed = TRUE, info = status
+    )
+    prior <- card_part(card$out, "Prior of the calibration")$text
+    expect_match(prior, "The calibration's prior:", fixed = TRUE)
+    for (row in card$result$plan$sbc$prior$prior) {
+      expect_match(prior, row, fixed = TRUE)
+    }
+    expect_match(prior, "A calibration speaks for", fixed = TRUE)
+    designs <- c(
+      prior_predictive = "3 subjects, 4 trials, 8 draws, ",
+      sbc = "4 subjects, 4 trials, 5 simulated data sets, "
+    )
+    for (stage in names(designs)) {
       expect_match(
-        designs[[design]],
-        paste0("The plan's design and sampler for this check: ", design),
-        fixed = TRUE, info = paste(status, design)
+        card_part(card$out, stage)$text,
+        paste0(
+          "The plan's design and sampler for this check: ", designs[[stage]]
+        ),
+        fixed = TRUE, info = paste(status, stage)
       )
     }
   }
@@ -590,12 +893,14 @@ test_that("a prior check that was not judged does not say it was", {
     at <- result$verdicts$stage == "prior_predictive"
     result$verdicts$pass[at] <- NA
     result$verdicts$value[at] <- NA_real_
+    result$verdicts$shown[at] <- NA
     result$verdicts$note[at] <- "not judged: no floor or ceiling is known"
     result
   })
-  pp <- card_section(card$text, "Prior predictive", "Implementation (SBC)")
+  pp <- card_part(card$out, "prior_predictive")$text
   expect_no_match(pp, "judged on the draws under", fixed = TRUE)
   expect_match(pp, "The draws were not judged", fixed = TRUE)
+  expect_match(pp, "not judged: no floor or ceiling is known", fixed = TRUE)
 })
 
 test_that("every number on the card comes from the result", {
@@ -654,7 +959,7 @@ test_that("a run with no earlier result says so, and a path is read", {
   )
 })
 
-test_that("the data requirements section prints the read-off and its bar", {
+test_that("the data requirements print the read-off and its bar", {
   skip_card_render()
   dir <- withr::local_tempdir()
   result <- mock_validation(
@@ -662,21 +967,18 @@ test_that("the data requirements section prints the read-off and its bar", {
   )
   out <- file.path(dir, "card.html")
   render_card(result, out)
-  text <- card_visible_text(out)
-  # the title's last occurrence is the section's heading (the contents
-  # and the verdicts table come first); the next stage ends it
-  pieces <- strsplit(text, "Data requirements", fixed = TRUE)[[1L]]
-  section <- sub(" Agreement .*", "", pieces[[length(pieces)]])
-  expect_lt(nchar(section), nchar(text) / 2)
-  # the bar is stated as a convention in the section itself
+  section <- card_part(out, "data_requirements")$text
+  # the bar is stated as a convention in the fold itself
   expect_match(
-    section, "The read-off at r_low 0.8 is a convention, not a finding",
+    section,
+    "The read-off at a lower limit of 0.8 is a convention, not a finding",
     fixed = TRUE
   )
   expect_match(section, "n_trials_at_r_low_0.7", fixed = TRUE)
   expect_match(section, "n_trials_at_r_low_0.9", fixed = TRUE)
-  # the all-terms row: 10, 20 and 40 trials
-  expect_match(section, "8 subjects\\s+subject\\s+all\\s+10\\s+20\\s+40")
+  # the row of all parameters: 10, 20 and 40 trials
+  expect_match(section, "8 subjects, individual subjects", fixed = TRUE)
+  expect_match(section, " all 10 20 40 ", fixed = TRUE)
   expect_identical(card_unexplained_numbers(out, result), character())
 })
 
@@ -689,11 +991,15 @@ test_that("a bar no design reaches keeps its column of dashes", {
   )
   out <- file.path(dir, "card.html")
   render_card(result, out)
-  text <- card_visible_text(out)
-  pieces <- strsplit(text, "Data requirements", fixed = TRUE)[[1L]]
-  section <- sub(" Agreement .*", "", pieces[[length(pieces)]])
+  section <- card_part(out, "data_requirements")$text
+  expect_match(section, "Trials for r of 0.95", fixed = TRUE)
   expect_match(section, "n_trials_at_r_low_0.95", fixed = TRUE)
-  expect_match(section, "subject\\s+all\\s+10\\s+40\\s+\u2013")
+  expect_match(section, " all 10 40 \u2013 ", fixed = TRUE)
+  # the criterion says it too, in place of a number
+  expect_match(
+    section, " not reached reached in the grid Not passed",
+    fixed = TRUE
+  )
 })
 
 # the number check
@@ -735,6 +1041,36 @@ test_that("the numbers of the calibration's prior rows are explained", {
   expect_setequal(card_unexplained_numbers(file, result), c("7.31", "0.0613"))
 })
 
+test_that("a phrase is explained by its own numbers, together or not at all", {
+  # two data sets of one parameter: the second interval misses 1.5
+  recovery <- data.frame(
+    level = "population", term = "drift", condition = "row-1",
+    replication = 1:2, estimate = c(1.512, 1.28), ci_low = c(1.31, 1.05),
+    ci_high = c(1.72, 1.4976), true_value = 1.5, covered = c(TRUE, FALSE)
+  )
+  attr(recovery, "ci_level") <- 0.95
+  result <- list(
+    recovery = recovery, headline = list(text = ""),
+    verdicts = data.frame(
+      stage = "recovery", status = "ok", gates = TRUE, value = 0.933
+    )
+  )
+  phrases <- c(
+    "1.28 (1.05 to 1.498)", "1.51 (1.31 to 1.72)",
+    "true value 1.5, contained in 1 of 2 intervals", "(2 rows)", "93.3%",
+    "About 95 of 100 intervals"
+  )
+  # the limits of another fit, another count, share or level
+  wrong <- c(
+    "1.28 (1.31 to 1.72)", "1.51 (1.31 to 1.73)",
+    "true value 1.5, contained in 2 of 2 intervals", "(3 rows)", "94.3%",
+    "About 90 of 100 intervals"
+  )
+  file <- withr::local_tempfile(fileext = ".html")
+  writeLines(paste0("<p>", c(phrases, wrong), "</p>"), file)
+  expect_setequal(card_unexplained_numbers(file, result), wrong)
+})
+
 test_that("a token is explained by a value it rounds", {
   expect_true(card_token_explained("0.95", 0.9512))
   expect_true(card_token_explained("1.07e-05", 1.0678e-05))
@@ -748,7 +1084,7 @@ test_that("a token is explained by a value it rounds", {
   expect_false(card_token_explained("0", 0.6))
 })
 
-test_that("the calibration's section prints the rule, its reason and the counts", {
+test_that("the calibration prints the rule, its reason and the counts", {
   skip_card_render()
   # refuses the first data set it sees and keeps every later one, so
   # n_rejected is 1 on any build, whatever the run draws before the rule
@@ -776,11 +1112,9 @@ test_that("the calibration's section prints the rule, its reason and the counts"
     counts$value[match(c("n_generated", "n_rejected"), counts$metric)],
     as.double(c(record$n_generated, record$n_rejected))
   )
-  section <- card_section(card$text, "Implementation (SBC)", "Recovery")
+  section <- card_part(card$out, "sbc")$text
   expect_match(section, "The first data set is refused.", fixed = TRUE)
-  # the rule is printed as highlighted code, whose tokens the visible
-  # text separates with spaces
-  expect_match(gsub(" ", "", section), "seen<<-TRUE", fixed = TRUE)
+  expect_match(section, "seen <<- TRUE", fixed = TRUE)
   expect_match(
     section,
     sprintf(
@@ -796,8 +1130,7 @@ test_that("the calibration's section prints the rule, its reason and the counts"
 test_that("a calibration without a rule says nothing about one", {
   skip_card_render()
   card <- rendered()
-  section <- card_section(card$text, "Implementation (SBC)", "Recovery")
-  expect_no_match(section, "refused", fixed = TRUE)
+  expect_no_match(card_part(card$out, "sbc")$text, "refused", fixed = TRUE)
   expect_false(any(
     c("n_generated", "n_rejected") %in% card$result$numbers$metric
   ))
@@ -810,7 +1143,7 @@ test_that("the posterior checks name their sources and their flags", {
   skip_if_not_installed("loo")
   skip_if_not_installed("priorsense")
   card <- rendered()
-  section <- card_section(card$text, "Posterior checks", "Model sections")
+  section <- card_part(card$out, "posterior_checks")$text
   software <- attr(card$result$posterior_checks, "software")
   expect_match(
     section,
@@ -829,7 +1162,7 @@ test_that("the posterior checks name their sources and their flags", {
   expect_match(
     section,
     paste(
-      "priorsense flags b_kappa_Intercept at 5 x 10",
+      "priorsense flags b_kappa_Intercept at 5 \u00d7 10",
       "(potential prior-likelihood conflict)"
     ),
     fixed = TRUE
@@ -864,8 +1197,7 @@ test_that("a model whose rows are subjects says why its Pareto k are high", {
   result$verdicts <- verdict_table(result)
   out <- file.path(dir, "card.html")
   render_card(result, out)
-  text <- card_visible_text(out)
-  section <- card_section(text, "Posterior checks", "Changes")
+  section <- card_part(out, "posterior_checks")$text
   expect_match(
     section,
     paste(
@@ -881,7 +1213,7 @@ test_that("a model whose rows are subjects says why its Pareto k are high", {
   expect_match(
     section,
     paste(
-      "priorsense gives no sensitivity at 6 x 20; the note column of the",
+      "priorsense gives no sensitivity at 6 \u00d7 20; the note column of the",
       "stored sensitivity table of the posterior checks says why."
     ),
     fixed = TRUE
@@ -905,12 +1237,12 @@ test_that("the posterior checks name only the designs with a stored fit", {
   result$verdicts <- verdict_table(result)
   out <- file.path(dir, "card.html")
   render_card(result, out)
-  section <- card_section(card_visible_text(out), "Posterior checks", "Changes")
+  section <- card_part(out, "posterior_checks")$text
   expect_match(
     section,
     paste(
-      "The checks read one stored fit at each of 5 x 10; the other designs",
-      "have no stored fit, and nothing is judged."
+      "The checks read one stored fit at each of 5 \u00d7 10; the other",
+      "designs have no stored fit, and nothing is judged."
     ),
     fixed = TRUE
   )
@@ -936,7 +1268,7 @@ test_that("the card names a judging bmmtools other than the run's", {
     out <- file.path(dir, paste0(case, ".html"))
     render_card(judged, out)
     text <- card_visible_text(out)
-    section <- card_section(text, "Run and plan", "Verdicts")
+    section <- card_part(out, "Software, machine and time")$text
     expect_identical(
       grepl("Judged by bmmtools 99.0.0", section, fixed = TRUE),
       cases[[case]]$shown,
@@ -983,16 +1315,13 @@ test_that("a re-judged stored card prints the reference design and guidance", {
     text, paste("Judged by bmmtools", result$judged_by),
     fixed = TRUE
   )
-  expect_match(text, "What each design supports", fixed = TRUE)
-  # the three stages that do not gate the headline unless a plan says so
-  ungated <- c("prior_predictive", "identifiability", "data_requirements")
-  stages <- result$stages
-  titles <- stages$title[stages$stage %in% ungated]
+  expect_match(text, "Can I measure individual people?", fixed = TRUE)
+  # the three checks that do not gate the headline unless a plan says so
   expect_match(
     text,
-    paste0(
-      "Reported without gating the headline, by default: ",
-      paste(titles, collapse = ", "), "."
+    paste(
+      "Reported without counting for the verdict, by default: Prior",
+      "predictive check, Identifiability, Data requirements."
     ),
     fixed = TRUE
   )
@@ -1000,9 +1329,6 @@ test_that("a re-judged stored card prints the reference design and guidance", {
 })
 
 # the benchmark
-
-# A number as the card prints it: three significant digits
-card_printed <- function(x) format(signif(x, 3), trim = TRUE)
 
 test_that("a benchmark gets a Performance section after Computation", {
   skip_card_render()
@@ -1018,8 +1344,10 @@ test_that("a benchmark gets a Performance section after Computation", {
   expect_identical(tools::md5sum(path), stored)
   expect_identical(readRDS(path), card$result)
 
-  expect_match(text, "Computation .* Performance .* Identifiability")
-  section <- card_section(text, "Performance", "Identifiability")
+  # in the panel on the sampler, below the run's own fits
+  section <- card_part(out, "Does the sampler work reliably?")$text
+  expect_match(section, "Convergence by design .* Performance ")
+  section <- sub(".* Performance A benchmark", "A benchmark", section)
   expect_match(
     section,
     "one data set of 20 subjects by 100 trials (2000 data rows)",
@@ -1063,7 +1391,7 @@ test_that("a benchmark gets a Performance section after Computation", {
     fixed = TRUE
   )
   expect_match(section, "so above one the threads are faster.", fixed = TRUE)
-  expect_match(section, "speed-up over one thread", fixed = TRUE)
+  expect_match(section, "Speed-up over one thread", fixed = TRUE)
   expect_identical(
     card_unexplained_numbers(out, card$result, record), character()
   )
@@ -1079,13 +1407,11 @@ test_that("a record without a speed-up shows neither sentence nor column", {
   record$summary$speedup <- NA_real_
   out <- file.path(withr::local_tempdir(), "card.html")
   render_card(file.path(card$dir, "result.rds"), out, benchmark = record)
-  section <- card_section(
-    card_visible_text(out), "Performance", "Identifiability"
-  )
+  section <- card_part(out, "Does the sampler work reliably?")$text
   expect_match(
     section, "(2000 data rows) with one implementation.", fixed = TRUE
   )
-  expect_no_match(section, "speed-up", fixed = TRUE)
+  expect_no_match(section, "(?i)speed-up", perl = TRUE)
   expect_no_match(section, "threads are faster", fixed = TRUE)
   expect_match(
     section, "current:2 2 0.617 0.951 165 133 4 of 4 runs", fixed = TRUE
@@ -1112,16 +1438,14 @@ test_that("failed runs are counted beside the converged ones", {
   record$summary[2L, timed] <- NA
   out <- file.path(withr::local_tempdir(), "card.html")
   render_card(file.path(card$dir, "result.rds"), out, benchmark = record)
-  section <- card_section(
-    card_visible_text(out), "Performance", "Identifiability"
-  )
+  section <- card_part(out, "Does the sampler work reliably?")$text
   expect_match(section, "3 of 5 runs; 1 run failed", fixed = TRUE)
   # no implementation has a speed-up, so the column is not shown
   expect_match(
     section, "current:2 2 – – – – 0 of 2 runs; 2 runs failed",
     fixed = TRUE
   )
-  expect_no_match(section, "speed-up", fixed = TRUE)
+  expect_no_match(section, "(?i)speed-up", perl = TRUE)
   expect_identical(
     card_unexplained_numbers(out, card$result, record), character()
   )
@@ -1142,8 +1466,9 @@ test_that("an unpublishable benchmark says why, in the singular where one", {
   record$summary$n_converged <- 1L
   out <- file.path(withr::local_tempdir(), "card.html")
   render_card(file.path(card$dir, "result.rds"), out, benchmark = record)
-  section <- card_section(
-    card_visible_text(out), "Performance", "Identifiability"
+  section <- sub(
+    ".* Performance A benchmark", "A benchmark",
+    card_part(out, "Does the sampler work reliably?")$text
   )
   expect_match(
     section,
@@ -1163,11 +1488,19 @@ test_that("an unpublishable benchmark says why, in the singular where one", {
   expect_no_match(section, "failed", fixed = TRUE)
   # one serial implementation: no speed-up to explain or to show
   expect_match(section, "(1 data row) with one implementation.", fixed = TRUE)
-  expect_no_match(section, "speed-up", fixed = TRUE)
+  expect_no_match(section, "(?i)speed-up", perl = TRUE)
   expect_identical(
     card_unexplained_numbers(out, card$result, record), character()
   )
 })
+
+# The lines of the shipped template that make its Performance section
+performance_lines <- function(lines) {
+  first <- grep("^# the benchmark passed beside the result", lines)
+  last <- grep("^sampler_panel <- ", lines) - 1L
+  stopifnot(length(first) == 1L, length(last) == 1L)
+  first:last
+}
 
 test_that("without a benchmark the card has no Performance section", {
   skip_card_render()
@@ -1176,20 +1509,12 @@ test_that("without a benchmark the card has no Performance section", {
   # the template without the section's code renders the same bytes: the
   # section's code prints nothing when no record is given
   lines <- readLines(system.file("card", "card.qmd", package = "bmmtools"))
-  param <- grep("^  benchmark: \"\"$", lines)
-  first <- grep("^# the benchmark passed beside the result", lines)
-  loop <- grep("^for \\(i in seq_len\\(nrow\\(stages\\)\\)\\) \\{$", lines)
-  calls <- grep(
-    "if (identical(stage, \"computation\")) performance_section()",
-    lines,
-    fixed = TRUE
-  )
-  expect_length(param, 1L)
-  expect_length(first, 1L)
-  expect_length(loop, 1L)
-  expect_length(calls, 2L)
+  at <- performance_lines(lines)
   template <- withr::local_tempfile(fileext = ".qmd")
-  writeLines(lines[-c(param, seq(first, loop - 1L), calls)], template)
+  writeLines(c(
+    lines[seq_len(at[[1L]] - 1L)], "bench <- performance <- NULL",
+    lines[-seq_len(max(at))]
+  ), template)
   out <- file.path(withr::local_tempdir(), "without.html")
   render_card(file.path(card$dir, "result.rds"), out, template = template)
   bytes <- function(file) readBin(file, "raw", file.size(file))
@@ -1200,9 +1525,7 @@ test_that("the Performance section reads only fields the check requires", {
   # the template cannot call bmmtools, so it names the record's fields
   # itself; a record that passes the check must hold every one of them
   lines <- readLines(system.file("card", "card.qmd", package = "bmmtools"))
-  first <- grep("^# the benchmark passed beside the result", lines)
-  loop <- grep("^for \\(i in seq_len\\(nrow\\(stages\\)\\)\\) \\{$", lines)
-  code <- paste(lines[first:(loop - 1L)], collapse = "\n")
+  code <- paste(lines[performance_lines(lines)], collapse = "\n")
   read <- function(pattern) {
     unique(sub(".*\\$", "", regmatches(code, gregexpr(pattern, code))[[1L]]))
   }
@@ -1228,251 +1551,6 @@ test_that("the Performance section reads only fields the check requires", {
   }
 })
 
-# The execute_params render_card() hands to Quarto, with Quarto itself
-# replaced by a function that records them and the first bytes of each
-# figure file beside the template, and writes an empty card. Needs the
-# quarto package for the binding, not the CLI.
-card_params_given <- function(result, ...) {
-  seen <- new.env(parent = emptyenv())
-  local_mocked_bindings(quarto_cli_path = function() "quarto")
-  local_mocked_bindings(
-    quarto_render = function(input, execute_params, ...) {
-      seen$params <- execute_params
-      files <- unlist(execute_params$figures$files)
-      paths <- file.path(dirname(input), files)
-      seen$heads <- lapply(paths[file.exists(paths)], readBin,
-        what = "raw", n = 8L
-      )
-      file.create(file.path(dirname(input), "card.html"))
-    },
-    .package = "quarto"
-  )
-  render_card(result, withr::local_tempfile(fileext = ".html"), ...)
-  seen
-}
-
-card_with_recovery <- function() {
-  structure(list(recovery = "a recovery"), class = "bmmtools_validation")
-}
-
-# A template of one's own, with the given lines in its params block
-card_own_template <- function(params) {
-  file <- withr::local_tempfile(fileext = ".qmd", .local_envir = parent.frame())
-  writeLines(
-    c(
-      "---", "title: Own card", "params:", params, "---", "",
-      "```{r}", "cat(\"own\")", "```"
-    ),
-    file
-  )
-  file
-}
-
-test_that("the template receives the files the figure step wrote", {
-  skip_if_not_installed("quarto")
-  local_mocked_bindings(ggplot2_installed = function() TRUE)
-  # the step's return is the contract: one file per figure it drew
-  drawn <- list(
-    three = c(population = "a.png", subject = "b.png", convergence = "c.png"),
-    two = c(population = "a.png", convergence = "c.png")
-  )
-  for (case in names(drawn)) {
-    local_mocked_bindings(draw_card_figures = function(result, dir) {
-      drawn[[case]]
-    })
-    params <- card_params_given(card_with_recovery())$params
-    expect_identical(
-      names(params$figures$files), names(drawn[[case]]),
-      info = case
-    )
-    expect_identical(params$figures$needs, "", info = case)
-  }
-})
-
-test_that("the figure step gets a directory that render_card removes", {
-  skip_if_not_installed("quarto")
-  dir <- NULL
-  local_mocked_bindings(
-    ggplot2_installed = function() TRUE,
-    draw_card_figures = function(result, dir) {
-      dir <<- dir
-      expect_true(dir.exists(dir))
-      character()
-    }
-  )
-  card_params_given(card_with_recovery())
-  expect_false(dir.exists(dir))
-})
-
-test_that("without ggplot2 the template is told which package is missing", {
-  skip_if_not_installed("quarto")
-  local_mocked_bindings(
-    ggplot2_installed = function() FALSE,
-    draw_card_figures = function(result, dir) stop("must not be called")
-  )
-  params <- card_params_given(card_with_recovery())$params
-  expect_identical(params$figures$needs, "ggplot2")
-  expect_length(params$figures$files, 0L)
-})
-
-test_that("a failing figure step warns once and the card has no figures", {
-  skip_if_not_installed("quarto")
-  local_mocked_bindings(
-    ggplot2_installed = function() TRUE,
-    draw_card_figures = function(result, dir) stop("the device is gone")
-  )
-  warnings <- list()
-  params <- withCallingHandlers(
-    card_params_given(card_with_recovery())$params,
-    warning = function(w) {
-      warnings[[length(warnings) + 1L]] <<- w
-      invokeRestart("muffleWarning")
-    }
-  )
-  expect_length(warnings, 1L)
-  expect_match(conditionMessage(warnings[[1L]]), "the device is gone")
-  expect_match(conditionMessage(warnings[[1L]]), "without them")
-  expect_false("figures" %in% names(params))
-})
-
-test_that("a result without a recovery stage has no figures and no sentence", {
-  skip_if_not_installed("quarto")
-  local_mocked_bindings(
-    ggplot2_installed = function() FALSE,
-    draw_card_figures = function(result, dir) stop("must not be called")
-  )
-  result <- structure(list(), class = "bmmtools_validation")
-  params <- card_params_given(result)$params
-  expect_false("figures" %in% names(params))
-})
-
-test_that("a template that does not declare figures is not given them", {
-  skip_if_not_installed("quarto")
-  skip_if_not_installed("knitr")
-  step <- 0L
-  local_mocked_bindings(
-    draw_card_figures = function(result, dir) {
-      step <<- step + 1L
-      stop("must not be called")
-    }
-  )
-  templates <- list(
-    result_only = card_own_template("  result: ''"),
-    similar_name = card_own_template(c("  result: ''", "  figures_x: ''"))
-  )
-  for (installed in c(TRUE, FALSE)) {
-    local_mocked_bindings(ggplot2_installed = function() installed)
-    for (case in names(templates)) {
-      info <- paste(case, installed)
-      warnings <- list()
-      params <- withCallingHandlers(
-        card_params_given(
-          card_with_recovery(),
-          template = templates[[case]]
-        )$params,
-        warning = function(w) {
-          warnings[[length(warnings) + 1L]] <<- w
-          invokeRestart("muffleWarning")
-        }
-      )
-      expect_identical(length(warnings), 0L, info = info)
-      expect_false("figures" %in% names(params), info = info)
-    }
-  }
-  expect_identical(step, 0L)
-})
-
-test_that("a template that declares figures, in either form, is given them", {
-  skip_if_not_installed("quarto")
-  skip_if_not_installed("knitr")
-  local_mocked_bindings(
-    ggplot2_installed = function() TRUE,
-    draw_card_figures = function(result, dir) c(population = "a.png")
-  )
-  templates <- list(
-    short = card_own_template(c("  result: ''", "  figures: ''")),
-    long = card_own_template(
-      c("  result: ''", "  figures:", "    value: ''")
-    )
-  )
-  for (case in names(templates)) {
-    params <- card_params_given(
-      card_with_recovery(),
-      template = templates[[case]]
-    )$params
-    expect_identical(names(params$figures$files), "population", info = case)
-  }
-})
-
-test_that("the figures are PNG files beside the template, drawn quietly", {
-  skip_validation_run()
-  skip_if_not_installed("quarto")
-  skip_if_not_installed("ggplot2")
-  skip_if_not_installed("knitr")
-  signature <- as.raw(c(137, 80, 78, 71, 13, 10, 26, 10))
-  # a plan whose parameters do not vary between subjects has no subject level
-  plans <- list(
-    varying = small_validation_plan(),
-    fixed = small_validation_plan(sds = c(kappa = 0, thetat = 0))
-  )
-  expected <- list(
-    varying = c("population", "subject", "convergence"),
-    fixed = c("population", "convergence")
-  )
-  for (case in names(plans)) {
-    result <- mock_validation(
-      plans[[case]], withr::local_tempdir(), validation_mock_fitter()
-    )
-    # the mock grid draws lines of one point, about which ggplot2 sends
-    # messages while it renders
-    seen <- NULL
-    messages <- list()
-    seen <- withCallingHandlers(
-      card_params_given(result),
-      message = function(m) {
-        messages[[length(messages) + 1L]] <<- m
-        invokeRestart("muffleMessage")
-      }
-    )
-    expect_identical(length(messages), 0L, info = case)
-    expect_identical(
-      names(seen$params$figures$files), expected[[case]],
-      info = case
-    )
-    expect_identical(
-      length(seen$heads), length(expected[[case]]),
-      info = case
-    )
-    expect_true(
-      all(vapply(seen$heads, identical, logical(1), signature)),
-      info = case
-    )
-  }
-})
-
-test_that("the card shows its figures, with alt text that carries no number", {
-  skip_card_render()
-  skip_if_not_installed("ggplot2")
-  card <- rendered()
-  images <- regmatches(card$html, gregexpr("<img [^>]*>", card$html))[[1L]]
-  expect_length(images, 3L)
-  expect_true(all(grepl(" alt=\"[^\"]+\"", images)))
-  alt <- sub(".* alt=\"([^\"]*)\".*", "\\1", images)
-  expect_false(any(grepl("[0-9]", alt)))
-  # the images are inside the file, which stands alone
-  expect_true(all(grepl("src=\"data:image/png;base64,", images, fixed = TRUE)))
-  # the profiles sit in the recovery section, the tile in the computation's
-  parts <- strsplit(card$html, "<h[1-6][ >]")[[1L]]
-  images_in <- function(stage) {
-    title <- card$result$stages$title[card$result$stages$stage == stage]
-    part <- parts[startsWith(sub("^[^>]*>", "", parts), title)]
-    lengths(regmatches(part, gregexpr("<img ", part, fixed = TRUE)))
-  }
-  expect_identical(images_in("recovery"), 2L)
-  expect_identical(images_in("computation"), 1L)
-  expect_identical(card_unexplained_numbers(card$out, card$result), character())
-})
-
 test_that("a card written to a directory is the only file there", {
   skip_card_render()
   card <- rendered()
@@ -1481,41 +1559,24 @@ test_that("a card written to a directory is the only file there", {
   expect_identical(list.files(dirname(out)), "card.html")
 })
 
-test_that("a template of your own without figures renders without them", {
+test_that("your own template gets the result, its contents and the files", {
   skip_card_render()
   card <- rendered()
-  template <- card_own_template("  result: ''")
+  template <- withr::local_tempfile(fileext = ".qmd")
+  writeLines(c(
+    "---", "title: Own card", "params:", "  result: ''", "---", "",
+    "```{r}", "#| echo: false",
+    "source(\"card-html.R\")", "result <- readRDS(params$result)",
+    "cat(result$plan$model_name, listing(c(\"a\", \"b\")), result$card$lead)",
+    "```"
+  ), template)
   out <- file.path(withr::local_tempdir(), "own.html")
   render_card(file.path(card$dir, "result.rds"), out, template = template)
-  html <- paste(readLines(out, warn = FALSE), collapse = "\n")
-  expect_match(html, "own", fixed = TRUE)
-  expect_no_match(html, "<img ", fixed = TRUE)
-})
-
-test_that("a card rendered without ggplot2 says so in place of the figures", {
-  skip_card_render()
-  card <- rendered()
-  local_mocked_bindings(ggplot2_installed = function() FALSE)
-  out <- file.path(withr::local_tempdir(), "card.html")
-  render_card(file.path(card$dir, "result.rds"), out)
-  html <- paste(readLines(out, warn = FALSE), collapse = "\n")
-  expect_false(grepl("<img ", html, fixed = TRUE))
-  text <- card_visible_text(out)
-  sentence <- gregexpr("which is not installed", text, fixed = TRUE)[[1L]]
-  expect_length(sentence, 1L)
-  expect_match(text, "need the ggplot2 package", fixed = TRUE)
-  expect_identical(card_unexplained_numbers(out, card$result), character())
-})
-
-test_that("a card whose figures could not be drawn has none and no sentence", {
-  skip_card_render()
-  card <- rendered()
-  local_mocked_bindings(draw_card_figures = function(result, dir) character())
-  out <- file.path(withr::local_tempdir(), "card.html")
-  render_card(file.path(card$dir, "result.rds"), out)
-  html <- paste(readLines(out, warn = FALSE), collapse = "\n")
-  expect_false(grepl("<img ", html, fixed = TRUE))
-  expect_no_match(card_visible_text(out), "ggplot2", fixed = TRUE)
+  expect_match(
+    card_visible_text(out),
+    "mixture2p a and b 1 of 4 checks that count for the verdict was not passed",
+    fixed = TRUE
+  )
 })
 
 test_that("the card names the reference and the compared fit", {
@@ -1532,10 +1593,9 @@ test_that("the card names the reference and the compared fit", {
   expect_match(text, "(source: mixtur)", fixed = TRUE)
   expect_match(text, "mixtur::fit_mixtur()", fixed = TRUE)
   expect_match(text, "dated 2026-10-24", fixed = TRUE)
-  # the cell: replication 1 of the 6 x 20 design (6 subjects, 20 trials)
   expect_match(
     text,
-    "replication 1 of the 6 x 20 design (6 subjects, 20 trials)",
+    "replication 1 of the 6 \u00d7 20 design (6 subjects, 20 trials)",
     fixed = TRUE
   )
 
@@ -1602,16 +1662,7 @@ test_that("the template reads the reference without its local paths", {
   )
   file <- file.path(dir, "result.rds")
   stored <- tools::md5sum(file)
-  shown <- NULL
-  local_mocked_bindings(quarto_cli_path = function() "quarto")
-  local_mocked_bindings(
-    quarto_render = function(input, execute_params, ...) {
-      shown <<- readRDS(execute_params$result)
-      file.create(file.path(dirname(input), "card.html"))
-    },
-    .package = "quarto"
-  )
-  render_card(file, withr::local_tempfile(fileext = ".html"))
+  shown <- card_given(file)
   expect_identical(tools::md5sum(file), stored)
 
   fields <- names(reference_without_paths)
@@ -1621,8 +1672,10 @@ test_that("the template reads the reference without its local paths", {
       info = field
     )
   }
-  # the five fields are all that is replaced
+  # the five fields are all that is replaced, and `card` all that is added
   shown$plan$reference[fields] <- given$plan$reference[fields]
+  expect_identical(setdiff(names(shown), names(given)), "card")
+  shown$card <- NULL
   expect_equal(shown, readRDS(file))
 })
 
@@ -1680,21 +1733,21 @@ test_that("a stage the run did not have is said to be not run, nothing more", {
   render_card(result, out)
   text <- card_visible_text(out)
   expect_no_match(text, "not run yet", fixed = TRUE)
-  why <- "not run : the run by bmmtools 0.2.0 had no such stage"
-  sections <- list(
-    card_section(text, "Identifiability", "Individual differences"),
-    card_section(text, "Posterior checks", "What each design supports")
-  )
-  for (section in sections) {
-    expect_match(section, gsub(" ", " *", why))
-    expect_no_match(section, "Reported without gating", fixed = TRUE)
+  for (stage in absent) {
+    section <- card_part(out, stage)$text
+    expect_match(
+      section, "Not run : the run by bmmtools 0.2.0 had no such stage",
+      fixed = TRUE, info = stage
+    )
+    expect_no_match(section, "for the verdict", fixed = TRUE, info = stage)
   }
-  # the lists of what gates name only stages that the run had
+  # the lists of what counts name only checks that the run had
   expect_match(
-    text, "without gating the headline, by default: Prior predictive.",
+    text,
+    "without counting for the verdict, by default: Prior predictive check.",
     fixed = TRUE
   )
-  expect_no_match(text, "Gating the headline although", fixed = TRUE)
+  expect_no_match(text, "for the verdict although", fixed = TRUE)
   expect_identical(card_unexplained_numbers(out, result), character())
 })
 
@@ -1725,27 +1778,28 @@ test_that("the card prints the plan's values and the run's time as they are", {
     seed = "under the seed 2603:",
     "trials in the grid" = " 6 1024 ",
     "reference design" = "1024 trials and more",
-    iterations = "iter 100000 ",
-    "sampler setting" = "adapt_delta 0.9995 ",
-    "nested sampler setting" = "control max_treedepth = 100000 ",
-    "unnamed list" = "stages 2, 3 ",
-    "empty list" = paste0("extra ", "\u2013", " "),
-    "partly named list" = "mixed a = 1, 2 ",
-    "large number that is not whole" = " 200000 ",
-    "small number" = " 1.23e-07 ",
+    "sampler's owner" = "Sampler settings of the plan",
+    "design of the recovery" = "Parameter recovery 2 designs, 2 data sets each",
+    iterations = "; iter 100000;",
+    "sampler setting" = "; adapt_delta 0.9995;",
+    "nested sampler setting" = "; control max_treedepth = 100000;",
+    "unnamed list" = "; stages 2, 3;",
+    "empty list" = "; extra \u2013;",
+    "partly named list" = "; mixed a = 1, 2 ",
+    "large number that is not whole" = "value 200000;",
+    "small number" = "value 1.23e-07;",
     "grid's owner" = paste(
       "The plan's recovery grid, each design 2 times under the seed 2603:"
     ),
-    "sampler's owner" = "The plan's sampler settings for the recovery fits:",
     "tolerance note" = "the criterion allows up to 0.05",
-    "whole number" = " 123456 ",
-    "rounded estimate" = " 0.123 ",
+    "whole number" = "value 123456;",
+    "rounded estimate" = "value 0.123;",
     started = "Started 2026-01-01 12:00:00 UTC "
   )
   resumed_sentence <- paste(
     "The run was resumed: Started and Seconds are those of its last call.",
-    "The time of a stage below is that of the call that finished it,",
-    "without fits read from an earlier call."
+    "The time of a check is that of the call that finished it, without fits",
+    "read from an earlier call."
   )
   plan_does_not_set <- paste(
     "The plan does not set this share; it is the default of bmmtools",
@@ -1832,7 +1886,7 @@ test_that("the card says of a setting that is a function only that it is one", {
   render_card(result, out)
   text <- card_visible_text(out)
   expect_no_match(text, "When it was run", fixed = TRUE)
-  expect_match(text, "init a function ", fixed = TRUE)
+  expect_match(text, "init a function;", fixed = TRUE)
   expect_match(text, "nested f = a function ", fixed = TRUE)
   # the share the plan leaves open is the judging version's
   expect_match(text, "it is the default of bmmtools 9.9.9.", fixed = TRUE)

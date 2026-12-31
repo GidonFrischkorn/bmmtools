@@ -2,9 +2,9 @@
 # table of its own: truth, standard grid, sampler budget, SBC design point and
 # prior, prior-check layout, reference and owner.
 
-# One row per stage, in card order. A card needs a `required` stage to be called
-# complete; `issue` builds a stage not built yet; `reads` names the stage whose
-# stored result a view stage is computed from.
+# One row per stage, in the order they run. A card needs a `required` stage to
+# be called complete; `issue` builds a stage not built yet; `reads` names the
+# stage whose stored result a view stage is computed from.
 validation_stage_table <- function() {
   tibble::tibble(
     stage = c(
@@ -277,7 +277,7 @@ validation_entries <- function() {
 #' iterations (1000 warmup) under cmdstanr; SBC runs 100 simulations at 20
 #' subjects by 50 trials with 2 chains of 500. Ten replications give a
 #' coverage a Monte Carlo standard error of about 0.07 to 0.1, which the
-#' card prints next to every rate.
+#' card prints beside every rate in its tables by design.
 #'
 #' Two entries ship:
 #' * `mixture2p`: `kappa = log(8)`, `thetat = qlogis(0.75)`, SDs 0.3 and

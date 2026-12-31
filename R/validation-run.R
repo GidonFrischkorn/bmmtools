@@ -1274,9 +1274,10 @@ validation_stage_rows <- function(plan, records) {
 #'
 #' `r lifecycle::badge("experimental")`
 #'
-#' Every number a validation card prints, in one long tibble, so a card
-#' can be checked against it and two runs compared with
-#' [compare_validations()].
+#' The results a validation card gives by design, parameter or check, in one
+#' long tibble, so a card can be checked against it and two runs compared
+#' with [compare_validations()]. The single estimates and intervals a card
+#' also shows are in the result's `recovery`.
 #'
 #' @param result A `bmmtools_validation`.
 #'
@@ -1483,10 +1484,26 @@ numbers_sbc <- function(x, plan) {
   out
 }
 
-# The band is the one `SBC::plot_ecdf_diff()` draws, read from
-# `SBC::data_for_ecdf_plots()`: a variable whose ECDF leaves it at any grid
-# point is rejected as non-uniform at `prob`.
+# A variable whose ECDF leaves the band at any grid point is rejected as
+# non-uniform at `prob`.
 sbc_ecdf_band <- function(results, prob = 0.95) {
+  curves <- sbc_ecdf_curves(results, prob)
+  if (!is.data.frame(curves)) {
+    return(curves)
+  }
+  variables <- unique(curves$variable)
+  tibble::tibble(
+    variable = variables,
+    outside = vapply(variables, function(v) {
+      any(curves$outside[curves$variable == v])
+    }, logical(1), USE.NAMES = FALSE)
+  )
+}
+
+# The ECDF of every ranked variable and the band it is held to, at each grid
+# point: the verdict and the card's curves both read them here. The band is
+# the one `SBC::plot_ecdf_diff()` draws, from `SBC::data_for_ecdf_plots()`.
+sbc_ecdf_curves <- function(results, prob = 0.95) {
   if (!rlang::is_installed("SBC")) {
     return(structure(list(), reason = "SBC is not installed"))
   }
@@ -1514,17 +1531,18 @@ sbc_ecdf_band <- function(results, prob = 0.95) {
   # the limits are a step function: the row of each grid point is the one
   # at which the uniform value has reached it
   limits <- limits[abs(limits$x - limits$uniform_val) < 1e-12, ]
-  ecdf <- data$ecdf_df
-  at <- match(round(ecdf$z, 10), round(limits$x, 10))
-  outside <- !is.na(at) & (
-    ecdf$ecdf < limits$lower[at] - 1e-12 | ecdf$ecdf > limits$upper[at] + 1e-12
-  )
-  variables <- unique(as.character(ecdf$variable))
+  points <- data$ecdf_df
+  at <- match(round(points$z, 10), round(limits$x, 10))
+  lower <- as.double(limits$lower[at])
+  upper <- as.double(limits$upper[at])
   tibble::tibble(
-    variable = variables,
-    outside = vapply(variables, function(v) {
-      any(outside[ecdf$variable == v])
-    }, logical(1), USE.NAMES = FALSE)
+    variable = as.character(points$variable),
+    z = as.double(points$z),
+    ecdf = as.double(points$ecdf),
+    lower = lower,
+    upper = upper,
+    outside = !is.na(at) &
+      (points$ecdf < lower - 1e-12 | points$ecdf > upper + 1e-12)
   )
 }
 
@@ -1755,7 +1773,8 @@ numbers_posterior_checks <- function(x) {
 #' `r lifecycle::badge("experimental")`
 #'
 #' One row per criterion, with the bar written out, so a card can print
-#' the criterion next to its verdict rather than a bare pass or fail.
+#' the criterion next to its verdict rather than a bare pass or fail. The
+#' last three columns say the same in the short form a card opens with.
 #'
 #' @param result A `bmmtools_validation`.
 #'
@@ -1764,7 +1783,10 @@ numbers_posterior_checks <- function(x) {
 #'   [validation_plan()]), `status` (the
 #'   stage's), `criterion` (the bar in words), `value` (the number judged),
 #'   `pass` (`TRUE`, `FALSE`, or `NA` when the stage did not run or the
-#'   criterion cannot be evaluated) and `note`.
+#'   criterion cannot be evaluated), `note`, `label` (the criterion in a few
+#'   words), `needed` (the bar, such as `"at least 80%"`) and `shown` (the
+#'   value as a card prints it beside the bar, `NA` when there is none). The
+#'   last three are `NA` for a stage that did not run.
 #'
 #' @details
 #' The criteria are the plan's (see [validation_plan()], "Criteria"):
@@ -1856,7 +1878,7 @@ verdict_table <- function(result) {
         return(NULL)
       }
       judged <- verdict_row(
-        stage_criterion_text(stage, result, criteria), NA_real_, NA,
+        stage_criterion(stage, result, criteria), NA_real_, NA,
         if (identical(status, "ok")) NA_character_ else stages$message[[i]]
       )
     }
@@ -1871,24 +1893,82 @@ verdict_table <- function(result) {
   if (nrow(out) == 0L) {
     return(tibble::tibble(
       stage = character(), title = character(), required = logical(),
-      gates = logical(), status = character(), criterion = character(), value = double(),
-      pass = logical(), note = character()
+      gates = logical(), status = character(), criterion = character(),
+      value = double(), pass = logical(), note = character(),
+      label = character(), needed = character(), shown = character()
     ))
   }
   out[c(
     "stage", "title", "required", "gates", "status", "criterion", "value",
-    "pass", "note"
+    "pass", "note", "label", "needed", "shown"
   )]
 }
 
-verdict_row <- function(criterion, value, pass, note = NA_character_) {
+# `words` is a criterion_words(). `shown` is the value as a table prints
+# it; a caller gives it when the value is a share or a count of something.
+verdict_row <- function(words, value, pass, note = NA_character_,
+                        shown = shown_value(value)) {
   tibble::tibble(
-    criterion = criterion, value = as.double(value), pass = as.logical(pass),
-    note = as.character(note)
+    criterion = words$text, value = as.double(value),
+    pass = as.logical(pass), note = as.character(note),
+    label = words$label, needed = words$needed, shown = shown
   )
 }
 
+# One criterion in its three wordings, written side by side so that they name
+# the same bar: the full sentence, what is judged and what is needed
+criterion_words <- function(text, label = NA_character_,
+                            needed = NA_character_) {
+  list(text = text, label = label, needed = needed)
+}
+
 fmt <- function(x) format(signif(x, 3), trim = TRUE)
+
+# A bar of the plan, which is not rounded: a value that misses "at least
+# 50.01%" would seem to meet "at least 50%"
+in_full <- function(x) {
+  format(x, digits = 15L, trim = TRUE, scientific = FALSE)
+}
+
+percent <- function(x) paste0(in_full(100 * x), "%")
+
+# A judged value as a table prints it: a whole number in full, any other to
+# three significant digits, or to more where rounding would put it on the
+# other side of `bar` (0.9496 is not printed as 95% beside "at least 95%")
+shown_value <- function(x, bar = NA_real_, share = FALSE) {
+  if (is.na(x)) {
+    return(NA_character_)
+  }
+  digits <- 3L
+  if (!is.na(bar)) {
+    while (digits < 15L && sign(signif(x, digits) - bar) != sign(x - bar)) {
+      digits <- digits + 1L
+    }
+  }
+  if (share) x <- 100 * x
+  whole <- is.finite(x) && x == round(x)
+  text <- format(
+    if (whole) x else signif(x, digits),
+    digits = 15L, trim = TRUE,
+    scientific = if (abs(x) >= 1e-4) FALSE else NA
+  )
+  if (share) paste0(text, "%") else text
+}
+
+# The pooled coverage criterion for `of`, the terms it covers, named by
+# `every` in the sentence and by `label` in the short form
+pooled_coverage_words <- function(criteria, every, label, of = "parameters",
+                                  suffix = "") {
+  level <- percent(criteria$coverage_level)
+  criterion_words(
+    sprintf(
+      "%s interval coverage of every %s, pooled across designs, %s%s",
+      level, every, pooled_test_text(criteria, of), suffix
+    ),
+    paste("Intervals that contain the true value:", label),
+    paste("not reliably below", level)
+  )
+}
 
 pooled_test_text <- function(criteria, of = "parameters") {
   sprintf(
@@ -1900,69 +1980,87 @@ pooled_test_text <- function(criteria, of = "parameters") {
   )
 }
 
-# the criterion of a stage that did not run, in words
-stage_criterion_text <- function(stage, result, criteria) {
-  level <- fmt(100 * criteria$coverage_level)
+# the criterion of a stage as a whole: a stage that did not run prints it, and
+# a stage with one criterion is judged by it
+stage_criterion <- function(stage, result, criteria) {
   switch(stage,
-    prior_predictive = sprintf(
+    prior_predictive = criterion_words(sprintf(
       "largest floor or ceiling rate of the prior predictive draws at most %s",
       fmt(criteria$prior_bound_rate_max)
-    ),
-    sbc = sprintf(
-      "no ranked variable outside SBC's %s%% simultaneous ECDF band",
-      fmt(100 * criteria$sbc_ecdf_prob)
-    ),
-    recovery = sprintf(
-      paste(
-        "%s%% interval coverage of every population parameter, pooled",
-        "across designs, %s"
+    )),
+    sbc = criterion_words(
+      sprintf(
+        "no ranked variable outside SBC's %s simultaneous ECDF band",
+        percent(criteria$sbc_ecdf_prob)
       ),
-      level, pooled_test_text(criteria)
+      "Parameters outside the expected range", "none"
+    ),
+    recovery = pooled_coverage_words(
+      criteria, "population parameter", "population means"
     ),
     computation = {
       bars <- convergence_thresholds(result$plan)
-      sprintf(
-        paste(
-          "at least %s of the recovery fits at %d trials and above have a",
-          "largest Rhat of at most %s and at most %s divergent transitions;",
-          "the effective sample size is reported, not judged"
+      trials <- resolve_reference_trials(result$plan)
+      criterion_words(
+        sprintf(
+          paste(
+            "at least %s of the recovery fits at %d trials and above have a",
+            "largest Rhat of at most %s and at most %s divergent transitions;",
+            "the effective sample size is reported, not judged"
+          ),
+          fmt(criteria$convergence_rate_min), trials, fmt(bars$rhat_max),
+          fmt(bars$divergent_max)
         ),
-        fmt(criteria$convergence_rate_min),
-        resolve_reference_trials(result$plan), fmt(bars$rhat_max),
-        fmt(bars$divergent_max)
+        sprintf(
+          "Fits within the Rhat and divergence limits (%d trials and more)",
+          trials
+        ),
+        paste("at least", percent(criteria$convergence_rate_min))
       )
     },
-    identifiability = sprintf(
+    identifiability = criterion_words(sprintf(
       paste(
         "contraction above %s and mean z-score within +/-%s for every",
         "population parameter at the largest design"
       ),
       fmt(criteria$contraction_min), fmt(criteria$z_mean_max)
+    )),
+    individual_differences = pooled_coverage_words(
+      criteria, "generating correlation", "correlations", "correlations"
     ),
-    individual_differences = sprintf(
-      paste(
-        "%s%% interval coverage of every generating correlation, pooled",
-        "across designs, %s"
+    data_requirements = criterion_words(
+      sprintf(
+        paste(
+          "the smallest number of trials at which every subject-varying",
+          "parameter has person-level r_low >= %s at %s subjects (%s is",
+          "a convention, not a finding)"
+        ),
+        fmt(criteria$read_off_r_low), format(criteria$read_off_n_subjects),
+        fmt(criteria$read_off_r_low)
       ),
-      level, pooled_test_text(criteria, "correlations")
-    ),
-    data_requirements = sprintf(
-      paste(
-        "the smallest number of trials at which every subject-varying",
-        "parameter has person-level r_low >= %s at %s subjects (%s is",
-        "a convention, not a finding)"
+      sprintf(
+        paste(
+          "Trials per person from which the lower limit of r is at least",
+          "%s (%s subjects)"
+        ),
+        in_full(criteria$read_off_r_low), format(criteria$read_off_n_subjects)
       ),
-      fmt(criteria$read_off_r_low), format(criteria$read_off_n_subjects),
-      fmt(criteria$read_off_r_low)
+      "reached in the grid"
     ),
-    agreement = "reported, not judged",
-    model_recovery = "not defined yet",
-    posterior_checks = paste(
+    agreement = criterion_words("reported, not judged"),
+    model_recovery = criterion_words("not defined yet"),
+    posterior_checks = criterion_words(paste(
       "reported, not judged:",
-      paste(posterior_checks_criteria(priorsense_threshold()), collapse = "; ")
-    ),
-    run_record = "the run is recorded",
-    NA_character_
+      paste(
+        vapply(
+          posterior_checks_criteria(priorsense_threshold()), `[[`,
+          character(1), "text"
+        ),
+        collapse = "; "
+      )
+    )),
+    run_record = criterion_words("the run is recorded"),
+    criterion_words(NA_character_)
   )
 }
 
@@ -1994,25 +2092,35 @@ verdict_prior_predictive <- function(result, criteria) {
   rates <- x$value[x$prior == set & bounds]
   unit <- attr(result$prior_predictive, "rate_unit")
   per_subject <- identical(unit, "subject")
-  text <- sprintf(
-    paste(
-      c(
-        "largest floor or ceiling rate",
-        if (per_subject) "per simulated subject (draw \u00d7 subject)",
-        "of the prior predictive draws under %s at most %s"
+  words <- criterion_words(
+    sprintf(
+      paste(
+        c(
+          "largest floor or ceiling rate",
+          if (per_subject) "per simulated subject (draw \u00d7 subject)",
+          "of the prior predictive draws under %s at most %s"
+        ),
+        collapse = " "
       ),
-      collapse = " "
+      label, fmt(criteria$prior_bound_rate_max)
     ),
-    label, fmt(criteria$prior_bound_rate_max)
+    paste(
+      "Simulated", if (per_subject) "subjects" else "data",
+      "at the floor or ceiling of the scale"
+    ),
+    paste("at most", percent(criteria$prior_bound_rate_max))
   )
   if (length(rates) == 0L || all(is.na(rates))) {
     return(verdict_row(
-      text, NA_real_, NA,
+      words, NA_real_, NA,
       "not judged: no floor or ceiling is known for this response"
     ))
   }
   value <- max(rates, na.rm = TRUE)
-  verdict_row(text, value, value <= criteria$prior_bound_rate_max)
+  verdict_row(
+    words, value, value <= criteria$prior_bound_rate_max,
+    shown = shown_value(value, criteria$prior_bound_rate_max, share = TRUE)
+  )
 }
 
 verdict_sbc <- function(result, criteria) {
@@ -2024,20 +2132,18 @@ verdict_sbc <- function(result, criteria) {
   d$rhat_max <- d$rhat_max %||% NA_real_
   d$ess_to_rank_min <- d$ess_to_rank_min %||% NA_real_
   band <- sbc_ecdf_band(result$sbc, criteria$sbc_ecdf_prob)
-  band_text <- sprintf(
-    "no ranked variable outside SBC's %s%% simultaneous ECDF band",
-    fmt(100 * criteria$sbc_ecdf_prob)
-  )
+  band_words <- stage_criterion("sbc", result, criteria)
   band_row <- if (!is.data.frame(band)) {
     verdict_row(
-      band_text, NA_real_, NA,
+      band_words, NA_real_, NA,
       paste("not judged: no ECDF band:", attr(band, "reason"))
     )
   } else {
     outside <- band$variable[band$outside]
     verdict_row(
-      band_text, length(outside), length(outside) == 0L,
-      if (length(outside) > 0L) paste(outside, collapse = ", ") else NA
+      band_words, length(outside), length(outside) == 0L,
+      if (length(outside) > 0L) paste(outside, collapse = ", ") else NA,
+      shown = sprintf("%d of %d", length(outside), nrow(band))
     )
   }
   # the plan chooses whose Rhat and ESS the per-fit checks read; under
@@ -2081,13 +2187,16 @@ verdict_sbc <- function(result, criteria) {
   dplyr::bind_rows(
     band_row,
     verdict_row(
-      sprintf(
-        paste(
-          "no failed check in any fit (Rhat above %s, rank ESS ratio below",
-          "%s, or missing diagnostics, from %s); the value counts failed",
-          "checks, not fits"
+      criterion_words(
+        sprintf(
+          paste(
+            "no failed check in any fit (Rhat above %s, rank ESS ratio below",
+            "%s, or missing diagnostics, from %s); the value counts failed",
+            "checks, not fits"
+          ),
+          fmt(d$rhat_max), fmt(d$ess_to_rank_min), source_text
         ),
-        fmt(d$rhat_max), fmt(d$ess_to_rank_min), source_text
+        "Failed convergence checks, over all fits", "none"
       ),
       bad, if (is.na(bad)) NA else bad == 0L,
       if (is.na(bad)) unread %||% "not judged: no SBC diagnostics" else NA
@@ -2099,19 +2208,23 @@ verdict_sbc <- function(result, criteria) {
 # (Rhat above its bar, rank ESS ratio below its bar, a missing diagnostic), so a
 # fit that fails two counts once.
 verdict_sbc_flagged <- function(fits, d, tolerated, source_text, unread) {
-  text <- sprintf(
-    paste(
-      "at most a share of %s of the fits with a failed check (Rhat above",
-      "%s, rank ESS ratio below %s, or missing diagnostics, from %s); the",
-      "value is the share of fits flagged, and a fit that fails two checks",
-      "counts once"
+  words <- criterion_words(
+    sprintf(
+      paste(
+        "at most a share of %s of the fits with a failed check (Rhat above",
+        "%s, rank ESS ratio below %s, or missing diagnostics, from %s); the",
+        "value is the share of fits flagged, and a fit that fails two checks",
+        "counts once"
+      ),
+      fmt(tolerated), fmt(d$rhat_max), fmt(d$ess_to_rank_min), source_text
     ),
-    fmt(tolerated), fmt(d$rhat_max), fmt(d$ess_to_rank_min), source_text
+    "Fits with a failed convergence check",
+    paste("at most", percent(tolerated))
   )
   needed <- c("max_rhat", "min_ess_to_rank")
   if (!is.data.frame(fits) || !all(needed %in% names(fits)) ||
     nrow(fits) == 0L || is.na(d$rhat_max) || is.na(d$ess_to_rank_min)) {
-    return(verdict_row(text, NA_real_, NA, unread))
+    return(verdict_row(words, NA_real_, NA, unread))
   }
   flagged <- is.na(fits$max_rhat) | is.na(fits$min_ess_to_rank) |
     fits$max_rhat > d$rhat_max | fits$min_ess_to_rank < d$ess_to_rank_min
@@ -2120,16 +2233,17 @@ verdict_sbc_flagged <- function(fits, d, tolerated, source_text, unread) {
   # a count, so the comparison does not depend on how the share rounds
   allowed <- floor(tolerated * n + 1e-8)
   verdict_row(
-    text, k / n, k <= allowed,
+    words, k / n, k <= allowed,
     sprintf(
       "%d of %d fits flagged; the criterion allows up to %s (%d of %d)",
       k, n, fmt(tolerated), as.integer(allowed), n
-    )
+    ),
+    shown = shown_value(k / n, tolerated, share = TRUE)
   )
 }
 
 verdict_computation <- function(result, criteria) {
-  text <- stage_criterion_text("computation", result, criteria)
+  words <- stage_criterion("computation", result, criteria)
   trials <- resolve_reference_trials(result$plan)
   counts <- if (!is.null(attr(result$recovery, "cells"))) {
     computation_counts(result$plan, result$recovery, trials)
@@ -2137,7 +2251,7 @@ verdict_computation <- function(result, criteria) {
   row <- counts[counts$condition == upward_label(trials), , drop = FALSE]
   if (is.null(counts) || row$n_cells == 0L) {
     return(verdict_row(
-      text, NA_real_, NA,
+      words, NA_real_, NA,
       "not judged: no recovery cell at the reference design and above"
     ))
   }
@@ -2154,14 +2268,17 @@ verdict_computation <- function(result, criteria) {
       )
     }
   ), collapse = "; ")
-  verdict_row(text, value, value >= criteria$convergence_rate_min, note)
+  verdict_row(
+    words, value, value >= criteria$convergence_rate_min, note,
+    shown = shown_value(value, criteria$convergence_rate_min, share = TRUE)
+  )
 }
 
 # A term fails when `pbinom(covered, n, level)` is below `coverage_alpha` over
 # the number of terms. `label` is unused, kept for the callers.
-coverage_verdict <- function(text, rows, label, criteria, empty_note) {
+coverage_verdict <- function(words, rows, label, criteria, empty_note) {
   if (is.null(rows) || nrow(rows) == 0L || all(is.na(rows$coverage))) {
-    return(verdict_row(text, NA_real_, NA, empty_note))
+    return(verdict_row(words, NA_real_, NA, empty_note))
   }
   rows <- rows[!is.na(rows$coverage), ]
   # coverage leaves out a replication without an interval while
@@ -2187,26 +2304,25 @@ coverage_verdict <- function(text, rows, label, criteria, empty_note) {
   } else {
     NA_character_
   }
-  verdict_row(text, unname(min(k / n)), !any(low), note)
+  lowest <- unname(min(k / n))
+  verdict_row(
+    words, lowest, !any(low), note,
+    shown = shown_value(lowest, criteria$coverage_level, share = TRUE)
+  )
 }
 
 verdict_recovery <- function(result, criteria) {
   plan <- result$plan
   rows <- labelled_summary(plan, result$recovery)
   trials <- resolve_reference_trials(plan)
-  level <- fmt(100 * criteria$coverage_level)
   population <- coverage_verdict(
-    stage_criterion_text("recovery", result, criteria),
+    stage_criterion("recovery", result, criteria),
     rows[rows$level == "population", ], "condition", criteria,
     "not judged: no population rows were scored"
   )
   sds <- coverage_verdict(
-    sprintf(
-      paste(
-        "%s%% interval coverage of every between-subject SD, pooled across",
-        "designs, %s"
-      ),
-      level, pooled_test_text(criteria, "SDs")
+    pooled_coverage_words(
+      criteria, "between-subject SD", "between-subject SDs", "SDs"
     ),
     rows[rows$level == "sd", ], "condition", criteria,
     "not judged: no SD rows were scored"
@@ -2214,19 +2330,25 @@ verdict_recovery <- function(result, criteria) {
 
   z <- upward_z(plan, result$recovery, trials)
   if (nrow(z) > 0L) z <- z[z$level == "population" & !is.na(z$z_mean), ]
-  bias_text <- sprintf(
-    paste(
-      "mean z-score within +/-%s for every population parameter over the",
-      "fits at %d trials and above"
+  bias_words <- criterion_words(
+    sprintf(
+      paste(
+        "mean z-score within +/-%s for every population parameter over the",
+        "fits at %d trials and above"
+      ),
+      fmt(criteria$bias_z_max), trials
     ),
-    fmt(criteria$bias_z_max), trials
+    sprintf(
+      "Largest average error, in posterior SDs (%d trials and more)", trials
+    ),
+    paste("at most", in_full(criteria$bias_z_max))
   )
   bias <- if (nrow(z) == 0L) {
-    verdict_row(bias_text, NA_real_, NA, "not judged: no z-scores")
+    verdict_row(bias_words, NA_real_, NA, "not judged: no z-scores")
   } else {
     far <- abs(z$z_mean) > criteria$bias_z_max
     verdict_row(
-      bias_text, max(abs(z$z_mean)), !any(far),
+      bias_words, max(abs(z$z_mean)), !any(far),
       if (any(far)) {
         paste(
           sprintf("%s: mean z %s", z$term[far], fmt(z$z_mean[far])),
@@ -2234,27 +2356,32 @@ verdict_recovery <- function(result, criteria) {
         )
       } else {
         NA_character_
-      }
+      },
+      shown = shown_value(max(abs(z$z_mean)), criteria$bias_z_max)
     )
   }
 
   fits <- subject_fit_coverage(result$recovery)
   if (nrow(fits) > 0L) fits <- fits[!is.na(fits$coverage), ]
-  subject_text <- sprintf(
-    paste(
-      "subject-level %s%% interval coverage of at least %s for every",
-      "subject-varying parameter, the mean over all fits of each fit's share"
+  subject_words <- criterion_words(
+    sprintf(
+      paste(
+        "subject-level %s interval coverage of at least %s for every",
+        "subject-varying parameter, the mean over all fits of each fit's share"
+      ),
+      percent(criteria$coverage_level), fmt(criteria$subject_coverage_min)
     ),
-    level, fmt(criteria$subject_coverage_min)
+    "Intervals that contain the true value: individual subjects",
+    paste("at least", percent(criteria$subject_coverage_min))
   )
   subject <- if (nrow(fits) == 0L) {
     verdict_row(
-      subject_text, NA_real_, NA, "not judged: no subject rows were scored"
+      subject_words, NA_real_, NA, "not judged: no subject rows were scored"
     )
   } else {
     low <- fits$coverage < criteria$subject_coverage_min
     verdict_row(
-      subject_text, min(fits$coverage), !any(low),
+      subject_words, min(fits$coverage), !any(low),
       if (any(low)) {
         paste(
           sprintf("%s: %s", fits$term[low], fmt(fits$coverage[low])),
@@ -2262,7 +2389,11 @@ verdict_recovery <- function(result, criteria) {
         )
       } else {
         NA_character_
-      }
+      },
+      shown = shown_value(
+        min(fits$coverage), criteria$subject_coverage_min,
+        share = TRUE
+      )
     )
   }
 
@@ -2272,7 +2403,11 @@ verdict_recovery <- function(result, criteria) {
   }, integer(1))
   enough <- min(reps) >= criteria$reps_min
   replications <- verdict_row(
-    sprintf("at least %s replications per design", fmt(criteria$reps_min)),
+    criterion_words(
+      sprintf("at least %s replications per design", fmt(criteria$reps_min)),
+      "Simulated data sets per design",
+      paste("at least", in_full(criteria$reps_min))
+    ),
     min(reps), if (enough) TRUE else NA,
     if (enough) {
       NA_character_
@@ -2290,31 +2425,51 @@ verdict_identifiability <- function(result, criteria) {
   x <- result$identifiability
   x <- x[x$largest & x$level == "population", ]
   design <- if (nrow(x) > 0L) x$condition[[1L]] else "none"
-  contraction_text <- sprintf(
-    paste(
-      "contraction above %s for every population parameter at the largest",
-      "design (%s)"
+  design_words <- sub(" x ", " \u00d7 ", design, fixed = TRUE)
+  contraction_words <- criterion_words(
+    sprintf(
+      paste(
+        "contraction above %s for every population parameter at the largest",
+        "design (%s)"
+      ),
+      fmt(criteria$contraction_min), design
     ),
-    fmt(criteria$contraction_min), design
+    sprintf(
+      "How much the data narrow the prior (largest design, %s)", design_words
+    ),
+    paste("above", in_full(criteria$contraction_min))
   )
-  z_text <- sprintf(
-    paste(
-      "mean z-score within +/-%s for every population parameter at the",
-      "largest design (%s)"
+  z_words <- criterion_words(
+    sprintf(
+      paste(
+        "mean z-score within +/-%s for every population parameter at the",
+        "largest design (%s)"
+      ),
+      fmt(criteria$z_mean_max), design
     ),
-    fmt(criteria$z_mean_max), design
+    sprintf(
+      "Largest average error, in posterior SDs (largest design, %s)",
+      design_words
+    ),
+    paste("at most", in_full(criteria$z_mean_max))
   )
   contraction <- if (nrow(x) == 0L || all(is.na(x$contraction))) {
-    verdict_row(contraction_text, NA_real_, NA, "not judged: no prior SD")
+    verdict_row(contraction_words, NA_real_, NA, "not judged: no prior SD")
   } else {
     value <- min(x$contraction, na.rm = TRUE)
-    verdict_row(contraction_text, value, value > criteria$contraction_min)
+    verdict_row(
+      contraction_words, value, value > criteria$contraction_min,
+      shown = shown_value(value, criteria$contraction_min)
+    )
   }
   z <- if (nrow(x) == 0L || all(is.na(x$z_mean))) {
-    verdict_row(z_text, NA_real_, NA, "not judged: no z-scores")
+    verdict_row(z_words, NA_real_, NA, "not judged: no z-scores")
   } else {
     value <- max(abs(x$z_mean), na.rm = TRUE)
-    verdict_row(z_text, value, value <= criteria$z_mean_max)
+    verdict_row(
+      z_words, value, value <= criteria$z_mean_max,
+      shown = shown_value(value, criteria$z_mean_max)
+    )
   }
   dplyr::bind_rows(contraction, z)
 }
@@ -2323,7 +2478,7 @@ verdict_individual <- function(result, criteria) {
   x <- result$individual_differences
   if (!is.null(x) && nrow(x) > 0L) x <- x[x$estimator == "model", ]
   coverage_verdict(
-    stage_criterion_text("individual_differences", result, criteria), x,
+    stage_criterion("individual_differences", result, criteria), x,
     if (!is.null(x) && "condition" %in% names(x)) "condition" else "term",
     criteria, "not judged: no correlation was scored"
   )
@@ -2357,17 +2512,15 @@ verdict_data_requirements <- function(result, criteria) {
   }
   value <- read_off_at_bar(result$data_requirements, criteria$read_off_r_low)
   read_off <- verdict_row(
-    stage_criterion_text("data_requirements", result, criteria), value, pass,
-    note
+    stage_criterion("data_requirements", result, criteria), value, pass,
+    note,
+    shown = if (pass %in% FALSE) "not reached" else shown_value(value)
   )
   population <- labelled_summary(result$plan, result$recovery)
   coverage <- coverage_verdict(
-    sprintf(
-      paste(
-        "%s%% interval coverage of every population parameter, pooled",
-        "across designs, %s (the recovery stage's test)"
-      ),
-      fmt(100 * criteria$coverage_level), pooled_test_text(criteria)
+    pooled_coverage_words(
+      criteria, "population parameter", "population means",
+      suffix = " (the recovery stage's test)"
     ),
     population[population$level == "population", ], "condition", criteria,
     "not judged: no population rows were scored"
@@ -2379,30 +2532,43 @@ verdict_agreement <- function(result) {
   x <- result$agreement
   value <- if (nrow(x) > 0L) max(abs(x$bias), na.rm = TRUE) else NA_real_
   verdict_row(
-    "reported, not judged: largest absolute difference from the reference",
+    criterion_words(
+      "reported, not judged: largest absolute difference from the reference",
+      "Largest difference from the reference", "reported, not judged"
+    ),
     value, NA
   )
 }
 
 # The three posterior checks in words, without the "reported, not judged"
 # that both the verdict rows and the text of a stage that did not run put
-# in front; the threshold is priorsense's
+# in front, each with its short form; the threshold is priorsense's
 posterior_checks_criteria <- function(threshold) {
   bar <- if (is.na(threshold)) {
     "its threshold"
   } else {
     sprintf("its threshold of %s", fmt(threshold))
   }
-  c(
-    "largest share of observations with Pareto k above loo's threshold",
-    sprintf(
-      paste(
-        "number of parameters priorsense flags, counted once per design",
-        "(prior sensitivity at least %s)"
-      ),
-      bar
+  needed <- "reported, not judged"
+  list(
+    criterion_words(
+      "largest share of observations with Pareto k above loo's threshold",
+      "Observations with a high Pareto k (largest share)", needed
     ),
-    "smallest posterior predictive p-value from bmm::ppp()"
+    criterion_words(
+      sprintf(
+        paste(
+          "number of parameters priorsense flags, counted once per design",
+          "(prior sensitivity at least %s)"
+        ),
+        bar
+      ),
+      "Parameters flagged as sensitive to their prior", needed
+    ),
+    criterion_words(
+      "smallest posterior predictive p-value from bmm::ppp()",
+      "Smallest posterior predictive p-value", needed
+    )
   )
 }
 
@@ -2412,19 +2578,24 @@ posterior_checks_criteria <- function(threshold) {
 verdict_posterior_checks <- function(result) {
   x <- result$posterior_checks
   threshold <- attr(x$sensitivity, "threshold") %||% NA_real_
-  text <- paste(
-    "reported, not judged:", posterior_checks_criteria(threshold)
-  )
+  words <- lapply(posterior_checks_criteria(threshold), function(w) {
+    w$text <- paste("reported, not judged:", w$text)
+    w
+  })
   rows <- x$sensitivity[!is.na(x$sensitivity$diagnosis), , drop = FALSE]
   flagged <- if (nrow(rows) > 0L) {
     nrow(unique(rows[rows$diagnosis != "-", c("condition", "term")]))
   } else {
     NA_real_
   }
+  share <- safe_stat(x$loo$share_k_high, max)
   dplyr::bind_rows(
-    verdict_row(text[[1L]], safe_stat(x$loo$share_k_high, max), NA),
-    verdict_row(text[[2L]], flagged, NA),
-    verdict_row(text[[3L]], safe_stat(x$pp$ppp, min), NA)
+    verdict_row(
+      words[[1L]], share, NA,
+      shown = shown_value(share, share = TRUE)
+    ),
+    verdict_row(words[[2L]], flagged, NA),
+    verdict_row(words[[3L]], safe_stat(x$pp$ppp, min), NA)
   )
 }
 

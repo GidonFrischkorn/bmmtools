@@ -478,7 +478,8 @@ test_that("the SDs are held to the pooled coverage test", {
       coverage = c(case$k / 60, 1, 1), n_replications = 60L
     )
     verdict <- coverage_verdict(
-      "SDs", rows, "condition", default_validation_criteria(), "none"
+      criterion_words("SDs"), rows, "condition",
+      default_validation_criteria(), "none"
     )
     expect_identical(verdict$pass, case$pass, info = case$k)
     expect_identical(

@@ -1012,15 +1012,16 @@ test_that("coverage is pooled across designs and judged by a binomial test", {
     term = rep(c("a", "b"), each = 3L), condition = rep(c("x", "y", "z"), 2L),
     coverage = c(0.8, 0.9, 1, 1, 1, 1), n_replications = 10L
   )
+  words <- criterion_words("text")
   # a: 27 of 30, pbinom(27, 30, 0.95) = 0.188 > 0.05 / 2; the per-cell
   # bar of 0.881 would have failed design x
-  out <- coverage_verdict("text", rows, "condition", criteria, "none")
+  out <- coverage_verdict(words, rows, "condition", criteria, "none")
   expect_true(out$pass)
   expect_identical(out$value, 0.9)
   expect_true(is.na(out$note))
 
   rows$coverage[1:3] <- c(0.6, 0.7, 0.8)
-  out <- coverage_verdict("text", rows, "condition", criteria, "none")
+  out <- coverage_verdict(words, rows, "condition", criteria, "none")
   expect_false(out$pass)
   expect_identical(out$value, 0.7)
   expect_identical(out$note, "a: 21 of 30 covered, p = 1.07e-05")
@@ -1032,7 +1033,7 @@ test_that("coverage is pooled across designs and judged by a binomial test", {
     coverage = c(0.8, 0.8, 0.9), n_replications = 10L
   )
   passes <- function(rows) {
-    coverage_verdict("text", rows, "condition", criteria, "none")$pass
+    coverage_verdict(words, rows, "condition", criteria, "none")$pass
   }
   expect_false(passes(one))
   four <- dplyr::bind_rows(one, tibble::tibble(
@@ -1046,18 +1047,17 @@ test_that("coverage is pooled across designs and judged by a binomial test", {
   # a design without coverage leaves the pool
   gap <- one
   gap$coverage[[1L]] <- NA
-  out <- coverage_verdict("text", gap, "condition", criteria, "none")
+  out <- coverage_verdict(words, gap, "condition", criteria, "none")
   expect_identical(out$value, 0.85)
-  empty <- coverage_verdict("text", rows[0, ], "condition", criteria, "none")
+  empty <- coverage_verdict(words, rows[0, ], "condition", criteria, "none")
   expect_true(is.na(empty$pass))
   expect_identical(empty$note, "none")
 })
 
 test_that("the coverage criterion is stated as the pooled test", {
   criteria <- default_validation_criteria()
-  text <- stage_criterion_text("recovery", NULL, criteria)
   expect_identical(
-    text,
+    stage_criterion("recovery", NULL, criteria)$text,
     paste(
       "95% interval coverage of every population parameter, pooled across",
       "designs, not below 0.95 by a one-sided binomial test at 0.05 divided",
@@ -1065,7 +1065,7 @@ test_that("the coverage criterion is stated as the pooled test", {
     )
   )
   expect_match(
-    stage_criterion_text("individual_differences", NULL, criteria),
+    stage_criterion("individual_differences", NULL, criteria)$text,
     "every generating correlation, pooled across designs"
   )
 })
@@ -1763,9 +1763,9 @@ test_that("posterior checks gate the headline only when the plan says so", {
 })
 
 test_that("a stage that did not run states the three posterior checks", {
-  text <- stage_criterion_text(
+  text <- stage_criterion(
     "posterior_checks", NULL, default_validation_criteria()
-  )
+  )$text
   expect_match(text, "^reported, not judged: largest share of observations")
   expect_match(text, "priorsense flags", fixed = TRUE)
   expect_match(text, "bmm::ppp()", fixed = TRUE)

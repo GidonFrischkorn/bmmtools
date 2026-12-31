@@ -60,19 +60,19 @@ re-judged before that headline was kept), \code{stages}, \code{data_requirements
 from which bias and computation were judged, as the result stored it;
 \code{null} for a result stored before it was recorded.
 
-\code{stages} holds every stage of the plan in card order, also those that
-did not run. Each has \code{stage}, \code{title}, \code{order}, \code{required}, \code{gates}
-(whether its verdicts enter the headline), \code{judged} (\code{false} for a
-stage that reports numbers without a criterion: the run record, the
-agreement and the posterior checks), \code{status}, \code{reason} (why a stage is
-not \code{"ok"}), \code{verdict}, \code{seconds} and \code{finished} (of the run that made
-the stage), \code{resumed}, \code{verdicts} (the rows of \code{\link[=verdict_table]{verdict_table()}}:
-\code{criterion}, \code{value}, \code{pass}, \code{note}) and \code{numbers} (the rows of
-\code{\link[=card_numbers]{card_numbers()}}: \code{condition}, \code{level}, \code{term}, \code{metric}, \code{value},
-\code{mcse}). \code{verdict} is \code{null} for a stage that is not \code{"ok"} or has no
-verdict rows, \code{"reported"} for a stage that is not judged, \code{"not met"}
-when a criterion failed, \code{"not judged"} when one could not be
-evaluated, and \code{"met"} otherwise.
+\code{stages} holds every stage of the plan in the order of
+\code{\link[=validation_plan]{validation_plan()}}, also those that did not run. Each has \code{stage},
+\code{title}, \code{order}, \code{required}, \code{gates} (whether its verdicts enter the
+headline), \code{judged} (\code{false} for a stage that reports numbers without a
+criterion: the run record, the agreement and the posterior checks),
+\code{status}, \code{reason} (why a stage is not \code{"ok"}), \code{verdict}, \code{seconds} and
+\code{finished} (of the run that made the stage), \code{resumed}, \code{verdicts} (the
+rows of \code{\link[=verdict_table]{verdict_table()}}: \code{criterion}, \code{value}, \code{pass}, \code{note}) and
+\code{numbers} (the rows of \code{\link[=card_numbers]{card_numbers()}}: \code{condition}, \code{level}, \code{term},
+\code{metric}, \code{value}, \code{mcse}). \code{verdict} is \code{null} for a stage that is not
+\code{"ok"} or has no verdict rows, \code{"reported"} for a stage that is not
+judged, \code{"not met"} when a criterion failed, \code{"not judged"} when one
+could not be evaluated, and \code{"met"} otherwise.
 
 \code{data_requirements} has \code{n_subjects} and \code{bar}, the plan's read-off
 design and \code{r_low}, \code{grid_trials}, the numbers of trials in the grid,

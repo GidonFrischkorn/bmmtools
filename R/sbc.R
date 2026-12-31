@@ -8,6 +8,23 @@ escape_regex <- function(x) {
   gsub("([][{}()+*^$|\\\\?.])", "\\\\\\1", x)
 }
 
+# What each ranked variable is a draw of: the level ("population", "sd", "cor",
+# "subject") and the parameter, `NA` for a name no pattern of the model matches
+sbc_variable_terms <- function(model, variables, group = "id") {
+  patterns <- if (inherits(model, "bmmodel")) {
+    sbc_variables(model, group, c("population", "sd", "cor", "subject"))
+  }
+  at <- vapply(variables, function(v) {
+    which(vapply(patterns, grepl, logical(1), x = v))[1L]
+  }, integer(1), USE.NAMES = FALSE)
+  found <- names(patterns)[at]
+  tibble::tibble(
+    variable = variables,
+    level = if (is.null(found)) NA_character_ else sub(":.*$", "", found),
+    term = if (is.null(found)) NA_character_ else sub("^[^:]*:", "", found)
+  )
+}
+
 # patterns over the free parameters only: a fixed parameter has a draw but no
 # prior. A correlation gets both orders of the pair, brms may write either. The
 # `_` after the parameter keeps `^b_kappa_` off `b_kappa2_Intercept`.

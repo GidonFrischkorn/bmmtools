@@ -48,9 +48,10 @@ differences, \code{power} and \code{false_positive_rate} by design. \code{power}
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
 }
 \details{
-Every number a validation card prints, in one long tibble, so a card
-can be checked against it and two runs compared with
-\code{\link[=compare_validations]{compare_validations()}}.
+The results a validation card gives by design, parameter or check, in one
+long tibble, so a card can be checked against it and two runs compared
+with \code{\link[=compare_validations]{compare_validations()}}. The single estimates and intervals a card
+also shows are in the result's \code{recovery}.
 }
 \seealso{
 \code{\link[=run_validation]{run_validation()}}, which stores it as \code{numbers};

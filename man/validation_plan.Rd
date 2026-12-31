@@ -161,7 +161,7 @@ entry, or for a model without one from the generic grid, in which case
 }
 \section{Stages}{
 
-In card order: \code{run_record}, \code{prior_predictive}, \code{sbc}, \code{recovery},
+In this order: \code{run_record}, \code{prior_predictive}, \code{sbc}, \code{recovery},
 \code{computation}, \code{identifiability}, \code{individual_differences},
 \code{data_requirements}, \code{agreement}, \code{model_recovery} and
 \code{posterior_checks}. A stage is \code{"planned"}; \code{"not built"} with the
