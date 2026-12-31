@@ -1,8 +1,17 @@
 # bmmtools (development version)
 
+* The validation card has a new layout. It opens with the verdict, the reason
+  for it and three facts. Each check is one line that unfolds to its criteria,
+  and the checks that count for the verdict stand first. The results by design
+  have a filter, charts and tables; without JavaScript the tables show the same
+  numbers. Call `render_card()` on a stored result to get it. A `template` of
+  your own finds what the card says in words in the element `card` of its
+  `result`. `verdict_table()` gains `label`, `needed` and `shown`, the short
+  form of each criterion (#9).
+
 * The package website has a new page, "Validation cards", with its own entry in
   the navigation bar. It explains what a card says and lists each published card
-  with its model, headline, bmm and bmmtools versions and the date its run
+  with its model, verdict, bmm and bmmtools versions and the date its run
   finished, and links to the card and to its JSON summary. Cards of development
   builds of bmm are listed apart. The first two cards are those of `ezdm` and
   `mixture2p` (#9).
@@ -15,7 +24,7 @@
   calibration. Render a card again to correct it (#9).
 
 * A result judged again with `rejudge_validation()` keeps the headline the run
-  was given, as `run_headline`. `render_card()` prints it under the headline,
+  was given, as `run_headline`. `render_card()` prints it under the verdict,
   and `write_card_summary()` writes it beside `headline`. A result judged and
   saved by an earlier bmmtools has none: judge the run's own result again (#9).
 
@@ -30,7 +39,7 @@
 
 * The validation card and the file from `write_card_summary()` now name the
   reference implementation the agreement stage compared with, and the fit that
-  was compared. The card says so before the agreement table. The file has a
+  was compared. The card says so in its agreement check. The file has a
   new key `agreement` (`null` without a reference) with the reference's
   `source`, `package`, `version`, `call` and `date` and `compared`, the design
   and replication of the fit; missing and empty values are left out. The
@@ -38,19 +47,11 @@
   result stored earlier names the reference only; `rejudge_validation()` adds
   the fit (#9).
 
-* `render_card()` now draws the recovery and convergence figures of
-  `plot_design()` on the card: the population and subject profiles in the
-  recovery section and the convergence tiles in the computation section,
-  inside the HTML file. Without ggplot2 the card says the figures need it,
-  and a failed drawing warns and leaves them out. A template of your own
-  gets the figures when it declares `figures: ""` among its `params`, and
-  otherwise renders as before, without them (#43).
-
 * `render_card()` gains `benchmark`: given a `benchmark_model()` result or
-  its record, the card gets a "Performance" section after "Computation"
-  with the milliseconds per gradient, the ESS per chain-second, the speed-up
-  over one thread (where a one-thread run defines it), the converged and
-  failed runs and the machine, with its load at the start and at the end.
+  its record, the card shows beside the sampler's results the milliseconds
+  per gradient, the ESS per chain-second, the speed-up over one thread
+  (where a one-thread run defines it), the converged and failed runs and
+  the machine, with its load at the start and at the end.
   `write_card_summary(benchmark =)` takes the same record and fills the
   `benchmark` key, which stays `null` without one; its `record` path is
   `cards/<card>/benchmark-summary.csv`. Both refuse a record of another
@@ -103,9 +104,9 @@
   the interval width on population means, the width and detection rates of
   correlations, the median subject-level r labelled "good", "adequate",
   "limited" or "not recommended", and the fits with sampling problems.
-  `run_validation()` stores it as `guidance`, and the card prints it in a
-  section "What each design supports". `summary()` of a recovery gains
-  `r_median`, and `card_numbers()` gains the rows `r_median`, `power` and
+  `run_validation()` stores it as `guidance`, and the card prints it in its
+  results by design. `summary()` of a recovery gains `r_median`, and
+  `card_numbers()` gains the rows `r_median`, `power` and
   `false_positive_rate` (#103).
 
 * `write_card_summary()` gains `guidance` and the plan's `reference_trials`,

@@ -4,8 +4,8 @@
 # its folder develop/ for a run on a development build of bmm. The article
 # vignettes/articles/cards.Rmd lists what lies there.
 #
-# Fits nothing. Needs jsonlite, knitr, ggplot2, the quarto package and the
-# Quarto CLI. Run by hand from the package root, for the cards listed below:
+# Fits nothing. Needs jsonlite, knitr, the quarto package and the Quarto CLI.
+# Run by hand from the package root, for the cards listed below:
 #   Rscript vignettes/articles/precompute/cards/publish.R
 # or for one other stored result:
 #   Rscript <this script> <id> <result> [develop]
