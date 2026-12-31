@@ -509,10 +509,10 @@ A *design* is one combination of subjects and trials; the grid has six.
 Each design was simulated and fitted `r reps` times, the
 *replications*, so the study has `r nrow(cells)` fits. The page reads
 every number from the stored results of those fits, so the page builds
-without refitting anything. bmmtools plans a *validation card* for each
-model it supports, a standard report on the same grid of designs; the
-card for `ezdm` will replace this page
-([issue #21](https://github.com/GidonFrischkorn/bmmtools/issues/21)).
+without refitting anything. The
+[validation card for `ezdm`](../cards/bmmtools_ezdm.html) checks the model
+on the same grid of designs, with the same generating values and another
+seed; [Validation cards](cards.html) lists it.
 The [cell explorer](recovery-ezdm-explorer.html) shows the same fits one
 design at a time.
 

@@ -15,14 +15,21 @@ the stage's verdicts enter the headline; see \code{gating} in
 \code{\link[=validation_plan]{validation_plan()}}), \code{status} (the
 stage's), \code{criterion} (the bar in words), \code{value} (the number judged),
 \code{pass} (\code{TRUE}, \code{FALSE}, or \code{NA} when the stage did not run or the
-criterion cannot be evaluated) and \code{note}.
+criterion cannot be evaluated), \code{note}, \code{label} (the criterion in a few
+words), \code{needed} (the bar, such as \code{"at least 80\%"}) and \code{shown} (the
+value as a card prints it beside the bar, \code{NA} when there is none). A
+stage that did not run has one row, without a \code{shown}; its \code{label} and
+\code{needed} are those of the stage's first criterion for the SBC, recovery,
+computation, individual differences and data requirements stages, and
+\code{NA} for the others.
 }
 \description{
 \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#experimental}{\figure{lifecycle-experimental.svg}{options: alt='[Experimental]'}}}{\strong{[Experimental]}}
 }
 \details{
 One row per criterion, with the bar written out, so a card can print
-the criterion next to its verdict rather than a bare pass or fail.
+the criterion next to its verdict rather than a bare pass or fail. The
+last three columns say the same in the short form a card opens with.
 
 The criteria are the plan's (see \code{\link[=validation_plan]{validation_plan()}}, "Criteria"):
 \itemize{
@@ -34,8 +41,8 @@ without a known range.
 ECDF band, and at most a share \code{sbc_flagged_fits_max} (0.05) of the
 fits failing a check (a high Rhat, a low rank ESS or missing
 diagnostics), a fit failing two counted once; the value is that share
-and the note gives the count ("3 of 100 fits flagged; the plan allows
-up to 0.05 (5 of 100)"). With \code{sbc_flagged_fits_max = 0} the second
+and the note gives the count ("3 of 100 fits flagged; the criterion
+allows up to 0.05 (5 of 100)"). With \code{sbc_flagged_fits_max = 0} the second
 row asks for no failed check in any fit, and its value is the number
 of failed checks, so a fit that fails two counts twice. The checks
 read the Rhat and ESS that

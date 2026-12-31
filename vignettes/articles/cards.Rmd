@@ -1,0 +1,174 @@
+---
+title: "Validation cards"
+---
+
+```{r setup, include = FALSE}
+# paths relative to the package root, whether this renders from the
+# package root (pkgdown) or from vignettes/articles
+from_root <- function(path) {
+  if (dir.exists("vignettes")) path else file.path("..", "..", path)
+}
+# The table reads the published summaries only, so the site builds without
+# a stored result, bmm or Stan. A summary it cannot use stops the build:
+# a card left out without a word would look like a card never published.
+read_card <- function(file) {
+  read <- function() {
+    summary <- jsonlite::read_json(file, simplifyVector = FALSE)
+    object <- function(value) is.list(value) && !is.null(names(value))
+    if (!object(summary)) stop("it is not a JSON object.")
+    # `[[ ]]` throughout: `$` would take model_version for a missing model
+    field <- function(value, name) {
+      if (is.null(value)) stop("it lacks the field ", name, ".")
+      if (!is.character(value) || length(value) != 1L || !nzchar(value)) {
+        stop("the field ", name, " is not one non-empty string.")
+      }
+      value
+    }
+    schema <- field(summary[["schema_version"]], "schema_version")
+    if (schema != "1") {
+      stop("its schema_version is ", schema, ", and this page reads 1 only.")
+    }
+    # written by every summary, null when there is nothing to say
+    optional <- function(name) {
+      if (!name %in% names(summary)) stop("it lacks the field ", name, ".")
+      value <- summary[[name]]
+      if (!is.null(value) && !(is.character(value) && length(value) == 1L)) {
+        stop("the field ", name, " is neither null nor one string.")
+      }
+      value
+    }
+    headline <- summary[["headline"]]
+    if (is.null(headline)) stop("it lacks the field headline.")
+    if (!object(headline)) stop("the field headline is not an object.")
+    stages <- summary[["stages"]]
+    if (is.null(stages)) stop("it lacks the field stages.")
+    if (!is.list(stages) || !is.null(names(stages)) ||
+          !all(vapply(stages, object, logical(1)))) {
+      stop("the field stages is not a list of objects.")
+    }
+    # when the last stage finished: the run record times the last call, which
+    # after a resume may have read everything
+    finished <- unlist(lapply(stages, function(stage) {
+      if (!identical(stage[["stage"]], "run_record") &&
+            !is.null(stage[["finished"]])) {
+        field(stage[["finished"]], "stages.finished")
+      }
+    }))
+    card <- list(
+      model = field(summary[["model"]], "model"),
+      state = field(headline[["state"]], "headline.state"),
+      headline = field(headline[["text"]], "headline.text"),
+      bmm = field(summary[["bmm_version"]], "bmm_version"),
+      bmm_ref = optional("bmm_ref"),
+      bmmtools = field(summary[["bmmtools_version"]], "bmmtools_version"),
+      judged_by = optional("judged_by"),
+      date = if (length(finished)) substr(max(finished), 1L, 10L) else "\u2013"
+    )
+    if (!file.exists(sub("\\.json$", ".html", file))) {
+      stop("it has no card page (.html) beside it.")
+    }
+    card
+  }
+  tryCatch(read(), error = function(e) {
+    stop("Cannot use ", file, ": ", conditionMessage(e), call. = FALSE)
+  })
+}
+# one row per summary in the folder; `folder` is "" or "develop"
+card_table <- function(folder) {
+  files <- list.files(
+    file.path(from_root("pkgdown/assets/cards"), folder), "\\.json$",
+    full.names = TRUE
+  )
+  rows <- lapply(files, function(file) {
+    card <- read_card(file)
+    id <- sub("\\.json$", "", basename(file))
+    # the site has this article in articles/ and the cards in cards/
+    link <- paste0("../cards/", if (nzchar(folder)) "develop/", id)
+    judged <- card$judged_by
+    data.frame(
+      Card = paste0("`", id, "`"),
+      Model = card$model,
+      Verdict = card$headline,
+      bmm = paste0(
+        card$bmm,
+        if (nzchar(folder) && !is.null(card$bmm_ref)) {
+          paste0(" (", substr(card$bmm_ref, 1L, 7L), ")")
+        }
+      ),
+      bmmtools = paste0(
+        card$bmmtools,
+        if (!is.null(judged) && !identical(judged, card$bmmtools)) {
+          paste0(", judged by ", judged)
+        }
+      ),
+      `Run finished` = card$date,
+      Links = paste0("[page](", link, ".html), [JSON](", link, ".json)"),
+      check.names = FALSE
+    )
+  })
+  do.call(rbind, rows)
+}
+released <- card_table("")
+development <- card_table("develop")
+```
+
+A validation card reports checks of one measurement model. Such a model
+describes responses in a task with a few parameters, such as how strong a
+memory is. The checks simulate data from known parameter values and ask
+whether the fitted model gives back what went in.
+
+A validation plan sets the simulated study designs (numbers of participants
+and trials), the true values and the criteria, the bars that numbers must
+meet. The calibration check tests whether the stated uncertainty is right. The
+table lists it as "Implementation (SBC)", after its method, simulation-based
+calibration. It can run under priors (assumptions about parameters before
+seeing data) of its own; the recovery check, which compares estimates with
+true values, uses bmm's default priors.
+
+A card opens with the verdict and its reason. Each check unfolds to its
+criteria and numbers; checks that count for the verdict come first. A filter
+narrows the results to one parameter or study size.
+
+**Validated** means that every check that counts for the verdict met its
+criteria. A plan has a version and a hash (a code that identifies its
+content). It can leave a criterion, or which checks count, open. The bmmtools
+version that judges the result fills these in and decides how each criterion
+is computed, so a later version can give the same run another verdict. The
+card then gives both, if kept, and the table names the later version
+("judged by"). So *validated* holds for the named plan and judging version
+only.
+
+**Not validated** means that the run finished and a check that counts did not
+meet a criterion. It does not speak against every use of the model.
+
+*Incomplete* means that a required check that applies to the model has no
+result for this plan. *Not judged* means that no criterion of a check that
+counts failed, but at least one could not be evaluated. A validated card can
+hold criteria that were not evaluated, in checks that do not count.
+
+All data behind a card are simulated, so it does not show that the model
+describes how people behave.
+
+```{r released, echo = FALSE, results = "asis"}
+if (!is.null(released)) {
+  cat("", knitr::kable(released, format = "pipe", row.names = FALSE), "",
+    sep = "\n"
+  )
+} else if (is.null(development)) {
+  cat("\nNo validation card is published yet.\n")
+}
+```
+
+```{r development, echo = FALSE, results = "asis"}
+if (!is.null(development)) {
+  cat(
+    "\n## Cards of development builds of bmm\n\n",
+    "These cards were run with a version of bmm that was not released, so a ",
+    "released bmm can behave differently.\n",
+    sep = ""
+  )
+  cat("", knitr::kable(development, format = "pipe", row.names = FALSE), "",
+    sep = "\n"
+  )
+}
+```

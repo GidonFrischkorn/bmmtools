@@ -11,8 +11,11 @@ rejudge_validation(result)
 directory it was run in.}
 }
 \value{
-The result, with the recomputed parts and \code{judged_by}, the
-version of bmmtools that judged it (a string). The run's own version
+The result, with the recomputed parts, \code{judged_by}, the
+version of bmmtools that judged it (a string), and \code{run_headline}, the
+\code{headline} the result had when it came from the run. Judging it again
+keeps that first one. A result judged before by a bmmtools that did not
+keep it gets no \code{run_headline}. The run's own version
 stays in \code{run_info$bmmtools_version}; the card prints "Judged by
 bmmtools" with \code{judged_by} when the two differ, and
 \code{\link[=write_card_summary]{write_card_summary()}} writes it as \code{judged_by}. An error while

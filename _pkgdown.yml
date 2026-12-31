@@ -16,8 +16,12 @@ home:
 
 navbar:
   structure:
-    left: [intro, reference, articles, news]
+    left: [intro, reference, articles, cards, news]
     right: [search, github]
+  components:
+    cards:
+      text: Validation cards
+      href: articles/cards.html
 
 reference:
 - title: About bmmtools
@@ -162,6 +166,11 @@ articles:
   navbar: For model developers
   contents:
   - articles/own-model
+
+# no navbar key: the page has its own entry in the navbar
+- title: Validation cards
+  contents:
+  - articles/cards
 
 - title: Reference
   navbar: Reference

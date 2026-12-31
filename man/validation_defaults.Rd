@@ -38,7 +38,7 @@ trials per subject, ten replications each, fitted with 4 chains of 2000
 iterations (1000 warmup) under cmdstanr; SBC runs 100 simulations at 20
 subjects by 50 trials with 2 chains of 500. Ten replications give a
 coverage a Monte Carlo standard error of about 0.07 to 0.1, which the
-card prints next to every rate.
+card prints beside each coverage in its tables by design.
 
 Two entries ship:
 \itemize{

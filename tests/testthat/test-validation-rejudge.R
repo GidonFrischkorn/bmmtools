@@ -8,7 +8,9 @@ derived_fields <- c(
 # what the run stored and re-judging must leave as it is: the plan, the
 # run record and every stage's result; the stage table has tests of its own
 kept_fields <- function(result) {
-  setdiff(names(result), c(derived_fields, "judged_by", "stages"))
+  setdiff(
+    names(result), c(derived_fields, "judged_by", "run_headline", "stages")
+  )
 }
 
 # A result as a bmmtools without these stages stores it: the plan names each
@@ -63,10 +65,45 @@ test_that("re-judging restores what a run reads off its stages", {
   for (field in names(fresh)) {
     expect_identical(out[[field]], fresh[[field]], info = field)
   }
+  # stripped of its headline, the input has none to keep
   expect_setequal(names(out), c(names(fresh), "judged_by"))
   expect_identical(
     out$judged_by, as.character(utils::packageVersion("bmmtools"))
   )
+})
+
+test_that("re-judging keeps the headline the run was given, once", {
+  skip_validation_run()
+  dir <- withr::local_tempdir()
+  fresh <- mock_validation(
+    small_validation_plan(), dir, validation_mock_fitter()
+  )
+  expect_false("run_headline" %in% names(fresh))
+  headline <- function(text) {
+    list(state = "not validated", stages = "sbc", text = text)
+  }
+
+  # judged for the first time: the headline it came with
+  given <- fresh
+  given$headline <- headline("the run's")
+  once <- rejudge_validation(given)
+  # judged for a second time, under a headline unlike both others
+  between <- once
+  between$headline <- headline("the first judgement's")
+  # judged and saved without the run's headline, which is then not known
+  unknown <- fresh
+  unknown$judged_by <- "0.3.0"
+
+  cases <- list(
+    first = list(input = given, kept = headline("the run's")),
+    second = list(input = between, kept = headline("the run's")),
+    unknown = list(input = unknown, kept = NULL)
+  )
+  for (case in names(cases)) {
+    out <- rejudge_validation(cases[[case]]$input)
+    expect_identical(out[["run_headline"]], cases[[case]]$kept, info = case)
+    expect_identical(out$headline, fresh$headline, info = case)
+  }
 })
 
 test_that("a stored criterion or an installed default judges again, no fit", {

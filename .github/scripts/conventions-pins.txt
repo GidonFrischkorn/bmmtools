@@ -24,10 +24,10 @@ date.man           2
 pointer.man        0
 issue.man          2
 milestone.docs     2
-decision.docs      3
+decision.docs      2
 date.docs          4
 pointer.docs       0
-issue.docs         6
+issue.docs         5
 noRd               171
 superassign        9
 test_title         1
