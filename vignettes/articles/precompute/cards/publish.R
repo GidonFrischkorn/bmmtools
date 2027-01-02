@@ -17,6 +17,8 @@
 
 stopifnot(file.exists("DESCRIPTION"))
 devtools::load_all()
+# its check for paths and names of a machine is used here too
+source("vignettes/articles/precompute/cards/store.R")
 
 cards <- list(
   list(
@@ -26,6 +28,10 @@ cards <- list(
   list(
     id = "bmmtools_mixture2p", folder = "",
     result = "vignettes/articles/assets/cards/mixture2p.rds"
+  ),
+  list(
+    id = "mixture2p", folder = "develop",
+    result = "vignettes/articles/assets/cards/develop/mixture2p.rds"
   )
 )
 args <- commandArgs(trailingOnly = TRUE)
@@ -37,21 +43,9 @@ if (length(args) > 0L) {
   ))
 }
 
-# paths of this machine and of others' homes and temporary directories; JSON
-# doubles the backslash
-paths <- c(
-  normalizePath("."), normalizePath("~"), tempdir(), normalizePath(tempdir()),
-  "/Users/", "/home/", "/private/", "/var/folders/", "/tmp/", "/Volumes/",
-  "/mnt/", "/root/", "C:\\Users",
-  "C:\\\\Users"
-)
-# whole words only: a short node name such as "Mac" is part of "Machine"
-names_here <- c(Sys.info()[["user"]], Sys.info()[["nodename"]])
-names_here <- names_here[nzchar(names_here)]
-
 # The paths and names found in a file. Embedded images and fonts are left out
 # of a card: a short name occurs in base64 text by chance.
-machine_strings <- function(file) {
+machine_strings_in <- function(file) {
   text <- readChar(file, file.size(file), useBytes = TRUE)
   if (endsWith(file, ".html")) {
     text <- gsub("data:[^,\"'<>()[:space:]]*;base64,[A-Za-z0-9+/=]*", "data:",
@@ -59,14 +53,7 @@ machine_strings <- function(file) {
       useBytes = TRUE
     )
   }
-  has_path <- vapply(paths, grepl, logical(1),
-    x = text, fixed = TRUE, useBytes = TRUE
-  )
-  has_name <- vapply(names_here, function(name) {
-    word <- paste0("(?<![[:alnum:]])\\Q", name, "\\E(?![[:alnum:]])")
-    grepl(word, text, perl = TRUE, useBytes = TRUE)
-  }, logical(1))
-  unique(c(paths[has_path], names_here[has_name]))
+  machine_strings(text)
 }
 
 # A development build of bmm has a recorded commit or a fourth version
@@ -105,7 +92,7 @@ publish_card <- function(id, folder, result) {
   write_card_summary(result, staged[[2L]], card = id)
   render_card(result, staged[[1L]])
   for (i in seq_along(staged)) {
-    found <- machine_strings(staged[[i]])
+    found <- machine_strings_in(staged[[i]])
     if (length(found) > 0L) {
       stop(targets[[i]], " would contain ",
         paste0("\"", found, "\"", collapse = ", "),

@@ -13,8 +13,9 @@
   the navigation bar. It explains what a card says and lists each published card
   with its model, verdict, bmm and bmmtools versions and the date its run
   finished, and links to the card and to its JSON summary. Cards of development
-  builds of bmm are listed apart. The first two cards are those of `ezdm` and
-  `mixture2p` (#9).
+  builds of bmm are listed apart. The first cards are those of `ezdm` and
+  `mixture2p` under the plans bmmtools ships, and one of `mixture2p` under
+  bmm's own plan, run with a development build of bmm (#9).
 
 * `render_card()` printed whole numbers and sampler settings rounded to three
   digits: a seed of 2603 read 2600, and `adapt_delta = 0.9995` read 1. Both are

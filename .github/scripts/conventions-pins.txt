@@ -27,7 +27,7 @@ milestone.docs     2
 decision.docs      2
 date.docs          4
 pointer.docs       0
-issue.docs         5
+issue.docs         3
 noRd               171
 superassign        9
 test_title         1
