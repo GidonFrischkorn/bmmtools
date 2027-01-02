@@ -65,10 +65,10 @@ Renders the card of a \code{\link[=run_validation]{run_validation()}} result to 
 holds everything it shows: it loads nothing, and can be read without a
 connection.
 
-The card opens with the verdict, the reason for it, and three facts: from
-how many trials per person the model scores individuals, how many data
-sets were simulated for the recovery, and the version of bmm. Below them
-are three parts:
+The card opens with the model, its version and the settings it was made
+with, the verdict, the reason for it, and three facts: from how many trials
+per person the model scores individuals, how many data sets were simulated
+for the recovery, and the version of bmm. Below them are three parts:
 \itemize{
 \item \emph{Checks at a glance}: one line per check, in groups: those that count
 for the verdict, those that are reported without changing it, and those
@@ -117,7 +117,9 @@ A result that \code{\link[=rejudge_validation]{rejudge_validation()}} judged wit
 the one of the run has its \code{judged_by}, and the card names that version
 beside the run's software. It says under "What 'validated' means" what a
 judgement by another version means, and under the verdict which headline
-the run was given, when the result has its \code{run_headline}.
+the run was given, when the result has its \code{run_headline}. A later build of
+the same development version is named as such when its headline is not the
+run's.
 }
 \section{Requirements}{
 

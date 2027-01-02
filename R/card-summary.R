@@ -151,11 +151,7 @@ write_card_summary <- function(result, path, card = NULL, benchmark = NULL) {
   plan <- result$plan
   info <- as.data.frame(result$run_info)
   recorded <- run_versions(info)
-  model_version <- if ("model_version" %in% names(info)) {
-    recorded[["model_version"]]
-  } else {
-    metadata_from_fields(plan$model)$version
-  }
+  model_version <- run_model_version(result)
   criteria <- plan_criteria(plan)
   stages <- json_frame(result$stages[order(result$stages$order), ])
   message <- stages$message %||% stages$reason

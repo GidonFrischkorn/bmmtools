@@ -88,6 +88,16 @@ run_versions <- function(info) {
   )
 }
 
+# The version of the model a result is about: the one its run recorded, or, for
+# a run made before runs recorded it, the one in the model itself
+run_model_version <- function(result) {
+  if ("model_version" %in% names(result$run_info)) {
+    run_versions(result$run_info)[["model_version"]]
+  } else {
+    string_or_na(metadata_from_fields(result$plan$model)$version)
+  }
+}
+
 # An allowlist, so that a column added to run_info() later (one that names
 # the machine, say) is not published until it is added here
 run_record_rows <- function(info) {

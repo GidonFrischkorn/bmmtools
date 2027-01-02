@@ -72,12 +72,10 @@ ran <- function(stage) checks[stage, "status"] == "ok"
 
 # a result judged again after the run by another bmmtools says which one
 # made its numbers and verdicts; the run's own version stays beside it
-judged_by <- result$judged_by
-if (identical(as.character(judged_by), as.character(start$bmmtools_version))) {
-  judged_by <- NULL
-}
 run_version <- as.character(start$bmmtools_version)
-judge <- if (is.null(judged_by)) run_version else as.character(judged_by)
+judge <- as.character(either(result$judged_by, run_version))
+judged_again <- !is.null(card$rejudged)
+later_build <- identical(card$rejudged, "build")
 ```
 
 ```{r words}
@@ -513,6 +511,9 @@ page_top <- el("header",
   } else {
     el("h1", esc(sub("[.]$", "", trimws(model_name))), " ", el_code(plan$model_name))
   },
+  if (!is.null(card$settings)) {
+    el("p", esc(card$settings), attrs = list(class = "settings"))
+  },
   el("section",
     el("div",
       el("div", icon(state[[1L]], 24L), attrs = list(class = "mark ic")),
@@ -522,10 +523,15 @@ page_top <- el("header",
         para(card$lead, class = "lead"),
         # a judged result keeps the headline the run was given, unless it was
         # judged before that was recorded
-        if (!is.null(judged_by) && !is.null(result$run_headline)) {
+        if (judged_again && !is.null(result$run_headline)) {
           para(
             "When it was run, bmmtools ", run_version, " judged it: ",
-            result$run_headline$text, ". bmmtools ", judge,
+            result$run_headline$text, ". ",
+            if (later_build) {
+              "A later build of that version"
+            } else {
+              paste("bmmtools", judge)
+            },
             " judges it here, and its criteria can differ.",
             class = "first"
           )
@@ -1555,7 +1561,9 @@ software_fold <- fold(
   "Software, machine and time",
   listed_values(c(
     bmm = start$bmm_version, bmmtools = run_version,
-    "Judged by" = if (!is.null(judged_by)) paste("bmmtools", judge),
+    "Judged by" = if (judged_again) {
+      paste0("bmmtools ", judge, if (later_build) ", a later build")
+    },
     brms = start$brms_version, cmdstanr = start$cmdstanr_version,
     CmdStan = start$cmdstan_version, R = start$r_version,
     Platform = start$platform, CPU = start$cpu_model,
@@ -1657,10 +1665,11 @@ meaning_fold <- fold(
     " are named here; it is not a claim about any other plan."
   ),
   para("The stored headline of this result: ", result$headline$text, "."),
-  if (!is.null(judged_by)) {
+  if (judged_again) {
     para(
-      "The run was made with bmmtools ", run_version, " and is judged here by",
-      " bmmtools ", judge, ". Criteria that the plan does not set, and the way",
+      "The run was made with bmmtools ", run_version, " and is judged here by ",
+      if (later_build) "a later build of that version" else paste("bmmtools", judge),
+      ". Criteria that the plan does not set, and the way",
       " each criterion is computed, are those of the judging version, so a",
       " verdict can differ from the one given when the run was made."
     )

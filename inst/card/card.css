@@ -64,7 +64,8 @@ html:not(.js) .scripted, html:not(.js) .plot, .js .unscripted { display: none; }
 .ic svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* the verdict */
-.kicker { color: var(--ink-2); font-size: 13px; line-height: 20px; margin: 0 0 4px; }
+.kicker, .settings { color: var(--ink-2); font-size: 13px; line-height: 20px; margin: 0 0 4px; }
+.settings { margin: 4px 0 0; }
 .status { display: grid; grid-template-columns: minmax(0, 1fr) 304px; gap: 32px; padding: 24px; margin: 20px 0 0; }
 .said { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 16px; align-content: start; }
 .mark { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--ink-3); color: var(--ink-2); }
