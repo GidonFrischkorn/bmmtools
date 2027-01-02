@@ -1,0 +1,4671 @@
+{
+  "schema_version": "1",
+  "card": "mpt",
+  "model": "mpt",
+  "model_version": null,
+  "bmm_version": "1.4.2.9000",
+  "bmm_ref": "002c4b00e67a445df34fe65598b7a98c83e774a5",
+  "bmmtools_version": "0.3.1",
+  "contract_version": null,
+  "prior_set_version": null,
+  "generated": "2027-01-02",
+  "written_by": "0.3.1.9000",
+  "judged_by": "0.3.1.9000",
+  "plan": {
+    "version": "unversioned",
+    "hash": "f106421d1ad7ea52b65e0aa6770332b1",
+    "seed": 2026,
+    "defaults": "none",
+    "generator": null,
+    "reference_trials": 100
+  },
+  "headline": {
+    "state": "validated",
+    "stages": [],
+    "text": "validated at plan unversioned (hash f106421d)"
+  },
+  "run_headline": {
+    "state": "validated",
+    "stages": [],
+    "text": "validated at plan unversioned (hash f106421d)"
+  },
+  "stages": [
+    {
+      "stage": "run_record",
+      "title": "Run record",
+      "order": 1,
+      "required": true,
+      "gates": true,
+      "judged": false,
+      "status": "ok",
+      "reason": null,
+      "verdict": "reported",
+      "seconds": 2.8438560962677,
+      "resumed": false,
+      "finished": "2027-01-02T16:15:12Z",
+      "verdicts": [],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 2.8438560962677,
+          "mcse": null
+        }
+      ]
+    },
+    {
+      "stage": "prior_predictive",
+      "title": "Prior predictive",
+      "order": 2,
+      "required": true,
+      "gates": false,
+      "judged": true,
+      "status": "ok",
+      "reason": null,
+      "verdict": "met",
+      "seconds": 2.68366980552673,
+      "resumed": false,
+      "finished": "2027-01-02T16:15:12Z",
+      "verdicts": [
+        {
+          "criterion": "largest floor or ceiling rate of the prior predictive draws under bmm's default priors at most 0.1",
+          "value": 0.0649,
+          "pass": true,
+          "note": null
+        }
+      ],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 2.68366980552673,
+          "mcse": null
+        },
+        {
+          "condition": "default",
+          "level": null,
+          "term": "per subject",
+          "metric": "floor_rate",
+          "value": 0.0067,
+          "mcse": 0.00414493680327663
+        },
+        {
+          "condition": "default",
+          "level": null,
+          "term": "per subject",
+          "metric": "ceiling_rate",
+          "value": 0.0649,
+          "mcse": 0.0111528872787483
+        },
+        {
+          "condition": "default",
+          "level": null,
+          "term": "per subject",
+          "metric": "bound_rate_any",
+          "value": 0.0716,
+          "mcse": null
+        },
+        {
+          "condition": "default",
+          "level": null,
+          "term": "per subject",
+          "metric": "index_q05",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "default",
+          "level": null,
+          "term": "per subject",
+          "metric": "index_q50",
+          "value": 0.52,
+          "mcse": null
+        },
+        {
+          "condition": "default",
+          "level": null,
+          "term": "per subject",
+          "metric": "index_q95",
+          "value": 1,
+          "mcse": null
+        },
+        {
+          "condition": "default",
+          "level": null,
+          "term": "per subject",
+          "metric": "below_chance_rate",
+          "value": 0,
+          "mcse": null
+        }
+      ]
+    },
+    {
+      "stage": "sbc",
+      "title": "Implementation (SBC)",
+      "order": 3,
+      "required": true,
+      "gates": true,
+      "judged": true,
+      "status": "ok",
+      "reason": null,
+      "verdict": "met",
+      "seconds": 3151.1949839592,
+      "resumed": true,
+      "finished": "2026-11-29T19:52:13Z",
+      "verdicts": [
+        {
+          "criterion": "no ranked variable outside SBC's 95% simultaneous ECDF band",
+          "value": 0,
+          "pass": true,
+          "note": null
+        },
+        {
+          "criterion": "at most a share of 0.05 of the fits with a failed check (Rhat above 1.05, rank ESS ratio below 0.5, or missing diagnostics, from SBC's Rhat and ESS of each fit's draws taken as one chain); the value is the share of fits flagged, and a fit that fails two checks counts once",
+          "value": 0,
+          "pass": true,
+          "note": "0 of 100 fits flagged; the criterion allows up to 0.05 (5 of 100)"
+        }
+      ],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 3151.1949839592,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "n_fits",
+          "value": 100,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "n_high_rhat",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_to_rank",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "n_missing",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": "b_D_Intercept",
+          "metric": "outside_band",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": "b_g_Intercept",
+          "metric": "outside_band",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": "sd_id__D_Intercept",
+          "metric": "outside_band",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": "sd_id__g_Intercept",
+          "metric": "outside_band",
+          "value": 0,
+          "mcse": null
+        }
+      ]
+    },
+    {
+      "stage": "recovery",
+      "title": "Recovery",
+      "order": 4,
+      "required": true,
+      "gates": true,
+      "judged": true,
+      "status": "ok",
+      "reason": null,
+      "verdict": "met",
+      "seconds": 9319.76061820984,
+      "resumed": true,
+      "finished": "2026-11-29T22:27:33Z",
+      "verdicts": [
+        {
+          "criterion": "95% interval coverage of every population parameter, pooled across designs, not below 0.95 by a one-sided binomial test at 0.05 divided by the number of parameters",
+          "value": 0.933333333333333,
+          "pass": true,
+          "note": null
+        },
+        {
+          "criterion": "95% interval coverage of every between-subject SD, pooled across designs, not below 0.95 by a one-sided binomial test at 0.05 divided by the number of SDs",
+          "value": 0.95,
+          "pass": true,
+          "note": null
+        },
+        {
+          "criterion": "mean z-score within +/-0.5 for every population parameter over the fits at 100 trials and above",
+          "value": 0.117355858306053,
+          "pass": true,
+          "note": null
+        },
+        {
+          "criterion": "subject-level 95% interval coverage of at least 0.9 for every subject-varying parameter, the mean over all fits of each fit's share",
+          "value": 0.941,
+          "pass": true,
+          "note": null
+        },
+        {
+          "criterion": "at least 10 replications per design",
+          "value": 10,
+          "pass": true,
+          "note": null
+        }
+      ],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 9319.76061820984,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "D",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "D",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "D",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "D",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "D",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "D",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "D",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "D",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "D",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "D",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "D",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "D",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "D",
+          "metric": "bias",
+          "value": 0.00278164966098943,
+          "mcse": 0.0164187359354817
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "g",
+          "metric": "bias",
+          "value": 0.00732227283181527,
+          "mcse": 0.0245428155873193
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "D",
+          "metric": "bias",
+          "value": 0.00197137089505479,
+          "mcse": 0.00784718172721857
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "g",
+          "metric": "bias",
+          "value": 0.0243394029960852,
+          "mcse": 0.0107581704033607
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "D",
+          "metric": "bias",
+          "value": -0.00114233405723164,
+          "mcse": 0.00841097719298772
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "g",
+          "metric": "bias",
+          "value": 0.0226749742897437,
+          "mcse": 0.0144519452173371
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "D",
+          "metric": "bias",
+          "value": 0.000532443974697394,
+          "mcse": 0.00658661256985376
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "g",
+          "metric": "bias",
+          "value": 0.0049542313480561,
+          "mcse": 0.00833941371971065
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "D",
+          "metric": "bias",
+          "value": -0.00716242201676293,
+          "mcse": 0.00800673869696465
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "g",
+          "metric": "bias",
+          "value": -0.00797901261485955,
+          "mcse": 0.00955028171783546
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "D",
+          "metric": "bias",
+          "value": 0.00365212694604676,
+          "mcse": 0.00423182389890812
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "g",
+          "metric": "bias",
+          "value": 0.00215341586371343,
+          "mcse": 0.0044520680331965
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "D",
+          "metric": "bias",
+          "value": 0.08208527,
+          "mcse": 0.0847872588510717
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "g",
+          "metric": "bias",
+          "value": -0.038884621,
+          "mcse": 0.0814992428751188
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "D",
+          "metric": "bias",
+          "value": -0.047927996,
+          "mcse": 0.0528698021057199
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "g",
+          "metric": "bias",
+          "value": -0.1075394645,
+          "mcse": 0.0479576589534355
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "D",
+          "metric": "bias",
+          "value": 0.0445626785,
+          "mcse": 0.0281767794715939
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "g",
+          "metric": "bias",
+          "value": -0.00920499049999998,
+          "mcse": 0.0462650773587498
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "D",
+          "metric": "bias",
+          "value": 0.0202231025,
+          "mcse": 0.0268189599062532
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "g",
+          "metric": "bias",
+          "value": 0.050505963,
+          "mcse": 0.0319496166969553
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "D",
+          "metric": "bias",
+          "value": 0.0224049285,
+          "mcse": 0.0253713463067439
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "g",
+          "metric": "bias",
+          "value": 0.00352934499999998,
+          "mcse": 0.0393358984363116
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "D",
+          "metric": "bias",
+          "value": 0.0533165405,
+          "mcse": 0.0277610728120415
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "g",
+          "metric": "bias",
+          "value": 0.000419789500000009,
+          "mcse": 0.01759782953758
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "D",
+          "metric": "rmse",
+          "value": 0.0493346894416919,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "g",
+          "metric": "rmse",
+          "value": 0.0739916471772458,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "D",
+          "metric": "rmse",
+          "value": 0.0236239423624806,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "g",
+          "metric": "rmse",
+          "value": 0.0404233918920165,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "D",
+          "metric": "rmse",
+          "value": 0.0252587759633548,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "g",
+          "metric": "rmse",
+          "value": 0.0489273230835772,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "D",
+          "metric": "rmse",
+          "value": 0.0197670099634313,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "g",
+          "metric": "rmse",
+          "value": 0.0255040545589627,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "D",
+          "metric": "rmse",
+          "value": 0.0250653360280578,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "g",
+          "metric": "rmse",
+          "value": 0.0297411427204519,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "D",
+          "metric": "rmse",
+          "value": 0.0132103381043927,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "g",
+          "metric": "rmse",
+          "value": 0.0135286875871972,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "D",
+          "metric": "rmse",
+          "value": 0.267278702709888,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "g",
+          "metric": "rmse",
+          "value": 0.247570501177487,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "D",
+          "metric": "rmse",
+          "value": 0.165692596614507,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "g",
+          "metric": "rmse",
+          "value": 0.179622297879726,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "D",
+          "metric": "rmse",
+          "value": 0.0955573672074106,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "g",
+          "metric": "rmse",
+          "value": 0.139100137660626,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "D",
+          "metric": "rmse",
+          "value": 0.082959528499169,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "g",
+          "metric": "rmse",
+          "value": 0.108341378809293,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "D",
+          "metric": "rmse",
+          "value": 0.0793431014130446,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "g",
+          "metric": "rmse",
+          "value": 0.118060460901419,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "D",
+          "metric": "rmse",
+          "value": 0.0988875521183904,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "g",
+          "metric": "rmse",
+          "value": 0.0527951575727151,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "D",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "g",
+          "metric": "coverage",
+          "value": 0.8,
+          "mcse": 0.136930639376292
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "D",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "g",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "D",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "g",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "D",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "g",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "D",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "g",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "D",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "g",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "D",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "g",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "D",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "g",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "D",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "g",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "D",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "g",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "D",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "g",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "D",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "g",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "D",
+          "metric": "coverage_50",
+          "value": 0.5,
+          "mcse": 0.158113883008419
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "g",
+          "metric": "coverage_50",
+          "value": 0.3,
+          "mcse": 0.149071198499986
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "D",
+          "metric": "coverage_50",
+          "value": 0.4,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "g",
+          "metric": "coverage_50",
+          "value": 0.4,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "D",
+          "metric": "coverage_50",
+          "value": 0.5,
+          "mcse": 0.158113883008419
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "g",
+          "metric": "coverage_50",
+          "value": 0.3,
+          "mcse": 0.149071198499986
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "D",
+          "metric": "coverage_50",
+          "value": 0.4,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "g",
+          "metric": "coverage_50",
+          "value": 0.5,
+          "mcse": 0.158113883008419
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "D",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "g",
+          "metric": "coverage_50",
+          "value": 0.4,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "D",
+          "metric": "coverage_50",
+          "value": 0.7,
+          "mcse": 0.149071198499986
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "g",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "D",
+          "metric": "coverage_50",
+          "value": 0.4,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "g",
+          "metric": "coverage_50",
+          "value": 0.5,
+          "mcse": 0.158113883008419
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "D",
+          "metric": "coverage_50",
+          "value": 0.4,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "g",
+          "metric": "coverage_50",
+          "value": 0.4,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "D",
+          "metric": "coverage_50",
+          "value": 0.7,
+          "mcse": 0.149071198499986
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "g",
+          "metric": "coverage_50",
+          "value": 0.7,
+          "mcse": 0.149071198499986
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "D",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "g",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "D",
+          "metric": "coverage_50",
+          "value": 0.7,
+          "mcse": 0.149071198499986
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "g",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "D",
+          "metric": "coverage_50",
+          "value": 0.2,
+          "mcse": 0.136930639376292
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "g",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "D",
+          "metric": "ci_width",
+          "value": 0.180417830263681,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "g",
+          "metric": "ci_width",
+          "value": 0.215777875396049,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "D",
+          "metric": "ci_width",
+          "value": 0.101215538925849,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "g",
+          "metric": "ci_width",
+          "value": 0.138558418196515,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "D",
+          "metric": "ci_width",
+          "value": 0.140015186177269,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "g",
+          "metric": "ci_width",
+          "value": 0.149548270159863,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "D",
+          "metric": "ci_width",
+          "value": 0.0849677650976891,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "g",
+          "metric": "ci_width",
+          "value": 0.0969490152197298,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "D",
+          "metric": "ci_width",
+          "value": 0.124926924707509,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "g",
+          "metric": "ci_width",
+          "value": 0.114943238041868,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "D",
+          "metric": "ci_width",
+          "value": 0.0800912567863805,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "g",
+          "metric": "ci_width",
+          "value": 0.0720230684800675,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "D",
+          "metric": "ci_width",
+          "value": 1.051057400575,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "g",
+          "metric": "ci_width",
+          "value": 1.181726955568,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "D",
+          "metric": "ci_width",
+          "value": 0.6371583267975,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "g",
+          "metric": "ci_width",
+          "value": 0.87660009683,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "D",
+          "metric": "ci_width",
+          "value": 0.61221729725,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "g",
+          "metric": "ci_width",
+          "value": 0.8153044278025,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "D",
+          "metric": "ci_width",
+          "value": 0.35603300345,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "g",
+          "metric": "ci_width",
+          "value": 0.521028624375,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "D",
+          "metric": "ci_width",
+          "value": 0.48496360615,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "g",
+          "metric": "ci_width",
+          "value": 0.532394795675,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "D",
+          "metric": "ci_width",
+          "value": 0.30065632305,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "g",
+          "metric": "ci_width",
+          "value": 0.30638907655,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "D",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "D",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "D",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "D",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "D",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "D",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "D",
+          "metric": "r",
+          "value": 0.708868019773617,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "g",
+          "metric": "r",
+          "value": 0.46570898643192,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "D",
+          "metric": "r",
+          "value": 0.664082485063324,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "g",
+          "metric": "r",
+          "value": 0.479128342403337,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "D",
+          "metric": "r",
+          "value": 0.886238753615002,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "g",
+          "metric": "r",
+          "value": 0.668703310792346,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "D",
+          "metric": "r",
+          "value": 0.866174067757937,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "g",
+          "metric": "r",
+          "value": 0.732273414425599,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "D",
+          "metric": "r",
+          "value": 0.954140373596688,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "g",
+          "metric": "r",
+          "value": 0.850050298096866,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "D",
+          "metric": "r",
+          "value": 0.955951593055684,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "g",
+          "metric": "r",
+          "value": 0.841673556388758,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "D",
+          "metric": "r_low",
+          "value": 0.625860873265987,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "g",
+          "metric": "r_low",
+          "value": 0.340143214231795,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "D",
+          "metric": "r_low",
+          "value": 0.610473231043102,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "g",
+          "metric": "r_low",
+          "value": 0.406528946687845,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "D",
+          "metric": "r_low",
+          "value": 0.849344864539117,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "g",
+          "metric": "r_low",
+          "value": 0.577078598386863,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "D",
+          "metric": "r_low",
+          "value": 0.841749635649317,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "g",
+          "metric": "r_low",
+          "value": 0.687503146307743,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "D",
+          "metric": "r_low",
+          "value": 0.93855024260548,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "g",
+          "metric": "r_low",
+          "value": 0.802648071133744,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "D",
+          "metric": "r_low",
+          "value": 0.947450978089388,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "g",
+          "metric": "r_low",
+          "value": 0.813225095034067,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "D",
+          "metric": "r_high",
+          "value": 0.775996345625242,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "g",
+          "metric": "r_high",
+          "value": 0.574958853133685,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "D",
+          "metric": "r_high",
+          "value": 0.711634766034989,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "g",
+          "metric": "r_high",
+          "value": 0.545715086289687,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "D",
+          "metric": "r_high",
+          "value": 0.914515343095861,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "g",
+          "metric": "r_high",
+          "value": 0.743703718369449,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "D",
+          "metric": "r_high",
+          "value": 0.887059986753049,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "g",
+          "metric": "r_high",
+          "value": 0.771498130032105,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "D",
+          "metric": "r_high",
+          "value": 0.96584489324723,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "g",
+          "metric": "r_high",
+          "value": 0.886782009834989,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "D",
+          "metric": "r_high",
+          "value": 0.963103155472799,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "g",
+          "metric": "r_high",
+          "value": 0.866108876979319,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "D",
+          "metric": "r_median",
+          "value": 0.700814178768367,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "g",
+          "metric": "r_median",
+          "value": 0.435667227726374,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "D",
+          "metric": "r_median",
+          "value": 0.674506879707111,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "g",
+          "metric": "r_median",
+          "value": 0.479897819228152,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "D",
+          "metric": "r_median",
+          "value": 0.893172922256984,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "g",
+          "metric": "r_median",
+          "value": 0.679262645870862,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "D",
+          "metric": "r_median",
+          "value": 0.862700777054068,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "g",
+          "metric": "r_median",
+          "value": 0.734176526415877,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "D",
+          "metric": "r_median",
+          "value": 0.952160581316225,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "g",
+          "metric": "r_median",
+          "value": 0.848416881975383,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "D",
+          "metric": "r_median",
+          "value": 0.956784078717476,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "g",
+          "metric": "r_median",
+          "value": 0.831637014570103,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "D",
+          "metric": "rmse",
+          "value": 0.097206271586351,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "g",
+          "metric": "rmse",
+          "value": 0.105784043957382,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "D",
+          "metric": "rmse",
+          "value": 0.0932688481002544,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "g",
+          "metric": "rmse",
+          "value": 0.0975053732448559,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "D",
+          "metric": "rmse",
+          "value": 0.0627735552857385,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "g",
+          "metric": "rmse",
+          "value": 0.0867025193370297,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "D",
+          "metric": "rmse",
+          "value": 0.0614718505454942,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "g",
+          "metric": "rmse",
+          "value": 0.0723576304955935,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "D",
+          "metric": "rmse",
+          "value": 0.0374178086773289,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "g",
+          "metric": "rmse",
+          "value": 0.0519037765422649,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "D",
+          "metric": "rmse",
+          "value": 0.0375122688320082,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "g",
+          "metric": "rmse",
+          "value": 0.0577210087850967,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "D",
+          "metric": "coverage",
+          "value": 0.945,
+          "mcse": 0.106057832755949
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "g",
+          "metric": "coverage",
+          "value": 0.915,
+          "mcse": 0.114192515321958
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "D",
+          "metric": "coverage",
+          "value": 0.926,
+          "mcse": 0.111344061359374
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "g",
+          "metric": "coverage",
+          "value": 0.95,
+          "mcse": 0.104582503316759
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "D",
+          "metric": "coverage",
+          "value": 0.955,
+          "mcse": 0.103069218920534
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "g",
+          "metric": "coverage",
+          "value": 0.92,
+          "mcse": 0.112915897906362
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "D",
+          "metric": "coverage",
+          "value": 0.954,
+          "mcse": 0.103374991602848
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "g",
+          "metric": "coverage",
+          "value": 0.972,
+          "mcse": 0.0976160278278567
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "D",
+          "metric": "coverage",
+          "value": 0.975,
+          "mcse": 0.0966001926614136
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "g",
+          "metric": "coverage",
+          "value": 0.945,
+          "mcse": 0.106057832755949
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "D",
+          "metric": "coverage",
+          "value": 0.956,
+          "mcse": 0.102761860629321
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "g",
+          "metric": "coverage",
+          "value": 0.944,
+          "mcse": 0.106348483769163
+        },
+        {
+          "condition": "from 100 trials",
+          "level": "population",
+          "term": "D",
+          "metric": "z_mean",
+          "value": -0.00879006590919106,
+          "mcse": 0.127294103954687
+        },
+        {
+          "condition": "from 100 trials",
+          "level": "population",
+          "term": "g",
+          "metric": "z_mean",
+          "value": 0.117355858306053,
+          "mcse": 0.169432489241295
+        },
+        {
+          "condition": "from 100 trials",
+          "level": "sd",
+          "term": "D",
+          "metric": "z_mean",
+          "value": 0.370249410947123,
+          "mcse": 0.133020093809858
+        },
+        {
+          "condition": "from 100 trials",
+          "level": "sd",
+          "term": "g",
+          "metric": "z_mean",
+          "value": 0.120384682908989,
+          "mcse": 0.125927381916749
+        },
+        {
+          "condition": "all",
+          "level": "subject",
+          "term": "D",
+          "metric": "coverage",
+          "value": 0.951833333333333,
+          "mcse": 0.00549520420941765
+        },
+        {
+          "condition": "all",
+          "level": "subject",
+          "term": "g",
+          "metric": "coverage",
+          "value": 0.941,
+          "mcse": 0.00779939154515121
+        }
+      ]
+    },
+    {
+      "stage": "computation",
+      "title": "Computation",
+      "order": 5,
+      "required": true,
+      "gates": true,
+      "judged": true,
+      "status": "ok",
+      "reason": null,
+      "verdict": "met",
+      "seconds": 0.00767898559570312,
+      "resumed": true,
+      "finished": "2026-11-29T22:27:33Z",
+      "verdicts": [
+        {
+          "criterion": "at least 0.95 of the recovery fits at 100 trials and above have a largest Rhat of at most 1.05 and at most 10 divergent transitions; the effective sample size is reported, not judged",
+          "value": 1,
+          "pass": true,
+          "note": "40 of 40 fits at 100 trials and above pass; 3 of them have a low effective sample size, reported, not judged"
+        }
+      ],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 0.00767898559570312,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 60,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": null,
+          "term": null,
+          "metric": "n_converged",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": null,
+          "term": null,
+          "metric": "n_converged",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": null,
+          "term": null,
+          "metric": "n_converged",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": null,
+          "term": null,
+          "metric": "n_converged",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_converged",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_converged",
+          "value": 7,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "n_converged",
+          "value": 57,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": null,
+          "term": null,
+          "metric": "pass_rate",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 30",
+          "level": null,
+          "term": null,
+          "metric": "pass_rate",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 100",
+          "level": null,
+          "term": null,
+          "metric": "pass_rate",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 100",
+          "level": null,
+          "term": null,
+          "metric": "pass_rate",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "pass_rate",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "pass_rate",
+          "value": 0.7,
+          "mcse": 0.149071198499986
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "pass_rate",
+          "value": 0.95,
+          "mcse": 0.0317158735564573
+        },
+        {
+          "condition": "20 x 30",
+          "level": null,
+          "term": null,
+          "metric": "max_rhat",
+          "value": 1.00711130446054,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": null,
+          "term": null,
+          "metric": "max_rhat",
+          "value": 1.00885661593602,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": null,
+          "term": null,
+          "metric": "max_rhat",
+          "value": 1.00647242649846,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": null,
+          "term": null,
+          "metric": "max_rhat",
+          "value": 1.0092940775486,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "max_rhat",
+          "value": 1.00901975785636,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "max_rhat",
+          "value": 1.01065162601418,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "max_rhat",
+          "value": 1.01065162601418,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_bulk",
+          "value": 777.112821534137,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_bulk",
+          "value": 680.549399670413,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_bulk",
+          "value": 672.697325142019,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_bulk",
+          "value": 770.311184557692,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_bulk",
+          "value": 501.203621306426,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_bulk",
+          "value": 288.702986302842,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_bulk",
+          "value": 288.702986302842,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_tail",
+          "value": 860.065334409108,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_tail",
+          "value": 432.693795235845,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_tail",
+          "value": 818.836775052635,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_tail",
+          "value": 975.024231405151,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_tail",
+          "value": 568.015154196561,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_tail",
+          "value": 594.668645983188,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_tail",
+          "value": 432.693795235845,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": null,
+          "term": null,
+          "metric": "n_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": null,
+          "term": null,
+          "metric": "n_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": null,
+          "term": null,
+          "metric": "n_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": null,
+          "term": null,
+          "metric": "n_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "n_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": null,
+          "term": null,
+          "metric": "median_fit_seconds",
+          "value": 17.9440635442734,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": null,
+          "term": null,
+          "metric": "median_fit_seconds",
+          "value": 51.2952721118927,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": null,
+          "term": null,
+          "metric": "median_fit_seconds",
+          "value": 54.0054094791412,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": null,
+          "term": null,
+          "metric": "median_fit_seconds",
+          "value": 133.791923522949,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "median_fit_seconds",
+          "value": 176.82211792469,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "median_fit_seconds",
+          "value": 488.517149925232,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "median_fit_seconds",
+          "value": 95.3478599786758,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "from 100 trials",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 3,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 3,
+          "mcse": null
+        },
+        {
+          "condition": "from 100 trials",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 3,
+          "mcse": null
+        },
+        {
+          "condition": "from 100 trials",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 40,
+          "mcse": null
+        },
+        {
+          "condition": "from 100 trials",
+          "level": null,
+          "term": null,
+          "metric": "rate_rhat_divergent",
+          "value": 1,
+          "mcse": 0.0241053056325198
+        }
+      ]
+    },
+    {
+      "stage": "identifiability",
+      "title": "Identifiability",
+      "order": 6,
+      "required": true,
+      "gates": false,
+      "judged": true,
+      "status": "ok",
+      "reason": null,
+      "verdict": "met",
+      "seconds": 0.0599570274353027,
+      "resumed": true,
+      "finished": "2026-11-29T22:27:33Z",
+      "verdicts": [
+        {
+          "criterion": "contraction above 0 for every population parameter at the largest design (50 x 300)",
+          "value": 0.997100133968378,
+          "pass": true,
+          "note": null
+        },
+        {
+          "criterion": "mean z-score within +/-2 for every population parameter at the largest design (50 x 300)",
+          "value": 0.183976753033013,
+          "pass": true,
+          "note": null
+        }
+      ],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 0.0599570274353027,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "D",
+          "metric": "z_mean",
+          "value": 0.0385844271366903,
+          "mcse": 0.38497028816862
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "g",
+          "metric": "z_mean",
+          "value": 0.195510219543155,
+          "mcse": 0.441274411789818
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "D",
+          "metric": "z_mean",
+          "value": 0.0781961044076425,
+          "mcse": 0.285030073455655
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "g",
+          "metric": "z_mean",
+          "value": 0.688422310768887,
+          "mcse": 0.316122485535429
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "D",
+          "metric": "z_mean",
+          "value": 0.00253515648753872,
+          "mcse": 0.244111704047581
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "g",
+          "metric": "z_mean",
+          "value": 0.620110053707472,
+          "mcse": 0.391119497499118
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "D",
+          "metric": "z_mean",
+          "value": 0.0353798866151694,
+          "mcse": 0.321231372186815
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "g",
+          "metric": "z_mean",
+          "value": 0.0991362653678152,
+          "mcse": 0.333527488558795
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "D",
+          "metric": "z_mean",
+          "value": -0.257052059772485,
+          "mcse": 0.252187671836413
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "g",
+          "metric": "z_mean",
+          "value": -0.383200608643372,
+          "mcse": 0.337140283674143
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "D",
+          "metric": "z_mean",
+          "value": 0.183976753033013,
+          "mcse": 0.208035813155266
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "g",
+          "metric": "z_mean",
+          "value": 0.133377722792295,
+          "mcse": 0.252440246023916
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "D",
+          "metric": "z_mean",
+          "value": 0.285668895793409,
+          "mcse": 0.308307496431636
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "g",
+          "metric": "z_mean",
+          "value": -0.216158715753437,
+          "mcse": 0.273079198251576
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "D",
+          "metric": "z_mean",
+          "value": -0.277228723309524,
+          "mcse": 0.337097100948899
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "g",
+          "metric": "z_mean",
+          "value": -0.414278859501495,
+          "mcse": 0.198625630435408
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "D",
+          "metric": "z_mean",
+          "value": 0.350596729945663,
+          "mcse": 0.167941968225333
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "g",
+          "metric": "z_mean",
+          "value": -0.00539124943058727,
+          "mcse": 0.238548652749428
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "D",
+          "metric": "z_mean",
+          "value": 0.222382792629939,
+          "mcse": 0.313119426203387
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "g",
+          "metric": "z_mean",
+          "value": 0.402055766393637,
+          "mcse": 0.243740359568931
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "D",
+          "metric": "z_mean",
+          "value": 0.239935496302643,
+          "mcse": 0.193119871312403
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "g",
+          "metric": "z_mean",
+          "value": 0.0489638295318579,
+          "mcse": 0.304173078216475
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "D",
+          "metric": "z_mean",
+          "value": 0.668082624910249,
+          "mcse": 0.359086602254856
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "g",
+          "metric": "z_mean",
+          "value": 0.0359103851410497,
+          "mcse": 0.232589833002281
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "D",
+          "metric": "z_sd",
+          "value": 1.21738294210421,
+          "mcse": 0.286939911220906
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "g",
+          "metric": "z_sd",
+          "value": 1.39543221440688,
+          "mcse": 0.328906527164423
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "D",
+          "metric": "z_sd",
+          "value": 0.90134423376497,
+          "mcse": 0.212448873292868
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "g",
+          "metric": "z_sd",
+          "value": 0.99966707388559,
+          "mcse": 0.235623788957805
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "D",
+          "metric": "z_sd",
+          "value": 0.771948988295301,
+          "mcse": 0.181950121451234
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "g",
+          "metric": "z_sd",
+          "value": 1.23682844939774,
+          "mcse": 0.291523261244529
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "D",
+          "metric": "z_sd",
+          "value": 1.0158227920116,
+          "mcse": 0.239431728238418
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "g",
+          "metric": "z_sd",
+          "value": 1.05470652612154,
+          "mcse": 0.24859671226075
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "D",
+          "metric": "z_sd",
+          "value": 0.797487440818163,
+          "mcse": 0.187969592437876
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "g",
+          "metric": "z_sd",
+          "value": 1.06613118740557,
+          "mcse": 0.251289530749649
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "D",
+          "metric": "z_sd",
+          "value": 0.65786700445586,
+          "mcse": 0.155060739989873
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "g",
+          "metric": "z_sd",
+          "value": 0.79828615052884,
+          "mcse": 0.188157850122083
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "D",
+          "metric": "z_sd",
+          "value": 0.974953908428204,
+          "mcse": 0.22979883999797
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "g",
+          "metric": "z_sd",
+          "value": 0.863552248087652,
+          "mcse": 0.203541216843889
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "D",
+          "metric": "z_sd",
+          "value": 1.06599463163823,
+          "mcse": 0.251257344246616
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "g",
+          "metric": "z_sd",
+          "value": 0.62810939386275,
+          "mcse": 0.148046803909108
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "D",
+          "metric": "z_sd",
+          "value": 0.531079134323678,
+          "mcse": 0.125176552408985
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "g",
+          "metric": "z_sd",
+          "value": 0.754357075452781,
+          "mcse": 0.177803667829571
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "D",
+          "metric": "z_sd",
+          "value": 0.990170566447714,
+          "mcse": 0.233385440688834
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "g",
+          "metric": "z_sd",
+          "value": 0.770774693946239,
+          "mcse": 0.18167333761879
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "D",
+          "metric": "z_sd",
+          "value": 0.610698654785804,
+          "mcse": 0.143943053353515
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "g",
+          "metric": "z_sd",
+          "value": 0.961879730068607,
+          "mcse": 0.226717226605799
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "D",
+          "metric": "z_sd",
+          "value": 1.1355315403763,
+          "mcse": 0.267647350817096
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "g",
+          "metric": "z_sd",
+          "value": 0.735513632885406,
+          "mcse": 0.173362225822808
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "D",
+          "metric": "contraction",
+          "value": 0.984048214695892,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "g",
+          "metric": "contraction",
+          "value": 0.975125471894501,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "D",
+          "metric": "contraction",
+          "value": 0.995352725368367,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "g",
+          "metric": "contraction",
+          "value": 0.99165664394138,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "D",
+          "metric": "contraction",
+          "value": 0.99131214218818,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "g",
+          "metric": "contraction",
+          "value": 0.990070215865659,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "D",
+          "metric": "contraction",
+          "value": 0.996777192229943,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "g",
+          "metric": "contraction",
+          "value": 0.995715279375787,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "D",
+          "metric": "contraction",
+          "value": 0.993192227080786,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "g",
+          "metric": "contraction",
+          "value": 0.993681163535241,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "D",
+          "metric": "contraction",
+          "value": 0.997100133968378,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "g",
+          "metric": "contraction",
+          "value": 0.997625194599963,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "D",
+          "metric": "contraction",
+          "value": 0.926562485802502,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "g",
+          "metric": "contraction",
+          "value": 0.887811540296323,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "D",
+          "metric": "contraction",
+          "value": 0.973677220792111,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "g",
+          "metric": "contraction",
+          "value": 0.940525677827106,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "D",
+          "metric": "contraction",
+          "value": 0.975106613196826,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "g",
+          "metric": "contraction",
+          "value": 0.95365046706846,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "D",
+          "metric": "contraction",
+          "value": 0.991624321028746,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "g",
+          "metric": "contraction",
+          "value": 0.981376232369277,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "D",
+          "metric": "contraction",
+          "value": 0.984332212171491,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "g",
+          "metric": "contraction",
+          "value": 0.980508541019499,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "D",
+          "metric": "contraction",
+          "value": 0.99396624723198,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "g",
+          "metric": "contraction",
+          "value": 0.993510952351907,
+          "mcse": null
+        }
+      ]
+    },
+    {
+      "stage": "individual_differences",
+      "title": "Individual differences",
+      "order": 7,
+      "required": true,
+      "gates": true,
+      "judged": true,
+      "status": "ok",
+      "reason": null,
+      "verdict": "met",
+      "seconds": 0.00411701202392578,
+      "resumed": true,
+      "finished": "2026-11-29T22:27:33Z",
+      "verdicts": [
+        {
+          "criterion": "95% interval coverage of every generating correlation, pooled across designs, not below 0.95 by a one-sided binomial test at 0.05 divided by the number of correlations",
+          "value": 1,
+          "pass": true,
+          "note": null
+        }
+      ],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 0.00411701202392578,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "D__g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "D__g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "D__g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "D__g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "D__g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "D__g",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "D__g",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "D__g",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "D__g",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "D__g",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "D__g",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "D__g",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "D__g",
+          "metric": "mean_estimate",
+          "value": -0.00574429015000001,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "D__g",
+          "metric": "mean_estimate",
+          "value": -0.0525157898,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "D__g",
+          "metric": "mean_estimate",
+          "value": 0.05059790985,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "D__g",
+          "metric": "mean_estimate",
+          "value": -0.04165616465,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "D__g",
+          "metric": "mean_estimate",
+          "value": 0.003653835255,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "D__g",
+          "metric": "mean_estimate",
+          "value": -0.10810234115,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "D__g",
+          "metric": "bias",
+          "value": -0.00574429015000001,
+          "mcse": 0.0641531192756445
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "D__g",
+          "metric": "bias",
+          "value": -0.0525157898,
+          "mcse": 0.0704343757776486
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "D__g",
+          "metric": "bias",
+          "value": 0.05059790985,
+          "mcse": 0.0760877394504482
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "D__g",
+          "metric": "bias",
+          "value": -0.04165616465,
+          "mcse": 0.0624285637837778
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "D__g",
+          "metric": "bias",
+          "value": 0.003653835255,
+          "mcse": 0.0343774484036052
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "D__g",
+          "metric": "bias",
+          "value": -0.10810234115,
+          "mcse": 0.0380981916900797
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "D__g",
+          "metric": "rmse",
+          "value": 0.192545062996907,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "D__g",
+          "metric": "rmse",
+          "value": 0.217731301835544,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "D__g",
+          "metric": "rmse",
+          "value": 0.233803860817785,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "D__g",
+          "metric": "rmse",
+          "value": 0.191862362745524,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "D__g",
+          "metric": "rmse",
+          "value": 0.103197050058388,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "D__g",
+          "metric": "rmse",
+          "value": 0.157319312395515,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "D__g",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "D__g",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "D__g",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "D__g",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "D__g",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "D__g",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "D__g",
+          "metric": "ci_width",
+          "value": 1.517817229175,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "D__g",
+          "metric": "ci_width",
+          "value": 1.47591336335,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "D__g",
+          "metric": "ci_width",
+          "value": 1.211324109275,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "D__g",
+          "metric": "ci_width",
+          "value": 0.861469986325,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "D__g",
+          "metric": "ci_width",
+          "value": 0.97859182435,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "D__g",
+          "metric": "ci_width",
+          "value": 0.663080377145,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "D__g",
+          "metric": "z_mean",
+          "value": -0.0211641187032943,
+          "mcse": 0.134727866027248
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "D__g",
+          "metric": "z_mean",
+          "value": -0.0987316868916365,
+          "mcse": 0.153295365180687
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "D__g",
+          "metric": "z_mean",
+          "value": 0.188105468655687,
+          "mcse": 0.238328488751054
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "D__g",
+          "metric": "z_mean",
+          "value": -0.202141834744683,
+          "mcse": 0.26777937125831
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "D__g",
+          "metric": "z_mean",
+          "value": 0.00867773847005076,
+          "mcse": 0.128633440570551
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "D__g",
+          "metric": "z_mean",
+          "value": -0.62615905698969,
+          "mcse": 0.2285318029795
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "D__g",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "D__g",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "D__g",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "D__g",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "D__g",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "D__g",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "D__g",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "D__g",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "D__g",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "D__g",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "D__g",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "D__g",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        }
+      ]
+    },
+    {
+      "stage": "data_requirements",
+      "title": "Data requirements",
+      "order": 8,
+      "required": true,
+      "gates": false,
+      "judged": true,
+      "status": "ok",
+      "reason": null,
+      "verdict": "met",
+      "seconds": 0.0656490325927734,
+      "resumed": true,
+      "finished": "2026-11-29T22:27:33Z",
+      "verdicts": [
+        {
+          "criterion": "the smallest number of trials at which every subject-varying parameter has person-level r_low >= 0.8 at 50 subjects (0.8 is a convention, not a finding)",
+          "value": 300,
+          "pass": true,
+          "note": null
+        },
+        {
+          "criterion": "95% interval coverage of every population parameter, pooled across designs, not below 0.95 by a one-sided binomial test at 0.05 divided by the number of parameters (the recovery stage's test)",
+          "value": 0.933333333333333,
+          "pass": true,
+          "note": null
+        }
+      ],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 0.0656490325927734,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "D",
+          "metric": "n_trials_at_r_low_0.7",
+          "value": 100,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "g",
+          "metric": "n_trials_at_r_low_0.7",
+          "value": 300,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "D",
+          "metric": "n_trials_at_r_low_0.8",
+          "value": 100,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "g",
+          "metric": "n_trials_at_r_low_0.8",
+          "value": 300,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "D",
+          "metric": "n_trials_at_r_low_0.9",
+          "value": 300,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "g",
+          "metric": "n_trials_at_r_low_0.9",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "all",
+          "metric": "n_trials_at_r_low_0.7",
+          "value": 300,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "all",
+          "metric": "n_trials_at_r_low_0.8",
+          "value": 300,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "all",
+          "metric": "n_trials_at_r_low_0.9",
+          "value": null,
+          "mcse": null
+        }
+      ]
+    },
+    {
+      "stage": "agreement",
+      "title": "Agreement",
+      "order": 9,
+      "required": false,
+      "gates": false,
+      "judged": false,
+      "status": "not applicable",
+      "reason": "no reference implementation",
+      "verdict": null,
+      "seconds": null,
+      "resumed": false,
+      "finished": null,
+      "verdicts": [
+        {
+          "criterion": "reported, not judged",
+          "value": null,
+          "pass": null,
+          "note": "no reference implementation"
+        }
+      ],
+      "numbers": []
+    },
+    {
+      "stage": "model_recovery",
+      "title": "Model recovery",
+      "order": 10,
+      "required": false,
+      "gates": false,
+      "judged": true,
+      "status": "not built",
+      "reason": "not run (#6)",
+      "verdict": null,
+      "seconds": null,
+      "resumed": false,
+      "finished": null,
+      "verdicts": [
+        {
+          "criterion": "not defined yet",
+          "value": null,
+          "pass": null,
+          "note": "not run (#6)"
+        }
+      ],
+      "numbers": []
+    },
+    {
+      "stage": "posterior_checks",
+      "title": "Posterior checks",
+      "order": 11,
+      "required": false,
+      "gates": false,
+      "judged": false,
+      "status": "not run",
+      "reason": "the run by bmmtools 0.3.1 had no such stage",
+      "verdict": null,
+      "seconds": null,
+      "resumed": false,
+      "finished": null,
+      "verdicts": [
+        {
+          "criterion": "reported, not judged: largest share of observations with Pareto k above loo's threshold; number of parameters priorsense flags, counted once per design (prior sensitivity at least its threshold of 0.05); smallest posterior predictive p-value from bmm::ppp()",
+          "value": null,
+          "pass": null,
+          "note": "the run by bmmtools 0.3.1 had no such stage"
+        }
+      ],
+      "numbers": []
+    }
+  ],
+  "data_requirements": {
+    "n_subjects": 50,
+    "bar": 0.8,
+    "grid_trials": [30, 100, 300],
+    "minimum_trials": 300,
+    "rows": [
+      {
+        "term": "D",
+        "threshold": 0.7,
+        "smallest": 100,
+        "status": "met"
+      },
+      {
+        "term": "g",
+        "threshold": 0.7,
+        "smallest": 300,
+        "status": "met"
+      },
+      {
+        "term": "D",
+        "threshold": 0.8,
+        "smallest": 100,
+        "status": "met"
+      },
+      {
+        "term": "g",
+        "threshold": 0.8,
+        "smallest": 300,
+        "status": "met"
+      },
+      {
+        "term": "D",
+        "threshold": 0.9,
+        "smallest": 300,
+        "status": "met"
+      },
+      {
+        "term": "g",
+        "threshold": 0.9,
+        "smallest": null,
+        "status": "not reached in this grid"
+      }
+    ]
+  },
+  "guidance": [
+    {
+      "condition": "20 x 30",
+      "purpose": "population means",
+      "term": "D",
+      "metric": "ci_width",
+      "value": 0.180417830263681,
+      "label": null
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "population means",
+      "term": "g",
+      "metric": "ci_width",
+      "value": 0.215777875396049,
+      "label": null
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "correlations",
+      "term": "D__g",
+      "metric": "ci_width",
+      "value": 1.517817229175,
+      "label": null
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "correlations",
+      "term": "D__g",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "correlations",
+      "term": "D__g",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "subject estimates",
+      "term": "D",
+      "metric": "r_median",
+      "value": 0.700814178768367,
+      "label": "limited"
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "subject estimates",
+      "term": "g",
+      "metric": "r_median",
+      "value": 0.435667227726374,
+      "label": "not recommended"
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_cells",
+      "value": 10,
+      "label": null
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_failed_rhat_divergent",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_low_ess_only",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "population means",
+      "term": "D",
+      "metric": "ci_width",
+      "value": 0.101215538925849,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "population means",
+      "term": "g",
+      "metric": "ci_width",
+      "value": 0.138558418196515,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "correlations",
+      "term": "D__g",
+      "metric": "ci_width",
+      "value": 1.47591336335,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "correlations",
+      "term": "D__g",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "correlations",
+      "term": "D__g",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "subject estimates",
+      "term": "D",
+      "metric": "r_median",
+      "value": 0.674506879707111,
+      "label": "not recommended"
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "subject estimates",
+      "term": "g",
+      "metric": "r_median",
+      "value": 0.479897819228152,
+      "label": "not recommended"
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_cells",
+      "value": 10,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_failed_rhat_divergent",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_low_ess_only",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "population means",
+      "term": "D",
+      "metric": "ci_width",
+      "value": 0.140015186177269,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "population means",
+      "term": "g",
+      "metric": "ci_width",
+      "value": 0.149548270159863,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "correlations",
+      "term": "D__g",
+      "metric": "ci_width",
+      "value": 1.211324109275,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "correlations",
+      "term": "D__g",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "correlations",
+      "term": "D__g",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "subject estimates",
+      "term": "D",
+      "metric": "r_median",
+      "value": 0.893172922256984,
+      "label": "adequate"
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "subject estimates",
+      "term": "g",
+      "metric": "r_median",
+      "value": 0.679262645870862,
+      "label": "not recommended"
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_cells",
+      "value": 10,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_failed_rhat_divergent",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_low_ess_only",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "population means",
+      "term": "D",
+      "metric": "ci_width",
+      "value": 0.0849677650976891,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "population means",
+      "term": "g",
+      "metric": "ci_width",
+      "value": 0.0969490152197298,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "correlations",
+      "term": "D__g",
+      "metric": "ci_width",
+      "value": 0.861469986325,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "correlations",
+      "term": "D__g",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "correlations",
+      "term": "D__g",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "subject estimates",
+      "term": "D",
+      "metric": "r_median",
+      "value": 0.862700777054068,
+      "label": "adequate"
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "subject estimates",
+      "term": "g",
+      "metric": "r_median",
+      "value": 0.734176526415877,
+      "label": "limited"
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_cells",
+      "value": 10,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_failed_rhat_divergent",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_low_ess_only",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "population means",
+      "term": "D",
+      "metric": "ci_width",
+      "value": 0.124926924707509,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "population means",
+      "term": "g",
+      "metric": "ci_width",
+      "value": 0.114943238041868,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "correlations",
+      "term": "D__g",
+      "metric": "ci_width",
+      "value": 0.97859182435,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "correlations",
+      "term": "D__g",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "correlations",
+      "term": "D__g",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "subject estimates",
+      "term": "D",
+      "metric": "r_median",
+      "value": 0.952160581316225,
+      "label": "good"
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "subject estimates",
+      "term": "g",
+      "metric": "r_median",
+      "value": 0.848416881975383,
+      "label": "adequate"
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_cells",
+      "value": 10,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_failed_rhat_divergent",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_low_ess_only",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "population means",
+      "term": "D",
+      "metric": "ci_width",
+      "value": 0.0800912567863805,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "population means",
+      "term": "g",
+      "metric": "ci_width",
+      "value": 0.0720230684800675,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "correlations",
+      "term": "D__g",
+      "metric": "ci_width",
+      "value": 0.663080377145,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "correlations",
+      "term": "D__g",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "correlations",
+      "term": "D__g",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "subject estimates",
+      "term": "D",
+      "metric": "r_median",
+      "value": 0.956784078717476,
+      "label": "good"
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "subject estimates",
+      "term": "g",
+      "metric": "r_median",
+      "value": 0.831637014570103,
+      "label": "adequate"
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_cells",
+      "value": 10,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_failed_rhat_divergent",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_low_ess_only",
+      "value": 3,
+      "label": null
+    }
+  ],
+  "agreement": null,
+  "run_record": [
+    {
+      "when": "start",
+      "timestamp": "2027-01-02T16:15:09Z",
+      "seconds": 0,
+      "r_version": "4.6.1",
+      "platform": "aarch64-apple-darwin23",
+      "cores": 16,
+      "cpu_model": "Apple M3 Max",
+      "memory_gb": 64,
+      "bmm_version": "1.4.2.9000",
+      "bmm_ref": "002c4b00e67a445df34fe65598b7a98c83e774a5",
+      "brms_version": "2.23.0",
+      "cmdstanr_version": "0.9.0",
+      "posterior_version": "1.8.1",
+      "bmmtools_version": "0.3.1",
+      "cmdstan_version": "2.40.0"
+    },
+    {
+      "when": "end",
+      "timestamp": "2027-01-02T16:15:12Z",
+      "seconds": 2.8438560962677,
+      "r_version": "4.6.1",
+      "platform": "aarch64-apple-darwin23",
+      "cores": 16,
+      "cpu_model": "Apple M3 Max",
+      "memory_gb": 64,
+      "bmm_version": "1.4.2.9000",
+      "bmm_ref": "002c4b00e67a445df34fe65598b7a98c83e774a5",
+      "brms_version": "2.23.0",
+      "cmdstanr_version": "0.9.0",
+      "posterior_version": "1.8.1",
+      "bmmtools_version": "0.3.1",
+      "cmdstan_version": "2.40.0"
+    }
+  ],
+  "changes": null,
+  "benchmark": null
+}

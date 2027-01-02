@@ -1,0 +1,7337 @@
+{
+  "schema_version": "1",
+  "card": "ezdm_3par",
+  "model": "ezdm",
+  "model_version": "3par",
+  "bmm_version": "1.4.2.9000",
+  "bmm_ref": "030f86e6f3827de766f098191725b07584fd1c4a",
+  "bmmtools_version": "0.3.1.9000",
+  "contract_version": null,
+  "prior_set_version": null,
+  "generated": "2027-01-02",
+  "written_by": "0.3.1.9000",
+  "judged_by": "0.3.1.9000",
+  "plan": {
+    "version": "0.2.0",
+    "hash": "1bc37cdea80cd0c080cd58b87ac39749",
+    "seed": 2026,
+    "defaults": "bmmtools 0.3.1.9000 entry",
+    "generator": null,
+    "reference_trials": 100
+  },
+  "headline": {
+    "state": "validated",
+    "stages": [],
+    "text": "validated at plan 0.2.0 (hash 1bc37cde)"
+  },
+  "run_headline": {
+    "state": "not validated",
+    "stages": ["computation"],
+    "text": "complete, not validated (stages Computation)"
+  },
+  "stages": [
+    {
+      "stage": "run_record",
+      "title": "Run record",
+      "order": 1,
+      "required": true,
+      "gates": true,
+      "judged": false,
+      "status": "ok",
+      "reason": null,
+      "verdict": "reported",
+      "seconds": 2340.34381890297,
+      "resumed": false,
+      "finished": "2026-12-11T22:45:37Z",
+      "verdicts": [],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 2340.34381890297,
+          "mcse": null
+        }
+      ]
+    },
+    {
+      "stage": "prior_predictive",
+      "title": "Prior predictive",
+      "order": 2,
+      "required": true,
+      "gates": false,
+      "judged": true,
+      "status": "ok",
+      "reason": null,
+      "verdict": "met",
+      "seconds": 28.8468389511108,
+      "resumed": false,
+      "finished": "2026-12-11T22:07:06Z",
+      "verdicts": [
+        {
+          "criterion": "largest floor or ceiling rate of the prior predictive draws under the calibration's prior at most 0.1",
+          "value": 0.0047,
+          "pass": true,
+          "note": null
+        }
+      ],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 28.8468389511108,
+          "mcse": null
+        },
+        {
+          "condition": "default",
+          "level": null,
+          "term": "mean_rt",
+          "metric": "floor_rate",
+          "value": 0.0184,
+          "mcse": 0.00630965522194809
+        },
+        {
+          "condition": "default",
+          "level": null,
+          "term": "mean_rt",
+          "metric": "ceiling_rate",
+          "value": 0.0201,
+          "mcse": 0.00656161964029703
+        },
+        {
+          "condition": "default",
+          "level": null,
+          "term": "mean_rt",
+          "metric": "q50",
+          "value": 0.592983963828382,
+          "mcse": null
+        },
+        {
+          "condition": "default",
+          "level": null,
+          "term": "mean_rt",
+          "metric": "q90",
+          "value": 1.63183110290921,
+          "mcse": null
+        },
+        {
+          "condition": "default",
+          "level": null,
+          "term": "mean_rt",
+          "metric": "q95",
+          "value": 2.63909419839602,
+          "mcse": null
+        },
+        {
+          "condition": "sbc",
+          "level": null,
+          "term": "mean_rt",
+          "metric": "floor_rate",
+          "value": 0.0047,
+          "mcse": 0.0036410915257991
+        },
+        {
+          "condition": "sbc",
+          "level": null,
+          "term": "mean_rt",
+          "metric": "ceiling_rate",
+          "value": 0.0019,
+          "mcse": 0.002781860206836
+        },
+        {
+          "condition": "sbc",
+          "level": null,
+          "term": "mean_rt",
+          "metric": "q50",
+          "value": 0.581537135258566,
+          "mcse": null
+        },
+        {
+          "condition": "sbc",
+          "level": null,
+          "term": "mean_rt",
+          "metric": "q90",
+          "value": 1.26479707661458,
+          "mcse": null
+        },
+        {
+          "condition": "sbc",
+          "level": null,
+          "term": "mean_rt",
+          "metric": "q95",
+          "value": 1.6172157212674,
+          "mcse": null
+        }
+      ]
+    },
+    {
+      "stage": "sbc",
+      "title": "Implementation (SBC)",
+      "order": 3,
+      "required": true,
+      "gates": true,
+      "judged": true,
+      "status": "ok",
+      "reason": null,
+      "verdict": "met",
+      "seconds": 1842.80300593376,
+      "resumed": false,
+      "finished": "2026-12-11T22:37:49Z",
+      "verdicts": [
+        {
+          "criterion": "no ranked variable outside SBC's 95% simultaneous ECDF band",
+          "value": 0,
+          "pass": true,
+          "note": null
+        },
+        {
+          "criterion": "at most a share of 0.05 of the fits with a failed check (Rhat above 1.05, rank ESS ratio below 0.5, or missing diagnostics, from SBC's Rhat and ESS of each fit's draws taken as one chain); the value is the share of fits flagged, and a fit that fails two checks counts once",
+          "value": 0,
+          "pass": true,
+          "note": "0 of 200 fits flagged; the criterion allows up to 0.05 (10 of 200)"
+        }
+      ],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 1842.80300593376,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "n_fits",
+          "value": 200,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "n_high_rhat",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_to_rank",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "n_missing",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "n_generated",
+          "value": 218,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "n_rejected",
+          "value": 18,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": "b_drift_Intercept",
+          "metric": "outside_band",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": "b_bound_Intercept",
+          "metric": "outside_band",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": "b_ndt_Intercept",
+          "metric": "outside_band",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": "sd_id__drift_Intercept",
+          "metric": "outside_band",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": "sd_id__bound_Intercept",
+          "metric": "outside_band",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": "sd_id__ndt_Intercept",
+          "metric": "outside_band",
+          "value": 0,
+          "mcse": null
+        }
+      ]
+    },
+    {
+      "stage": "recovery",
+      "title": "Recovery",
+      "order": 4,
+      "required": true,
+      "gates": true,
+      "judged": true,
+      "status": "ok",
+      "reason": null,
+      "verdict": "met",
+      "seconds": 468.423331975937,
+      "resumed": false,
+      "finished": "2026-12-11T22:45:37Z",
+      "verdicts": [
+        {
+          "criterion": "95% interval coverage of every population parameter, pooled across designs, not below 0.95 by a one-sided binomial test at 0.05 divided by the number of parameters",
+          "value": 0.916666666666667,
+          "pass": true,
+          "note": null
+        },
+        {
+          "criterion": "95% interval coverage of every between-subject SD, pooled across designs, not below 0.95 by a one-sided binomial test at 0.05 divided by the number of SDs",
+          "value": 0.933333333333333,
+          "pass": true,
+          "note": null
+        },
+        {
+          "criterion": "mean z-score within +/-0.5 for every population parameter over the fits at 100 trials and above",
+          "value": 0.293548980902662,
+          "pass": true,
+          "note": null
+        },
+        {
+          "criterion": "subject-level 95% interval coverage of at least 0.9 for every subject-varying parameter, the mean over all fits of each fit's share",
+          "value": 0.930833333333333,
+          "pass": true,
+          "note": null
+        },
+        {
+          "criterion": "at least 10 replications per design",
+          "value": 10,
+          "pass": true,
+          "note": null
+        }
+      ],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 468.423331975937,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "bound",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "bound",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "bound",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "bound",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "bound",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "bound",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "bound",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "bound",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "bound",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "bound",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "bound",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "bound",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "drift",
+          "metric": "bias",
+          "value": -0.00769182499999997,
+          "mcse": 0.0219167069745095
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "bound",
+          "metric": "bias",
+          "value": -0.0216409512815821,
+          "mcse": 0.0366690369288351
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "ndt",
+          "metric": "bias",
+          "value": 0.00631229769183286,
+          "mcse": 0.00959898645846579
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "drift",
+          "metric": "bias",
+          "value": 0.024619965,
+          "mcse": 0.0206601667064333
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "bound",
+          "metric": "bias",
+          "value": 0.0062215555363691,
+          "mcse": 0.014097127290671
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "ndt",
+          "metric": "bias",
+          "value": 0.00206134613872922,
+          "mcse": 0.00503174639221251
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "drift",
+          "metric": "bias",
+          "value": -0.000148174999999973,
+          "mcse": 0.0197272403590825
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "bound",
+          "metric": "bias",
+          "value": 0.0233915449278892,
+          "mcse": 0.0250751054725972
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "ndt",
+          "metric": "bias",
+          "value": -0.00547405349855096,
+          "mcse": 0.00506665769639711
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "drift",
+          "metric": "bias",
+          "value": -0.00485182499999999,
+          "mcse": 0.0062732574576055
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "bound",
+          "metric": "bias",
+          "value": -0.000801007862933558,
+          "mcse": 0.0180570230967113
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "ndt",
+          "metric": "bias",
+          "value": -0.00374454411769782,
+          "mcse": 0.00419064448346781
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "drift",
+          "metric": "bias",
+          "value": -0.016674595,
+          "mcse": 0.0186323342052263
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "bound",
+          "metric": "bias",
+          "value": -0.0376300966010405,
+          "mcse": 0.0260880893068232
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "ndt",
+          "metric": "bias",
+          "value": -0.00626044107240856,
+          "mcse": 0.00644142152301317
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "drift",
+          "metric": "bias",
+          "value": 0.011758025,
+          "mcse": 0.00942968872483561
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "bound",
+          "metric": "bias",
+          "value": -0.00121002348901007,
+          "mcse": 0.00834982141986219
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "ndt",
+          "metric": "bias",
+          "value": -0.00337859863809122,
+          "mcse": 0.00152067677019805
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "drift",
+          "metric": "bias",
+          "value": -0.030210918,
+          "mcse": 0.0414669402162279
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "bound",
+          "metric": "bias",
+          "value": 0.00184677429999998,
+          "mcse": 0.0200284036898715
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "bias",
+          "value": 0.0107925578,
+          "mcse": 0.0241078951082096
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "drift",
+          "metric": "bias",
+          "value": -0.0156918075,
+          "mcse": 0.0321971776546764
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "bound",
+          "metric": "bias",
+          "value": -0.011751155,
+          "mcse": 0.0112140780397052
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "bias",
+          "value": -0.00941974750000001,
+          "mcse": 0.00894389679517234
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "drift",
+          "metric": "bias",
+          "value": 0.0385227545,
+          "mcse": 0.0238831041799076
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "bound",
+          "metric": "bias",
+          "value": 0.025788433,
+          "mcse": 0.01362670490209
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "bias",
+          "value": -0.00106686750000002,
+          "mcse": 0.0169243221740667
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "drift",
+          "metric": "bias",
+          "value": -0.00798912749999998,
+          "mcse": 0.0153814128776203
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "bound",
+          "metric": "bias",
+          "value": -0.00190457700000001,
+          "mcse": 0.0088070861817963
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "bias",
+          "value": -0.00175200000000001,
+          "mcse": 0.00789749297337664
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "drift",
+          "metric": "bias",
+          "value": 0.00962267850000001,
+          "mcse": 0.00960585275158382
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "bound",
+          "metric": "bias",
+          "value": 0.010226405,
+          "mcse": 0.011431805764693
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "bias",
+          "value": 0.0154865835,
+          "mcse": 0.00887039416933098
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "drift",
+          "metric": "bias",
+          "value": 0.0180879445,
+          "mcse": 0.0118048546687029
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "bound",
+          "metric": "bias",
+          "value": 0.000589305499999984,
+          "mcse": 0.00534283958545077
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "bias",
+          "value": 0.0186264005,
+          "mcse": 0.00622731748588964
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "drift",
+          "metric": "rmse",
+          "value": 0.0661985088449071,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "bound",
+          "metric": "rmse",
+          "value": 0.112115543953398,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "ndt",
+          "metric": "rmse",
+          "value": 0.0294806711493922,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "drift",
+          "metric": "rmse",
+          "value": 0.0666912668318704,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "bound",
+          "metric": "rmse",
+          "value": 0.0427465640015261,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "ndt",
+          "metric": "rmse",
+          "value": 0.0152353337247185,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "drift",
+          "metric": "rmse",
+          "value": 0.05918190657199,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "bound",
+          "metric": "rmse",
+          "value": 0.0787782495633809,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "ndt",
+          "metric": "rmse",
+          "value": 0.0161556319473161,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "drift",
+          "metric": "rmse",
+          "value": 0.0194351238224831,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "bound",
+          "metric": "rmse",
+          "value": 0.0541769910721607,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "ndt",
+          "metric": "rmse",
+          "value": 0.0131177407098463,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "drift",
+          "metric": "rmse",
+          "value": 0.0583310982223997,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "bound",
+          "metric": "rmse",
+          "value": 0.0868407727011378,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "ndt",
+          "metric": "rmse",
+          "value": 0.0203130579567759,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "drift",
+          "metric": "rmse",
+          "value": 0.0306353132336892,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "bound",
+          "metric": "rmse",
+          "value": 0.0250786725433437,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "ndt",
+          "metric": "rmse",
+          "value": 0.00567688729076873,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "drift",
+          "metric": "rmse",
+          "value": 0.128016654168388,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "bound",
+          "metric": "rmse",
+          "value": 0.0601135855243659,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "rmse",
+          "value": 0.0731245154705471,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "drift",
+          "metric": "rmse",
+          "value": 0.0978578410908304,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "bound",
+          "metric": "rmse",
+          "value": 0.0356355098232004,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "rmse",
+          "value": 0.028437145635735,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "drift",
+          "metric": "rmse",
+          "value": 0.0813487959448827,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "bound",
+          "metric": "rmse",
+          "value": 0.0483345327379222,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "rmse",
+          "value": 0.0507841740675873,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "drift",
+          "metric": "rmse",
+          "value": 0.0468307262085233,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "bound",
+          "metric": "rmse",
+          "value": 0.0264898153385639,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "rmse",
+          "value": 0.0237571686314005,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "drift",
+          "metric": "rmse",
+          "value": 0.0303816985252694,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "bound",
+          "metric": "rmse",
+          "value": 0.0357876376224951,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "rmse",
+          "value": 0.0307894349246001,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "drift",
+          "metric": "rmse",
+          "value": 0.0397663812783845,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "bound",
+          "metric": "rmse",
+          "value": 0.0160393483189021,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "rmse",
+          "value": 0.026381018615986,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "drift",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "bound",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "ndt",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "drift",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "bound",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "ndt",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "drift",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "bound",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "ndt",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "drift",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "bound",
+          "metric": "coverage",
+          "value": 0.8,
+          "mcse": 0.136930639376292
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "ndt",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "drift",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "bound",
+          "metric": "coverage",
+          "value": 0.8,
+          "mcse": 0.136930639376292
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "ndt",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "drift",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "bound",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "ndt",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "drift",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "bound",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "drift",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "bound",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "drift",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "bound",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "drift",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "bound",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "drift",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "bound",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "drift",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "bound",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "drift",
+          "metric": "coverage_50",
+          "value": 0.7,
+          "mcse": 0.149071198499986
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "bound",
+          "metric": "coverage_50",
+          "value": 0.5,
+          "mcse": 0.158113883008419
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "ndt",
+          "metric": "coverage_50",
+          "value": 0.5,
+          "mcse": 0.158113883008419
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "drift",
+          "metric": "coverage_50",
+          "value": 0.5,
+          "mcse": 0.158113883008419
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "bound",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "ndt",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "drift",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "bound",
+          "metric": "coverage_50",
+          "value": 0.4,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "ndt",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "drift",
+          "metric": "coverage_50",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "bound",
+          "metric": "coverage_50",
+          "value": 0.5,
+          "mcse": 0.158113883008419
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "ndt",
+          "metric": "coverage_50",
+          "value": 0.4,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "drift",
+          "metric": "coverage_50",
+          "value": 0.4,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "bound",
+          "metric": "coverage_50",
+          "value": 0.5,
+          "mcse": 0.158113883008419
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "ndt",
+          "metric": "coverage_50",
+          "value": 0.3,
+          "mcse": 0.149071198499986
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "drift",
+          "metric": "coverage_50",
+          "value": 0.7,
+          "mcse": 0.149071198499986
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "bound",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "ndt",
+          "metric": "coverage_50",
+          "value": 0.8,
+          "mcse": 0.136930639376292
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "drift",
+          "metric": "coverage_50",
+          "value": 0.5,
+          "mcse": 0.158113883008419
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "bound",
+          "metric": "coverage_50",
+          "value": 0.4,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "coverage_50",
+          "value": 0.3,
+          "mcse": 0.149071198499986
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "drift",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "bound",
+          "metric": "coverage_50",
+          "value": 0.4,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "coverage_50",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "drift",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "bound",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "coverage_50",
+          "value": 0.7,
+          "mcse": 0.149071198499986
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "drift",
+          "metric": "coverage_50",
+          "value": 0.4,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "bound",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "drift",
+          "metric": "coverage_50",
+          "value": 0.8,
+          "mcse": 0.136930639376292
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "bound",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "drift",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "bound",
+          "metric": "coverage_50",
+          "value": 0.8,
+          "mcse": 0.136930639376292
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "coverage_50",
+          "value": 0.3,
+          "mcse": 0.149071198499986
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "drift",
+          "metric": "ci_width",
+          "value": 0.41910986875,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "bound",
+          "metric": "ci_width",
+          "value": 0.359009439797141,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "ndt",
+          "metric": "ci_width",
+          "value": 0.101783344807186,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "drift",
+          "metric": "ci_width",
+          "value": 0.2637525475,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "bound",
+          "metric": "ci_width",
+          "value": 0.21814816142576,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "ndt",
+          "metric": "ci_width",
+          "value": 0.0613431899201041,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "drift",
+          "metric": "ci_width",
+          "value": 0.357735744,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "bound",
+          "metric": "ci_width",
+          "value": 0.337480803138979,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "ndt",
+          "metric": "ci_width",
+          "value": 0.0765584783170467,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "drift",
+          "metric": "ci_width",
+          "value": 0.19840791375,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "bound",
+          "metric": "ci_width",
+          "value": 0.183942869013131,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "ndt",
+          "metric": "ci_width",
+          "value": 0.0465733142054652,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "drift",
+          "metric": "ci_width",
+          "value": 0.3004248845,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "bound",
+          "metric": "ci_width",
+          "value": 0.289719730182246,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "ndt",
+          "metric": "ci_width",
+          "value": 0.0720978581105956,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "drift",
+          "metric": "ci_width",
+          "value": 0.1883077655,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "bound",
+          "metric": "ci_width",
+          "value": 0.175464657913637,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "ndt",
+          "metric": "ci_width",
+          "value": 0.0451967304057703,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "drift",
+          "metric": "ci_width",
+          "value": 0.4921464480165,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "bound",
+          "metric": "ci_width",
+          "value": 0.22573749334575,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "ci_width",
+          "value": 0.29423419427425,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "drift",
+          "metric": "ci_width",
+          "value": 0.3279145770735,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "bound",
+          "metric": "ci_width",
+          "value": 0.1388433745525,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "ci_width",
+          "value": 0.17515574312,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "drift",
+          "metric": "ci_width",
+          "value": 0.3181146497,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "bound",
+          "metric": "ci_width",
+          "value": 0.179768117085,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "ci_width",
+          "value": 0.20848664326,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "drift",
+          "metric": "ci_width",
+          "value": 0.174127773075,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "bound",
+          "metric": "ci_width",
+          "value": 0.0988618266,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "ci_width",
+          "value": 0.116188730475,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "drift",
+          "metric": "ci_width",
+          "value": 0.243937411725,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "bound",
+          "metric": "ci_width",
+          "value": 0.1548000138,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "ci_width",
+          "value": 0.170523813375,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "drift",
+          "metric": "ci_width",
+          "value": 0.148256095625,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "bound",
+          "metric": "ci_width",
+          "value": 0.08931863565,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "ci_width",
+          "value": 0.10248672205,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "bound",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "bound",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "bound",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "bound",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "bound",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "bound",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r",
+          "value": 0.633958772789808,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r",
+          "value": 0.81867378439322,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r",
+          "value": 0.765372516219775,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r",
+          "value": 0.676972753313778,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r",
+          "value": 0.832740963263458,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r",
+          "value": 0.743610632449905,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r",
+          "value": 0.868774053990888,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r",
+          "value": 0.911896858555041,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r",
+          "value": 0.882910305214102,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r",
+          "value": 0.849082754595618,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r",
+          "value": 0.926976588431231,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r",
+          "value": 0.889052308551016,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r",
+          "value": 0.926809473414462,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r",
+          "value": 0.967199550548302,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r",
+          "value": 0.950693050046156,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r",
+          "value": 0.943471850241348,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r",
+          "value": 0.970756646394183,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r",
+          "value": 0.94976133494304,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r_low",
+          "value": 0.535400332197019,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r_low",
+          "value": 0.76262543580222,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r_low",
+          "value": 0.695606157203631,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r_low",
+          "value": 0.624957030055487,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r_low",
+          "value": 0.802859282185551,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r_low",
+          "value": 0.700408335176389,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r_low",
+          "value": 0.826736464886122,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r_low",
+          "value": 0.882807146486488,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r_low",
+          "value": 0.845025655686532,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r_low",
+          "value": 0.82183680517943,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r_low",
+          "value": 0.913132613670162,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r_low",
+          "value": 0.868509155348947,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r_low",
+          "value": 0.902392202631663,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r_low",
+          "value": 0.955948852241099,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r_low",
+          "value": 0.933970588949039,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r_low",
+          "value": 0.932645785016413,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r_low",
+          "value": 0.965062127136675,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r_low",
+          "value": 0.940102685310664,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r_high",
+          "value": 0.715483702543744,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r_high",
+          "value": 0.862520337222462,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r_high",
+          "value": 0.820838160723703,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r_high",
+          "value": 0.723004033768766,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r_high",
+          "value": 0.85844893595267,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r_high",
+          "value": 0.78138395199136,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r_high",
+          "value": 0.901164220353793,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r_high",
+          "value": 0.934018938148144,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r_high",
+          "value": 0.911975608263944,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r_high",
+          "value": 0.872453769888847,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r_high",
+          "value": 0.938684972733007,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r_high",
+          "value": 0.906546475732206,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r_high",
+          "value": 0.945294241535674,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r_high",
+          "value": 0.9756126384108,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r_high",
+          "value": 0.963260870959755,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r_high",
+          "value": 0.952600483698507,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r_high",
+          "value": 0.975534572359426,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r_high",
+          "value": 0.95789629418043,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r_median",
+          "value": 0.667972761786042,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r_median",
+          "value": 0.790707912976258,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r_median",
+          "value": 0.811816515987383,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r_median",
+          "value": 0.696619062430821,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r_median",
+          "value": 0.840064507281364,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r_median",
+          "value": 0.743847847018198,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r_median",
+          "value": 0.846820888101071,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r_median",
+          "value": 0.919030864057906,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r_median",
+          "value": 0.869264102329963,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r_median",
+          "value": 0.851143195475815,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r_median",
+          "value": 0.929158510977266,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r_median",
+          "value": 0.883447466205378,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r_median",
+          "value": 0.924200250638734,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r_median",
+          "value": 0.964525375296037,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r_median",
+          "value": 0.946134385141208,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "drift",
+          "metric": "r_median",
+          "value": 0.940078568077065,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "bound",
+          "metric": "r_median",
+          "value": 0.974695134295252,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "r_median",
+          "value": 0.95134090086149,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "drift",
+          "metric": "rmse",
+          "value": 0.246403740892925,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "bound",
+          "metric": "rmse",
+          "value": 0.202880292600535,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "rmse",
+          "value": 0.0563302095866094,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "drift",
+          "metric": "rmse",
+          "value": 0.246334988045361,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "bound",
+          "metric": "rmse",
+          "value": 0.192642941126785,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "rmse",
+          "value": 0.0503509633317315,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "drift",
+          "metric": "rmse",
+          "value": 0.169922376560586,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "bound",
+          "metric": "rmse",
+          "value": 0.137547273695132,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "rmse",
+          "value": 0.0345446982788138,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "drift",
+          "metric": "rmse",
+          "value": 0.160401571653244,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "bound",
+          "metric": "rmse",
+          "value": 0.114716479173699,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "rmse",
+          "value": 0.033482221567648,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "drift",
+          "metric": "rmse",
+          "value": 0.113862714687044,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "bound",
+          "metric": "rmse",
+          "value": 0.0811569742598901,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "rmse",
+          "value": 0.0239571828018431,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "drift",
+          "metric": "rmse",
+          "value": 0.104614983162138,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "bound",
+          "metric": "rmse",
+          "value": 0.0765049547417617,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "rmse",
+          "value": 0.02409346430849,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "drift",
+          "metric": "coverage",
+          "value": 0.925,
+          "mcse": 0.111609126966491
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "bound",
+          "metric": "coverage",
+          "value": 0.915,
+          "mcse": 0.114192515321958
+        },
+        {
+          "condition": "20 x 30",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "coverage",
+          "value": 0.93,
+          "mcse": 0.11027113050215
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "drift",
+          "metric": "coverage",
+          "value": 0.916,
+          "mcse": 0.113939555125611
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "bound",
+          "metric": "coverage",
+          "value": 0.926,
+          "mcse": 0.111344061359374
+        },
+        {
+          "condition": "50 x 30",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "coverage",
+          "value": 0.942,
+          "mcse": 0.106925467291733
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "drift",
+          "metric": "coverage",
+          "value": 0.925,
+          "mcse": 0.111609126966491
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "bound",
+          "metric": "coverage",
+          "value": 0.945,
+          "mcse": 0.106057832755949
+        },
+        {
+          "condition": "20 x 100",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "coverage",
+          "value": 0.95,
+          "mcse": 0.104582503316759
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "drift",
+          "metric": "coverage",
+          "value": 0.952,
+          "mcse": 0.103981836020635
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "bound",
+          "metric": "coverage",
+          "value": 0.94,
+          "mcse": 0.107496769977314
+        },
+        {
+          "condition": "50 x 100",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "coverage",
+          "value": 0.96,
+          "mcse": 0.10151628221894
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "drift",
+          "metric": "coverage",
+          "value": 0.925,
+          "mcse": 0.111609126966491
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "bound",
+          "metric": "coverage",
+          "value": 0.93,
+          "mcse": 0.11027113050215
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "coverage",
+          "value": 0.945,
+          "mcse": 0.106057832755949
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "drift",
+          "metric": "coverage",
+          "value": 0.942,
+          "mcse": 0.106925467291733
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "bound",
+          "metric": "coverage",
+          "value": 0.96,
+          "mcse": 0.10151628221894
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "coverage",
+          "value": 0.938,
+          "mcse": 0.108062481925967
+        },
+        {
+          "condition": "from 100 trials",
+          "level": "population",
+          "term": "drift",
+          "metric": "z_mean",
+          "value": -0.0211217134714947,
+          "mcse": 0.102651844737717
+        },
+        {
+          "condition": "from 100 trials",
+          "level": "population",
+          "term": "bound",
+          "metric": "z_mean",
+          "value": -0.116152764290104,
+          "mcse": 0.174363243778677
+        },
+        {
+          "condition": "from 100 trials",
+          "level": "population",
+          "term": "ndt",
+          "metric": "z_mean",
+          "value": -0.293548980902662,
+          "mcse": 0.136205067133851
+        },
+        {
+          "condition": "from 100 trials",
+          "level": "sd",
+          "term": "drift",
+          "metric": "z_mean",
+          "value": 0.252711872502243,
+          "mcse": 0.136232191251998
+        },
+        {
+          "condition": "from 100 trials",
+          "level": "sd",
+          "term": "bound",
+          "metric": "z_mean",
+          "value": 0.195113112514747,
+          "mcse": 0.150622647206494
+        },
+        {
+          "condition": "from 100 trials",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "z_mean",
+          "value": 0.27018888266072,
+          "mcse": 0.13052791462674
+        },
+        {
+          "condition": "all",
+          "level": "subject",
+          "term": "drift",
+          "metric": "coverage",
+          "value": 0.930833333333333,
+          "mcse": 0.00853471365072148
+        },
+        {
+          "condition": "all",
+          "level": "subject",
+          "term": "bound",
+          "metric": "coverage",
+          "value": 0.936,
+          "mcse": 0.0072532868060987
+        },
+        {
+          "condition": "all",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "coverage",
+          "value": 0.944166666666667,
+          "mcse": 0.00574058633330204
+        }
+      ]
+    },
+    {
+      "stage": "computation",
+      "title": "Computation",
+      "order": 5,
+      "required": true,
+      "gates": true,
+      "judged": true,
+      "status": "ok",
+      "reason": null,
+      "verdict": "met",
+      "seconds": 0.0103359222412109,
+      "resumed": false,
+      "finished": "2026-12-11T22:45:37Z",
+      "verdicts": [
+        {
+          "criterion": "at least 0.95 of the recovery fits at 100 trials and above have a largest Rhat of at most 1.05 and at most 10 divergent transitions; the effective sample size is reported, not judged",
+          "value": 1,
+          "pass": true,
+          "note": "40 of 40 fits at 100 trials and above pass; 1 of them has a low effective sample size, reported, not judged"
+        }
+      ],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 0.0103359222412109,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 60,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": null,
+          "term": null,
+          "metric": "n_converged",
+          "value": 6,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": null,
+          "term": null,
+          "metric": "n_converged",
+          "value": 9,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": null,
+          "term": null,
+          "metric": "n_converged",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": null,
+          "term": null,
+          "metric": "n_converged",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_converged",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_converged",
+          "value": 9,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "n_converged",
+          "value": 54,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": null,
+          "term": null,
+          "metric": "pass_rate",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "50 x 30",
+          "level": null,
+          "term": null,
+          "metric": "pass_rate",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "20 x 100",
+          "level": null,
+          "term": null,
+          "metric": "pass_rate",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 100",
+          "level": null,
+          "term": null,
+          "metric": "pass_rate",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "pass_rate",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "pass_rate",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "pass_rate",
+          "value": 0.9,
+          "mcse": 0.0408566778321792
+        },
+        {
+          "condition": "20 x 30",
+          "level": null,
+          "term": null,
+          "metric": "max_rhat",
+          "value": 1.01090899744415,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": null,
+          "term": null,
+          "metric": "max_rhat",
+          "value": 1.01445415968202,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": null,
+          "term": null,
+          "metric": "max_rhat",
+          "value": 1.00816344768778,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": null,
+          "term": null,
+          "metric": "max_rhat",
+          "value": 1.01018618377949,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "max_rhat",
+          "value": 1.00890633139101,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "max_rhat",
+          "value": 1.01617247535256,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "max_rhat",
+          "value": 1.01617247535256,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_bulk",
+          "value": 335.34079023315,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_bulk",
+          "value": 368.325415853871,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_bulk",
+          "value": 735.383994878926,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_bulk",
+          "value": 721.866391509904,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_bulk",
+          "value": 695.341901048231,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_bulk",
+          "value": 323.487763031139,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_bulk",
+          "value": 323.487763031139,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_tail",
+          "value": 237.252499615742,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_tail",
+          "value": 522.587912427941,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_tail",
+          "value": 1262.50273257006,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_tail",
+          "value": 1149.97794166521,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_tail",
+          "value": 1300.54463014915,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_tail",
+          "value": 723.633844297995,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_tail",
+          "value": 237.252499615742,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": null,
+          "term": null,
+          "metric": "n_divergent",
+          "value": 147,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": null,
+          "term": null,
+          "metric": "n_divergent",
+          "value": 1,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": null,
+          "term": null,
+          "metric": "n_divergent",
+          "value": 1,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": null,
+          "term": null,
+          "metric": "n_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "n_divergent",
+          "value": 149,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": null,
+          "term": null,
+          "metric": "median_fit_seconds",
+          "value": 3.59955394268036,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": null,
+          "term": null,
+          "metric": "median_fit_seconds",
+          "value": 6.52697396278381,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": null,
+          "term": null,
+          "metric": "median_fit_seconds",
+          "value": 3.90562093257904,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": null,
+          "term": null,
+          "metric": "median_fit_seconds",
+          "value": 7.91454648971558,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "median_fit_seconds",
+          "value": 4.93797647953033,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "median_fit_seconds",
+          "value": 9.01545202732086,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "median_fit_seconds",
+          "value": 5.78125500679016,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 4,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 4,
+          "mcse": null
+        },
+        {
+          "condition": "from 100 trials",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 1,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 1,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 2,
+          "mcse": null
+        },
+        {
+          "condition": "from 100 trials",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 1,
+          "mcse": null
+        },
+        {
+          "condition": "from 100 trials",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 40,
+          "mcse": null
+        },
+        {
+          "condition": "from 100 trials",
+          "level": null,
+          "term": null,
+          "metric": "rate_rhat_divergent",
+          "value": 1,
+          "mcse": 0.0241053056325198
+        }
+      ]
+    },
+    {
+      "stage": "identifiability",
+      "title": "Identifiability",
+      "order": 6,
+      "required": true,
+      "gates": false,
+      "judged": true,
+      "status": "ok",
+      "reason": null,
+      "verdict": "met",
+      "seconds": 0.0563769340515137,
+      "resumed": false,
+      "finished": "2026-12-11T22:45:37Z",
+      "verdicts": [
+        {
+          "criterion": "contraction above 0 for every population parameter at the largest design (50 x 300)",
+          "value": 0.994697598410881,
+          "pass": true,
+          "note": null
+        },
+        {
+          "criterion": "mean z-score within +/-2 for every population parameter at the largest design (50 x 300)",
+          "value": 0.312027745374229,
+          "pass": true,
+          "note": null
+        }
+      ],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 0.0563769340515137,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "drift",
+          "metric": "z_mean",
+          "value": -0.0740375747331918,
+          "mcse": 0.208993381790277
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "bound",
+          "metric": "z_mean",
+          "value": -0.321585399085957,
+          "mcse": 0.377313394504595
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "ndt",
+          "metric": "z_mean",
+          "value": 0.357678682478741,
+          "mcse": 0.372108053953466
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "drift",
+          "metric": "z_mean",
+          "value": 0.312211889923031,
+          "mcse": 0.304898491613664
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "bound",
+          "metric": "z_mean",
+          "value": 0.0672751683769456,
+          "mcse": 0.242342933105677
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "ndt",
+          "metric": "z_mean",
+          "value": 0.147703469699676,
+          "mcse": 0.320602912357188
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "drift",
+          "metric": "z_mean",
+          "value": -0.0165604320880869,
+          "mcse": 0.224702549737033
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "bound",
+          "metric": "z_mean",
+          "value": 0.27547445086792,
+          "mcse": 0.314717582652166
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "ndt",
+          "metric": "z_mean",
+          "value": -0.278577900473288,
+          "mcse": 0.262339316781878
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "drift",
+          "metric": "z_mean",
+          "value": -0.0883036614045279,
+          "mcse": 0.13182313186165
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "bound",
+          "metric": "z_mean",
+          "value": -0.0658430470522091,
+          "mcse": 0.430398454172851
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "ndt",
+          "metric": "z_mean",
+          "value": -0.278183785951171,
+          "mcse": 0.339253036290834
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "drift",
+          "metric": "z_mean",
+          "value": -0.241373114147738,
+          "mcse": 0.240581200660147
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "bound",
+          "metric": "z_mean",
+          "value": -0.659809495803742,
+          "mcse": 0.396583395312081
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "ndt",
+          "metric": "z_mean",
+          "value": -0.305406491811962,
+          "mcse": 0.346663372564466
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "drift",
+          "metric": "z_mean",
+          "value": 0.261750353754374,
+          "mcse": 0.20522131513602
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "bound",
+          "metric": "z_mean",
+          "value": -0.0144329651723827,
+          "mcse": 0.184652369689434
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "ndt",
+          "metric": "z_mean",
+          "value": -0.312027745374229,
+          "mcse": 0.131795876808095
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "drift",
+          "metric": "z_mean",
+          "value": -0.22759850264934,
+          "mcse": 0.326261531533592
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "bound",
+          "metric": "z_mean",
+          "value": 0.0410387065380279,
+          "mcse": 0.373893008659852
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "z_mean",
+          "value": 0.140905985566332,
+          "mcse": 0.304769172533701
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "drift",
+          "metric": "z_mean",
+          "value": -0.173981365918597,
+          "mcse": 0.398004303892867
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "bound",
+          "metric": "z_mean",
+          "value": -0.315685485778556,
+          "mcse": 0.302786829604981
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "z_mean",
+          "value": -0.193122155704862,
+          "mcse": 0.210441974576232
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "drift",
+          "metric": "z_mean",
+          "value": 0.477564686841064,
+          "mcse": 0.252867267238608
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "bound",
+          "metric": "z_mean",
+          "value": 0.560836567659385,
+          "mcse": 0.302878573410187
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "z_mean",
+          "value": -0.0342763347750746,
+          "mcse": 0.301440730547203
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "drift",
+          "metric": "z_mean",
+          "value": -0.182479938731082,
+          "mcse": 0.345426805152026
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "bound",
+          "metric": "z_mean",
+          "value": -0.11524956176345,
+          "mcse": 0.377490226605121
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "z_mean",
+          "value": -0.040964095787276,
+          "mcse": 0.265138471334584
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "drift",
+          "metric": "z_mean",
+          "value": 0.239197211211594,
+          "mcse": 0.160474510843002
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "bound",
+          "metric": "z_mean",
+          "value": 0.2727856377411,
+          "mcse": 0.28090778025076
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "z_mean",
+          "value": 0.425423144270653,
+          "mcse": 0.180917272266255
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "drift",
+          "metric": "z_mean",
+          "value": 0.476565530687394,
+          "mcse": 0.283601937751521
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "bound",
+          "metric": "z_mean",
+          "value": 0.0620798064219522,
+          "mcse": 0.227815595537424
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "z_mean",
+          "value": 0.730572816934578,
+          "mcse": 0.232671815652845
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "drift",
+          "metric": "z_sd",
+          "value": 0.660895102358434,
+          "mcse": 0.155774469510209
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "bound",
+          "metric": "z_sd",
+          "value": 1.19316971832418,
+          "mcse": 0.28123279964449
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "ndt",
+          "metric": "z_sd",
+          "value": 1.17670898618577,
+          "mcse": 0.277352967871703
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "drift",
+          "metric": "z_sd",
+          "value": 0.964173688648926,
+          "mcse": 0.227257917828434
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "bound",
+          "metric": "z_sd",
+          "value": 0.766355643459763,
+          "mcse": 0.180631757430326
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "ndt",
+          "metric": "z_sd",
+          "value": 1.01383542753206,
+          "mcse": 0.23896330193836
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "drift",
+          "metric": "z_sd",
+          "value": 0.710571853216292,
+          "mcse": 0.167483391976511
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "bound",
+          "metric": "z_sd",
+          "value": 0.995224380883141,
+          "mcse": 0.234576636174884
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "ndt",
+          "metric": "z_sd",
+          "value": 0.829589760843168,
+          "mcse": 0.19553618183171
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "drift",
+          "metric": "z_sd",
+          "value": 0.416861344979527,
+          "mcse": 0.0982551612831894
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "bound",
+          "metric": "z_sd",
+          "value": 1.36103941660181,
+          "mcse": 0.320800066980441
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "ndt",
+          "metric": "z_sd",
+          "value": 1.0728122978068,
+          "mcse": 0.252864283573169
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "drift",
+          "metric": "z_sd",
+          "value": 0.760784556304071,
+          "mcse": 0.179318639594869
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "bound",
+          "metric": "z_sd",
+          "value": 1.25410681138912,
+          "mcse": 0.295595810221828
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "ndt",
+          "metric": "z_sd",
+          "value": 1.09624583865924,
+          "mcse": 0.258387622121161
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "drift",
+          "metric": "z_sd",
+          "value": 0.64896678024501,
+          "mcse": 0.152962937025349
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "bound",
+          "metric": "z_sd",
+          "value": 0.583922063566051,
+          "mcse": 0.137631750277332
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "ndt",
+          "metric": "z_sd",
+          "value": 0.416775156932542,
+          "mcse": 0.0982348465656961
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "drift",
+          "metric": "z_sd",
+          "value": 1.031729552541,
+          "mcse": 0.243180987650768
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "bound",
+          "metric": "z_sd",
+          "value": 1.18235350857819,
+          "mcse": 0.278683394558449
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "z_sd",
+          "value": 0.963764745811326,
+          "mcse": 0.227161529077239
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "drift",
+          "metric": "z_sd",
+          "value": 1.25860011885128,
+          "mcse": 0.296654892947311
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "bound",
+          "metric": "z_sd",
+          "value": 0.957496027053042,
+          "mcse": 0.225683977896128
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "z_sd",
+          "value": 0.665475954964139,
+          "mcse": 0.156854186823912
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "drift",
+          "metric": "z_sd",
+          "value": 0.799636510176478,
+          "mcse": 0.188476132943378
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "bound",
+          "metric": "z_sd",
+          "value": 0.957786146438703,
+          "mcse": 0.225752359691113
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "z_sd",
+          "value": 0.953239288074257,
+          "mcse": 0.224680654896915
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "drift",
+          "metric": "z_sd",
+          "value": 1.09233546915559,
+          "mcse": 0.257465939190169
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "bound",
+          "metric": "z_sd",
+          "value": 1.19372891052527,
+          "mcse": 0.281364602510283
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "z_sd",
+          "value": 0.83844146475255,
+          "mcse": 0.197622548451503
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "drift",
+          "metric": "z_sd",
+          "value": 0.507464960665272,
+          "mcse": 0.119610638300326
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "bound",
+          "metric": "z_sd",
+          "value": 0.888308398054467,
+          "mcse": 0.209376297349757
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "z_sd",
+          "value": 0.572110648426178,
+          "mcse": 0.134847773030394
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "drift",
+          "metric": "z_sd",
+          "value": 0.896828072132099,
+          "mcse": 0.211384403787688
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "bound",
+          "metric": "z_sd",
+          "value": 0.720416168405951,
+          "mcse": 0.169803719318759
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "z_sd",
+          "value": 0.735772884789806,
+          "mcse": 0.173423332082687
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "drift",
+          "metric": "contraction",
+          "value": 0.996901133658642,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "bound",
+          "metric": "contraction",
+          "value": 0.976887212073461,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "population",
+          "term": "ndt",
+          "metric": "contraction",
+          "value": 0.974375595239213,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "drift",
+          "metric": "contraction",
+          "value": 0.998777275858602,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "bound",
+          "metric": "contraction",
+          "value": 0.991783562107069,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "population",
+          "term": "ndt",
+          "metric": "contraction",
+          "value": 0.99116875073628,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "drift",
+          "metric": "contraction",
+          "value": 0.997751852957328,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "bound",
+          "metric": "contraction",
+          "value": 0.981105864976471,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "population",
+          "term": "ndt",
+          "metric": "contraction",
+          "value": 0.985244629907324,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "drift",
+          "metric": "contraction",
+          "value": 0.999306698602581,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "bound",
+          "metric": "contraction",
+          "value": 0.994128649228141,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "population",
+          "term": "ndt",
+          "metric": "contraction",
+          "value": 0.994770415157828,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "drift",
+          "metric": "contraction",
+          "value": 0.998449138780718,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "bound",
+          "metric": "contraction",
+          "value": 0.984924483665576,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "ndt",
+          "metric": "contraction",
+          "value": 0.987393887624261,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "drift",
+          "metric": "contraction",
+          "value": 0.999381158341142,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "bound",
+          "metric": "contraction",
+          "value": 0.994697598410881,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "ndt",
+          "metric": "contraction",
+          "value": 0.99511491246256,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "drift",
+          "metric": "contraction",
+          "value": 0.982977271488635,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "bound",
+          "metric": "contraction",
+          "value": 0.987037527630545,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "contraction",
+          "value": 0.977325936608553,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "drift",
+          "metric": "contraction",
+          "value": 0.992807864327006,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "bound",
+          "metric": "contraction",
+          "value": 0.99508609082936,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "contraction",
+          "value": 0.9924104549193,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "drift",
+          "metric": "contraction",
+          "value": 0.993135848682441,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "bound",
+          "metric": "contraction",
+          "value": 0.991607541117842,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "contraction",
+          "value": 0.988782576441694,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "drift",
+          "metric": "contraction",
+          "value": 0.997931850426732,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "bound",
+          "metric": "contraction",
+          "value": 0.997484398552205,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "contraction",
+          "value": 0.996592478566469,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "drift",
+          "metric": "contraction",
+          "value": 0.995953742305204,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "bound",
+          "metric": "contraction",
+          "value": 0.993693009884211,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "contraction",
+          "value": 0.992503731270166,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "drift",
+          "metric": "contraction",
+          "value": 0.998502232708044,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "bound",
+          "metric": "contraction",
+          "value": 0.997985240533708,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "ndt",
+          "metric": "contraction",
+          "value": 0.997359342677981,
+          "mcse": null
+        }
+      ]
+    },
+    {
+      "stage": "individual_differences",
+      "title": "Individual differences",
+      "order": 7,
+      "required": true,
+      "gates": true,
+      "judged": true,
+      "status": "ok",
+      "reason": null,
+      "verdict": "met",
+      "seconds": 0.00935912132263184,
+      "resumed": false,
+      "finished": "2026-12-11T22:45:37Z",
+      "verdicts": [
+        {
+          "criterion": "95% interval coverage of every generating correlation, pooled across designs, not below 0.95 by a one-sided binomial test at 0.05 divided by the number of correlations",
+          "value": 0.983333333333333,
+          "pass": true,
+          "note": null
+        }
+      ],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 0.00935912132263184,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "true_value",
+          "value": 0.4,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "true_value",
+          "value": 0.4,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "true_value",
+          "value": 0.4,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "true_value",
+          "value": 0.4,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "true_value",
+          "value": 0.4,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "true_value",
+          "value": 0.4,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "mean_estimate",
+          "value": 0.24589613585,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "mean_estimate",
+          "value": -0.06739199895,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "mean_estimate",
+          "value": -0.12993592085,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "mean_estimate",
+          "value": 0.323785313,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "mean_estimate",
+          "value": 0.1247346071,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "mean_estimate",
+          "value": 0.012338977,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "mean_estimate",
+          "value": 0.3395686628,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "mean_estimate",
+          "value": -0.00643896354999999,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "mean_estimate",
+          "value": -0.05267380075,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "mean_estimate",
+          "value": 0.36475663965,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "mean_estimate",
+          "value": -0.011778570175,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "mean_estimate",
+          "value": 0.05397214615,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "mean_estimate",
+          "value": 0.3284715375,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "mean_estimate",
+          "value": -0.062580046955,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "mean_estimate",
+          "value": 0.0362762216,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "mean_estimate",
+          "value": 0.292548223,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "mean_estimate",
+          "value": -0.00170324425,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "mean_estimate",
+          "value": 0.01959572347,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "bias",
+          "value": -0.15410386415,
+          "mcse": 0.0726627982999304
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "bias",
+          "value": -0.06739199895,
+          "mcse": 0.0702064962969947
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "bias",
+          "value": -0.12993592085,
+          "mcse": 0.0862684040631241
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "bias",
+          "value": -0.076214687,
+          "mcse": 0.0297639726305013
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "bias",
+          "value": 0.1247346071,
+          "mcse": 0.044336490080752
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "bias",
+          "value": 0.012338977,
+          "mcse": 0.0632256090914443
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "bias",
+          "value": -0.0604313372,
+          "mcse": 0.0753033596824166
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "bias",
+          "value": -0.00643896354999999,
+          "mcse": 0.0623388734779981
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "bias",
+          "value": -0.05267380075,
+          "mcse": 0.0795845031910014
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "bias",
+          "value": -0.03524336035,
+          "mcse": 0.0623954006894194
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "bias",
+          "value": -0.011778570175,
+          "mcse": 0.0247266735496185
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "bias",
+          "value": 0.05397214615,
+          "mcse": 0.0648273825502519
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "bias",
+          "value": -0.0715284625,
+          "mcse": 0.0640139577933668
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "bias",
+          "value": -0.062580046955,
+          "mcse": 0.0404755389283029
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "bias",
+          "value": 0.0362762216,
+          "mcse": 0.0728509944154052
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "bias",
+          "value": -0.107451777,
+          "mcse": 0.0324573497879712
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "bias",
+          "value": -0.00170324425,
+          "mcse": 0.0420125846770815
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "bias",
+          "value": 0.01959572347,
+          "mcse": 0.0610470287828291
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "rmse",
+          "value": 0.266958688296427,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "rmse",
+          "value": 0.221138532651314,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "rmse",
+          "value": 0.289591922165525,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "rmse",
+          "value": 0.117395592401295,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "rmse",
+          "value": 0.18234648716802,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "rmse",
+          "value": 0.190077745036771,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "rmse",
+          "value": 0.233853181143457,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "rmse",
+          "value": 0.187127434039349,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "rmse",
+          "value": 0.244494923503285,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "rmse",
+          "value": 0.190475113055482,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "rmse",
+          "value": 0.0751093215175856,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "rmse",
+          "value": 0.201832352002565,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "rmse",
+          "value": 0.20493023710266,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "rmse",
+          "value": 0.136604119779453,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "rmse",
+          "value": 0.221543157735446,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "rmse",
+          "value": 0.1450075873111,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "rmse",
+          "value": 0.126049262124836,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "rmse",
+          "value": 0.184186454136065,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "ci_width",
+          "value": 1.22082822255,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "ci_width",
+          "value": 1.227040367925,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "ci_width",
+          "value": 1.291725010025,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "ci_width",
+          "value": 0.9803343519735,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "ci_width",
+          "value": 1.0029525658,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "ci_width",
+          "value": 1.07931555311,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "ci_width",
+          "value": 0.859818926108,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "ci_width",
+          "value": 0.96764403035,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "ci_width",
+          "value": 0.99503932125,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "ci_width",
+          "value": 0.602340024475,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "ci_width",
+          "value": 0.697789405725,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "ci_width",
+          "value": 0.7088398959825,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "ci_width",
+          "value": 0.7780019375675,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "ci_width",
+          "value": 0.83473373305,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "ci_width",
+          "value": 0.8335800926575,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "ci_width",
+          "value": 0.542257226967175,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "ci_width",
+          "value": 0.573368948005,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "ci_width",
+          "value": 0.5815989042125,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "z_mean",
+          "value": -0.429333361436571,
+          "mcse": 0.225391740553521
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "z_mean",
+          "value": -0.211096312318715,
+          "mcse": 0.217926787711948
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "z_mean",
+          "value": -0.397752758089574,
+          "mcse": 0.262708869278869
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "z_mean",
+          "value": -0.340293415501279,
+          "mcse": 0.0983939996195881
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "z_mean",
+          "value": 0.487280022282004,
+          "mcse": 0.170179687919049
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "z_mean",
+          "value": 0.0211429902349176,
+          "mcse": 0.250674722548391
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "z_mean",
+          "value": -0.27242648049787,
+          "mcse": 0.322335115610023
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "z_mean",
+          "value": -0.0419871021348279,
+          "mcse": 0.244031878962831
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "z_mean",
+          "value": -0.191307032761706,
+          "mcse": 0.293176199587937
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "z_mean",
+          "value": -0.135531340150442,
+          "mcse": 0.401025987699667
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "z_mean",
+          "value": -0.0566732698789078,
+          "mcse": 0.131224073095382
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "z_mean",
+          "value": 0.276024638521965,
+          "mcse": 0.353720573144249
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "z_mean",
+          "value": -0.336794837474953,
+          "mcse": 0.292053355711064
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "z_mean",
+          "value": -0.294511334437234,
+          "mcse": 0.184917008680208
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "z_mean",
+          "value": 0.165779900145593,
+          "mcse": 0.341475876330816
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "z_mean",
+          "value": -0.775412107431688,
+          "mcse": 0.205479092871286
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "z_mean",
+          "value": -0.0183427612914686,
+          "mcse": 0.275179497024328
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "z_mean",
+          "value": 0.155026923829638,
+          "mcse": 0.401420677764316
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "power",
+          "value": 0.1,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "power",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "power",
+          "value": 0.3,
+          "mcse": 0.149071198499986
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "power",
+          "value": 0.5,
+          "mcse": 0.158113883008419
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "power",
+          "value": 0.4,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "power",
+          "value": 0.7,
+          "mcse": 0.149071198499986
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "false_positive_rate",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 30",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "false_positive_rate",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 30",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "false_positive_rate",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 100",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "false_positive_rate",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 100",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "false_positive_rate",
+          "value": 0.1,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "false_positive_rate",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "bound__drift",
+          "metric": "false_positive_rate",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "bound__ndt",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "drift__ndt",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        }
+      ]
+    },
+    {
+      "stage": "data_requirements",
+      "title": "Data requirements",
+      "order": 8,
+      "required": true,
+      "gates": false,
+      "judged": true,
+      "status": "ok",
+      "reason": null,
+      "verdict": "met",
+      "seconds": 0.068856954574585,
+      "resumed": false,
+      "finished": "2026-12-11T22:45:37Z",
+      "verdicts": [
+        {
+          "criterion": "the smallest number of trials at which every subject-varying parameter has person-level r_low >= 0.8 at 50 subjects (0.8 is a convention, not a finding)",
+          "value": 100,
+          "pass": true,
+          "note": null
+        },
+        {
+          "criterion": "95% interval coverage of every population parameter, pooled across designs, not below 0.95 by a one-sided binomial test at 0.05 divided by the number of parameters (the recovery stage's test)",
+          "value": 0.916666666666667,
+          "pass": true,
+          "note": null
+        }
+      ],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 0.068856954574585,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "bound",
+          "metric": "n_trials_at_r_low_0.7",
+          "value": 30,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "drift",
+          "metric": "n_trials_at_r_low_0.7",
+          "value": 100,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "n_trials_at_r_low_0.7",
+          "value": 30,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "bound",
+          "metric": "n_trials_at_r_low_0.8",
+          "value": 30,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "drift",
+          "metric": "n_trials_at_r_low_0.8",
+          "value": 100,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "n_trials_at_r_low_0.8",
+          "value": 100,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "bound",
+          "metric": "n_trials_at_r_low_0.9",
+          "value": 100,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "drift",
+          "metric": "n_trials_at_r_low_0.9",
+          "value": 300,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "ndt",
+          "metric": "n_trials_at_r_low_0.9",
+          "value": 300,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "all",
+          "metric": "n_trials_at_r_low_0.7",
+          "value": 100,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "all",
+          "metric": "n_trials_at_r_low_0.8",
+          "value": 100,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "all",
+          "metric": "n_trials_at_r_low_0.9",
+          "value": 300,
+          "mcse": null
+        }
+      ]
+    },
+    {
+      "stage": "agreement",
+      "title": "Agreement",
+      "order": 9,
+      "required": false,
+      "gates": false,
+      "judged": false,
+      "status": "not applicable",
+      "reason": "no reference implementation",
+      "verdict": null,
+      "seconds": null,
+      "resumed": false,
+      "finished": null,
+      "verdicts": [
+        {
+          "criterion": "reported, not judged",
+          "value": null,
+          "pass": null,
+          "note": "no reference implementation"
+        }
+      ],
+      "numbers": []
+    },
+    {
+      "stage": "model_recovery",
+      "title": "Model recovery",
+      "order": 10,
+      "required": false,
+      "gates": false,
+      "judged": true,
+      "status": "not built",
+      "reason": "not run (#6)",
+      "verdict": null,
+      "seconds": null,
+      "resumed": false,
+      "finished": null,
+      "verdicts": [
+        {
+          "criterion": "not defined yet",
+          "value": null,
+          "pass": null,
+          "note": "not run (#6)"
+        }
+      ],
+      "numbers": []
+    },
+    {
+      "stage": "posterior_checks",
+      "title": "Posterior checks",
+      "order": 11,
+      "required": false,
+      "gates": false,
+      "judged": false,
+      "status": "not run",
+      "reason": "the run by bmmtools 0.3.1.9000 had no such stage",
+      "verdict": null,
+      "seconds": null,
+      "resumed": false,
+      "finished": null,
+      "verdicts": [
+        {
+          "criterion": "reported, not judged: largest share of observations with Pareto k above loo's threshold; number of parameters priorsense flags, counted once per design (prior sensitivity at least its threshold of 0.05); smallest posterior predictive p-value from bmm::ppp()",
+          "value": null,
+          "pass": null,
+          "note": "the run by bmmtools 0.3.1.9000 had no such stage"
+        }
+      ],
+      "numbers": []
+    }
+  ],
+  "data_requirements": {
+    "n_subjects": 50,
+    "bar": 0.8,
+    "grid_trials": [30, 100, 300],
+    "minimum_trials": 100,
+    "rows": [
+      {
+        "term": "bound",
+        "threshold": 0.7,
+        "smallest": 30,
+        "status": "met at the grid's smallest design"
+      },
+      {
+        "term": "drift",
+        "threshold": 0.7,
+        "smallest": 100,
+        "status": "met"
+      },
+      {
+        "term": "ndt",
+        "threshold": 0.7,
+        "smallest": 30,
+        "status": "met at the grid's smallest design"
+      },
+      {
+        "term": "bound",
+        "threshold": 0.8,
+        "smallest": 30,
+        "status": "met at the grid's smallest design"
+      },
+      {
+        "term": "drift",
+        "threshold": 0.8,
+        "smallest": 100,
+        "status": "met"
+      },
+      {
+        "term": "ndt",
+        "threshold": 0.8,
+        "smallest": 100,
+        "status": "met"
+      },
+      {
+        "term": "bound",
+        "threshold": 0.9,
+        "smallest": 100,
+        "status": "met"
+      },
+      {
+        "term": "drift",
+        "threshold": 0.9,
+        "smallest": 300,
+        "status": "met"
+      },
+      {
+        "term": "ndt",
+        "threshold": 0.9,
+        "smallest": 300,
+        "status": "met"
+      }
+    ]
+  },
+  "guidance": [
+    {
+      "condition": "20 x 30",
+      "purpose": "population means",
+      "term": "drift",
+      "metric": "ci_width",
+      "value": 0.41910986875,
+      "label": null
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "population means",
+      "term": "bound",
+      "metric": "ci_width",
+      "value": 0.359009439797141,
+      "label": null
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "population means",
+      "term": "ndt",
+      "metric": "ci_width",
+      "value": 0.101783344807186,
+      "label": null
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "correlations",
+      "term": "bound__drift",
+      "metric": "ci_width",
+      "value": 1.22082822255,
+      "label": null
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "correlations",
+      "term": "bound__ndt",
+      "metric": "ci_width",
+      "value": 1.227040367925,
+      "label": null
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "correlations",
+      "term": "drift__ndt",
+      "metric": "ci_width",
+      "value": 1.291725010025,
+      "label": null
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "correlations",
+      "term": "bound__drift",
+      "metric": "power",
+      "value": 0.1,
+      "label": null
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "correlations",
+      "term": "bound__ndt",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "correlations",
+      "term": "drift__ndt",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "correlations",
+      "term": "bound__drift",
+      "metric": "false_positive_rate",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "correlations",
+      "term": "bound__ndt",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "correlations",
+      "term": "drift__ndt",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "subject estimates",
+      "term": "drift",
+      "metric": "r_median",
+      "value": 0.667972761786042,
+      "label": "not recommended"
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "subject estimates",
+      "term": "bound",
+      "metric": "r_median",
+      "value": 0.790707912976258,
+      "label": "limited"
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "subject estimates",
+      "term": "ndt",
+      "metric": "r_median",
+      "value": 0.811816515987383,
+      "label": "adequate"
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_cells",
+      "value": 10,
+      "label": null
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_failed_rhat_divergent",
+      "value": 4,
+      "label": null
+    },
+    {
+      "condition": "20 x 30",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_low_ess_only",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "population means",
+      "term": "drift",
+      "metric": "ci_width",
+      "value": 0.2637525475,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "population means",
+      "term": "bound",
+      "metric": "ci_width",
+      "value": 0.21814816142576,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "population means",
+      "term": "ndt",
+      "metric": "ci_width",
+      "value": 0.0613431899201041,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "correlations",
+      "term": "bound__drift",
+      "metric": "ci_width",
+      "value": 0.9803343519735,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "correlations",
+      "term": "bound__ndt",
+      "metric": "ci_width",
+      "value": 1.0029525658,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "correlations",
+      "term": "drift__ndt",
+      "metric": "ci_width",
+      "value": 1.07931555311,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "correlations",
+      "term": "bound__drift",
+      "metric": "power",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "correlations",
+      "term": "bound__ndt",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "correlations",
+      "term": "drift__ndt",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "correlations",
+      "term": "bound__drift",
+      "metric": "false_positive_rate",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "correlations",
+      "term": "bound__ndt",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "correlations",
+      "term": "drift__ndt",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "subject estimates",
+      "term": "drift",
+      "metric": "r_median",
+      "value": 0.696619062430821,
+      "label": "not recommended"
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "subject estimates",
+      "term": "bound",
+      "metric": "r_median",
+      "value": 0.840064507281364,
+      "label": "adequate"
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "subject estimates",
+      "term": "ndt",
+      "metric": "r_median",
+      "value": 0.743847847018198,
+      "label": "limited"
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_cells",
+      "value": 10,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_failed_rhat_divergent",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 30",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_low_ess_only",
+      "value": 1,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "population means",
+      "term": "drift",
+      "metric": "ci_width",
+      "value": 0.357735744,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "population means",
+      "term": "bound",
+      "metric": "ci_width",
+      "value": 0.337480803138979,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "population means",
+      "term": "ndt",
+      "metric": "ci_width",
+      "value": 0.0765584783170467,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "correlations",
+      "term": "bound__drift",
+      "metric": "ci_width",
+      "value": 0.859818926108,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "correlations",
+      "term": "bound__ndt",
+      "metric": "ci_width",
+      "value": 0.96764403035,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "correlations",
+      "term": "drift__ndt",
+      "metric": "ci_width",
+      "value": 0.99503932125,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "correlations",
+      "term": "bound__drift",
+      "metric": "power",
+      "value": 0.3,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "correlations",
+      "term": "bound__ndt",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "correlations",
+      "term": "drift__ndt",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "correlations",
+      "term": "bound__drift",
+      "metric": "false_positive_rate",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "correlations",
+      "term": "bound__ndt",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "correlations",
+      "term": "drift__ndt",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "subject estimates",
+      "term": "drift",
+      "metric": "r_median",
+      "value": 0.846820888101071,
+      "label": "adequate"
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "subject estimates",
+      "term": "bound",
+      "metric": "r_median",
+      "value": 0.919030864057906,
+      "label": "good"
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "subject estimates",
+      "term": "ndt",
+      "metric": "r_median",
+      "value": 0.869264102329963,
+      "label": "adequate"
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_cells",
+      "value": 10,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_failed_rhat_divergent",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 100",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_low_ess_only",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "population means",
+      "term": "drift",
+      "metric": "ci_width",
+      "value": 0.19840791375,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "population means",
+      "term": "bound",
+      "metric": "ci_width",
+      "value": 0.183942869013131,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "population means",
+      "term": "ndt",
+      "metric": "ci_width",
+      "value": 0.0465733142054652,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "correlations",
+      "term": "bound__drift",
+      "metric": "ci_width",
+      "value": 0.602340024475,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "correlations",
+      "term": "bound__ndt",
+      "metric": "ci_width",
+      "value": 0.697789405725,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "correlations",
+      "term": "drift__ndt",
+      "metric": "ci_width",
+      "value": 0.7088398959825,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "correlations",
+      "term": "bound__drift",
+      "metric": "power",
+      "value": 0.5,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "correlations",
+      "term": "bound__ndt",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "correlations",
+      "term": "drift__ndt",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "correlations",
+      "term": "bound__drift",
+      "metric": "false_positive_rate",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "correlations",
+      "term": "bound__ndt",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "correlations",
+      "term": "drift__ndt",
+      "metric": "false_positive_rate",
+      "value": 0.1,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "subject estimates",
+      "term": "drift",
+      "metric": "r_median",
+      "value": 0.851143195475815,
+      "label": "adequate"
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "subject estimates",
+      "term": "bound",
+      "metric": "r_median",
+      "value": 0.929158510977266,
+      "label": "good"
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "subject estimates",
+      "term": "ndt",
+      "metric": "r_median",
+      "value": 0.883447466205378,
+      "label": "adequate"
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_cells",
+      "value": 10,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_failed_rhat_divergent",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 100",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_low_ess_only",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "population means",
+      "term": "drift",
+      "metric": "ci_width",
+      "value": 0.3004248845,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "population means",
+      "term": "bound",
+      "metric": "ci_width",
+      "value": 0.289719730182246,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "population means",
+      "term": "ndt",
+      "metric": "ci_width",
+      "value": 0.0720978581105956,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "correlations",
+      "term": "bound__drift",
+      "metric": "ci_width",
+      "value": 0.7780019375675,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "correlations",
+      "term": "bound__ndt",
+      "metric": "ci_width",
+      "value": 0.83473373305,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "correlations",
+      "term": "drift__ndt",
+      "metric": "ci_width",
+      "value": 0.8335800926575,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "correlations",
+      "term": "bound__drift",
+      "metric": "power",
+      "value": 0.4,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "correlations",
+      "term": "bound__ndt",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "correlations",
+      "term": "drift__ndt",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "correlations",
+      "term": "bound__drift",
+      "metric": "false_positive_rate",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "correlations",
+      "term": "bound__ndt",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "correlations",
+      "term": "drift__ndt",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "subject estimates",
+      "term": "drift",
+      "metric": "r_median",
+      "value": 0.924200250638734,
+      "label": "good"
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "subject estimates",
+      "term": "bound",
+      "metric": "r_median",
+      "value": 0.964525375296037,
+      "label": "good"
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "subject estimates",
+      "term": "ndt",
+      "metric": "r_median",
+      "value": 0.946134385141208,
+      "label": "good"
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_cells",
+      "value": 10,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_failed_rhat_divergent",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_low_ess_only",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "population means",
+      "term": "drift",
+      "metric": "ci_width",
+      "value": 0.1883077655,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "population means",
+      "term": "bound",
+      "metric": "ci_width",
+      "value": 0.175464657913637,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "population means",
+      "term": "ndt",
+      "metric": "ci_width",
+      "value": 0.0451967304057703,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "correlations",
+      "term": "bound__drift",
+      "metric": "ci_width",
+      "value": 0.542257226967175,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "correlations",
+      "term": "bound__ndt",
+      "metric": "ci_width",
+      "value": 0.573368948005,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "correlations",
+      "term": "drift__ndt",
+      "metric": "ci_width",
+      "value": 0.5815989042125,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "correlations",
+      "term": "bound__drift",
+      "metric": "power",
+      "value": 0.7,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "correlations",
+      "term": "bound__ndt",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "correlations",
+      "term": "drift__ndt",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "correlations",
+      "term": "bound__drift",
+      "metric": "false_positive_rate",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "correlations",
+      "term": "bound__ndt",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "correlations",
+      "term": "drift__ndt",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "subject estimates",
+      "term": "drift",
+      "metric": "r_median",
+      "value": 0.940078568077065,
+      "label": "good"
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "subject estimates",
+      "term": "bound",
+      "metric": "r_median",
+      "value": 0.974695134295252,
+      "label": "good"
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "subject estimates",
+      "term": "ndt",
+      "metric": "r_median",
+      "value": 0.95134090086149,
+      "label": "good"
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_cells",
+      "value": 10,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_failed_rhat_divergent",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_low_ess_only",
+      "value": 1,
+      "label": null
+    }
+  ],
+  "agreement": null,
+  "run_record": [
+    {
+      "when": "start",
+      "timestamp": "2026-12-11T22:06:37Z",
+      "seconds": 0,
+      "r_version": "4.6.1",
+      "platform": "aarch64-apple-darwin23",
+      "cores": 16,
+      "cpu_model": "Apple M3 Max",
+      "memory_gb": 64,
+      "bmm_version": "1.4.2.9000",
+      "bmm_ref": "030f86e6f3827de766f098191725b07584fd1c4a",
+      "brms_version": "2.23.0",
+      "cmdstanr_version": "0.9.0",
+      "posterior_version": "1.8.1",
+      "bmmtools_version": "0.3.1.9000",
+      "cmdstan_version": "2.40.0"
+    },
+    {
+      "when": "end",
+      "timestamp": "2026-12-11T22:45:37Z",
+      "seconds": 2340.34381890297,
+      "r_version": "4.6.1",
+      "platform": "aarch64-apple-darwin23",
+      "cores": 16,
+      "cpu_model": "Apple M3 Max",
+      "memory_gb": 64,
+      "bmm_version": "1.4.2.9000",
+      "bmm_ref": "030f86e6f3827de766f098191725b07584fd1c4a",
+      "brms_version": "2.23.0",
+      "cmdstanr_version": "0.9.0",
+      "posterior_version": "1.8.1",
+      "bmmtools_version": "0.3.1.9000",
+      "cmdstan_version": "2.40.0"
+    }
+  ],
+  "changes": null,
+  "benchmark": null
+}

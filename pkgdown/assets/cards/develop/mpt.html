@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Validation card: mpt</title>
+<style>
+
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+width: 0.8em;
+margin: 0 0.8em 0.2em -1em;  vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+
+
+
+
+<style type="text/css">
+:root {
+color-scheme: light dark;
+--plane: #fafafa; --surface: #fff; --raised: #f4f4f5;
+--ink: #171717; --ink-2: #525252; --ink-3: #6b6b6b;
+--hair: rgba(23, 23, 23, .12); --grid: #ececec; --axis: #8a8a8a;
+--accent: #1f66bd; --accent-soft: rgba(31, 102, 189, .7);
+--series-1: #257de0; --series-2: #b84f0c;
+--order-low: #5c90d0; --order-high: #123c70;
+--good: #15803d; --bad: #c01c1c; --bad-soft: #fdf1f1; --warn: #a16207; --band: #e6eaf0;
+--step-2: rgba(35, 112, 205, .12); --step-3: rgba(35, 112, 205, .24); --step-4: rgba(35, 112, 205, .4);
+}
+@media (prefers-color-scheme: dark) {
+:root {
+--plane: #141415; --surface: #19191b; --raised: #232325;
+--ink: #ededed; --ink-2: #a8a8ad; --ink-3: #929298;
+--hair: rgba(237, 237, 237, .12); --grid: #29292c; --axis: #717179;
+--accent: #6aabf1; --accent-soft: rgba(106, 171, 241, .6);
+--series-1: #5b9fee; --series-2: #e58a4e;
+--order-low: #3f78bd; --order-high: #cfe3fb;
+--good: #4cc38a; --bad: #ff8589; --bad-soft: #2a1b1c; --warn: #d9a441; --band: #2a2e35;
+--step-2: rgba(106, 171, 241, .12); --step-3: rgba(106, 171, 241, .24); --step-4: rgba(106, 171, 241, .4);
+}
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 88px; }
+body {
+margin: 0; background: var(--plane); color: var(--ink);
+font: 15px/24px system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+main, .top { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+main { padding-bottom: 64px; }
+.top { padding-top: 32px; }
+h1 { font-size: 28px; line-height: 36px; font-weight: 500; margin: 0; overflow-wrap: anywhere; }
+h1 code { font-size: 16px; color: var(--ink-2); }
+h2 { font-size: 20px; line-height: 28px; font-weight: 500; margin: 48px 0 4px; }
+h3 { font-size: 16px; line-height: 24px; font-weight: 500; margin: 0 0 4px; }
+h4 { font-size: 15px; line-height: 24px; font-weight: 500; margin: 20px 0 4px; }
+h5 { font-size: 14px; line-height: 20px; font-weight: 500; margin: 0 0 4px; overflow-wrap: anywhere; }
+h4 span, h5 span { color: var(--ink-2); font-weight: 400; }
+p { margin: 0 0 12px; max-width: 72ch; overflow-wrap: anywhere; }
+b, strong, th { font-weight: 500; }
+code, pre { font: 13px/20px ui-monospace, SFMono-Regular, Menlo, monospace; }
+code { overflow-wrap: anywhere; }
+pre { margin: 0; padding: 12px; }
+pre code { overflow-wrap: normal; }
+a { color: var(--accent); }
+.sub, .note, .cite { color: var(--ink-2); }
+.note, .cite { font-size: 13px; line-height: 20px; }
+.cite:first-of-type { margin-top: 24px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 16px; top: 8px; background: var(--surface); padding: 8px 16px; z-index: 20; }
+[hidden] { display: none !important; }
+
+html:not(.js) .scripted, html:not(.js) .plot, .js .unscripted { display: none; }
+.panel {
+background: var(--surface); border: 1px solid var(--hair); border-radius: 12px;
+padding: 20px 24px; margin: 16px 0;
+}
+.ic { display: inline-grid; place-items: center; flex: none; }
+.ic svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.kicker, .settings { color: var(--ink-2); font-size: 13px; line-height: 20px; margin: 0 0 4px; }
+.settings { margin: 4px 0 0; }
+.status { display: grid; grid-template-columns: minmax(0, 1fr) 304px; gap: 32px; padding: 24px; margin: 20px 0 0; }
+.said { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 16px; align-content: start; }
+.mark { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--ink-3); color: var(--ink-2); }
+.good .mark { border-color: var(--good); color: var(--good); }
+.bad .mark { border-color: var(--bad); background: var(--bad); color: var(--surface); }
+.verdict { font-size: 32px; line-height: 40px; font-weight: 500; margin: 0; }
+.lead { font-size: 16px; line-height: 24px; margin: 4px 0 0; }
+.first { margin: 16px 0 0; color: var(--ink-2); font-size: 13px; line-height: 20px; }
+.facts { margin: 0; border-left: 1px solid var(--hair); padding-left: 32px; display: grid; gap: 12px; align-content: start; }
+.facts dt { color: var(--ink-2); font-size: 13px; line-height: 20px; }
+.facts dd { margin: 0; line-height: 20px; overflow-wrap: anywhere; }
+.facts dd b { font-size: 20px; line-height: 28px; font-variant-numeric: tabular-nums; }
+.facts dd span { color: var(--ink-2); font-size: 13px; }
+
+.list { padding: 0 0 8px; }
+.group { font-size: 13px; line-height: 20px; font-weight: 400; color: var(--ink-2); padding: 16px 24px 4px; margin: 0; }
+.check > summary {
+display: grid; grid-template-columns: 20px minmax(0, 1fr) auto 16px; gap: 12px; align-items: center;
+padding: 8px 24px; cursor: pointer; list-style: none; min-height: 40px;
+}
+.check.flat > summary { grid-template-columns: minmax(0, 1fr) auto 16px; }
+.check > summary:hover { background: var(--raised); }
+.check > summary:focus-visible, .plain > summary:focus-visible { outline-offset: -2px; }
+summary::-webkit-details-marker { display: none; }
+.chevron { color: var(--ink-3); transition: transform .15s cubic-bezier(.22, 1, .36, 1); }
+details[open] > summary > .chevron { transform: rotate(90deg); }
+.q { overflow-wrap: anywhere; }
+.q small { color: var(--ink-2); font-size: 13px; margin-left: 8px; }
+.res { font-size: 13px; line-height: 20px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.res.bad, b.bad { color: var(--bad); font-weight: 500; }
+.ic.good { color: var(--good); }
+.ic.bad { color: var(--bad); }
+.ic.none, .ic.quiet { color: var(--ink-3); }
+.check.failed > summary { background: var(--bad-soft); }
+.in { padding: 4px 24px 20px 56px; }
+.failed > .in { padding-top: 16px; }
+.flat > .in { padding-left: 24px; }
+.in > p { font-size: 14px; line-height: 20px; }
+.in > p.note { font-size: 13px; }
+.in > .plain { margin-bottom: 12px; }
+.exact { margin: 4px 0; padding-left: 20px; font-size: 13px; line-height: 20px; max-width: 88ch; }
+.exact li { margin-bottom: 8px; overflow-wrap: anywhere; }
+.exact small { display: block; font-size: 13px; color: var(--ink-2); }
+
+.filter {
+position: sticky; top: 0; z-index: 10; background: var(--plane); border-bottom: 1px solid var(--hair);
+padding: 12px 0; margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center;
+}
+.controls { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 8px 0; }
+.choice { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; line-height: 20px; color: var(--ink-2); }
+.segments { display: inline-flex; flex-wrap: wrap; gap: 4px; background: var(--raised); border-radius: 8px; padding: 4px; }
+.chip {
+font: inherit; border: 0; background: transparent; color: var(--ink-2); border-radius: 4px;
+padding: 4px 12px; cursor: pointer; transition: background-color .15s, color .15s;
+}
+.chip:hover { color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--axis); }
+.choice select {
+font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--axis);
+border-radius: 8px; padding: 4px 8px; max-width: 240px;
+}
+.live { font-size: 13px; line-height: 20px; color: var(--ink-2); margin-left: auto; font-variant-numeric: tabular-nums; }
+
+.scroll { overflow: auto; max-height: 440px; border: 1px solid var(--hair); border-radius: 8px; margin: 8px 0 12px; }
+.whole { max-height: none; }
+table { border-collapse: separate; border-spacing: 0; font-size: 13px; line-height: 20px; width: 100%; }
+caption { text-align: left; padding: 8px 12px; color: var(--ink-2); }
+caption span { position: sticky; left: 12px; display: inline-block; max-width: min(100%, calc(100vw - 88px)); }
+th, td { padding: 8px 12px; border-bottom: 1px solid var(--grid); text-align: left; vertical-align: top; }
+tbody tr:last-child > * { border-bottom: 0; }
+.n { text-align: right; font-variant-numeric: tabular-nums; }
+.data .n { white-space: nowrap; }
+thead th { color: var(--ink-2); }
+.data thead th { position: sticky; top: 0; background: var(--surface); z-index: 2; box-shadow: 0 1px 0 var(--axis); white-space: nowrap; }
+.data tbody th, .data thead th:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; }
+.data tbody th { min-width: 88px; max-width: 200px; overflow-wrap: break-word; }
+.data tbody td:not(.n) { min-width: 96px; max-width: 360px; overflow-wrap: break-word; }
+.data thead th:first-child { z-index: 3; }
+.data tbody tr:hover > * { background: var(--raised); }
+.criteria td:not(.n) { white-space: nowrap; }
+.criteria tbody th { font-weight: 400; }
+.criteria small { display: block; font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+.criteria .n { white-space: nowrap; }
+.plain { margin: 8px 0 0; }
+.plain > summary {
+cursor: pointer; color: var(--accent); list-style: none; display: inline-flex; gap: 8px; align-items: center;
+padding: 4px 0; font-size: 13px; line-height: 20px;
+}
+.matrix { border-spacing: 4px; }
+.matrix td, .matrix th { border: 0; }
+.matrix td { text-align: center; padding: 8px 4px; min-width: 96px; border-radius: 4px; }
+.matrix tbody th { position: sticky; left: 0; background: var(--surface); min-width: 96px; max-width: 200px; overflow-wrap: break-word; }
+.matrix td b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
+.matrix td span { font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.matrix thead th { position: sticky; top: 0; background: var(--surface); text-align: center; white-space: nowrap; }
+.step1 { background: var(--raised); }
+.step2 { background: var(--step-2); }
+.step3 { background: var(--step-3); }
+.step4 { background: var(--step-4); }
+.matrix .step3 span, .matrix .step4 span { color: var(--ink); }
+.kv { margin: 4px 0 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 0 32px; }
+.kv div { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--grid); padding: 8px 0; font-size: 13px; line-height: 20px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.kv.wide { grid-template-columns: minmax(0, 1fr); max-width: 88ch; }
+.kv.wide div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+.kv.wide dt { color: var(--ink); overflow-wrap: anywhere; }
+.kv.wide dt code { color: var(--ink-2); }
+.kv.wide dd { color: var(--ink-2); text-align: left; }
+
+.facets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 24px; }
+
+.facet { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+.facets + p { margin-top: 16px; }
+.returned { margin: 20px 0 0; }
+.returned + .unscripted { margin-top: 20px; }
+.returned h4, .facet h4 { font-size: 14px; line-height: 20px; margin: 0 0 4px; overflow-wrap: anywhere; }
+svg text { fill: var(--ink-2); font-size: 12px; font-family: inherit; font-variant-numeric: tabular-nums; }
+.plot svg { display: block; max-width: 100%; height: auto; }
+.legend { display: flex; gap: 4px 20px; flex-wrap: wrap; font-size: 13px; line-height: 20px; color: var(--ink-2); margin: 8px 0; }
+.legend > span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i.dashed { width: 16px; border-top: 2px dashed var(--ink); }
+.legend i.line { width: 2px; height: 16px; background: var(--accent); }
+.legend i.missed { background: var(--bad); }
+.units { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 20px 24px; margin: 12px 0; }
+.units .design { font-size: 13px; line-height: 20px; }
+.units .note { margin: 0; }
+.squares, .share { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.squares i, i.square { width: 12px; height: 12px; border-radius: 4px; background: var(--axis); flex: none; }
+.squares i.low, i.square.low { background: transparent; border: 2px solid var(--warn); }
+.squares i.failed, i.square.failed { background: var(--bad); border-radius: 50%; }
+.squares i.open, i.square.open { background: transparent; border: 2px solid var(--ink-3); }
+.share { flex-wrap: nowrap; }
+.share i { height: 12px; border-radius: 4px; background: var(--axis); flex: 1 1 4px; }
+.share i.low, .share i.open { background: transparent; border: 2px solid var(--warn); }
+.share i.failed { background: var(--bad); }
+.tip {
+position: fixed; pointer-events: none; background: var(--ink); color: var(--plane); border-radius: 8px;
+padding: 8px 12px; font-size: 13px; line-height: 20px; z-index: 30; max-width: 280px;
+font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+main, .top { padding-left: 16px; padding-right: 16px; }
+.status { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 20px 16px; }
+.facts { border-left: 0; padding-left: 0; border-top: 1px solid var(--hair); padding-top: 16px; }
+.panel { padding: 16px; }
+.panel.list { padding: 0 0 8px; }
+.group, .check > summary { padding-left: 16px; padding-right: 16px; }
+.in, .flat > .in { padding: 4px 16px 16px; }
+.filter { position: static; }
+.live { margin-left: 0; }
+.q small { display: block; margin: 0; }
+html { scroll-padding-top: 16px; }
+
+.criteria, .criteria tbody { display: block; }
+.criteria thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.criteria tr { display: block; padding: 8px 12px; border-bottom: 1px solid var(--grid); }
+.criteria tr:last-child { border-bottom: 0; }
+.criteria tbody th, .criteria td { display: block; border: 0; padding: 0; }
+.criteria tbody th { padding-bottom: 4px; }
+.criteria td, .criteria .n { display: flex; justify-content: space-between; gap: 16px; text-align: right; white-space: normal; }
+.criteria td::before { content: attr(data-head); color: var(--ink-2); }
+}
+@media (prefers-reduced-motion: reduce) {
+.chevron, .chip { transition: none; }
+}
+@media print {
+body { background: #fff; }
+.filter, .controls, .skip, .tip { display: none !important; }
+.scroll { max-height: none; overflow: visible; }
+.data thead th, .data tbody th { position: static; }
+.panel { border: 0; padding: 0; }
+table { font-size: 11px; line-height: 16px; }
+th, td, .data thead th { padding: 4px; white-space: normal; }
+.data tbody th, .data tbody td:not(.n), .matrix td { min-width: 0; }
+.returned, .facet, tr, h2, h3, h4, h5 { break-inside: avoid; }
+h2, h3, h4, h5 { break-after: avoid; }
+.step2, .step3, .step4, .squares i, .share i, .legend i { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+details::details-content { content-visibility: visible; block-size: auto; }
+}
+</style>
+</head>
+
+<body>
+
+
+
+
+
+<div class="cell" data-original.code="[&quot;cat(&quot;,&quot;  &quot;\n&quot;, fence, &quot;{=html}\n&quot;,&quot;,&quot;  &#39;&lt;a class=&quot;skip&quot; href=&quot;#checks&quot;&gt;Skip to the checks&lt;/a&gt;\n&#39;,&quot;,&quot;  page_top, &quot;\n&lt;main&gt;\n&quot;, page_checks, &quot;\n&quot;, page_results, &quot;\n&quot;, page_run,&quot;,&quot;  &quot;\n&lt;/main&gt;\n&quot;,&quot;,&quot;  &#39;&lt;script type=&quot;application/json&quot; id=&quot;card-data&quot;&gt;&#39;, page_data, &quot;&lt;/script&gt;\n&quot;,&quot;,&quot;  &#39;&lt;script type=&quot;module&quot;&gt;\n&#39;, paste(script, collapse = &quot;\n&quot;), &quot;\n&lt;/script&gt;\n&quot;,&quot;,&quot;  fence, &quot;\n&quot;,&quot;,&quot;  sep = &quot;&quot;&quot;,&quot;)&quot;]">
+<a class="skip" href="#checks">Skip to the checks</a>
+<header class="top"><p class="kicker">Validation card</p><h1>Multinomial Processing Tree (MPT) Model <code>mpt</code></h1><section class="panel status good" aria-label="Validation status"><div class="said"><div class="mark ic"><svg viewbox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></div><div><p class="verdict">Validated</p><p class="lead">All 4 checks that count for the verdict were passed.</p><p class="first">When it was run, bmmtools 0.3.1 judged it: validated at plan unversioned (hash f106421d). bmmtools 0.3.1.9000 judges it here, and its criteria can differ.</p></div></div><dl class="facts"><div><dt>Trials per person to score individuals</dt><dd><b>300</b> <span>for r ≥ 0.8 (lower limit), 50 subjects</span></dd></div><div><dt>Data sets simulated for the recovery</dt><dd><b>60</b> <span>20 or 50 subjects, 30, 100 or 300 trials</span></dd></div><div><dt>Tested in bmm</dt><dd><b>1.4.2.9000</b> <span>on 2027-01-02</span></dd></div></dl></section></header>
+<main>
+<h2 id="checks">Checks at a glance</h2><p class="sub">Every data set here was simulated from known values. The card shows whether the model returns them, not whether it describes people.</p><div class="panel list"><h3 class="group">Count for the verdict (4)</h3><details class="check" id="check-sbc"><summary><span class="ic good"><svg viewbox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span><span class="q">Is the stated uncertainty right?<small>Simulation-based calibration</small></span><span class="res">Passed</span><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span></summary><div class="in"><div class="scroll whole" tabindex="0" role="region" aria-label="Criteria: Simulation-based calibration"><table class="criteria" role="table"><caption class="hidden">Criteria of this check</caption><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Criterion</th><th scope="col" role="columnheader" class="n">Result</th><th scope="col" role="columnheader">Needed</th><th scope="col" role="columnheader">Verdict</th></tr></thead><tbody role="rowgroup"><tr role="row"><th role="rowheader" scope="row">Parameters outside the expected range</th><td role="cell" data-head="Result" class="n">0 of 4</td><td role="cell" data-head="Needed">none</td><td role="cell" data-head="Verdict"><span class="res">Passed</span></td></tr><tr role="row"><th role="rowheader" scope="row">Fits with a failed convergence check<small>0 of 100 fits flagged; the criterion allows up to 0.05 (5 of 100)</small></th><td role="cell" data-head="Result" class="n">0%</td><td role="cell" data-head="Needed">at most 5%</td><td role="cell" data-head="Verdict"><span class="res">Passed</span></td></tr></tbody></table></div><details class="plain"><summary><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span><span>Exact wording of the criteria</span></summary><ul class="exact"><li>no ranked variable outside SBC&#39;s 95% simultaneous ECDF band<small>value 0; met</small></li><li>at most a share of 0.05 of the fits with a failed check (Rhat above 1.05, rank ESS ratio below 0.5, or missing diagnostics, from SBC&#39;s Rhat and ESS of each fit&#39;s draws taken as one chain); the value is the share of fits flagged, and a fit that fails two checks counts once<small>value 0; met; 0 of 100 fits flagged; the criterion allows up to 0.05 (5 of 100)</small></li></ul></details><h4>Where the true values fall among the estimates</h4><p class="note">If the stated uncertainty is right, the line stays inside the shaded range. A line that leaves it at the top means the model tends to estimate too high; at the bottom, too low; at both, that the intervals are too narrow or too wide.</p><div class="facets"><div class="facet"><h5>D, population mean <span class="res">inside the range</span></h5><div class="plot" data-curve="b_D_Intercept"></div></div><div class="facet"><h5>g, population mean <span class="res">inside the range</span></h5><div class="plot" data-curve="b_g_Intercept"></div></div><div class="facet"><h5>D, between-subject SD <span class="res">inside the range</span></h5><div class="plot" data-curve="sd_id__D_Intercept"></div></div><div class="facet"><h5>g, between-subject SD <span class="res">inside the range</span></h5><div class="plot" data-curve="sd_id__g_Intercept"></div></div></div><p>The plan&#39;s design and sampler for this check: 20 subjects, 50 trials, 100 simulated data sets, 4 chains, 1000 iterations, seed 2028.</p><p>It runs under <a href="#how-prior">bmm&#39;s default priors</a>.</p><p>The criterion lets a share of the calibration&#39;s fits fail a convergence check (an Rhat or rank ESS past its bar, or a missing diagnostic); a fit that fails two checks counts once. The plan does not set this share; it is the default of bmmtools 0.3.1.9000.</p><p>The per-fit checks read SBC&#39;s statistics, which join a fit&#39;s chains into one sequence; chains that settle in different places can pass them.</p><dl class="kv"><div><dt>Fits</dt><dd>100</dd></div><div><dt>Fits with a high Rhat</dt><dd>0</dd></div><div><dt>Fits with a low rank ESS</dt><dd>0</dd></div><div><dt>Fits with a missing diagnostic</dt><dd>0</dd></div></dl><div class="scroll" tabindex="0" role="region" aria-label="Simulation-based calibration, by parameter"><table class="data"><caption><span>Simulation-based calibration, by parameter</span></caption><thead><tr><th scope="col">Parameter</th><th scope="col" class="n">Expected range</th></tr></thead><tbody><tr><th scope="row">D, population mean <code>b_<wbr>D_<wbr>Intercept</code></th><td class="n">inside</td></tr><tr><th scope="row">g, population mean <code>b_<wbr>g_<wbr>Intercept</code></th><td class="n">inside</td></tr><tr><th scope="row">D, between-subject SD <code>sd_<wbr>id_<wbr>_<wbr>D_<wbr>Intercept</code></th><td class="n">inside</td></tr><tr><th scope="row">g, between-subject SD <code>sd_<wbr>id_<wbr>_<wbr>g_<wbr>Intercept</code></th><td class="n">inside</td></tr></tbody></table></div><details class="plain"><summary><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span><span>What the numbers are</span></summary><dl class="kv wide"><div><dt>Fits <code>n_<wbr>fits</code></dt><dd>fits of the calibration</dd></div><div><dt>Fits with a high Rhat <code>n_<wbr>high_<wbr>rhat</code></dt><dd>from SBC&#39;s statistics</dd></div><div><dt>Fits with a low rank ESS <code>n_<wbr>low_<wbr>ess_<wbr>to_<wbr>rank</code></dt><dd>from SBC&#39;s statistics</dd></div><div><dt>Fits with a missing diagnostic <code>n_<wbr>missing</code></dt><dd>from SBC&#39;s statistics</dd></div><div><dt>Expected range <code>outside_<wbr>band</code></dt><dd>whether the calibration&#39;s curve leaves it</dd></div></dl></details><p class="note">Stage “Implementation (SBC)” of the run, ran in 3150 seconds, read from an earlier run.</p></div></details><details class="check" id="check-recovery"><summary><span class="ic good"><svg viewbox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span><span class="q">Do the fits return the true values?<small>Parameter recovery</small></span><span class="res">Passed</span><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span></summary><div class="in"><div class="scroll whole" tabindex="0" role="region" aria-label="Criteria: Parameter recovery"><table class="criteria" role="table"><caption class="hidden">Criteria of this check</caption><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Criterion</th><th scope="col" role="columnheader" class="n">Result</th><th scope="col" role="columnheader">Needed</th><th scope="col" role="columnheader">Verdict</th></tr></thead><tbody role="rowgroup"><tr role="row"><th role="rowheader" scope="row">Intervals that contain the true value: population means</th><td role="cell" data-head="Result" class="n">93.3%</td><td role="cell" data-head="Needed">not reliably below 95%</td><td role="cell" data-head="Verdict"><span class="res">Passed</span></td></tr><tr role="row"><th role="rowheader" scope="row">Intervals that contain the true value: between-subject SDs</th><td role="cell" data-head="Result" class="n">95%</td><td role="cell" data-head="Needed">not reliably below 95%</td><td role="cell" data-head="Verdict"><span class="res">Passed</span></td></tr><tr role="row"><th role="rowheader" scope="row">Largest average error, in posterior SDs (100 trials and more)</th><td role="cell" data-head="Result" class="n">0.117</td><td role="cell" data-head="Needed">at most 0.5</td><td role="cell" data-head="Verdict"><span class="res">Passed</span></td></tr><tr role="row"><th role="rowheader" scope="row">Intervals that contain the true value: individual subjects</th><td role="cell" data-head="Result" class="n">94.1%</td><td role="cell" data-head="Needed">at least 90%</td><td role="cell" data-head="Verdict"><span class="res">Passed</span></td></tr><tr role="row"><th role="rowheader" scope="row">Simulated data sets per design</th><td role="cell" data-head="Result" class="n">10</td><td role="cell" data-head="Needed">at least 10</td><td role="cell" data-head="Verdict"><span class="res">Passed</span></td></tr></tbody></table></div><p class="note">Where a criterion covers several parameters or correlations, the result is that of the one furthest from what is needed.</p><details class="plain"><summary><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span><span>Exact wording of the criteria</span></summary><ul class="exact"><li>95% interval coverage of every population parameter, pooled across designs, not below 0.95 by a one-sided binomial test at 0.05 divided by the number of parameters<small>value 0.933; met</small></li><li>95% interval coverage of every between-subject SD, pooled across designs, not below 0.95 by a one-sided binomial test at 0.05 divided by the number of SDs<small>value 0.95; met</small></li><li>mean z-score within +/-0.5 for every population parameter over the fits at 100 trials and above<small>value 0.117; met</small></li><li>subject-level 95% interval coverage of at least 0.9 for every subject-varying parameter, the mean over all fits of each fit&#39;s share<small>value 0.941; met</small></li><li>at least 10 replications per design<small>value 10; met</small></li></ul></details><div class="scroll" tabindex="0" role="region" aria-label="Parameter recovery, designs from 100 trials, by kind of estimate and parameter"><table class="data"><caption><span>Parameter recovery, designs from 100 trials, by kind of estimate and parameter. Values in brackets are Monte Carlo standard errors.</span></caption><thead><tr><th scope="col">Kind of estimate</th><th scope="col">Parameter</th><th scope="col" class="n">Mean z</th></tr></thead><tbody><tr><th scope="row">Population means</th><td>D</td><td class="n">-0.00879 (0.127)</td></tr><tr><th scope="row">Population means</th><td>g</td><td class="n">0.117 (0.169)</td></tr><tr><th scope="row">Between-subject SDs</th><td>D</td><td class="n">0.37 (0.133)</td></tr><tr><th scope="row">Between-subject SDs</th><td>g</td><td class="n">0.12 (0.126)</td></tr></tbody></table></div><div class="scroll" tabindex="0" role="region" aria-label="Parameter recovery, all designs, individual subjects, by parameter"><table class="data"><caption><span>Parameter recovery, all designs, individual subjects, by parameter. Values in brackets are Monte Carlo standard errors.</span></caption><thead><tr><th scope="col">Parameter</th><th scope="col" class="n">95% coverage</th></tr></thead><tbody><tr><th scope="row">D</th><td class="n">0.952 (0.0055)</td></tr><tr><th scope="row">g</th><td class="n">0.941 (0.0078)</td></tr></tbody></table></div><details class="plain"><summary><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span><span>What the numbers are</span></summary><dl class="kv wide"><div><dt>Mean z <code>z_<wbr>mean</code></dt><dd>average error in units of the posterior SD</dd></div><div><dt>95% coverage <code>coverage</code></dt><dd>share of 95% intervals that contain the true value</dd></div></dl></details><p>The numbers of each design are under <a href="#change">How the results change with the design</a>.</p><p class="note">Stage “Recovery” of the run, ran in 9320 seconds, read from an earlier run.</p></div></details><details class="check" id="check-computation"><summary><span class="ic good"><svg viewbox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span><span class="q">Does the sampler work reliably?<small>Computation</small></span><span class="res">Passed</span><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span></summary><div class="in"><div class="scroll whole" tabindex="0" role="region" aria-label="Criteria: Computation"><table class="criteria" role="table"><caption class="hidden">Criteria of this check</caption><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Criterion</th><th scope="col" role="columnheader" class="n">Result</th><th scope="col" role="columnheader">Needed</th><th scope="col" role="columnheader">Verdict</th></tr></thead><tbody role="rowgroup"><tr role="row"><th role="rowheader" scope="row">Fits within the Rhat and divergence limits (100 trials and more)<small>40 of 40 fits at 100 trials and above pass; 3 of them have a low effective sample size, reported, not judged</small></th><td role="cell" data-head="Result" class="n">100%</td><td role="cell" data-head="Needed">at least 95%</td><td role="cell" data-head="Verdict"><span class="res">Passed</span></td></tr></tbody></table></div><details class="plain"><summary><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span><span>Exact wording of the criteria</span></summary><ul class="exact"><li>at least 0.95 of the recovery fits at 100 trials and above have a largest Rhat of at most 1.05 and at most 10 divergent transitions; the effective sample size is reported, not judged<small>value 1; met; 40 of 40 fits at 100 trials and above pass; 3 of them have a low effective sample size, reported, not judged</small></li></ul></details><p class="note">Computation, all designs. Values in brackets are Monte Carlo standard errors.</p><dl class="kv"><div><dt>Fits</dt><dd>60</dd></div><div><dt>Passed all checks</dt><dd>57</dd></div><div><dt>Pass rate</dt><dd>0.95 (0.0317)</dd></div><div><dt>Largest Rhat</dt><dd>1.01</dd></div><div><dt>Smallest bulk ESS</dt><dd>289</dd></div><div><dt>Smallest tail ESS</dt><dd>433</dd></div><div><dt>Divergences</dt><dd>0</dd></div><div><dt>Seconds per fit</dt><dd>95.3</dd></div><div><dt>Failed</dt><dd>0</dd></div><div><dt>Low ESS only</dt><dd>3</dd></div></dl><p class="note">Computation, designs from 100 trials. Values in brackets are Monte Carlo standard errors.</p><dl class="kv"><div><dt>Failed</dt><dd>0</dd></div><div><dt>Low ESS only</dt><dd>3</dd></div><div><dt>Fits</dt><dd>40</dd></div><div><dt>Share within limits</dt><dd>1 (0.0241)</dd></div></dl><details class="plain"><summary><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span><span>What the numbers are</span></summary><dl class="kv wide"><div><dt>Fits <code>n_<wbr>cells</code></dt><dd>number of fits</dd></div><div><dt>Passed all checks <code>n_<wbr>converged</code></dt><dd>fits that passed every convergence check</dd></div><div><dt>Pass rate <code>pass_<wbr>rate</code></dt><dd>share of fits that passed every convergence check</dd></div><div><dt>Largest Rhat <code>max_<wbr>rhat</code></dt><dd>over the fits of the design</dd></div><div><dt>Smallest bulk ESS <code>min_<wbr>ess_<wbr>bulk</code></dt><dd>effective sample size</dd></div><div><dt>Smallest tail ESS <code>min_<wbr>ess_<wbr>tail</code></dt><dd>effective sample size</dd></div><div><dt>Divergences <code>n_<wbr>divergent</code></dt><dd>divergent transitions</dd></div><div><dt>Seconds per fit <code>median_<wbr>fit_<wbr>seconds</code></dt><dd>median</dd></div><div><dt>Failed <code>n_<wbr>failed_<wbr>rhat_<wbr>divergent</code></dt><dd>fits over the Rhat or divergence limit, and data sets without a fit</dd></div><div><dt>Low ESS only <code>n_<wbr>low_<wbr>ess_<wbr>only</code></dt><dd>fits whose only problem is a low effective sample size</dd></div><div><dt>Share within limits <code>rate_<wbr>rhat_<wbr>divergent</code></dt><dd>share of fits within the Rhat and divergence limits</dd></div></dl></details><p>The numbers of each design are under <a href="#sampler">Does the sampler work reliably?</a>.</p><p class="note">Stage “Computation” of the run, ran in 0.00768 seconds, read from an earlier run.</p></div></details><details class="check" id="check-individual_differences"><summary><span class="ic good"><svg viewbox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span><span class="q">Are correlations between parameters recovered?<small>Individual differences</small></span><span class="res">Passed</span><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span></summary><div class="in"><div class="scroll whole" tabindex="0" role="region" aria-label="Criteria: Individual differences"><table class="criteria" role="table"><caption class="hidden">Criteria of this check</caption><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Criterion</th><th scope="col" role="columnheader" class="n">Result</th><th scope="col" role="columnheader">Needed</th><th scope="col" role="columnheader">Verdict</th></tr></thead><tbody role="rowgroup"><tr role="row"><th role="rowheader" scope="row">Intervals that contain the true value: correlations</th><td role="cell" data-head="Result" class="n">100%</td><td role="cell" data-head="Needed">not reliably below 95%</td><td role="cell" data-head="Verdict"><span class="res">Passed</span></td></tr></tbody></table></div><p class="note">Where a criterion covers several parameters or correlations, the result is that of the one furthest from what is needed.</p><details class="plain"><summary><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span><span>Exact wording of the criteria</span></summary><ul class="exact"><li>95% interval coverage of every generating correlation, pooled across designs, not below 0.95 by a one-sided binomial test at 0.05 divided by the number of correlations<small>value 1; met</small></li></ul></details><p>The numbers of each design are under <a href="#more">More results</a>.</p><p class="note">Stage “Individual differences” of the run, ran in 0.00412 seconds, read from an earlier run.</p></div></details><h3 class="group">Reported, do not change the verdict (3)</h3><details class="check" id="check-prior_predictive"><summary><span class="ic quiet"><svg viewbox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span><span class="q">Do the priors produce plausible data?<small>Prior predictive check</small></span><span class="res">Passed</span><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span></summary><div class="in"><div class="scroll whole" tabindex="0" role="region" aria-label="Criteria: Prior predictive check"><table class="criteria" role="table"><caption class="hidden">Criteria of this check</caption><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Criterion</th><th scope="col" role="columnheader" class="n">Result</th><th scope="col" role="columnheader">Needed</th><th scope="col" role="columnheader">Verdict</th></tr></thead><tbody role="rowgroup"><tr role="row"><th role="rowheader" scope="row">Simulated data at the floor or ceiling of the scale</th><td role="cell" data-head="Result" class="n">6.49%</td><td role="cell" data-head="Needed">at most 10%</td><td role="cell" data-head="Verdict"><span class="res">Passed</span></td></tr></tbody></table></div><details class="plain"><summary><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span><span>Exact wording of the criteria</span></summary><ul class="exact"><li>largest floor or ceiling rate of the prior predictive draws under bmm&#39;s default priors at most 0.1<small>value 0.0649; met</small></li></ul></details><p>The plan&#39;s design and sampler for this check: 20 subjects, 50 trials, 500 draws, 2 chains, 1000 iterations, seed 2027.</p>
+<p>Rates per simulated subject (draw x subject), not per trial: ceiling = every target “old” and every lure “new”; floor = one response on every trial. Reported beside them: quantiles of the target minus lure “old” rate, and below_chance_rate (under its 2.5 % chance quantile).</p>
+<p>The verdict is judged on the draws under bmm&#39;s default priors.</p><p class="note">Prior predictive check, bmm&#39;s default priors, per subject. Values in brackets are Monte Carlo standard errors.</p><dl class="kv"><div><dt>At the floor</dt><dd>0.0067 (0.00414)</dd></div><div><dt>At the ceiling</dt><dd>0.0649 (0.0112)</dd></div><div><dt>At either limit</dt><dd>0.0716</dd></div><div><dt>index_q05</dt><dd>0</dd></div><div><dt>index_q50</dt><dd>0.52</dd></div><div><dt>index_q95</dt><dd>1</dd></div><div><dt>below_chance_rate</dt><dd>0</dd></div></dl><details class="plain"><summary><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span><span>What the numbers are</span></summary><dl class="kv wide"><div><dt>At the floor <code>floor_<wbr>rate</code></dt><dd>share of simulated data at the lower limit</dd></div><div><dt>At the ceiling <code>ceiling_<wbr>rate</code></dt><dd>share of simulated data at the upper limit</dd></div><div><dt>At either limit <code>bound_<wbr>rate_<wbr>any</code></dt><dd>share at the lower or the upper limit</dd></div><div><dt>index_q05 <code>index_<wbr>q05</code></dt><dd></dd></div><div><dt>index_q50 <code>index_<wbr>q50</code></dt><dd></dd></div><div><dt>index_q95 <code>index_<wbr>q95</code></dt><dd></dd></div><div><dt>below_chance_rate <code>below_<wbr>chance_<wbr>rate</code></dt><dd></dd></div></dl></details><p>Reported without counting for the verdict, by default.</p><p class="note">Stage “Prior predictive” of the run, ran in 2.68 seconds.</p></div></details><details class="check" id="check-identifiability"><summary><span class="ic quiet"><svg viewbox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span><span class="q">Do the data determine the parameters?<small>Identifiability</small></span><span class="res">Passed</span><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span></summary><div class="in"><div class="scroll whole" tabindex="0" role="region" aria-label="Criteria: Identifiability"><table class="criteria" role="table"><caption class="hidden">Criteria of this check</caption><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Criterion</th><th scope="col" role="columnheader" class="n">Result</th><th scope="col" role="columnheader">Needed</th><th scope="col" role="columnheader">Verdict</th></tr></thead><tbody role="rowgroup"><tr role="row"><th role="rowheader" scope="row">How much the data narrow the prior (largest design, 50 × 300)</th><td role="cell" data-head="Result" class="n">0.997</td><td role="cell" data-head="Needed">above 0</td><td role="cell" data-head="Verdict"><span class="res">Passed</span></td></tr><tr role="row"><th role="rowheader" scope="row">Largest average error, in posterior SDs (largest design, 50 × 300)</th><td role="cell" data-head="Result" class="n">0.184</td><td role="cell" data-head="Needed">at most 2</td><td role="cell" data-head="Verdict"><span class="res">Passed</span></td></tr></tbody></table></div><p class="note">Where a criterion covers several parameters or correlations, the result is that of the one furthest from what is needed.</p><details class="plain"><summary><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span><span>Exact wording of the criteria</span></summary><ul class="exact"><li>contraction above 0 for every population parameter at the largest design (50 x 300)<small>value 0.997; met</small></li><li>mean z-score within +/-2 for every population parameter at the largest design (50 x 300)<small>value 0.184; met</small></li></ul></details><p>The numbers of each design are under <a href="#more">More results</a>.</p><p>Reported without counting for the verdict, by default.</p><p class="note">Stage “Identifiability” of the run, ran in 0.06 seconds, read from an earlier run.</p></div></details><details class="check" id="check-data_requirements"><summary><span class="ic quiet"><svg viewbox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 12h10" /></svg></span><span class="q">How many trials does a study need?<small>Data requirements</small></span><span class="res">300 trials</span><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span></summary><div class="in"><div class="scroll whole" tabindex="0" role="region" aria-label="Criteria: Data requirements"><table class="criteria" role="table"><caption class="hidden">Criteria of this check</caption><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Criterion</th><th scope="col" role="columnheader" class="n">Result</th><th scope="col" role="columnheader">Needed</th><th scope="col" role="columnheader">Verdict</th></tr></thead><tbody role="rowgroup"><tr role="row"><th role="rowheader" scope="row">Trials per person from which the lower limit of r is at least 0.8 (50 subjects)</th><td role="cell" data-head="Result" class="n">300</td><td role="cell" data-head="Needed">reached in the grid</td><td role="cell" data-head="Verdict"><span class="res">Passed</span></td></tr><tr role="row"><th role="rowheader" scope="row">Intervals that contain the true value: population means</th><td role="cell" data-head="Result" class="n">93.3%</td><td role="cell" data-head="Needed">not reliably below 95%</td><td role="cell" data-head="Verdict"><span class="res">Passed</span></td></tr></tbody></table></div><p class="note">Where a criterion covers several parameters or correlations, the result is that of the one furthest from what is needed.</p><details class="plain"><summary><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span><span>Exact wording of the criteria</span></summary><ul class="exact"><li>the smallest number of trials at which every subject-varying parameter has person-level r_low &gt;= 0.8 at 50 subjects (0.8 is a convention, not a finding)<small>value 300; met</small></li><li>95% interval coverage of every population parameter, pooled across designs, not below 0.95 by a one-sided binomial test at 0.05 divided by the number of parameters (the recovery stage&#39;s test)<small>value 0.933; met</small></li></ul></details><p>The read-off at a lower limit of 0.8 is a convention, not a finding; the other columns show how the answer moves with the bar. The row “all” is the largest read-off over the parameters, and a dash means the grid does not reach the bar.</p><div class="scroll" tabindex="0" role="region" aria-label="Data requirements, 50 subjects, individual subjects, by parameter"><table class="data"><caption><span>Data requirements, 50 subjects, individual subjects, by parameter</span></caption><thead><tr><th scope="col">Parameter</th><th scope="col" class="n">Trials for r of 0.7</th><th scope="col" class="n">Trials for r of 0.8</th><th scope="col" class="n">Trials for r of 0.9</th></tr></thead><tbody><tr><th scope="row">D</th><td class="n">100</td><td class="n">100</td><td class="n">300</td></tr><tr><th scope="row">g</th><td class="n">300</td><td class="n">300</td><td class="n">–</td></tr><tr><th scope="row">all</th><td class="n">300</td><td class="n">300</td><td class="n">–</td></tr></tbody></table></div><details class="plain"><summary><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span><span>What the numbers are</span></summary><dl class="kv wide"><div><dt>Trials for r of 0.7 <code>n_<wbr>trials_<wbr>at_<wbr>r_<wbr>low_<wbr>0.7</code></dt><dd>smallest number from which the lower limit of r is at least 0.7</dd></div><div><dt>Trials for r of 0.8 <code>n_<wbr>trials_<wbr>at_<wbr>r_<wbr>low_<wbr>0.8</code></dt><dd>smallest number from which the lower limit of r is at least 0.8</dd></div><div><dt>Trials for r of 0.9 <code>n_<wbr>trials_<wbr>at_<wbr>r_<wbr>low_<wbr>0.9</code></dt><dd>smallest number from which the lower limit of r is at least 0.9</dd></div></dl></details><p>Reported without counting for the verdict, by default.</p><p class="note">Stage “Data requirements” of the run, ran in 0.0656 seconds, read from an earlier run.</p></div></details><h3 class="group">Not run or not applicable (3)</h3><details class="check" id="check-agreement"><summary><span class="ic quiet"><svg viewbox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 12h10" /></svg></span><span class="q">Does it agree with another implementation?<small>Agreement</small></span><span class="res">Not applicable</span><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span></summary><div class="in"><p><b>Not applicable</b>: no reference implementation</p><p class="note">Criterion: reported, not judged.</p><p class="note">Stage “Agreement” of the run.</p></div></details><details class="check" id="check-model_recovery"><summary><span class="ic quiet"><svg viewbox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 12h10" /></svg></span><span class="q">Can it be told apart from other models?<small>Model recovery</small></span><span class="res">Not run</span><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span></summary><div class="in"><p><b>Not built</b>: not run (#6)</p><p class="note">Criterion: not defined yet.</p><p class="note">Stage “Model recovery” of the run.</p></div></details><details class="check" id="check-posterior_checks"><summary><span class="ic quiet"><svg viewbox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 12h10" /></svg></span><span class="q">Do single fits pass further model checks?<small>Posterior checks</small></span><span class="res">Not run</span><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span></summary><div class="in"><p><b>Not run</b>: the run by bmmtools 0.3.1 had no such stage</p><p class="note">Criterion: reported, not judged: largest share of observations with Pareto k above loo&#39;s threshold; number of parameters priorsense flags, counted once per design (prior sensitivity at least its threshold of 0.05); smallest posterior predictive p-value from bmm::ppp().</p><p class="note">Stage “Posterior checks” of the run.</p></div></details></div>
+<h2 id="results">Results by design</h2><p class="sub">A design is written as subjects × trials per person.<span id="filter-note" class="scripted"> The filter applies to all results in this part.</span></p><div id="filter" class="filter scripted"></div><noscript><p class="sub">The charts of this card are drawn by a script, which does not run here. The tables hold the same numbers; of the calibration&#39;s curves the card says whether they stay in their range.</p></noscript><section class="panel" aria-labelledby="returned"><h3 id="returned">What went in, what came back</h3><p class="note">Each line is one simulated data set: the estimate as a dot with its 95% interval, sorted by estimate within a design. About 95 of 100 intervals should contain the true value.</p><div id="returned-controls" class="scripted"></div><div class="legend scripted"><span><i class="dashed"></i>true value</span><span><i class="line"></i>interval contains it</span><span><i class="line missed"></i>interval misses it, marked ×</span></div><p class="unscripted"><b>Population means</b></p><div class="returned" data-level="population" data-term="D"><h4>D <span>true value 0.7, contained in 59 of 60 intervals<span class="over-all" hidden> (all designs)</span></span></h4><div class="plot" data-alt="D: true value 0.7, contained in 59 of 60 intervals"></div></div><div class="returned" data-level="population" data-term="g"><h4>g <span>true value 0.3, contained in 56 of 60 intervals<span class="over-all" hidden> (all designs)</span></span></h4><div class="plot" data-alt="g: true value 0.3, contained in 56 of 60 intervals"></div></div><p class="unscripted"><b>Between-subject SDs</b></p><div class="returned" data-level="sd" data-term="D"><h4>D <span>true value 0.6, contained in 57 of 60 intervals<span class="over-all" hidden> (all designs)</span></span></h4><div class="plot" data-alt="D: true value 0.6, contained in 57 of 60 intervals"></div></div><div class="returned" data-level="sd" data-term="g"><h4>g <span>true value 0.5, contained in 60 of 60 intervals<span class="over-all" hidden> (all designs)</span></span></h4><div class="plot" data-alt="g: true value 0.5, contained in 60 of 60 intervals"></div></div><details class="plain"><summary><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span><span>Table: Every estimate and its interval (120 rows)</span></summary><div class="scroll" tabindex="0" role="region" aria-label="Every estimate and its interval, population means"><table class="data" data-filter><caption><span>Every estimate and its interval, population means</span></caption><thead><tr><th scope="col">Design</th><th scope="col" class="n">Data set</th><th scope="col" class="n" data-term="D">D</th><th scope="col" class="n" data-term="g">g</th></tr></thead><tbody><tr data-design="20 x 30"><th scope="row">20 × 30</th><td class="n">1</td><td class="n">0.614 (0.528 to 0.695)<b class="bad"> misses</b></td><td class="n">0.407 (0.317 to 0.509)<b class="bad"> misses</b></td></tr><tr data-design="20 x 30"><th scope="row">20 × 30</th><td class="n">2</td><td class="n">0.728 (0.615 to 0.826)</td><td class="n">0.3 (0.169 to 0.457)</td></tr><tr data-design="20 x 30"><th scope="row">20 × 30</th><td class="n">3</td><td class="n">0.743 (0.674 to 0.813)</td><td class="n">0.253 (0.145 to 0.373)</td></tr><tr data-design="20 x 30"><th scope="row">20 × 30</th><td class="n">4</td><td class="n">0.717 (0.616 to 0.809)</td><td class="n">0.394 (0.286 to 0.523)</td></tr><tr data-design="20 x 30"><th scope="row">20 × 30</th><td class="n">5</td><td class="n">0.792 (0.698 to 0.867)</td><td class="n">0.396 (0.283 to 0.53)</td></tr><tr data-design="20 x 30"><th scope="row">20 × 30</th><td class="n">6</td><td class="n">0.682 (0.53 to 0.804)</td><td class="n">0.236 (0.143 to 0.332)</td></tr><tr data-design="20 x 30"><th scope="row">20 × 30</th><td class="n">7</td><td class="n">0.669 (0.566 to 0.758)</td><td class="n">0.282 (0.205 to 0.368)</td></tr><tr data-design="20 x 30"><th scope="row">20 × 30</th><td class="n">8</td><td class="n">0.642 (0.566 to 0.715)</td><td class="n">0.272 (0.174 to 0.373)</td></tr><tr data-design="20 x 30"><th scope="row">20 × 30</th><td class="n">9</td><td class="n">0.72 (0.644 to 0.786)</td><td class="n">0.178 (0.0764 to 0.293)<b class="bad"> misses</b></td></tr><tr data-design="20 x 30"><th scope="row">20 × 30</th><td class="n">10</td><td class="n">0.721 (0.635 to 0.802)</td><td class="n">0.355 (0.261 to 0.459)</td></tr><tr data-design="50 x 30"><th scope="row">50 × 30</th><td class="n">1</td><td class="n">0.729 (0.669 to 0.784)</td><td class="n">0.339 (0.271 to 0.406)</td></tr><tr data-design="50 x 30"><th scope="row">50 × 30</th><td class="n">2</td><td class="n">0.736 (0.683 to 0.788)</td><td class="n">0.28 (0.213 to 0.354)</td></tr><tr data-design="50 x 30"><th scope="row">50 × 30</th><td class="n">3</td><td class="n">0.679 (0.636 to 0.722)</td><td class="n">0.342 (0.271 to 0.41)</td></tr><tr data-design="50 x 30"><th scope="row">50 × 30</th><td class="n">4</td><td class="n">0.662 (0.592 to 0.728)</td><td class="n">0.302 (0.236 to 0.363)</td></tr><tr data-design="50 x 30"><th scope="row">50 × 30</th><td class="n">5</td><td class="n">0.714 (0.663 to 0.765)</td><td class="n">0.346 (0.278 to 0.414)</td></tr><tr data-design="50 x 30"><th scope="row">50 × 30</th><td class="n">6</td><td class="n">0.69 (0.645 to 0.734)</td><td class="n">0.331 (0.25 to 0.411)</td></tr><tr data-design="50 x 30"><th scope="row">50 × 30</th><td class="n">7</td><td class="n">0.697 (0.647 to 0.743)</td><td class="n">0.343 (0.279 to 0.415)</td></tr><tr data-design="50 x 30"><th scope="row">50 × 30</th><td class="n">8</td><td class="n">0.681 (0.631 to 0.73)</td><td class="n">0.386 (0.313 to 0.449)<b class="bad"> misses</b></td></tr><tr data-design="50 x 30"><th scope="row">50 × 30</th><td class="n">9</td><td class="n">0.702 (0.656 to 0.746)</td><td class="n">0.284 (0.214 to 0.356)</td></tr><tr data-design="50 x 30"><th scope="row">50 × 30</th><td class="n">10</td><td class="n">0.73 (0.683 to 0.777)</td><td class="n">0.291 (0.224 to 0.358)</td></tr><tr data-design="20 x 100"><th scope="row">20 × 100</th><td class="n">1</td><td class="n">0.739 (0.679 to 0.794)</td><td class="n">0.311 (0.237 to 0.396)</td></tr><tr data-design="20 x 100"><th scope="row">20 × 100</th><td class="n">2</td><td class="n">0.663 (0.568 to 0.75)</td><td class="n">0.289 (0.215 to 0.371)</td></tr><tr data-design="20 x 100"><th scope="row">20 × 100</th><td class="n">3</td><td class="n">0.667 (0.597 to 0.734)</td><td class="n">0.267 (0.184 to 0.357)</td></tr><tr data-design="20 x 100"><th scope="row">20 × 100</th><td class="n">4</td><td class="n">0.704 (0.624 to 0.774)</td><td class="n">0.361 (0.279 to 0.441)</td></tr><tr data-design="20 x 100"><th scope="row">20 × 100</th><td class="n">5</td><td class="n">0.715 (0.631 to 0.787)</td><td class="n">0.259 (0.197 to 0.321)</td></tr><tr data-design="20 x 100"><th scope="row">20 × 100</th><td class="n">6</td><td class="n">0.671 (0.596 to 0.734)</td><td class="n">0.359 (0.287 to 0.427)</td></tr><tr data-design="20 x 100"><th scope="row">20 × 100</th><td class="n">7</td><td class="n">0.701 (0.632 to 0.766)</td><td class="n">0.391 (0.312 to 0.472)<b class="bad"> misses</b></td></tr><tr data-design="20 x 100"><th scope="row">20 × 100</th><td class="n">8</td><td class="n">0.685 (0.62 to 0.747)</td><td class="n">0.341 (0.282 to 0.4)</td></tr><tr data-design="20 x 100"><th scope="row">20 × 100</th><td class="n">9</td><td class="n">0.728 (0.663 to 0.786)</td><td class="n">0.289 (0.21 to 0.362)</td></tr><tr data-design="20 x 100"><th scope="row">20 × 100</th><td class="n">10</td><td class="n">0.716 (0.64 to 0.779)</td><td class="n">0.361 (0.289 to 0.439)</td></tr><tr data-design="50 x 100"><th scope="row">50 × 100</th><td class="n">1</td><td class="n">0.719 (0.678 to 0.759)</td><td class="n">0.275 (0.229 to 0.319)</td></tr><tr data-design="50 x 100"><th scope="row">50 × 100</th><td class="n">2</td><td class="n">0.729 (0.685 to 0.767)</td><td class="n">0.306 (0.253 to 0.359)</td></tr><tr data-design="50 x 100"><th scope="row">50 × 100</th><td class="n">3</td><td class="n">0.695 (0.648 to 0.738)</td><td class="n">0.314 (0.259 to 0.369)</td></tr><tr data-design="50 x 100"><th scope="row">50 × 100</th><td class="n">4</td><td class="n">0.72 (0.678 to 0.76)</td><td class="n">0.357 (0.296 to 0.414)</td></tr><tr data-design="50 x 100"><th scope="row">50 × 100</th><td class="n">5</td><td class="n">0.722 (0.683 to 0.758)</td><td class="n">0.307 (0.257 to 0.357)</td></tr><tr data-design="50 x 100"><th scope="row">50 × 100</th><td class="n">6</td><td class="n">0.685 (0.636 to 0.733)</td><td class="n">0.335 (0.288 to 0.383)</td></tr><tr data-design="50 x 100"><th scope="row">50 × 100</th><td class="n">7</td><td class="n">0.676 (0.626 to 0.725)</td><td class="n">0.297 (0.251 to 0.34)</td></tr><tr data-design="50 x 100"><th scope="row">50 × 100</th><td class="n">8</td><td class="n">0.689 (0.64 to 0.735)</td><td class="n">0.271 (0.229 to 0.311)</td></tr><tr data-design="50 x 100"><th scope="row">50 × 100</th><td class="n">9</td><td class="n">0.7 (0.659 to 0.738)</td><td class="n">0.305 (0.255 to 0.355)</td></tr><tr data-design="50 x 100"><th scope="row">50 × 100</th><td class="n">10</td><td class="n">0.669 (0.634 to 0.704)</td><td class="n">0.282 (0.243 to 0.323)</td></tr><tr data-design="20 x 300"><th scope="row">20 × 300</th><td class="n">1</td><td class="n">0.736 (0.653 to 0.806)</td><td class="n">0.29 (0.225 to 0.362)</td></tr><tr data-design="20 x 300"><th scope="row">20 × 300</th><td class="n">2</td><td class="n">0.712 (0.643 to 0.773)</td><td class="n">0.311 (0.256 to 0.367)</td></tr><tr data-design="20 x 300"><th scope="row">20 × 300</th><td class="n">3</td><td class="n">0.726 (0.668 to 0.779)</td><td class="n">0.335 (0.258 to 0.419)</td></tr><tr data-design="20 x 300"><th scope="row">20 × 300</th><td class="n">4</td><td class="n">0.665 (0.596 to 0.726)</td><td class="n">0.267 (0.224 to 0.311)</td></tr><tr data-design="20 x 300"><th scope="row">20 × 300</th><td class="n">5</td><td class="n">0.696 (0.643 to 0.748)</td><td class="n">0.331 (0.275 to 0.387)</td></tr><tr data-design="20 x 300"><th scope="row">20 × 300</th><td class="n">6</td><td class="n">0.69 (0.627 to 0.752)</td><td class="n">0.307 (0.245 to 0.375)</td></tr><tr data-design="20 x 300"><th scope="row">20 × 300</th><td class="n">7</td><td class="n">0.684 (0.619 to 0.743)</td><td class="n">0.253 (0.201 to 0.308)</td></tr><tr data-design="20 x 300"><th scope="row">20 × 300</th><td class="n">8</td><td class="n">0.681 (0.609 to 0.739)</td><td class="n">0.301 (0.243 to 0.365)</td></tr><tr data-design="20 x 300"><th scope="row">20 × 300</th><td class="n">9</td><td class="n">0.657 (0.599 to 0.713)</td><td class="n">0.276 (0.239 to 0.314)</td></tr><tr data-design="20 x 300"><th scope="row">20 × 300</th><td class="n">10</td><td class="n">0.682 (0.616 to 0.744)</td><td class="n">0.249 (0.197 to 0.304)</td></tr><tr data-design="50 x 300"><th scope="row">50 × 300</th><td class="n">1</td><td class="n">0.677 (0.631 to 0.719)</td><td class="n">0.306 (0.27 to 0.344)</td></tr><tr data-design="50 x 300"><th scope="row">50 × 300</th><td class="n">2</td><td class="n">0.696 (0.664 to 0.728)</td><td class="n">0.313 (0.279 to 0.347)</td></tr><tr data-design="50 x 300"><th scope="row">50 × 300</th><td class="n">3</td><td class="n">0.687 (0.644 to 0.725)</td><td class="n">0.283 (0.245 to 0.321)</td></tr><tr data-design="50 x 300"><th scope="row">50 × 300</th><td class="n">4</td><td class="n">0.704 (0.666 to 0.741)</td><td class="n">0.295 (0.262 to 0.327)</td></tr><tr data-design="50 x 300"><th scope="row">50 × 300</th><td class="n">5</td><td class="n">0.717 (0.668 to 0.76)</td><td class="n">0.29 (0.249 to 0.332)</td></tr><tr data-design="50 x 300"><th scope="row">50 × 300</th><td class="n">6</td><td class="n">0.712 (0.671 to 0.752)</td><td class="n">0.283 (0.248 to 0.318)</td></tr><tr data-design="50 x 300"><th scope="row">50 × 300</th><td class="n">7</td><td class="n">0.709 (0.661 to 0.753)</td><td class="n">0.311 (0.273 to 0.349)</td></tr><tr data-design="50 x 300"><th scope="row">50 × 300</th><td class="n">8</td><td class="n">0.719 (0.685 to 0.75)</td><td class="n">0.327 (0.294 to 0.359)</td></tr><tr data-design="50 x 300"><th scope="row">50 × 300</th><td class="n">9</td><td class="n">0.71 (0.671 to 0.748)</td><td class="n">0.305 (0.269 to 0.341)</td></tr><tr data-design="50 x 300"><th scope="row">50 × 300</th><td class="n">10</td><td class="n">0.704 (0.66 to 0.745)</td><td class="n">0.309 (0.275 to 0.346)</td></tr></tbody></table></div><div class="scroll" tabindex="0" role="region" aria-label="Every estimate and its interval, between-subject SDs"><table class="data" data-filter><caption><span>Every estimate and its interval, between-subject SDs</span></caption><thead><tr><th scope="col">Design</th><th scope="col" class="n">Data set</th><th scope="col" class="n" data-term="D">D</th><th scope="col" class="n" data-term="g">g</th></tr></thead><tbody><tr data-design="20 x 30"><th scope="row">20 × 30</th><td class="n">1</td><td class="n">0.445 (0.0382 to 0.968)</td><td class="n">0.353 (0.0142 to 0.969)</td></tr><tr data-design="20 x 30"><th scope="row">20 × 30</th><td class="n">2</td><td class="n">0.959 (0.519 to 1.63)</td><td class="n">0.859 (0.195 to 1.78)</td></tr><tr data-design="20 x 30"><th scope="row">20 × 30</th><td class="n">3</td><td class="n">0.471 (0.0367 to 1.03)</td><td class="n">0.525 (0.0221 to 1.48)</td></tr><tr data-design="20 x 30"><th scope="row">20 × 30</th><td class="n">4</td><td class="n">0.8 (0.301 to 1.47)</td><td class="n">0.384 (0.0162 to 1.18)</td></tr><tr data-design="20 x 30"><th scope="row">20 × 30</th><td class="n">5</td><td class="n">0.845 (0.335 to 1.49)</td><td class="n">0.291 (0.0136 to 1)</td></tr><tr data-design="20 x 30"><th scope="row">20 × 30</th><td class="n">6</td><td class="n">1.18 (0.693 to 1.98)<b class="bad"> misses</b></td><td class="n">0.372 (0.0167 to 1.07)</td></tr><tr data-design="20 x 30"><th scope="row">20 × 30</th><td class="n">7</td><td class="n">0.701 (0.265 to 1.28)</td><td class="n">0.168 (0.00749 to 0.628)</td></tr><tr data-design="20 x 30"><th scope="row">20 × 30</th><td class="n">8</td><td class="n">0.344 (0.0169 to 0.851)</td><td class="n">0.536 (0.0309 to 1.39)</td></tr><tr data-design="20 x 30"><th scope="row">20 × 30</th><td class="n">9</td><td class="n">0.43 (0.0373 to 0.967)</td><td class="n">0.929 (0.0896 to 1.97)</td></tr><tr data-design="20 x 30"><th scope="row">20 × 30</th><td class="n">10</td><td class="n">0.644 (0.133 to 1.22)</td><td class="n">0.196 (0.00892 to 0.771)</td></tr><tr data-design="50 x 30"><th scope="row">50 × 30</th><td class="n">1</td><td class="n">0.729 (0.465 to 1.06)</td><td class="n">0.265 (0.0127 to 0.784)</td></tr><tr data-design="50 x 30"><th scope="row">50 × 30</th><td class="n">2</td><td class="n">0.687 (0.428 to 1.02)</td><td class="n">0.355 (0.0168 to 1.02)</td></tr><tr data-design="50 x 30"><th scope="row">50 × 30</th><td class="n">3</td><td class="n">0.277 (0.0195 to 0.595)<b class="bad"> misses</b></td><td class="n">0.483 (0.0307 to 1.01)</td></tr><tr data-design="50 x 30"><th scope="row">50 × 30</th><td class="n">4</td><td class="n">0.845 (0.556 to 1.21)</td><td class="n">0.325 (0.0129 to 0.819)</td></tr><tr data-design="50 x 30"><th scope="row">50 × 30</th><td class="n">5</td><td class="n">0.586 (0.28 to 0.924)</td><td class="n">0.313 (0.0133 to 0.88)</td></tr><tr data-design="50 x 30"><th scope="row">50 × 30</th><td class="n">6</td><td class="n">0.395 (0.0442 to 0.743)</td><td class="n">0.724 (0.227 to 1.22)</td></tr><tr data-design="50 x 30"><th scope="row">50 × 30</th><td class="n">7</td><td class="n">0.489 (0.133 to 0.779)</td><td class="n">0.378 (0.0244 to 0.868)</td></tr><tr data-design="50 x 30"><th scope="row">50 × 30</th><td class="n">8</td><td class="n">0.505 (0.188 to 0.83)</td><td class="n">0.287 (0.0158 to 0.743)</td></tr><tr data-design="50 x 30"><th scope="row">50 × 30</th><td class="n">9</td><td class="n">0.458 (0.0749 to 0.787)</td><td class="n">0.553 (0.0513 to 1.11)</td></tr><tr data-design="50 x 30"><th scope="row">50 × 30</th><td class="n">10</td><td class="n">0.551 (0.238 to 0.851)</td><td class="n">0.241 (0.0109 to 0.724)</td></tr><tr data-design="20 x 100"><th scope="row">20 × 100</th><td class="n">1</td><td class="n">0.562 (0.338 to 0.889)</td><td class="n">0.562 (0.148 to 1.04)</td></tr><tr data-design="20 x 100"><th scope="row">20 × 100</th><td class="n">2</td><td class="n">0.794 (0.537 to 1.25)</td><td class="n">0.583 (0.251 to 1.02)</td></tr><tr data-design="20 x 100"><th scope="row">20 × 100</th><td class="n">3</td><td class="n">0.576 (0.345 to 0.919)</td><td class="n">0.787 (0.454 to 1.27)</td></tr><tr data-design="20 x 100"><th scope="row">20 × 100</th><td class="n">4</td><td class="n">0.731 (0.476 to 1.13)</td><td class="n">0.507 (0.0975 to 0.985)</td></tr><tr data-design="20 x 100"><th scope="row">20 × 100</th><td class="n">5</td><td class="n">0.766 (0.489 to 1.21)</td><td class="n">0.356 (0.0229 to 0.792)</td></tr><tr data-design="20 x 100"><th scope="row">20 × 100</th><td class="n">6</td><td class="n">0.601 (0.372 to 0.945)</td><td class="n">0.397 (0.0359 to 0.824)</td></tr><tr data-design="20 x 100"><th scope="row">20 × 100</th><td class="n">7</td><td class="n">0.621 (0.384 to 0.975)</td><td class="n">0.522 (0.158 to 0.971)</td></tr><tr data-design="20 x 100"><th scope="row">20 × 100</th><td class="n">8</td><td class="n">0.544 (0.313 to 0.872)</td><td class="n">0.241 (0.0135 to 0.641)</td></tr><tr data-design="20 x 100"><th scope="row">20 × 100</th><td class="n">9</td><td class="n">0.594 (0.372 to 0.953)</td><td class="n">0.486 (0.0553 to 1.11)</td></tr><tr data-design="20 x 100"><th scope="row">20 × 100</th><td class="n">10</td><td class="n">0.657 (0.417 to 1.02)</td><td class="n">0.466 (0.141 to 0.873)</td></tr><tr data-design="50 x 100"><th scope="row">50 × 100</th><td class="n">1</td><td class="n">0.612 (0.461 to 0.812)</td><td class="n">0.459 (0.143 to 0.756)</td></tr><tr data-design="50 x 100"><th scope="row">50 × 100</th><td class="n">2</td><td class="n">0.636 (0.477 to 0.844)</td><td class="n">0.632 (0.373 to 0.95)</td></tr><tr data-design="50 x 100"><th scope="row">50 × 100</th><td class="n">3</td><td class="n">0.61 (0.458 to 0.809)</td><td class="n">0.718 (0.489 to 1.02)</td></tr><tr data-design="50 x 100"><th scope="row">50 × 100</th><td class="n">4</td><td class="n">0.639 (0.481 to 0.846)</td><td class="n">0.641 (0.391 to 0.974)</td></tr><tr data-design="50 x 100"><th scope="row">50 × 100</th><td class="n">5</td><td class="n">0.56 (0.413 to 0.757)</td><td class="n">0.566 (0.331 to 0.834)</td></tr><tr data-design="50 x 100"><th scope="row">50 × 100</th><td class="n">6</td><td class="n">0.704 (0.531 to 0.93)</td><td class="n">0.512 (0.297 to 0.749)</td></tr><tr data-design="50 x 100"><th scope="row">50 × 100</th><td class="n">7</td><td class="n">0.728 (0.565 to 0.959)</td><td class="n">0.497 (0.282 to 0.757)</td></tr><tr data-design="50 x 100"><th scope="row">50 × 100</th><td class="n">8</td><td class="n">0.703 (0.542 to 0.901)</td><td class="n">0.426 (0.177 to 0.696)</td></tr><tr data-design="50 x 100"><th scope="row">50 × 100</th><td class="n">9</td><td class="n">0.572 (0.429 to 0.764)</td><td class="n">0.624 (0.412 to 0.881)</td></tr><tr data-design="50 x 100"><th scope="row">50 × 100</th><td class="n">10</td><td class="n">0.44 (0.311 to 0.606)</td><td class="n">0.428 (0.183 to 0.676)</td></tr><tr data-design="20 x 300"><th scope="row">20 × 300</th><td class="n">1</td><td class="n">0.797 (0.57 to 1.18)</td><td class="n">0.631 (0.419 to 0.966)</td></tr><tr data-design="20 x 300"><th scope="row">20 × 300</th><td class="n">2</td><td class="n">0.674 (0.484 to 0.994)</td><td class="n">0.438 (0.221 to 0.726)</td></tr><tr data-design="20 x 300"><th scope="row">20 × 300</th><td class="n">3</td><td class="n">0.596 (0.415 to 0.89)</td><td class="n">0.711 (0.465 to 1.13)</td></tr><tr data-design="20 x 300"><th scope="row">20 × 300</th><td class="n">4</td><td class="n">0.608 (0.43 to 0.882)</td><td class="n">0.371 (0.159 to 0.64)</td></tr><tr data-design="20 x 300"><th scope="row">20 × 300</th><td class="n">5</td><td class="n">0.513 (0.353 to 0.771)</td><td class="n">0.464 (0.282 to 0.751)</td></tr><tr data-design="20 x 300"><th scope="row">20 × 300</th><td class="n">6</td><td class="n">0.612 (0.433 to 0.918)</td><td class="n">0.543 (0.332 to 0.895)</td></tr><tr data-design="20 x 300"><th scope="row">20 × 300</th><td class="n">7</td><td class="n">0.614 (0.435 to 0.93)</td><td class="n">0.517 (0.299 to 0.847)</td></tr><tr data-design="20 x 300"><th scope="row">20 × 300</th><td class="n">8</td><td class="n">0.645 (0.445 to 0.94)</td><td class="n">0.559 (0.361 to 0.868)</td></tr><tr data-design="20 x 300"><th scope="row">20 × 300</th><td class="n">9</td><td class="n">0.52 (0.36 to 0.774)</td><td class="n">0.277 (0.036 to 0.526)</td></tr><tr data-design="20 x 300"><th scope="row">20 × 300</th><td class="n">10</td><td class="n">0.646 (0.459 to 0.954)</td><td class="n">0.523 (0.308 to 0.855)</td></tr><tr data-design="50 x 300"><th scope="row">50 × 300</th><td class="n">1</td><td class="n">0.719 (0.583 to 0.912)</td><td class="n">0.535 (0.406 to 0.706)</td></tr><tr data-design="50 x 300"><th scope="row">50 × 300</th><td class="n">2</td><td class="n">0.506 (0.402 to 0.652)</td><td class="n">0.452 (0.324 to 0.618)</td></tr><tr data-design="50 x 300"><th scope="row">50 × 300</th><td class="n">3</td><td class="n">0.656 (0.532 to 0.832)</td><td class="n">0.569 (0.419 to 0.761)</td></tr><tr data-design="50 x 300"><th scope="row">50 × 300</th><td class="n">4</td><td class="n">0.592 (0.475 to 0.751)</td><td class="n">0.449 (0.323 to 0.614)</td></tr><tr data-design="50 x 300"><th scope="row">50 × 300</th><td class="n">5</td><td class="n">0.779 (0.63 to 0.98)<b class="bad"> misses</b></td><td class="n">0.565 (0.43 to 0.759)</td></tr><tr data-design="50 x 300"><th scope="row">50 × 300</th><td class="n">6</td><td class="n">0.678 (0.545 to 0.859)</td><td class="n">0.499 (0.363 to 0.675)</td></tr><tr data-design="50 x 300"><th scope="row">50 × 300</th><td class="n">7</td><td class="n">0.711 (0.578 to 0.892)</td><td class="n">0.534 (0.389 to 0.72)</td></tr><tr data-design="50 x 300"><th scope="row">50 × 300</th><td class="n">8</td><td class="n">0.535 (0.425 to 0.684)</td><td class="n">0.393 (0.275 to 0.544)</td></tr><tr data-design="50 x 300"><th scope="row">50 × 300</th><td class="n">9</td><td class="n">0.629 (0.501 to 0.799)</td><td class="n">0.501 (0.384 to 0.664)</td></tr><tr data-design="50 x 300"><th scope="row">50 × 300</th><td class="n">10</td><td class="n">0.726 (0.588 to 0.906)</td><td class="n">0.507 (0.37 to 0.687)</td></tr></tbody></table></div></details></section><section class="panel" aria-labelledby="people"><h3 id="people">Can I measure individual people?</h3><p class="note">Correlation of estimated with true values in a typical single study. Labels: good from 0.9, adequate from 0.8, limited from 0.7.</p><div class="scroll" tabindex="0" role="region" aria-label="Median correlation, by parameter and design"><table class="matrix" data-filter><caption><span>Median correlation, by parameter and design</span></caption><thead><tr><td></td><th scope="col" data-design="20 x 30">20 × 30</th><th scope="col" data-design="50 x 30">50 × 30</th><th scope="col" data-design="20 x 100">20 × 100</th><th scope="col" data-design="50 x 100">50 × 100</th><th scope="col" data-design="20 x 300">20 × 300</th><th scope="col" data-design="50 x 300">50 × 300</th></tr></thead><tbody><tr data-terms="D"><th scope="row">D</th><td class="step2"><b>0.701</b><span>limited</span></td><td class="step1"><b>0.675</b><span>not recommended</span></td><td class="step3"><b>0.893</b><span>adequate</span></td><td class="step3"><b>0.863</b><span>adequate</span></td><td class="step4"><b>0.952</b><span>good</span></td><td class="step4"><b>0.957</b><span>good</span></td></tr><tr data-terms="g"><th scope="row">g</th><td class="step1"><b>0.436</b><span>not recommended</span></td><td class="step1"><b>0.48</b><span>not recommended</span></td><td class="step1"><b>0.679</b><span>not recommended</span></td><td class="step2"><b>0.734</b><span>limited</span></td><td class="step3"><b>0.848</b><span>adequate</span></td><td class="step3"><b>0.832</b><span>adequate</span></td></tr></tbody></table></div><p class="note">The labels hold for the between-subject SDs this plan simulates on the link scale (D 0.6, g 0.5); a population that differs less between subjects is measured less well by the same design. They are reported and do not count for the verdict.</p></section><section class="panel" aria-labelledby="pairs"><h3 id="pairs">Can I detect correlations between parameters?</h3><p class="note">Share of 10 simulated studies whose interval excludes zero. For a true correlation of zero this is the false-positive rate, which should be low. The shares are reported and do not count for the verdict.</p><div class="scroll" tabindex="0" role="region" aria-label="Detection rate, by pair of parameters and design"><table class="matrix" data-filter><caption><span>Detection rate, by pair of parameters and design</span></caption><thead><tr><td></td><th scope="col" data-design="20 x 30">20 × 30</th><th scope="col" data-design="50 x 30">50 × 30</th><th scope="col" data-design="20 x 100">20 × 100</th><th scope="col" data-design="50 x 100">50 × 100</th><th scope="col" data-design="20 x 300">20 × 300</th><th scope="col" data-design="50 x 300">50 × 300</th></tr></thead><tbody><tr data-terms="D g"><th scope="row">D – g</th><td class="step0"><b>0%</b><span>false positives</span></td><td class="step0"><b>0%</b><span>false positives</span></td><td class="step0"><b>0%</b><span>false positives</span></td><td class="step0"><b>0%</b><span>false positives</span></td><td class="step0"><b>0%</b><span>false positives</span></td><td class="step0"><b>0%</b><span>false positives</span></td></tr></tbody></table></div></section><section class="panel" aria-labelledby="change"><h3 id="change">How the results change with the design</h3><p class="note">Each point summarises the data sets of one design.</p><div id="change-controls" class="scripted"></div><div id="change-legend" class="legend scripted"></div><div id="change-plots" class="facets scripted"></div><p id="change-note" class="note scripted"></p><details class="plain" id="table-recovery"><summary><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span><span>Table: Recovery by design (36 rows)</span></summary><div class="scroll" tabindex="0" role="region" aria-label="Recovery by design"><table class="data" data-filter><caption><span>Recovery by design. Values in brackets are Monte Carlo standard errors.</span></caption><thead><tr><th scope="col">Design</th><th scope="col">Estimate</th><th scope="col">Parameter</th><th scope="col" class="n" data-metric="n_replications" data-off>Data sets</th><th scope="col" class="n" data-metric="bias">Bias</th><th scope="col" class="n" data-metric="rmse">Error (RMSE)</th><th scope="col" class="n" data-metric="coverage">95% coverage</th><th scope="col" class="n" data-metric="coverage_50" data-off>Coverage, half</th><th scope="col" class="n" data-metric="ci_width">Interval width</th><th scope="col" class="n" data-metric="r" data-off>r</th><th scope="col" class="n" data-metric="r_low" data-off>r, lower limit</th><th scope="col" class="n" data-metric="r_high" data-off>r, upper limit</th><th scope="col" class="n" data-metric="r_median">Median r</th></tr></thead><tbody><tr data-design="20 x 30" data-terms="D" data-level="population"><th scope="row">20 × 30</th><td>Population means</td><td>D</td><td class="n">10</td><td class="n">0.00278 (0.0164)</td><td class="n">0.0493</td><td class="n">0.9 (0.118)</td><td class="n">0.5 (0.158)</td><td class="n">0.18</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="20 x 30" data-terms="g" data-level="population"><th scope="row">20 × 30</th><td>Population means</td><td>g</td><td class="n">10</td><td class="n">0.00732 (0.0245)</td><td class="n">0.074</td><td class="n">0.8 (0.137)</td><td class="n">0.3 (0.149)</td><td class="n">0.216</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="20 x 30" data-terms="D" data-level="sd"><th scope="row">20 × 30</th><td>Between-subject SDs</td><td>D</td><td class="n">10</td><td class="n">0.0821 (0.0848)</td><td class="n">0.267</td><td class="n">0.9 (0.118)</td><td class="n">0.4 (0.156)</td><td class="n">1.05</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="20 x 30" data-terms="g" data-level="sd"><th scope="row">20 × 30</th><td>Between-subject SDs</td><td>g</td><td class="n">10</td><td class="n">-0.0389 (0.0815)</td><td class="n">0.248</td><td class="n">1 (0.0874)</td><td class="n">0.5 (0.158)</td><td class="n">1.18</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="20 x 30" data-terms="D" data-level="subject"><th scope="row">20 × 30</th><td>Individual subjects</td><td>D</td><td class="n">10</td><td class="n">–</td><td class="n">0.0972</td><td class="n">0.945 (0.106)</td><td class="n">–</td><td class="n">–</td><td class="n">0.709</td><td class="n">0.626</td><td class="n">0.776</td><td class="n">0.701</td></tr><tr data-design="20 x 30" data-terms="g" data-level="subject"><th scope="row">20 × 30</th><td>Individual subjects</td><td>g</td><td class="n">10</td><td class="n">–</td><td class="n">0.106</td><td class="n">0.915 (0.114)</td><td class="n">–</td><td class="n">–</td><td class="n">0.466</td><td class="n">0.34</td><td class="n">0.575</td><td class="n">0.436</td></tr><tr data-design="50 x 30" data-terms="D" data-level="population"><th scope="row">50 × 30</th><td>Population means</td><td>D</td><td class="n">10</td><td class="n">0.00197 (0.00785)</td><td class="n">0.0236</td><td class="n">1 (0.0874)</td><td class="n">0.4 (0.156)</td><td class="n">0.101</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="50 x 30" data-terms="g" data-level="population"><th scope="row">50 × 30</th><td>Population means</td><td>g</td><td class="n">10</td><td class="n">0.0243 (0.0108)</td><td class="n">0.0404</td><td class="n">0.9 (0.118)</td><td class="n">0.4 (0.156)</td><td class="n">0.139</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="50 x 30" data-terms="D" data-level="sd"><th scope="row">50 × 30</th><td>Between-subject SDs</td><td>D</td><td class="n">10</td><td class="n">-0.0479 (0.0529)</td><td class="n">0.166</td><td class="n">0.9 (0.118)</td><td class="n">0.4 (0.156)</td><td class="n">0.637</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="50 x 30" data-terms="g" data-level="sd"><th scope="row">50 × 30</th><td>Between-subject SDs</td><td>g</td><td class="n">10</td><td class="n">-0.108 (0.048)</td><td class="n">0.18</td><td class="n">1 (0.0874)</td><td class="n">0.4 (0.156)</td><td class="n">0.877</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="50 x 30" data-terms="D" data-level="subject"><th scope="row">50 × 30</th><td>Individual subjects</td><td>D</td><td class="n">10</td><td class="n">–</td><td class="n">0.0933</td><td class="n">0.926 (0.111)</td><td class="n">–</td><td class="n">–</td><td class="n">0.664</td><td class="n">0.61</td><td class="n">0.712</td><td class="n">0.675</td></tr><tr data-design="50 x 30" data-terms="g" data-level="subject"><th scope="row">50 × 30</th><td>Individual subjects</td><td>g</td><td class="n">10</td><td class="n">–</td><td class="n">0.0975</td><td class="n">0.95 (0.105)</td><td class="n">–</td><td class="n">–</td><td class="n">0.479</td><td class="n">0.407</td><td class="n">0.546</td><td class="n">0.48</td></tr><tr data-design="20 x 100" data-terms="D" data-level="population"><th scope="row">20 × 100</th><td>Population means</td><td>D</td><td class="n">10</td><td class="n">-0.00114 (0.00841)</td><td class="n">0.0253</td><td class="n">1 (0.0874)</td><td class="n">0.5 (0.158)</td><td class="n">0.14</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="20 x 100" data-terms="g" data-level="population"><th scope="row">20 × 100</th><td>Population means</td><td>g</td><td class="n">10</td><td class="n">0.0227 (0.0145)</td><td class="n">0.0489</td><td class="n">0.9 (0.118)</td><td class="n">0.3 (0.149)</td><td class="n">0.15</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="20 x 100" data-terms="D" data-level="sd"><th scope="row">20 × 100</th><td>Between-subject SDs</td><td>D</td><td class="n">10</td><td class="n">0.0446 (0.0282)</td><td class="n">0.0956</td><td class="n">1 (0.0874)</td><td class="n">0.7 (0.149)</td><td class="n">0.612</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="20 x 100" data-terms="g" data-level="sd"><th scope="row">20 × 100</th><td>Between-subject SDs</td><td>g</td><td class="n">10</td><td class="n">-0.0092 (0.0463)</td><td class="n">0.139</td><td class="n">1 (0.0874)</td><td class="n">0.7 (0.149)</td><td class="n">0.815</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="20 x 100" data-terms="D" data-level="subject"><th scope="row">20 × 100</th><td>Individual subjects</td><td>D</td><td class="n">10</td><td class="n">–</td><td class="n">0.0628</td><td class="n">0.955 (0.103)</td><td class="n">–</td><td class="n">–</td><td class="n">0.886</td><td class="n">0.849</td><td class="n">0.915</td><td class="n">0.893</td></tr><tr data-design="20 x 100" data-terms="g" data-level="subject"><th scope="row">20 × 100</th><td>Individual subjects</td><td>g</td><td class="n">10</td><td class="n">–</td><td class="n">0.0867</td><td class="n">0.92 (0.113)</td><td class="n">–</td><td class="n">–</td><td class="n">0.669</td><td class="n">0.577</td><td class="n">0.744</td><td class="n">0.679</td></tr><tr data-design="50 x 100" data-terms="D" data-level="population"><th scope="row">50 × 100</th><td>Population means</td><td>D</td><td class="n">10</td><td class="n">0.000532 (0.00659)</td><td class="n">0.0198</td><td class="n">1 (0.0874)</td><td class="n">0.4 (0.156)</td><td class="n">0.085</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="50 x 100" data-terms="g" data-level="population"><th scope="row">50 × 100</th><td>Population means</td><td>g</td><td class="n">10</td><td class="n">0.00495 (0.00834)</td><td class="n">0.0255</td><td class="n">1 (0.0874)</td><td class="n">0.5 (0.158)</td><td class="n">0.0969</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="50 x 100" data-terms="D" data-level="sd"><th scope="row">50 × 100</th><td>Between-subject SDs</td><td>D</td><td class="n">10</td><td class="n">0.0202 (0.0268)</td><td class="n">0.083</td><td class="n">1 (0.0874)</td><td class="n">0.6 (0.156)</td><td class="n">0.356</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="50 x 100" data-terms="g" data-level="sd"><th scope="row">50 × 100</th><td>Between-subject SDs</td><td>g</td><td class="n">10</td><td class="n">0.0505 (0.0319)</td><td class="n">0.108</td><td class="n">1 (0.0874)</td><td class="n">0.6 (0.156)</td><td class="n">0.521</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="50 x 100" data-terms="D" data-level="subject"><th scope="row">50 × 100</th><td>Individual subjects</td><td>D</td><td class="n">10</td><td class="n">–</td><td class="n">0.0615</td><td class="n">0.954 (0.103)</td><td class="n">–</td><td class="n">–</td><td class="n">0.866</td><td class="n">0.842</td><td class="n">0.887</td><td class="n">0.863</td></tr><tr data-design="50 x 100" data-terms="g" data-level="subject"><th scope="row">50 × 100</th><td>Individual subjects</td><td>g</td><td class="n">10</td><td class="n">–</td><td class="n">0.0724</td><td class="n">0.972 (0.0976)</td><td class="n">–</td><td class="n">–</td><td class="n">0.732</td><td class="n">0.688</td><td class="n">0.771</td><td class="n">0.734</td></tr><tr data-design="20 x 300" data-terms="D" data-level="population"><th scope="row">20 × 300</th><td>Population means</td><td>D</td><td class="n">10</td><td class="n">-0.00716 (0.00801)</td><td class="n">0.0251</td><td class="n">1 (0.0874)</td><td class="n">0.6 (0.156)</td><td class="n">0.125</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="20 x 300" data-terms="g" data-level="population"><th scope="row">20 × 300</th><td>Population means</td><td>g</td><td class="n">10</td><td class="n">-0.00798 (0.00955)</td><td class="n">0.0297</td><td class="n">1 (0.0874)</td><td class="n">0.4 (0.156)</td><td class="n">0.115</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="20 x 300" data-terms="D" data-level="sd"><th scope="row">20 × 300</th><td>Between-subject SDs</td><td>D</td><td class="n">10</td><td class="n">0.0224 (0.0254)</td><td class="n">0.0793</td><td class="n">1 (0.0874)</td><td class="n">0.7 (0.149)</td><td class="n">0.485</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="20 x 300" data-terms="g" data-level="sd"><th scope="row">20 × 300</th><td>Between-subject SDs</td><td>g</td><td class="n">10</td><td class="n">0.00353 (0.0393)</td><td class="n">0.118</td><td class="n">1 (0.0874)</td><td class="n">0.6 (0.156)</td><td class="n">0.532</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="20 x 300" data-terms="D" data-level="subject"><th scope="row">20 × 300</th><td>Individual subjects</td><td>D</td><td class="n">10</td><td class="n">–</td><td class="n">0.0374</td><td class="n">0.975 (0.0966)</td><td class="n">–</td><td class="n">–</td><td class="n">0.954</td><td class="n">0.939</td><td class="n">0.966</td><td class="n">0.952</td></tr><tr data-design="20 x 300" data-terms="g" data-level="subject"><th scope="row">20 × 300</th><td>Individual subjects</td><td>g</td><td class="n">10</td><td class="n">–</td><td class="n">0.0519</td><td class="n">0.945 (0.106)</td><td class="n">–</td><td class="n">–</td><td class="n">0.85</td><td class="n">0.803</td><td class="n">0.887</td><td class="n">0.848</td></tr><tr data-design="50 x 300" data-terms="D" data-level="population"><th scope="row">50 × 300</th><td>Population means</td><td>D</td><td class="n">10</td><td class="n">0.00365 (0.00423)</td><td class="n">0.0132</td><td class="n">1 (0.0874)</td><td class="n">0.7 (0.149)</td><td class="n">0.0801</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="50 x 300" data-terms="g" data-level="population"><th scope="row">50 × 300</th><td>Population means</td><td>g</td><td class="n">10</td><td class="n">0.00215 (0.00445)</td><td class="n">0.0135</td><td class="n">1 (0.0874)</td><td class="n">0.6 (0.156)</td><td class="n">0.072</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="50 x 300" data-terms="D" data-level="sd"><th scope="row">50 × 300</th><td>Between-subject SDs</td><td>D</td><td class="n">10</td><td class="n">0.0533 (0.0278)</td><td class="n">0.0989</td><td class="n">0.9 (0.118)</td><td class="n">0.2 (0.137)</td><td class="n">0.301</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="50 x 300" data-terms="g" data-level="sd"><th scope="row">50 × 300</th><td>Between-subject SDs</td><td>g</td><td class="n">10</td><td class="n">0.00042 (0.0176)</td><td class="n">0.0528</td><td class="n">1 (0.0874)</td><td class="n">0.6 (0.156)</td><td class="n">0.306</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr><tr data-design="50 x 300" data-terms="D" data-level="subject"><th scope="row">50 × 300</th><td>Individual subjects</td><td>D</td><td class="n">10</td><td class="n">–</td><td class="n">0.0375</td><td class="n">0.956 (0.103)</td><td class="n">–</td><td class="n">–</td><td class="n">0.956</td><td class="n">0.947</td><td class="n">0.963</td><td class="n">0.957</td></tr><tr data-design="50 x 300" data-terms="g" data-level="subject"><th scope="row">50 × 300</th><td>Individual subjects</td><td>g</td><td class="n">10</td><td class="n">–</td><td class="n">0.0577</td><td class="n">0.944 (0.106)</td><td class="n">–</td><td class="n">–</td><td class="n">0.842</td><td class="n">0.813</td><td class="n">0.866</td><td class="n">0.832</td></tr></tbody></table></div><details class="plain"><summary><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span><span>What the numbers are</span></summary><dl class="kv wide"><div><dt>Data sets <code>n_<wbr>replications</code></dt><dd>simulated data sets of the design</dd></div><div><dt>Bias <code>bias</code></dt><dd>mean difference between estimate and true value</dd></div><div><dt>Error (RMSE) <code>rmse</code></dt><dd>typical size of the difference between estimate and true value</dd></div><div><dt>95% coverage <code>coverage</code></dt><dd>share of 95% intervals that contain the true value</dd></div><div><dt>Coverage, half <code>coverage_<wbr>50</code></dt><dd>share of the inner half intervals that contain the true value</dd></div><div><dt>Interval width <code>ci_<wbr>width</code></dt><dd>mean width of the 95% interval</dd></div><div><dt>r <code>r</code></dt><dd>correlation of estimated with true subject values, over all fits</dd></div><div><dt>r, lower limit <code>r_<wbr>low</code></dt><dd>lower limit of the interval for r</dd></div><div><dt>r, upper limit <code>r_<wbr>high</code></dt><dd>upper limit of the interval for r</dd></div><div><dt>Median r <code>r_<wbr>median</code></dt><dd>correlation of estimated with true subject values in a typical single study</dd></div></dl></details></details></section><section class="panel" aria-labelledby="sampler"><h3 id="sampler">Does the sampler work reliably?</h3><p class="note">Each square is one fit.</p><div class="legend"><span><i class="square passed"></i>passed</span><span><i class="square low"></i>only the effective sample size is low</span><span><i class="square failed"></i>failed (Rhat or divergences)</span></div><div class="units"><div data-design="20 x 30"><div class="design">20 × 30</div><div class="squares" role="img" aria-label="20 × 30: 10 of 10 passed"><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i></div><p class="note">10 of 10 passed, 17.9 s per fit</p></div><div data-design="50 x 30"><div class="design">50 × 30</div><div class="squares" role="img" aria-label="50 × 30: 10 of 10 passed"><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i></div><p class="note">10 of 10 passed, 51.3 s per fit</p></div><div data-design="20 x 100"><div class="design">20 × 100</div><div class="squares" role="img" aria-label="20 × 100: 10 of 10 passed"><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i></div><p class="note">10 of 10 passed, 54 s per fit</p></div><div data-design="50 x 100"><div class="design">50 × 100</div><div class="squares" role="img" aria-label="50 × 100: 10 of 10 passed"><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i></div><p class="note">10 of 10 passed, 134 s per fit</p></div><div data-design="20 x 300"><div class="design">20 × 300</div><div class="squares" role="img" aria-label="20 × 300: 10 of 10 passed"><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i></div><p class="note">10 of 10 passed, 177 s per fit</p></div><div data-design="50 x 300"><div class="design">50 × 300</div><div class="squares" role="img" aria-label="50 × 300: 7 of 10 passed, 3 low ESS"><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="passed"></i><i class="low"></i><i class="low"></i><i class="low"></i></div><p class="note">7 of 10 passed, 3 low ESS, 489 s per fit</p></div></div><details class="plain" id="table-computation"><summary><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span><span>Table: Convergence by design (6 rows)</span></summary><div class="scroll" tabindex="0" role="region" aria-label="Convergence by design"><table class="data" data-filter><caption><span>Convergence by design. Values in brackets are Monte Carlo standard errors.</span></caption><thead><tr><th scope="col">Design</th><th scope="col" class="n" data-metric="n_cells">Fits</th><th scope="col" class="n" data-metric="n_converged">Passed all checks</th><th scope="col" class="n" data-metric="pass_rate" data-off>Pass rate</th><th scope="col" class="n" data-metric="max_rhat">Largest Rhat</th><th scope="col" class="n" data-metric="min_ess_bulk">Smallest bulk ESS</th><th scope="col" class="n" data-metric="min_ess_tail" data-off>Smallest tail ESS</th><th scope="col" class="n" data-metric="n_divergent">Divergences</th><th scope="col" class="n" data-metric="median_fit_seconds">Seconds per fit</th><th scope="col" class="n" data-metric="n_failed_rhat_divergent">Failed</th><th scope="col" class="n" data-metric="n_low_ess_only">Low ESS only</th></tr></thead><tbody><tr data-design="20 x 30"><th scope="row">20 × 30</th><td class="n">10</td><td class="n">10</td><td class="n">1 (0.0874)</td><td class="n">1.01</td><td class="n">777</td><td class="n">860</td><td class="n">0</td><td class="n">17.9</td><td class="n">0</td><td class="n">0</td></tr><tr data-design="50 x 30"><th scope="row">50 × 30</th><td class="n">10</td><td class="n">10</td><td class="n">1 (0.0874)</td><td class="n">1.01</td><td class="n">681</td><td class="n">433</td><td class="n">0</td><td class="n">51.3</td><td class="n">0</td><td class="n">0</td></tr><tr data-design="20 x 100"><th scope="row">20 × 100</th><td class="n">10</td><td class="n">10</td><td class="n">1 (0.0874)</td><td class="n">1.01</td><td class="n">673</td><td class="n">819</td><td class="n">0</td><td class="n">54</td><td class="n">0</td><td class="n">0</td></tr><tr data-design="50 x 100"><th scope="row">50 × 100</th><td class="n">10</td><td class="n">10</td><td class="n">1 (0.0874)</td><td class="n">1.01</td><td class="n">770</td><td class="n">975</td><td class="n">0</td><td class="n">134</td><td class="n">0</td><td class="n">0</td></tr><tr data-design="20 x 300"><th scope="row">20 × 300</th><td class="n">10</td><td class="n">10</td><td class="n">1 (0.0874)</td><td class="n">1.01</td><td class="n">501</td><td class="n">568</td><td class="n">0</td><td class="n">177</td><td class="n">0</td><td class="n">0</td></tr><tr data-design="50 x 300"><th scope="row">50 × 300</th><td class="n">10</td><td class="n">7</td><td class="n">0.7 (0.149)</td><td class="n">1.01</td><td class="n">289</td><td class="n">595</td><td class="n">0</td><td class="n">489</td><td class="n">0</td><td class="n">3</td></tr></tbody></table></div><details class="plain"><summary><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span><span>What the numbers are</span></summary><dl class="kv wide"><div><dt>Fits <code>n_<wbr>cells</code></dt><dd>number of fits</dd></div><div><dt>Passed all checks <code>n_<wbr>converged</code></dt><dd>fits that passed every convergence check</dd></div><div><dt>Pass rate <code>pass_<wbr>rate</code></dt><dd>share of fits that passed every convergence check</dd></div><div><dt>Largest Rhat <code>max_<wbr>rhat</code></dt><dd>over the fits of the design</dd></div><div><dt>Smallest bulk ESS <code>min_<wbr>ess_<wbr>bulk</code></dt><dd>effective sample size</dd></div><div><dt>Smallest tail ESS <code>min_<wbr>ess_<wbr>tail</code></dt><dd>effective sample size</dd></div><div><dt>Divergences <code>n_<wbr>divergent</code></dt><dd>divergent transitions</dd></div><div><dt>Seconds per fit <code>median_<wbr>fit_<wbr>seconds</code></dt><dd>median</dd></div><div><dt>Failed <code>n_<wbr>failed_<wbr>rhat_<wbr>divergent</code></dt><dd>fits over the Rhat or divergence limit, and data sets without a fit</dd></div><div><dt>Low ESS only <code>n_<wbr>low_<wbr>ess_<wbr>only</code></dt><dd>fits whose only problem is a low effective sample size</dd></div></dl></details></details></section><section class="panel" aria-labelledby="more"><h3 id="more">More results</h3><p class="note">The remaining numbers of the card.</p><details class="plain" id="table-correlations"><summary><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span><span>Table: Correlations between parameters by design (6 rows)</span></summary><div class="scroll" tabindex="0" role="region" aria-label="Correlations between parameters by design"><table class="data" data-filter><caption><span>Correlations between parameters by design. Values in brackets are Monte Carlo standard errors.</span></caption><thead><tr><th scope="col">Design</th><th scope="col">Parameter</th><th scope="col" class="n" data-metric="n_replications" data-off>Data sets</th><th scope="col" class="n" data-metric="true_value">True value</th><th scope="col" class="n" data-metric="mean_estimate">Mean estimate</th><th scope="col" class="n" data-metric="bias">Bias</th><th scope="col" class="n" data-metric="rmse">Error (RMSE)</th><th scope="col" class="n" data-metric="coverage">95% coverage</th><th scope="col" class="n" data-metric="ci_width">Interval width</th><th scope="col" class="n" data-metric="z_mean">Mean z</th><th scope="col" class="n" data-metric="false_positive_rate">False positives</th></tr></thead><tbody><tr data-design="20 x 30" data-terms="D g"><th scope="row">20 × 30</th><td>D – g</td><td class="n">10</td><td class="n">0</td><td class="n">-0.00574</td><td class="n">-0.00574 (0.0642)</td><td class="n">0.193</td><td class="n">1 (0.0874)</td><td class="n">1.52</td><td class="n">-0.0212 (0.135)</td><td class="n">0 (0.0874)</td></tr><tr data-design="50 x 30" data-terms="D g"><th scope="row">50 × 30</th><td>D – g</td><td class="n">10</td><td class="n">0</td><td class="n">-0.0525</td><td class="n">-0.0525 (0.0704)</td><td class="n">0.218</td><td class="n">1 (0.0874)</td><td class="n">1.48</td><td class="n">-0.0987 (0.153)</td><td class="n">0 (0.0874)</td></tr><tr data-design="20 x 100" data-terms="D g"><th scope="row">20 × 100</th><td>D – g</td><td class="n">10</td><td class="n">0</td><td class="n">0.0506</td><td class="n">0.0506 (0.0761)</td><td class="n">0.234</td><td class="n">1 (0.0874)</td><td class="n">1.21</td><td class="n">0.188 (0.238)</td><td class="n">0 (0.0874)</td></tr><tr data-design="50 x 100" data-terms="D g"><th scope="row">50 × 100</th><td>D – g</td><td class="n">10</td><td class="n">0</td><td class="n">-0.0417</td><td class="n">-0.0417 (0.0624)</td><td class="n">0.192</td><td class="n">1 (0.0874)</td><td class="n">0.861</td><td class="n">-0.202 (0.268)</td><td class="n">0 (0.0874)</td></tr><tr data-design="20 x 300" data-terms="D g"><th scope="row">20 × 300</th><td>D – g</td><td class="n">10</td><td class="n">0</td><td class="n">0.00365</td><td class="n">0.00365 (0.0344)</td><td class="n">0.103</td><td class="n">1 (0.0874)</td><td class="n">0.979</td><td class="n">0.00868 (0.129)</td><td class="n">0 (0.0874)</td></tr><tr data-design="50 x 300" data-terms="D g"><th scope="row">50 × 300</th><td>D – g</td><td class="n">10</td><td class="n">0</td><td class="n">-0.108</td><td class="n">-0.108 (0.0381)</td><td class="n">0.157</td><td class="n">1 (0.0874)</td><td class="n">0.663</td><td class="n">-0.626 (0.229)</td><td class="n">0 (0.0874)</td></tr></tbody></table></div><details class="plain"><summary><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span><span>What the numbers are</span></summary><dl class="kv wide"><div><dt>Data sets <code>n_<wbr>replications</code></dt><dd>simulated data sets of the design</dd></div><div><dt>True value <code>true_<wbr>value</code></dt><dd>value the data were simulated with</dd></div><div><dt>Mean estimate <code>mean_<wbr>estimate</code></dt><dd>average over the data sets</dd></div><div><dt>Bias <code>bias</code></dt><dd>mean difference between estimate and true value</dd></div><div><dt>Error (RMSE) <code>rmse</code></dt><dd>typical size of the difference between estimate and true value</dd></div><div><dt>95% coverage <code>coverage</code></dt><dd>share of 95% intervals that contain the true value</dd></div><div><dt>Interval width <code>ci_<wbr>width</code></dt><dd>mean width of the 95% interval</dd></div><div><dt>Mean z <code>z_<wbr>mean</code></dt><dd>average error in units of the posterior SD</dd></div><div><dt>False positives <code>false_<wbr>positive_<wbr>rate</code></dt><dd>share of fits whose interval excludes zero although the true correlation is zero</dd></div></dl></details></details><details class="plain" id="table-identifiability"><summary><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span><span>Table: Identifiability by design (24 rows)</span></summary><div class="scroll" tabindex="0" role="region" aria-label="Identifiability by design"><table class="data" data-filter><caption><span>Identifiability by design. Values in brackets are Monte Carlo standard errors.</span></caption><thead><tr><th scope="col">Design</th><th scope="col">Estimate</th><th scope="col">Parameter</th><th scope="col" class="n" data-metric="z_mean">Mean z</th><th scope="col" class="n" data-metric="z_sd">SD of z</th><th scope="col" class="n" data-metric="contraction">Contraction</th></tr></thead><tbody><tr data-design="20 x 30" data-terms="D" data-level="population"><th scope="row">20 × 30</th><td>Population means</td><td>D</td><td class="n">0.0386 (0.385)</td><td class="n">1.22 (0.287)</td><td class="n">0.984</td></tr><tr data-design="20 x 30" data-terms="g" data-level="population"><th scope="row">20 × 30</th><td>Population means</td><td>g</td><td class="n">0.196 (0.441)</td><td class="n">1.4 (0.329)</td><td class="n">0.975</td></tr><tr data-design="20 x 30" data-terms="D" data-level="sd"><th scope="row">20 × 30</th><td>Between-subject SDs</td><td>D</td><td class="n">0.286 (0.308)</td><td class="n">0.975 (0.23)</td><td class="n">0.927</td></tr><tr data-design="20 x 30" data-terms="g" data-level="sd"><th scope="row">20 × 30</th><td>Between-subject SDs</td><td>g</td><td class="n">-0.216 (0.273)</td><td class="n">0.864 (0.204)</td><td class="n">0.888</td></tr><tr data-design="50 x 30" data-terms="D" data-level="population"><th scope="row">50 × 30</th><td>Population means</td><td>D</td><td class="n">0.0782 (0.285)</td><td class="n">0.901 (0.212)</td><td class="n">0.995</td></tr><tr data-design="50 x 30" data-terms="g" data-level="population"><th scope="row">50 × 30</th><td>Population means</td><td>g</td><td class="n">0.688 (0.316)</td><td class="n">1 (0.236)</td><td class="n">0.992</td></tr><tr data-design="50 x 30" data-terms="D" data-level="sd"><th scope="row">50 × 30</th><td>Between-subject SDs</td><td>D</td><td class="n">-0.277 (0.337)</td><td class="n">1.07 (0.251)</td><td class="n">0.974</td></tr><tr data-design="50 x 30" data-terms="g" data-level="sd"><th scope="row">50 × 30</th><td>Between-subject SDs</td><td>g</td><td class="n">-0.414 (0.199)</td><td class="n">0.628 (0.148)</td><td class="n">0.941</td></tr><tr data-design="20 x 100" data-terms="D" data-level="population"><th scope="row">20 × 100</th><td>Population means</td><td>D</td><td class="n">0.00254 (0.244)</td><td class="n">0.772 (0.182)</td><td class="n">0.991</td></tr><tr data-design="20 x 100" data-terms="g" data-level="population"><th scope="row">20 × 100</th><td>Population means</td><td>g</td><td class="n">0.62 (0.391)</td><td class="n">1.24 (0.292)</td><td class="n">0.99</td></tr><tr data-design="20 x 100" data-terms="D" data-level="sd"><th scope="row">20 × 100</th><td>Between-subject SDs</td><td>D</td><td class="n">0.351 (0.168)</td><td class="n">0.531 (0.125)</td><td class="n">0.975</td></tr><tr data-design="20 x 100" data-terms="g" data-level="sd"><th scope="row">20 × 100</th><td>Between-subject SDs</td><td>g</td><td class="n">-0.00539 (0.239)</td><td class="n">0.754 (0.178)</td><td class="n">0.954</td></tr><tr data-design="50 x 100" data-terms="D" data-level="population"><th scope="row">50 × 100</th><td>Population means</td><td>D</td><td class="n">0.0354 (0.321)</td><td class="n">1.02 (0.239)</td><td class="n">0.997</td></tr><tr data-design="50 x 100" data-terms="g" data-level="population"><th scope="row">50 × 100</th><td>Population means</td><td>g</td><td class="n">0.0991 (0.334)</td><td class="n">1.05 (0.249)</td><td class="n">0.996</td></tr><tr data-design="50 x 100" data-terms="D" data-level="sd"><th scope="row">50 × 100</th><td>Between-subject SDs</td><td>D</td><td class="n">0.222 (0.313)</td><td class="n">0.99 (0.233)</td><td class="n">0.992</td></tr><tr data-design="50 x 100" data-terms="g" data-level="sd"><th scope="row">50 × 100</th><td>Between-subject SDs</td><td>g</td><td class="n">0.402 (0.244)</td><td class="n">0.771 (0.182)</td><td class="n">0.981</td></tr><tr data-design="20 x 300" data-terms="D" data-level="population"><th scope="row">20 × 300</th><td>Population means</td><td>D</td><td class="n">-0.257 (0.252)</td><td class="n">0.797 (0.188)</td><td class="n">0.993</td></tr><tr data-design="20 x 300" data-terms="g" data-level="population"><th scope="row">20 × 300</th><td>Population means</td><td>g</td><td class="n">-0.383 (0.337)</td><td class="n">1.07 (0.251)</td><td class="n">0.994</td></tr><tr data-design="20 x 300" data-terms="D" data-level="sd"><th scope="row">20 × 300</th><td>Between-subject SDs</td><td>D</td><td class="n">0.24 (0.193)</td><td class="n">0.611 (0.144)</td><td class="n">0.984</td></tr><tr data-design="20 x 300" data-terms="g" data-level="sd"><th scope="row">20 × 300</th><td>Between-subject SDs</td><td>g</td><td class="n">0.049 (0.304)</td><td class="n">0.962 (0.227)</td><td class="n">0.981</td></tr><tr data-design="50 x 300" data-terms="D" data-level="population"><th scope="row">50 × 300</th><td>Population means</td><td>D</td><td class="n">0.184 (0.208)</td><td class="n">0.658 (0.155)</td><td class="n">0.997</td></tr><tr data-design="50 x 300" data-terms="g" data-level="population"><th scope="row">50 × 300</th><td>Population means</td><td>g</td><td class="n">0.133 (0.252)</td><td class="n">0.798 (0.188)</td><td class="n">0.998</td></tr><tr data-design="50 x 300" data-terms="D" data-level="sd"><th scope="row">50 × 300</th><td>Between-subject SDs</td><td>D</td><td class="n">0.668 (0.359)</td><td class="n">1.14 (0.268)</td><td class="n">0.994</td></tr><tr data-design="50 x 300" data-terms="g" data-level="sd"><th scope="row">50 × 300</th><td>Between-subject SDs</td><td>g</td><td class="n">0.0359 (0.233)</td><td class="n">0.736 (0.173)</td><td class="n">0.994</td></tr></tbody></table></div><details class="plain"><summary><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span><span>What the numbers are</span></summary><dl class="kv wide"><div><dt>Mean z <code>z_<wbr>mean</code></dt><dd>average error in units of the posterior SD</dd></div><div><dt>SD of z <code>z_<wbr>sd</code></dt><dd>spread of the errors in units of the posterior SD, one when the stated uncertainty matches them</dd></div><div><dt>Contraction <code>contraction</code></dt><dd>how much the data narrow the prior, one at most</dd></div></dl></details></details></section>
+<h2 id="how">How the check was run</h2><div class="panel list"><details class="check flat"><summary><span class="q">Plan: simulated values and designs</span><span class="res"></span><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span></summary><div class="in"><dl class="kv"><div><dt>Model</dt><dd>mpt</dd></div><div><dt>Plan version</dt><dd>–</dd></div><div><dt>Plan hash</dt><dd>f106421d1ad7ea52b65e0aa6770332b1</dd></div><div><dt>Defaults</dt><dd>none</dd></div><div><dt>Reference design</dt><dd>100 trials and more (the grid&#39;s second number of trials)</dd></div><div><dt>Data generator</dt><dd>–</dd></div><div><dt>Owner</dt><dd>–</dd></div></dl><div class="scroll" tabindex="0" role="region" aria-label="True values on the link scale"><table class="data"><caption><span>True values on the link scale</span></caption><thead><tr><th scope="col">Parameter</th><th scope="col" class="n">Population mean</th><th scope="col" class="n">Between-subject SD</th></tr></thead><tbody><tr><th scope="row">D</th><td class="n">0.847</td><td class="n">0.6</td></tr><tr><th scope="row">g</th><td class="n">-0.847</td><td class="n">0.5</td></tr></tbody></table></div><p>The plan&#39;s recovery grid, each design 10 times under the seed 2026:</p><div class="scroll" tabindex="0" role="region" aria-label="Designs of the recovery"><table class="data"><caption><span>Designs of the recovery</span></caption><thead><tr><th scope="col">Subjects</th><th scope="col" class="n">Trials per person</th></tr></thead><tbody><tr><th scope="row">20</th><td class="n">30</td></tr><tr><th scope="row">50</th><td class="n">30</td></tr><tr><th scope="row">20</th><td class="n">100</td></tr><tr><th scope="row">50</th><td class="n">100</td></tr><tr><th scope="row">20</th><td class="n">300</td></tr><tr><th scope="row">50</th><td class="n">300</td></tr></tbody></table></div></div></details><details class="check flat"><summary><span class="q">Sampler settings of the plan</span><span class="res"></span><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span></summary><div class="in"><div class="scroll" tabindex="0" role="region" aria-label="Sampler settings"><table class="data"><caption><span>Sampler settings</span></caption><thead><tr><th scope="col">Check</th><th scope="col">Design</th><th scope="col">Settings</th></tr></thead><tbody><tr><th scope="row">Parameter recovery</th><td>6 designs, 10 data sets each</td><td>chains 4; iter 2000; warmup 1000; cores 4; backend cmdstanr</td></tr><tr><th scope="row">Simulation-based calibration</th><td>20 subjects, 50 trials, 100 data sets</td><td>chains 4; iter 1000; backend cmdstanr; warmup 500; control adapt_delta = 0.95</td></tr><tr><th scope="row">Prior predictive check</th><td>20 subjects, 50 trials, 500 draws</td><td>chains 2; iter 1000; backend cmdstanr</td></tr></tbody></table></div></div></details><details class="check flat" id="how-prior"><summary><span class="q">Prior of the calibration</span><span class="res"></span><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span></summary><div class="in"><p>The calibration&#39;s prior: bmm&#39;s default priors.</p><p>A calibration speaks for the region of its prior only; the recovery fits under bmm&#39;s default priors.</p></div></details><details class="check flat"><summary><span class="q">Software, machine and time</span><span class="res"></span><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span></summary><div class="in"><dl class="kv"><div><dt>bmm</dt><dd>1.4.2.9000</dd></div><div><dt>bmmtools</dt><dd>0.3.1</dd></div><div><dt>Judged by</dt><dd>bmmtools 0.3.1.9000</dd></div><div><dt>brms</dt><dd>2.23.0</dd></div><div><dt>cmdstanr</dt><dd>0.9.0</dd></div><div><dt>CmdStan</dt><dd>2.40.0</dd></div><div><dt>R</dt><dd>4.6.1</dd></div><div><dt>Platform</dt><dd>aarch64-apple-darwin23</dd></div><div><dt>CPU</dt><dd>Apple M3 Max</dd></div><div><dt>Started</dt><dd>2027-01-02 16:15:09 UTC</dd></div><div><dt>Seconds</dt><dd>2.84</dd></div></dl><h3>Seconds per check</h3><dl class="kv"><div><dt>Run record</dt><dd>2.84</dd></div><div><dt>Prior predictive check</dt><dd>2.68</dd></div><div><dt>Simulation-based calibration</dt><dd>3150, read from an earlier run</dd></div><div><dt>Parameter recovery</dt><dd>9320, read from an earlier run</dd></div><div><dt>Computation</dt><dd>0.00768, read from an earlier run</dd></div><div><dt>Identifiability</dt><dd>0.06, read from an earlier run</dd></div><div><dt>Individual differences</dt><dd>0.00412, read from an earlier run</dd></div><div><dt>Data requirements</dt><dd>0.0656, read from an earlier run</dd></div></dl><p>The run was resumed: Started and Seconds are those of its last call. The time of a check is that of the call that finished it, without fits read from an earlier call.</p></div></details><details class="check flat"><summary><span class="q">Changes since an earlier result</span><span class="res">None compared</span><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span></summary><div class="in"><p>The result holds no comparison with an earlier one.</p></div></details><details class="check flat"><summary><span class="q">What “validated” means</span><span class="res"></span><span class="ic chevron"><svg viewbox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span></summary><div class="in"><p>Validated means that every check that counts for the verdict met the criterion printed with it, under the plan whose version and hash are named here; it is not a claim about any other plan.</p><p>The stored headline of this result: validated at plan unversioned (hash f106421d).</p><p>The run was made with bmmtools 0.3.1 and is judged here by bmmtools 0.3.1.9000. Criteria that the plan does not set, and the way each criterion is computed, are those of the judging version, so a verdict can differ from the one given when the run was made.</p><p>Reported without counting for the verdict, by default: Prior predictive check, Identifiability, Data requirements.</p><p>The verdicts of such a check are listed; one that fails here does not withhold “validated”, but the check still has to run for the card to be complete.</p></div></details></div><p class="cite">Batchelder, W. H., &amp; Riefer, D. M. (1999). Theoretical and empirical review of multinomial process tree modeling. Psychonomic Bulletin &amp; Review, 6(1), 57-86. https://doi.org/10.3758/BF03210812</p>
+</main>
+<script type="application/json" id="card-data">{"designs":[{"key":"20 x 30","short":"20×30","long":"20 subjects, 30 trials","subjects":"20","trials":"30"},{"key":"50 x 30","short":"50×30","long":"50 subjects, 30 trials","subjects":"50","trials":"30"},{"key":"20 x 100","short":"20×100","long":"20 subjects, 100 trials","subjects":"20","trials":"100"},{"key":"50 x 100","short":"50×100","long":"50 subjects, 100 trials","subjects":"50","trials":"100"},{"key":"20 x 300","short":"20×300","long":"20 subjects, 300 trials","subjects":"20","trials":"300"},{"key":"50 x 300","short":"50×300","long":"50 subjects, 300 trials","subjects":"50","trials":"300"}],"subjects":["20","50"],"trials":["30","100","300"],"terms":["D","g"],"levels":{"population":"Population means","sd":"Between-subject SDs","subject":"Individual subjects","model":"Correlations"},"metrics":{"coverage":{"name":"95% coverage","note":"share of 95% intervals that contain the true value","ideal":0.95,"ideal_text":"0.95","from_zero":false,"share":true},"bias":{"name":"Bias","note":"mean difference between estimate and true value","ideal":0,"ideal_text":"0","from_zero":false,"share":false},"rmse":{"name":"Error (RMSE)","note":"typical size of the difference between estimate and true value","ideal":null,"ideal_text":null,"from_zero":true,"share":false},"ci_width":{"name":"Interval width","note":"mean width of the 95% interval","ideal":null,"ideal_text":null,"from_zero":true,"share":false},"r_median":{"name":"Median r","note":"correlation of estimated with true subject values in a typical single study","ideal":null,"ideal_text":null,"from_zero":false,"share":true}},"change":{"level":["population","population","population","population","population","population","population","population","population","population","population","population","sd","sd","sd","sd","sd","sd","sd","sd","sd","sd","sd","sd","population","population","population","population","population","population","population","population","population","population","population","population","sd","sd","sd","sd","sd","sd","sd","sd","sd","sd","sd","sd","population","population","population","population","population","population","population","population","population","population","population","population","sd","sd","sd","sd","sd","sd","sd","sd","sd","sd","sd","sd","population","population","population","population","population","population","population","population","population","population","population","population","sd","sd","sd","sd","sd","sd","sd","sd","sd","sd","sd","sd","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject","subject"],"term":["D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g","D","g"],"design":["20 x 30","20 x 30","50 x 30","50 x 30","20 x 100","20 x 100","50 x 100","50 x 100","20 x 300","20 x 300","50 x 300","50 x 300","20 x 30","20 x 30","50 x 30","50 x 30","20 x 100","20 x 100","50 x 100","50 x 100","20 x 300","20 x 300","50 x 300","50 x 300","20 x 30","20 x 30","50 x 30","50 x 30","20 x 100","20 x 100","50 x 100","50 x 100","20 x 300","20 x 300","50 x 300","50 x 300","20 x 30","20 x 30","50 x 30","50 x 30","20 x 100","20 x 100","50 x 100","50 x 100","20 x 300","20 x 300","50 x 300","50 x 300","20 x 30","20 x 30","50 x 30","50 x 30","20 x 100","20 x 100","50 x 100","50 x 100","20 x 300","20 x 300","50 x 300","50 x 300","20 x 30","20 x 30","50 x 30","50 x 30","20 x 100","20 x 100","50 x 100","50 x 100","20 x 300","20 x 300","50 x 300","50 x 300","20 x 30","20 x 30","50 x 30","50 x 30","20 x 100","20 x 100","50 x 100","50 x 100","20 x 300","20 x 300","50 x 300","50 x 300","20 x 30","20 x 30","50 x 30","50 x 30","20 x 100","20 x 100","50 x 100","50 x 100","20 x 300","20 x 300","50 x 300","50 x 300","20 x 30","20 x 30","50 x 30","50 x 30","20 x 100","20 x 100","50 x 100","50 x 100","20 x 300","20 x 300","50 x 300","50 x 300","20 x 30","20 x 30","50 x 30","50 x 30","20 x 100","20 x 100","50 x 100","50 x 100","20 x 300","20 x 300","50 x 300","50 x 300","20 x 30","20 x 30","50 x 30","50 x 30","20 x 100","20 x 100","50 x 100","50 x 100","20 x 300","20 x 300","50 x 300","50 x 300"],"metric":["bias","bias","bias","bias","bias","bias","bias","bias","bias","bias","bias","bias","bias","bias","bias","bias","bias","bias","bias","bias","bias","bias","bias","bias","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage","ci_width","ci_width","ci_width","ci_width","ci_width","ci_width","ci_width","ci_width","ci_width","ci_width","ci_width","ci_width","ci_width","ci_width","ci_width","ci_width","ci_width","ci_width","ci_width","ci_width","ci_width","ci_width","ci_width","ci_width","r_median","r_median","r_median","r_median","r_median","r_median","r_median","r_median","r_median","r_median","r_median","r_median","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","rmse","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage","coverage"],"value":[0.00278165,0.00732227,0.00197137,0.0243394,-0.00114233,0.022675,0.000532444,0.00495423,-0.00716242,-0.00797901,0.00365213,0.00215342,0.0820853,-0.0388846,-0.047928,-0.107539,0.0445627,-0.00920499,0.0202231,0.050506,0.0224049,0.00352934,0.0533165,0.00041979,0.0493347,0.0739916,0.0236239,0.0404234,0.0252588,0.0489273,0.019767,0.0255041,0.0250653,0.0297411,0.0132103,0.0135287,0.267279,0.247571,0.165693,0.179622,0.0955574,0.1391,0.0829595,0.108341,0.0793431,0.11806,0.0988876,0.0527952,0.9,0.8,1,0.9,1,0.9,1,1,1,1,1,1,0.9,1,0.9,1,1,1,1,1,1,1,0.9,1,0.180418,0.215778,0.101216,0.138558,0.140015,0.149548,0.0849678,0.096949,0.124927,0.114943,0.0800913,0.0720231,1.05106,1.18173,0.637158,0.8766,0.612217,0.815304,0.356033,0.521029,0.484964,0.532395,0.300656,0.306389,0.700814,0.435667,0.674507,0.479898,0.893173,0.679263,0.862701,0.734177,0.952161,0.848417,0.956784,0.831637,0.0972063,0.105784,0.0932688,0.0975054,0.0627736,0.0867025,0.0614719,0.0723576,0.0374178,0.0519038,0.0375123,0.057721,0.945,0.915,0.926,0.95,0.955,0.92,0.954,0.972,0.975,0.945,0.956,0.944],"error":[0.01642,0.02454,0.007847,0.01076,0.008411,0.01445,0.006587,0.008339,0.008007,0.00955,0.004232,0.004452,0.08479,0.0815,0.05287,0.04796,0.02818,0.04627,0.02682,0.03195,0.02537,0.03934,0.02776,0.0176,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.1179,0.1369,0.0874,0.1179,0.0874,0.1179,0.0874,0.0874,0.0874,0.0874,0.0874,0.0874,0.1179,0.0874,0.1179,0.0874,0.0874,0.0874,0.0874,0.0874,0.0874,0.0874,0.1179,0.0874,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.1061,0.1142,0.1113,0.1046,0.1031,0.1129,0.1034,0.09762,0.0966,0.1061,0.1028,0.1063],"text":["0.00278 (± 0.0164)","0.00732 (± 0.0245)","0.00197 (± 0.00785)","0.0243 (± 0.0108)","-0.00114 (± 0.00841)","0.0227 (± 0.0145)","0.000532 (± 0.00659)","0.00495 (± 0.00834)","-0.00716 (± 0.00801)","-0.00798 (± 0.00955)","0.00365 (± 0.00423)","0.00215 (± 0.00445)","0.0821 (± 0.0848)","-0.0389 (± 0.0815)","-0.0479 (± 0.0529)","-0.108 (± 0.048)","0.0446 (± 0.0282)","-0.0092 (± 0.0463)","0.0202 (± 0.0268)","0.0505 (± 0.0319)","0.0224 (± 0.0254)","0.00353 (± 0.0393)","0.0533 (± 0.0278)","0.00042 (± 0.0176)","0.0493","0.074","0.0236","0.0404","0.0253","0.0489","0.0198","0.0255","0.0251","0.0297","0.0132","0.0135","0.267","0.248","0.166","0.18","0.0956","0.139","0.083","0.108","0.0793","0.118","0.0989","0.0528","0.9 (± 0.118)","0.8 (± 0.137)","1 (± 0.0874)","0.9 (± 0.118)","1 (± 0.0874)","0.9 (± 0.118)","1 (± 0.0874)","1 (± 0.0874)","1 (± 0.0874)","1 (± 0.0874)","1 (± 0.0874)","1 (± 0.0874)","0.9 (± 0.118)","1 (± 0.0874)","0.9 (± 0.118)","1 (± 0.0874)","1 (± 0.0874)","1 (± 0.0874)","1 (± 0.0874)","1 (± 0.0874)","1 (± 0.0874)","1 (± 0.0874)","0.9 (± 0.118)","1 (± 0.0874)","0.18","0.216","0.101","0.139","0.14","0.15","0.085","0.0969","0.125","0.115","0.0801","0.072","1.05","1.18","0.637","0.877","0.612","0.815","0.356","0.521","0.485","0.532","0.301","0.306","0.701","0.436","0.675","0.48","0.893","0.679","0.863","0.734","0.952","0.848","0.957","0.832","0.0972","0.106","0.0933","0.0975","0.0628","0.0867","0.0615","0.0724","0.0374","0.0519","0.0375","0.0577","0.945 (± 0.106)","0.915 (± 0.114)","0.926 (± 0.111)","0.95 (± 0.105)","0.955 (± 0.103)","0.92 (± 0.113)","0.954 (± 0.103)","0.972 (± 0.0976)","0.975 (± 0.0966)","0.945 (± 0.106)","0.956 (± 0.103)","0.944 (± 0.106)"]},"fits":[{"level":"population","term":"D","truth":[0.7,0.7,0.7,0.7,0.7,0.7],"truth_text":["0.7","0.7","0.7","0.7","0.7","0.7"],"sets":{"design":[0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5],"set":["1","1","1","1","1","1","2","2","2","2","2","2","3","3","3","3","3","3","4","4","4","4","4","4","5","5","5","5","5","5","6","6","6","6","6","6","7","7","7","7","7","7","8","8","8","8","8","8","9","9","9","9","9","9","10","10","10","10","10","10"],"estimate":[0.6138,0.72857,0.73936,0.71891,0.73566,0.67699,0.72788,0.73616,0.66274,0.72882,0.71214,0.69637,0.74297,0.67949,0.66683,0.69527,0.72612,0.68705,0.71746,0.66183,0.70387,0.72009,0.66457,0.70441,0.79226,0.71367,0.7145,0.72177,0.69621,0.71748,0.68175,0.68972,0.67105,0.68546,0.69007,0.71244,0.66898,0.69671,0.70126,0.67641,0.68429,0.7088,0.64212,0.68125,0.6848,0.68904,0.68066,0.7191,0.71991,0.70195,0.72805,0.70008,0.65687,0.70978,0.72068,0.73035,0.71611,0.66947,0.68178,0.70411],"low":[0.52787,0.66907,0.67947,0.67772,0.65281,0.6313,0.61545,0.68268,0.56841,0.68466,0.64269,0.66373,0.67359,0.63646,0.59721,0.64842,0.66808,0.64373,0.61559,0.5921,0.62376,0.67763,0.59553,0.66625,0.69841,0.66264,0.63114,0.68276,0.64319,0.66754,0.52984,0.64492,0.59629,0.63623,0.62695,0.67118,0.56635,0.64739,0.63166,0.6256,0.61936,0.66078,0.56571,0.63093,0.6201,0.64038,0.60928,0.68511,0.64382,0.65572,0.66265,0.65913,0.59936,0.67066,0.63533,0.68252,0.63978,0.6338,0.61626,0.65963],"high":[0.69543,0.78359,0.79354,0.75879,0.80552,0.71864,0.82622,0.78763,0.75044,0.76658,0.77328,0.72763,0.81258,0.72175,0.73366,0.73768,0.77915,0.72491,0.80891,0.72816,0.77435,0.76035,0.72583,0.74114,0.86715,0.76458,0.78677,0.75806,0.74764,0.7605,0.80419,0.73424,0.73355,0.73298,0.75159,0.75192,0.75772,0.74347,0.76635,0.72494,0.74301,0.753,0.71539,0.73017,0.74715,0.73487,0.7394,0.75022,0.78625,0.74594,0.78591,0.73794,0.7131,0.74751,0.80232,0.77705,0.77891,0.70382,0.74427,0.74534],"covered":[0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"text":["0.614 (0.528 to 0.695)","0.729 (0.669 to 0.784)","0.739 (0.679 to 0.794)","0.719 (0.678 to 0.759)","0.736 (0.653 to 0.806)","0.677 (0.631 to 0.719)","0.728 (0.615 to 0.826)","0.736 (0.683 to 0.788)","0.663 (0.568 to 0.75)","0.729 (0.685 to 0.767)","0.712 (0.643 to 0.773)","0.696 (0.664 to 0.728)","0.743 (0.674 to 0.813)","0.679 (0.636 to 0.722)","0.667 (0.597 to 0.734)","0.695 (0.648 to 0.738)","0.726 (0.668 to 0.779)","0.687 (0.644 to 0.725)","0.717 (0.616 to 0.809)","0.662 (0.592 to 0.728)","0.704 (0.624 to 0.774)","0.72 (0.678 to 0.76)","0.665 (0.596 to 0.726)","0.704 (0.666 to 0.741)","0.792 (0.698 to 0.867)","0.714 (0.663 to 0.765)","0.715 (0.631 to 0.787)","0.722 (0.683 to 0.758)","0.696 (0.643 to 0.748)","0.717 (0.668 to 0.76)","0.682 (0.53 to 0.804)","0.69 (0.645 to 0.734)","0.671 (0.596 to 0.734)","0.685 (0.636 to 0.733)","0.69 (0.627 to 0.752)","0.712 (0.671 to 0.752)","0.669 (0.566 to 0.758)","0.697 (0.647 to 0.743)","0.701 (0.632 to 0.766)","0.676 (0.626 to 0.725)","0.684 (0.619 to 0.743)","0.709 (0.661 to 0.753)","0.642 (0.566 to 0.715)","0.681 (0.631 to 0.73)","0.685 (0.62 to 0.747)","0.689 (0.64 to 0.735)","0.681 (0.609 to 0.739)","0.719 (0.685 to 0.75)","0.72 (0.644 to 0.786)","0.702 (0.656 to 0.746)","0.728 (0.663 to 0.786)","0.7 (0.659 to 0.738)","0.657 (0.599 to 0.713)","0.71 (0.671 to 0.748)","0.721 (0.635 to 0.802)","0.73 (0.683 to 0.777)","0.716 (0.64 to 0.779)","0.669 (0.634 to 0.704)","0.682 (0.616 to 0.744)","0.704 (0.66 to 0.745)"]}},{"level":"population","term":"g","truth":[0.3,0.3,0.3,0.3,0.3,0.3],"truth_text":["0.3","0.3","0.3","0.3","0.3","0.3"],"sets":{"design":[0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5],"set":["1","1","1","1","1","1","2","2","2","2","2","2","3","3","3","3","3","3","4","4","4","4","4","4","5","5","5","5","5","5","6","6","6","6","6","6","7","7","7","7","7","7","8","8","8","8","8","8","9","9","9","9","9","9","10","10","10","10","10","10"],"estimate":[0.40658,0.33917,0.31106,0.27548,0.29018,0.30594,0.29999,0.27992,0.28868,0.30637,0.31127,0.31287,0.25337,0.34195,0.2667,0.31441,0.33482,0.28271,0.3945,0.30198,0.36079,0.35658,0.26691,0.29484,0.39559,0.34647,0.25856,0.30657,0.33059,0.29032,0.23566,0.33068,0.35883,0.33504,0.30698,0.28336,0.28198,0.34314,0.39052,0.29654,0.25327,0.31061,0.27186,0.38559,0.34139,0.27117,0.30105,0.32668,0.17827,0.28365,0.28948,0.30508,0.27568,0.30511,0.35543,0.29083,0.36073,0.2823,0.24947,0.30909],"low":[0.31717,0.27086,0.23665,0.22876,0.22526,0.26981,0.16934,0.21341,0.21541,0.25297,0.25632,0.27909,0.14459,0.27082,0.18387,0.25908,0.2579,0.24545,0.28602,0.23621,0.27927,0.29594,0.22417,0.26164,0.28324,0.27758,0.19715,0.25735,0.27493,0.24912,0.14274,0.2503,0.2874,0.28811,0.24474,0.24799,0.20528,0.27907,0.31174,0.251,0.20097,0.27265,0.17353,0.31346,0.28151,0.22884,0.24254,0.29392,0.076384,0.21356,0.21044,0.25464,0.23889,0.26874,0.26149,0.22414,0.2885,0.24304,0.19699,0.2749],"high":[0.50882,0.40558,0.39608,0.3186,0.36207,0.34389,0.45702,0.35391,0.37062,0.35859,0.36668,0.34718,0.37261,0.40989,0.35735,0.36908,0.41941,0.3211,0.52288,0.36306,0.44135,0.41428,0.31112,0.32692,0.53027,0.41432,0.32111,0.35711,0.38732,0.3319,0.33188,0.41128,0.42739,0.38261,0.37507,0.31844,0.36837,0.41457,0.47239,0.34027,0.30794,0.3486,0.37331,0.44858,0.40005,0.31114,0.3647,0.35851,0.29347,0.35611,0.36213,0.35502,0.314,0.34093,0.45893,0.35769,0.43895,0.32255,0.30383,0.34607],"covered":[0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,0,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1],"text":["0.407 (0.317 to 0.509)","0.339 (0.271 to 0.406)","0.311 (0.237 to 0.396)","0.275 (0.229 to 0.319)","0.29 (0.225 to 0.362)","0.306 (0.27 to 0.344)","0.3 (0.169 to 0.457)","0.28 (0.213 to 0.354)","0.289 (0.215 to 0.371)","0.306 (0.253 to 0.359)","0.311 (0.256 to 0.367)","0.313 (0.279 to 0.347)","0.253 (0.145 to 0.373)","0.342 (0.271 to 0.41)","0.267 (0.184 to 0.357)","0.314 (0.259 to 0.369)","0.335 (0.258 to 0.419)","0.283 (0.245 to 0.321)","0.394 (0.286 to 0.523)","0.302 (0.236 to 0.363)","0.361 (0.279 to 0.441)","0.357 (0.296 to 0.414)","0.267 (0.224 to 0.311)","0.295 (0.262 to 0.327)","0.396 (0.283 to 0.53)","0.346 (0.278 to 0.414)","0.259 (0.197 to 0.321)","0.307 (0.257 to 0.357)","0.331 (0.275 to 0.387)","0.29 (0.249 to 0.332)","0.236 (0.143 to 0.332)","0.331 (0.25 to 0.411)","0.359 (0.287 to 0.427)","0.335 (0.288 to 0.383)","0.307 (0.245 to 0.375)","0.283 (0.248 to 0.318)","0.282 (0.205 to 0.368)","0.343 (0.279 to 0.415)","0.391 (0.312 to 0.472)","0.297 (0.251 to 0.34)","0.253 (0.201 to 0.308)","0.311 (0.273 to 0.349)","0.272 (0.174 to 0.373)","0.386 (0.313 to 0.449)","0.341 (0.282 to 0.4)","0.271 (0.229 to 0.311)","0.301 (0.243 to 0.365)","0.327 (0.294 to 0.359)","0.178 (0.0764 to 0.293)","0.284 (0.214 to 0.356)","0.289 (0.21 to 0.362)","0.305 (0.255 to 0.355)","0.276 (0.239 to 0.314)","0.305 (0.269 to 0.341)","0.355 (0.261 to 0.459)","0.291 (0.224 to 0.358)","0.361 (0.289 to 0.439)","0.282 (0.243 to 0.323)","0.249 (0.197 to 0.304)","0.309 (0.275 to 0.346)"]}},{"level":"sd","term":"D","truth":[0.6,0.6,0.6,0.6,0.6,0.6],"truth_text":["0.6","0.6","0.6","0.6","0.6","0.6"],"sets":{"design":[0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5],"set":["1","1","1","1","1","1","2","2","2","2","2","2","3","3","3","3","3","3","4","4","4","4","4","4","5","5","5","5","5","5","6","6","6","6","6","6","7","7","7","7","7","7","8","8","8","8","8","8","9","9","9","9","9","9","10","10","10","10","10","10"],"estimate":[0.44539,0.72872,0.56206,0.61152,0.79708,0.71917,0.95865,0.68701,0.79386,0.63558,0.67399,0.50605,0.4715,0.27727,0.57631,0.6098,0.59574,0.65645,0.80031,0.84481,0.73084,0.63949,0.60802,0.59243,0.84456,0.5856,0.76641,0.55961,0.51275,0.77906,1.1821,0.39488,0.60056,0.70364,0.6117,0.67786,0.70058,0.48926,0.62136,0.72831,0.61366,0.71108,0.3436,0.50484,0.54371,0.70268,0.64522,0.53526,0.43041,0.45754,0.5935,0.57154,0.51972,0.62932,0.64372,0.55079,0.65701,0.44007,0.64617,0.7265],"low":[0.038225,0.46531,0.33755,0.46089,0.56975,0.58342,0.51934,0.42769,0.53683,0.47676,0.48417,0.40242,0.036711,0.019478,0.34471,0.45799,0.41497,0.53232,0.30108,0.55568,0.47613,0.4806,0.42951,0.4748,0.33471,0.28,0.48925,0.41312,0.35313,0.63045,0.6927,0.044248,0.37222,0.53148,0.43262,0.54544,0.26512,0.13289,0.38369,0.56515,0.43465,0.57848,0.016911,0.18813,0.31345,0.54217,0.44522,0.42529,0.037326,0.074894,0.37242,0.42881,0.35979,0.50128,0.13251,0.23839,0.4174,0.3109,0.45851,0.58787],"high":[0.96841,1.0561,0.8889,0.81164,1.1781,0.91236,1.6262,1.022,1.2495,0.84419,0.99444,0.65225,1.0313,0.59521,0.91949,0.80922,0.89044,0.83239,1.4704,1.2111,1.1263,0.84583,0.88169,0.75118,1.4921,0.92426,1.2141,0.757,0.77116,0.97982,1.9825,0.74255,0.94478,0.92986,0.91787,0.85909,1.276,0.77947,0.97466,0.95931,0.93008,0.89191,0.8511,0.82955,0.87192,0.90142,0.94032,0.68406,0.96666,0.78709,0.95264,0.76354,0.77402,0.79941,1.2205,0.8509,1.0236,0.6062,0.95384,0.90586],"covered":[1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"text":["0.445 (0.0382 to 0.968)","0.729 (0.465 to 1.06)","0.562 (0.338 to 0.889)","0.612 (0.461 to 0.812)","0.797 (0.57 to 1.18)","0.719 (0.583 to 0.912)","0.959 (0.519 to 1.63)","0.687 (0.428 to 1.02)","0.794 (0.537 to 1.25)","0.636 (0.477 to 0.844)","0.674 (0.484 to 0.994)","0.506 (0.402 to 0.652)","0.471 (0.0367 to 1.03)","0.277 (0.0195 to 0.595)","0.576 (0.345 to 0.919)","0.61 (0.458 to 0.809)","0.596 (0.415 to 0.89)","0.656 (0.532 to 0.832)","0.8 (0.301 to 1.47)","0.845 (0.556 to 1.21)","0.731 (0.476 to 1.13)","0.639 (0.481 to 0.846)","0.608 (0.43 to 0.882)","0.592 (0.475 to 0.751)","0.845 (0.335 to 1.49)","0.586 (0.28 to 0.924)","0.766 (0.489 to 1.21)","0.56 (0.413 to 0.757)","0.513 (0.353 to 0.771)","0.779 (0.63 to 0.98)","1.18 (0.693 to 1.98)","0.395 (0.0442 to 0.743)","0.601 (0.372 to 0.945)","0.704 (0.531 to 0.93)","0.612 (0.433 to 0.918)","0.678 (0.545 to 0.859)","0.701 (0.265 to 1.28)","0.489 (0.133 to 0.779)","0.621 (0.384 to 0.975)","0.728 (0.565 to 0.959)","0.614 (0.435 to 0.93)","0.711 (0.578 to 0.892)","0.344 (0.0169 to 0.851)","0.505 (0.188 to 0.83)","0.544 (0.313 to 0.872)","0.703 (0.542 to 0.901)","0.645 (0.445 to 0.94)","0.535 (0.425 to 0.684)","0.43 (0.0373 to 0.967)","0.458 (0.0749 to 0.787)","0.594 (0.372 to 0.953)","0.572 (0.429 to 0.764)","0.52 (0.36 to 0.774)","0.629 (0.501 to 0.799)","0.644 (0.133 to 1.22)","0.551 (0.238 to 0.851)","0.657 (0.417 to 1.02)","0.44 (0.311 to 0.606)","0.646 (0.459 to 0.954)","0.726 (0.588 to 0.906)"]}},{"level":"sd","term":"g","truth":[0.5,0.5,0.5,0.5,0.5,0.5],"truth_text":["0.5","0.5","0.5","0.5","0.5","0.5"],"sets":{"design":[0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5,0,1,2,3,4,5],"set":["1","1","1","1","1","1","2","2","2","2","2","2","3","3","3","3","3","3","4","4","4","4","4","4","5","5","5","5","5","5","6","6","6","6","6","6","7","7","7","7","7","7","8","8","8","8","8","8","9","9","9","9","9","9","10","10","10","10","10","10"],"estimate":[0.35252,0.26494,0.56178,0.45935,0.63137,0.5352,0.85867,0.35542,0.58297,0.63226,0.43834,0.45213,0.52494,0.48307,0.78747,0.71832,0.71104,0.56894,0.38372,0.32535,0.50661,0.64122,0.37137,0.44869,0.29093,0.31309,0.35631,0.56578,0.46409,0.56496,0.37164,0.72444,0.39721,0.51231,0.54301,0.49936,0.16759,0.37778,0.52221,0.49746,0.51741,0.53447,0.53579,0.28695,0.24101,0.426,0.55915,0.39276,0.92911,0.55291,0.48602,0.6244,0.27687,0.5008,0.19625,0.24066,0.46636,0.42796,0.52265,0.50688],"low":[0.014207,0.012714,0.14811,0.14318,0.41871,0.40626,0.19536,0.016781,0.25096,0.37284,0.22054,0.32407,0.022091,0.030702,0.45393,0.48928,0.46501,0.41916,0.016157,0.012936,0.097535,0.39133,0.15905,0.32349,0.013605,0.013272,0.022912,0.33106,0.2823,0.43045,0.016683,0.22678,0.035875,0.29651,0.33217,0.36336,0.0074932,0.024412,0.1578,0.28243,0.29877,0.38916,0.030858,0.015797,0.013531,0.17737,0.36094,0.27499,0.089639,0.05127,0.055293,0.41205,0.036031,0.38362,0.0089238,0.010867,0.14052,0.18347,0.30808,0.37029],"high":[0.96891,0.78376,1.0375,0.7559,0.96601,0.70607,1.7796,1.0182,1.0249,0.94963,0.72626,0.61781,1.4751,1.0141,1.2697,1.0181,1.1311,0.76133,1.1789,0.81864,0.98493,0.974,0.63976,0.61449,1.002,0.88005,0.79156,0.83357,0.75114,0.75851,1.071,1.2199,0.82388,0.74907,0.89456,0.67544,0.62763,0.86847,0.97123,0.75719,0.84707,0.72038,1.3923,0.74309,0.64146,0.69552,0.86819,0.54354,1.9663,1.1114,1.1117,0.88095,0.52648,0.6642,0.77061,0.72385,0.87266,0.67585,0.85497,0.68698],"covered":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"text":["0.353 (0.0142 to 0.969)","0.265 (0.0127 to 0.784)","0.562 (0.148 to 1.04)","0.459 (0.143 to 0.756)","0.631 (0.419 to 0.966)","0.535 (0.406 to 0.706)","0.859 (0.195 to 1.78)","0.355 (0.0168 to 1.02)","0.583 (0.251 to 1.02)","0.632 (0.373 to 0.95)","0.438 (0.221 to 0.726)","0.452 (0.324 to 0.618)","0.525 (0.0221 to 1.48)","0.483 (0.0307 to 1.01)","0.787 (0.454 to 1.27)","0.718 (0.489 to 1.02)","0.711 (0.465 to 1.13)","0.569 (0.419 to 0.761)","0.384 (0.0162 to 1.18)","0.325 (0.0129 to 0.819)","0.507 (0.0975 to 0.985)","0.641 (0.391 to 0.974)","0.371 (0.159 to 0.64)","0.449 (0.323 to 0.614)","0.291 (0.0136 to 1)","0.313 (0.0133 to 0.88)","0.356 (0.0229 to 0.792)","0.566 (0.331 to 0.834)","0.464 (0.282 to 0.751)","0.565 (0.43 to 0.759)","0.372 (0.0167 to 1.07)","0.724 (0.227 to 1.22)","0.397 (0.0359 to 0.824)","0.512 (0.297 to 0.749)","0.543 (0.332 to 0.895)","0.499 (0.363 to 0.675)","0.168 (0.00749 to 0.628)","0.378 (0.0244 to 0.868)","0.522 (0.158 to 0.971)","0.497 (0.282 to 0.757)","0.517 (0.299 to 0.847)","0.534 (0.389 to 0.72)","0.536 (0.0309 to 1.39)","0.287 (0.0158 to 0.743)","0.241 (0.0135 to 0.641)","0.426 (0.177 to 0.696)","0.559 (0.361 to 0.868)","0.393 (0.275 to 0.544)","0.929 (0.0896 to 1.97)","0.553 (0.0513 to 1.11)","0.486 (0.0553 to 1.11)","0.624 (0.412 to 0.881)","0.277 (0.036 to 0.526)","0.501 (0.384 to 0.664)","0.196 (0.00892 to 0.771)","0.241 (0.0109 to 0.724)","0.466 (0.141 to 0.873)","0.428 (0.183 to 0.676)","0.523 (0.308 to 0.855)","0.507 (0.37 to 0.687)"]}}],"curves":{"b_D_Intercept":{"name":"D, population mean","outside":false,"z":[0,0.01,0.02,0.03,0.04,0.05,0.06,0.07,0.08,0.09,0.1,0.11,0.12,0.13,0.14,0.15,0.16,0.17,0.18,0.19,0.2,0.21,0.22,0.23,0.24,0.25,0.26,0.27,0.28,0.29,0.3,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.4,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.5,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.6,0.61,0.62,0.63,0.64,0.65,0.66,0.67,0.68,0.69,0.7,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.8,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.9,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,1],"line":[0,0.01,0.01,0.01,0.01,0.01,0,0.02,0.03,0.02,0.01,0.01,0.01,0,-0.01,-0.02,-0.02,-0.03,-0.02,-0.01,-0.02,-0.03,-0.04,-0.04,-0.01,-0.01,-0.01,0.01,0.01,0.03,0.05,0.04,0.05,0.04,0.04,0.03,0.02,0.02,0.03,0.03,0.04,0.03,0.05,0.05,0.04,0.05,0.05,0.04,0.04,0.04,0.04,0.04,0.03,0.02,0.03,0.03,0.05,0.05,0.07,0.07,0.06,0.06,0.06,0.06,0.06,0.06,0.05,0.05,0.05,0.04,0.03,0.02,0.02,0.02,0.02,0.03,0.03,0.02,0.01,0,0.01,0,-1.1102e-16,-1.1102e-16,0,0,-0.01,-0.01,0.01,0.02,0.01,0,0.01,0,-0.01,-1.1102e-16,0,0.01,0.02,0.01,0],"low":[0,-0.01,-0.02,-0.03,-0.04,-0.05,-0.06,-0.06,-0.07,-0.07,-0.07,-0.08,-0.08,-0.09,-0.09,-0.09,-0.1,-0.1,-0.1,-0.1,-0.11,-0.11,-0.11,-0.11,-0.12,-0.12,-0.12,-0.12,-0.12,-0.12,-0.13,-0.13,-0.13,-0.13,-0.13,-0.13,-0.13,-0.13,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.13,-0.13,-0.13,-0.13,-0.13,-0.13,-0.13,-0.12,-0.12,-0.12,-0.12,-0.12,-0.11,-0.11,-0.11,-0.11,-0.1,-0.1,-0.1,-0.09,-0.09,-0.09,-0.08,-0.08,-0.07,-0.07,-0.06,-0.05,-0.04,0],"high":[0,0.04,0.05,0.06,0.07,0.07,0.08,0.08,0.09,0.09,0.09,0.1,0.1,0.1,0.11,0.11,0.11,0.11,0.12,0.12,0.12,0.12,0.12,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.12,0.12,0.12,0.12,0.12,0.12,0.11,0.11,0.11,0.11,0.1,0.1,0.1,0.1,0.09,0.09,0.09,0.08,0.08,0.07,0.07,0.07,0.06,0.06,0.05,0.04,0.03,0.02,0.01,0]},"b_g_Intercept":{"name":"g, population mean","outside":false,"z":[0,0.01,0.02,0.03,0.04,0.05,0.06,0.07,0.08,0.09,0.1,0.11,0.12,0.13,0.14,0.15,0.16,0.17,0.18,0.19,0.2,0.21,0.22,0.23,0.24,0.25,0.26,0.27,0.28,0.29,0.3,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.4,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.5,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.6,0.61,0.62,0.63,0.64,0.65,0.66,0.67,0.68,0.69,0.7,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.8,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.9,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,1],"line":[0,-0.01,-0.02,-0.02,-0.03,-0.04,-0.05,-0.04,-0.05,-0.04,-0.05,-0.04,-0.03,-0.03,-0.02,-0.03,-0.03,-0.04,-0.03,-0.03,-0.03,-0.03,-0.02,-0.02,-0.02,-0.03,-0.02,-0.02,-0.03,-0.04,-0.04,-0.04,-0.04,-0.03,-0.03,-0.02,-0.03,-0.04,-0.04,-0.01,0.01,0.02,0.01,0.02,0.01,0,-0.01,0.01,0.01,0.01,0.01,0.02,0.02,0.01,0,-0.01,0,0.02,0.02,0.03,0.02,0.01,0.01,0.02,0.01,0.03,0.03,0.02,0.02,0.01,0.04,0.05,0.05,0.04,0.03,0.04,0.03,0.03,0.05,0.06,0.05,0.05,0.04,0.04,0.04,0.03,0.03,0.03,0.03,0.02,0.01,0.01,0.01,0.03,0.02,0.03,0.02,0.01,0.01,0,0],"low":[0,-0.01,-0.02,-0.03,-0.04,-0.05,-0.06,-0.06,-0.07,-0.07,-0.07,-0.08,-0.08,-0.09,-0.09,-0.09,-0.1,-0.1,-0.1,-0.1,-0.11,-0.11,-0.11,-0.11,-0.12,-0.12,-0.12,-0.12,-0.12,-0.12,-0.13,-0.13,-0.13,-0.13,-0.13,-0.13,-0.13,-0.13,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.13,-0.13,-0.13,-0.13,-0.13,-0.13,-0.13,-0.12,-0.12,-0.12,-0.12,-0.12,-0.11,-0.11,-0.11,-0.11,-0.1,-0.1,-0.1,-0.09,-0.09,-0.09,-0.08,-0.08,-0.07,-0.07,-0.06,-0.05,-0.04,0],"high":[0,0.04,0.05,0.06,0.07,0.07,0.08,0.08,0.09,0.09,0.09,0.1,0.1,0.1,0.11,0.11,0.11,0.11,0.12,0.12,0.12,0.12,0.12,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.12,0.12,0.12,0.12,0.12,0.12,0.11,0.11,0.11,0.11,0.1,0.1,0.1,0.1,0.09,0.09,0.09,0.08,0.08,0.07,0.07,0.07,0.06,0.06,0.05,0.04,0.03,0.02,0.01,0]},"sd_id__D_Intercept":{"name":"D, between-subject SD","outside":false,"z":[0,0.01,0.02,0.03,0.04,0.05,0.06,0.07,0.08,0.09,0.1,0.11,0.12,0.13,0.14,0.15,0.16,0.17,0.18,0.19,0.2,0.21,0.22,0.23,0.24,0.25,0.26,0.27,0.28,0.29,0.3,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.4,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.5,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.6,0.61,0.62,0.63,0.64,0.65,0.66,0.67,0.68,0.69,0.7,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.8,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.9,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,1],"line":[0,-0.01,-0.01,-0.02,-0.02,-0.02,-0.02,-0.01,-0.02,-0.02,-0.03,-0.04,-0.05,-0.06,-0.07,-0.06,-0.06,-0.07,-0.07,-0.07,-0.07,-0.08,-0.07,-0.06,-0.05,-0.06,-0.05,-0.04,-0.05,-0.05,-0.06,-0.04,-0.04,-0.05,-0.05,-0.05,-0.04,-0.04,-0.04,-0.05,-0.04,-0.04,-0.03,-0.04,-0.05,-0.06,-0.06,-0.06,-0.06,-0.06,-0.06,-0.07,-0.06,-0.06,-0.07,-0.07,-0.08,-0.08,-0.07,-0.08,-0.07,-0.07,-0.08,-0.07,-0.08,-0.08,-0.06,-0.06,-0.06,-0.04,-0.05,-0.05,-0.06,-0.06,-0.07,-0.07,-0.08,-0.09,-0.09,-0.08,-0.07,-0.04,-0.01,-1.1102e-16,0.01,0,-0.01,-0.01,0,-0.01,0,0.02,0.01,0.02,0.02,0.02,0.02,0.02,0.02,0.01,0],"low":[0,-0.01,-0.02,-0.03,-0.04,-0.05,-0.06,-0.06,-0.07,-0.07,-0.07,-0.08,-0.08,-0.09,-0.09,-0.09,-0.1,-0.1,-0.1,-0.1,-0.11,-0.11,-0.11,-0.11,-0.12,-0.12,-0.12,-0.12,-0.12,-0.12,-0.13,-0.13,-0.13,-0.13,-0.13,-0.13,-0.13,-0.13,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.13,-0.13,-0.13,-0.13,-0.13,-0.13,-0.13,-0.12,-0.12,-0.12,-0.12,-0.12,-0.11,-0.11,-0.11,-0.11,-0.1,-0.1,-0.1,-0.09,-0.09,-0.09,-0.08,-0.08,-0.07,-0.07,-0.06,-0.05,-0.04,0],"high":[0,0.04,0.05,0.06,0.07,0.07,0.08,0.08,0.09,0.09,0.09,0.1,0.1,0.1,0.11,0.11,0.11,0.11,0.12,0.12,0.12,0.12,0.12,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.12,0.12,0.12,0.12,0.12,0.12,0.11,0.11,0.11,0.11,0.1,0.1,0.1,0.1,0.09,0.09,0.09,0.08,0.08,0.07,0.07,0.07,0.06,0.06,0.05,0.04,0.03,0.02,0.01,0]},"sd_id__g_Intercept":{"name":"g, between-subject SD","outside":false,"z":[0,0.01,0.02,0.03,0.04,0.05,0.06,0.07,0.08,0.09,0.1,0.11,0.12,0.13,0.14,0.15,0.16,0.17,0.18,0.19,0.2,0.21,0.22,0.23,0.24,0.25,0.26,0.27,0.28,0.29,0.3,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.4,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.5,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.6,0.61,0.62,0.63,0.64,0.65,0.66,0.67,0.68,0.69,0.7,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.8,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.9,0.91,0.92,0.93,0.94,0.95,0.96,0.97,0.98,0.99,1],"line":[0,-0.01,0,-0.01,-0.01,0,0.01,0.02,0.02,0.02,0.02,0.03,0.03,0.03,0.04,0.03,0.02,0.01,0,0.01,0.01,0.02,0.03,0.03,0.02,0.03,0.02,0.01,0,-0.01,-0.01,0,0,0,0.01,0.02,0.02,0.02,0.02,0.02,0.03,0.03,0.04,0.03,0.02,0.03,0.02,0.01,0.03,0.03,0.03,0.02,0.01,0.02,0.01,0,0,-1.1102e-16,-0.01,-0.02,-0.01,0.01,0.01,0.03,0.03,0.02,0.01,0.01,0,-0.01,-0.02,0,0.01,0.01,0.02,0.03,0.03,0.04,0.04,0.04,0.03,0.02,0.02,0.01,0.01,0,-0.01,0.01,0.02,0.03,0.02,0.01,0.01,0,-1.1102e-16,-1.1102e-16,-0.01,-0.01,-0.02,0.01,0],"low":[0,-0.01,-0.02,-0.03,-0.04,-0.05,-0.06,-0.06,-0.07,-0.07,-0.07,-0.08,-0.08,-0.09,-0.09,-0.09,-0.1,-0.1,-0.1,-0.1,-0.11,-0.11,-0.11,-0.11,-0.12,-0.12,-0.12,-0.12,-0.12,-0.12,-0.13,-0.13,-0.13,-0.13,-0.13,-0.13,-0.13,-0.13,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.14,-0.13,-0.13,-0.13,-0.13,-0.13,-0.13,-0.13,-0.12,-0.12,-0.12,-0.12,-0.12,-0.11,-0.11,-0.11,-0.11,-0.1,-0.1,-0.1,-0.09,-0.09,-0.09,-0.08,-0.08,-0.07,-0.07,-0.06,-0.05,-0.04,0],"high":[0,0.04,0.05,0.06,0.07,0.07,0.08,0.08,0.09,0.09,0.09,0.1,0.1,0.1,0.11,0.11,0.11,0.11,0.12,0.12,0.12,0.12,0.12,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.12,0.12,0.12,0.12,0.12,0.12,0.11,0.11,0.11,0.11,0.1,0.1,0.1,0.1,0.09,0.09,0.09,0.08,0.08,0.07,0.07,0.07,0.06,0.06,0.05,0.04,0.03,0.02,0.01,0]}}}</script>
+<script type="module">
+// The pure part of the validation card's script: it reads the data the template embeds and returns
+// plain values, touching no page, so that node --test can run it. A table is stored by column; row
+// i is element i of each column.
+
+// The rows of a table stored by column that satisfy `keep`, as objects.
+export function rowsOf(table, keep = () => true) {
+  if (!table) return [];
+  const columns = Object.keys(table);
+  const n = columns.length === 0 ? 0 : table[columns[0]].length;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const row = {};
+    for (const column of columns) row[column] = table[column][i];
+    if (keep(row)) out.push(row);
+  }
+  return out;
+}
+
+// The designs the filter leaves. A choice of null is "all".
+export function shownDesigns(designs, choice) {
+  return designs.filter((d) =>
+    (choice.subjects === null || d.subjects === choice.subjects) &&
+    (choice.trials === null || d.trials === choice.trials)
+  );
+}
+
+// Whether the filter leaves a row about these parameters. A row about none, or about a parameter
+// the filter does not know, stays: nothing chosen speaks against it.
+export function shownTerms(terms, choice) {
+  return choice.term === null || terms.length === 0 || terms.includes(choice.term);
+}
+
+// What the chart of one parameter's estimates draws: the designs the filter leaves, each with its
+// true value and its data sets, by size of the estimate. `entry` is an element of data.fits, which
+// names a design by its place in data.designs.
+export function drawnFits(data, entry, choice) {
+  const left = shownDesigns(data.designs, choice);
+  return data.designs.map((design, i) => ({
+    design, truth: { value: entry.truth[i], text: entry.truth_text[i] },
+    sets: rowsOf(entry.sets, (r) => r.design === i).sort((a, b) => a.estimate - b.estimate)
+  })).filter((group) => left.includes(group.design) && group.sets.length > 0);
+}
+
+// What the design charts draw: the rows of one kind of estimate and one measure, as `now` names
+// them, that the filter leaves, each with its design.
+export function drawnChange(data, now, choice) {
+  const left = shownDesigns(data.designs, choice);
+  return rowsOf(data.change, (r) =>
+    r.level === now.level && r.metric === now.metric && shownTerms([r.term], choice)
+  ).map((r) => ({ ...r, design: left.find((d) => d.key === r.design) })).filter((r) => r.design);
+}
+
+// Ticks at round steps, at most `most` of them, with the text of each. The only numbers the script
+// writes itself.
+export function ticks(low, high, most) {
+  const span = high - low;
+  if (!(span > 0) || !Number.isFinite(span)) return [{ value: low, text: tickText(low, 0) }];
+  const power = Math.pow(10, Math.floor(Math.log10(span / most)));
+  const step = [1, 2, 5, 10].map((m) => m * power).find((s) => span / s <= most) || 10 * power;
+  const out = [];
+  for (let k = Math.ceil(low / step - 1e-9); k * step <= high + step * 1e-9; k++) {
+    out.push({ value: k * step, text: tickText(k * step, step) });
+  }
+  return out;
+}
+
+function tickText(value, step) {
+  if (value === 0) return "0";
+  const decimals = step > 0 ? Math.max(0, -Math.floor(Math.log10(step) + 1e-9)) : 2;
+  if (Math.abs(value) >= 1e7 || decimals > 6) {
+    return value.toExponential(2).replace(/\.?0+e/, "e").replace("e+", "e");
+  }
+  return value.toFixed(decimals).replace(/^-(0(?:\.0*)?)$/, "$1");
+}
+
+// The range of a chart's axis around its values: from 0 where the measure starts there, never
+// above 1 for a share, else with some room at both ends. One value gets a range too.
+export function extent(values, { fromZero = false, share = false, room = 0.08 } = {}) {
+  let low = Math.min(...values);
+  let high = Math.max(...values);
+  if (fromZero) low = Math.min(0, low);
+  if (share) high = Math.min(1, high);
+  const pad = (high - low) * room || Math.abs(high) * room || 0.05;
+  return [fromZero && low === 0 ? 0 : low - pad, high + pad];
+}
+
+// A line of designs wraps where a design would get less than `least` pixels.
+export function lines(designs, width, least) {
+  const fit = Math.max(1, Math.floor(width / Math.max(1, least)));
+  const count = Math.ceil(designs.length / fit);
+  // lines of equal length, so that the last one is not a single wide design
+  const each = Math.ceil(designs.length / Math.max(1, count));
+  const out = [];
+  for (let i = 0; i < designs.length; i += each) out.push(designs.slice(i, i + each));
+  return out;
+}
+
+// What the axis and the lines of the design chart are: trials along the axis with a line per
+// number of subjects, or subjects along it when the plan has one number of trials.
+export function chartAxes(subjects, trials) {
+  if (trials.length === 1 && subjects.length > 1) {
+    return { along: "subjects", line: "trials", title: "subjects" };
+  }
+  return { along: "trials", line: "subjects", title: "trials per person" };
+}
+
+// The colour of line i of n. Two are told apart by hue; more are an ordered scale of one hue.
+export function lineColour(i, n) {
+  if (n <= 2) return `var(--series-${i + 1})`;
+  const share = Math.round((100 * i) / (n - 1));
+  return `color-mix(in oklab, var(--order-high) ${share}%, var(--order-low))`;
+}
+
+// The shape of its points, which tells the lines apart without colour.
+export function marker(i) {
+  return ["circle", "square", "triangle", "diamond"][i % 4];
+}
+// The page part of the validation card. It runs in one module script after card-core.mjs, whose
+// functions it calls by name. The template has written the page; this adds the filter, the buttons
+// and the charts, from the JSON in the script element "card-data". Every value it shows is a text
+// of that JSON; only the ticks of an axis are its own.
+
+const data = JSON.parse(document.getElementById("card-data").textContent);
+const byId = (id) => document.getElementById(id);
+const SVG = "http://www.w3.org/2000/svg";
+
+// Whatever changes the page goes through here: after an error it stands again as the template
+// wrote it, with its tables, as it does without a script.
+const root = document.documentElement;
+const main = document.querySelector("main");
+const written = main.cloneNode(true);
+function guarded(change) {
+  try {
+    change();
+  } catch (error) {
+    root.classList.remove("js");
+    main.replaceWith(written);
+    throw error;
+  }
+}
+
+function el(name, attributes = {}, ...children) {
+  const node = name.startsWith("svg:")
+    ? document.createElementNS(SVG, name.slice(4))
+    : document.createElement(name);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  node.append(...children);
+  return node;
+}
+
+const measure = document.createElement("canvas").getContext("2d");
+measure.font = `12px ${getComputedStyle(document.body).fontFamily}`;
+const widthOf = (text) => measure.measureText(text).width;
+
+const choice = { term: null, subjects: null, trials: null };
+const designsLeft = () => shownDesigns(data.designs, choice);
+const updates = [];
+const refresh = () => guarded(() => updates.forEach((update) => update()));
+
+const group = (label, buttons) =>
+  el("div", { class: "choice", role: "group", "aria-label": label },
+    el("span", { "aria-hidden": "true" }, label), el("span", { class: "segments" }, ...buttons));
+
+function chip(text, press) {
+  const button = el("button", { type: "button", class: "chip" }, text);
+  button.addEventListener("click", () => {
+    press();
+    refresh();
+  });
+  return button;
+}
+
+// One of several: buttons, or a list where they would fill the line
+function chooser(label, options, get, set) {
+  const wide = options.length > 7 || options.reduce((n, o) => n + o.text.length, 0) > 60;
+  if (wide) {
+    const box = el("select");
+    options.forEach((o, i) => box.append(el("option", { value: String(i) }, o.text)));
+    box.addEventListener("change", () => {
+      set(options[box.selectedIndex].value);
+      refresh();
+    });
+    updates.push(() => { box.selectedIndex = options.findIndex((o) => o.value === get()); });
+    return el("label", { class: "choice" }, label, box);
+  }
+  const buttons = options.map((o) => chip(o.text, () => set(o.value)));
+  updates.push(() => options.forEach((o, i) => {
+    buttons[i].setAttribute("aria-pressed", String(get() === o.value));
+    buttons[i].hidden = Boolean(o.absent && o.absent());
+  }));
+  return group(label, buttons);
+}
+
+function filterBar() {
+  const box = byId("filter");
+  if (!box) return;
+  const parts = [["Parameter", "term", data.terms], ["Subjects", "subjects", data.subjects],
+    ["Trials", "trials", data.trials]].filter(([, , values]) => values.length > 1);
+  if (parts.length === 0) {
+    box.remove();
+    byId("filter-note").remove();
+    return;
+  }
+  const live = el("span", { class: "live", role: "status" });
+  for (const [label, key, values] of parts) {
+    const options = [{ value: null, text: "All" }, ...values.map((v) => ({ value: v, text: v }))];
+    box.append(chooser(label, options, () => choice[key], (v) => { choice[key] = v; }));
+  }
+  box.append(live);
+  updates.push(() => {
+    const designs = designsLeft().length;
+    const terms = data.terms.filter((t) => shownTerms([t], choice)).length;
+    live.textContent = `Showing ${designs} of ${data.designs.length} designs, ` +
+      `${terms} of ${data.terms.length} parameters`;
+  });
+}
+
+const termsOf = (node) => (node.dataset.terms || node.dataset.term || "").split(" ").filter(Boolean);
+
+// Rows and columns that name a design, a parameter or a level follow the filter; a table with
+// columns to choose from gets a button for each
+function filterTable(table) {
+  const heads = [...table.tHead.rows[0].cells];
+  const rows = [...table.tBodies[0].rows];
+  const fold = table.closest("details.plain");
+  const area = table.closest(".scroll");
+  const metrics = heads.filter((h) => h.dataset.metric);
+  const off = new Set(metrics.filter((h) => "off" in h.dataset));
+  const levels = [...new Map(rows.filter((r) => r.dataset.level)
+    .map((r) => [r.dataset.level, r.cells[1].textContent])).entries()];
+  let level = null;
+  const empty = new Set();
+
+  const none = el("p", { class: "note", hidden: "" }, "Nothing here matches the filter.");
+  area.after(none);
+  const title = fold && fold.querySelector("summary span:last-child");
+  const words = title && title.textContent;
+
+  updates.push(() => {
+    const designs = new Set(designsLeft().map((d) => d.key));
+    const keeps = (node) => (!node.dataset.design || designs.has(node.dataset.design)) &&
+      shownTerms(termsOf(node), choice);
+    let shown = 0;
+    for (const row of rows) {
+      row.hidden = !keeps(row) || (level !== null && row.dataset.level !== level);
+      if (!row.hidden) shown++;
+    }
+    heads.forEach((head, i) => {
+      // a measure that no row left has a value for says nothing
+      if (head.dataset.metric) {
+        const some = rows.some((row) => !row.hidden && row.cells[i].textContent !== "–");
+        if (some) empty.delete(head);
+        else empty.add(head);
+      }
+      const hide = !keeps(head) || off.has(head) || empty.has(head);
+      if (head.hidden !== hide) for (const row of [table.tHead.rows[0], ...rows]) row.cells[i].hidden = hide;
+    });
+    area.hidden = shown === 0;
+    none.hidden = shown > 0;
+    if (title) {
+      // the title counts the rows of every table in the fold
+      const every = [...fold.querySelectorAll("tbody tr")];
+      const left = every.filter((row) => !row.hidden).length;
+      title.textContent = left === every.length ? words : `${words}, ${left} shown`;
+    }
+  });
+
+  if (metrics.length === 0) return;
+  const controls = el("div", { class: "controls" });
+  if (levels.length > 1) {
+    controls.append(chooser("Estimate", [{ value: null, text: "All" },
+      ...levels.map(([value, text]) => ({ value, text }))], () => level, (v) => { level = v; }));
+  }
+  const switches = metrics.map((head) => {
+    const button = chip(head.textContent, () => {
+      if (!off.delete(head)) off.add(head);
+    });
+    updates.push(() => {
+      button.setAttribute("aria-pressed", String(!off.has(head)));
+      button.hidden = empty.has(head);
+    });
+    return button;
+  });
+  controls.append(group("Columns", switches));
+  area.before(controls);
+}
+
+const tip = el("div", { class: "tip", "aria-hidden": "true", hidden: "" });
+document.body.append(tip);
+
+function showTip(event, texts) {
+  tip.replaceChildren(...texts.map((t) => el("div", {}, t)));
+  tip.hidden = false;
+  const box = tip.getBoundingClientRect();
+  tip.style.left = `${Math.max(8, Math.min(event.clientX + 12, innerWidth - box.width - 8))}px`;
+  tip.style.top = `${Math.max(8, event.clientY - box.height - 12)}px`;
+}
+function hover(area, texts) {
+  area.addEventListener("pointermove", (event) => showTip(event, texts));
+  area.addEventListener("pointerdown", (event) => showTip(event, texts));
+  area.addEventListener("pointerleave", () => { tip.hidden = true; });
+}
+
+// A chart is drawn at the width its box has, so its text keeps its size, and again when the width
+// changes; a box in a closed fold has none and is drawn when the fold opens
+const drawn = new Map();
+const sizes = new ResizeObserver((entries) => entries.forEach((e) => draw(e.target)));
+function draw(box, force = false) {
+  const chart = drawn.get(box);
+  const width = Math.floor(box.clientWidth);
+  if (!chart || width === 0 || (!force && chart.width === width)) return;
+  chart.width = width;
+  guarded(() => box.replaceChildren(...chart.make(width)));
+}
+function chart(box, make) {
+  drawn.set(box, { make, width: 0 });
+  sizes.observe(box);
+}
+
+function svg(width, height, label) {
+  return el("svg:svg", {
+    viewBox: `0 0 ${width} ${height}`, width, height, role: "img", "aria-label": label
+  });
+}
+const line = (x1, y1, x2, y2, attributes) => el("svg:line", { x1, y1, x2, y2, ...attributes });
+const write = (x, y, words, anchor = "middle") => el("svg:text", { x, y, "text-anchor": anchor }, words);
+
+function shape(kind, x, y, r, attributes) {
+  if (kind === "circle") return el("svg:circle", { cx: x, cy: y, r, ...attributes });
+  const points = {
+    square: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [a * r * 0.9, b * r * 0.9]),
+    triangle: [[0, -1.2], [1.1, 0.8], [-1.1, 0.8]].map(([a, b]) => [a * r, b * r]),
+    diamond: [[0, -1.3], [1.3, 0], [0, 1.3], [-1.3, 0]].map(([a, b]) => [a * r, b * r])
+  }[kind];
+  return el("svg:polygon", { points: points.map(([a, b]) => `${x + a},${y + b}`).join(" "), ...attributes });
+}
+
+// The estimates of one parameter: a group per design, a line per data set
+function returnedChart(term, groups, label, width) {
+  if (groups.length === 0) return [el("p", { class: "note" }, "Nothing here matches the filter.")];
+  const height = 152;
+  const top = 12;
+  const floor = height - 28;
+  const values = groups.flatMap(({ truth, sets }) =>
+    [truth.value, ...sets.flatMap((r) => [r.low, r.high, r.estimate])]).filter((v) => v !== null);
+  const [low, high] = extent(values, { room: 0.04 });
+  const y = (v) => top + ((high - v) / (high - low)) * (floor - top);
+  const steps = ticks(low, high, 5);
+  const left = Math.ceil(Math.max(...steps.map((t) => widthOf(t.text)))) + 16;
+  const most = Math.max(...groups.map((d) => d.sets.length));
+  const names = (d, room) => (widthOf(d.long) + 16 <= room ? d.long : d.short);
+  const least = Math.max(3 * most + 16, ...groups.map((d) => widthOf(d.design.short) + 8));
+
+  return lines(groups, width - left, Math.min(least, width - left)).map((group, g) => {
+    const part = svg(width, height, g === 0 ? label : `${label}, continued`);
+    for (const t of steps) {
+      part.append(write(left - 12, y(t.value) + 4, t.text, "end"),
+        line(left, y(t.value), width, y(t.value), { stroke: "var(--grid)" }));
+    }
+    const room = (width - left) / group.length;
+    group.forEach(({ design, truth, sets }, i) => {
+      const x0 = left + i * room;
+      const step = Math.min(12, (room - 16) / Math.max(1, sets.length));
+      const first = x0 + (room - step * (sets.length - 1)) / 2;
+      const thin = step < 7;
+      if (i > 0) part.append(line(x0, top, x0, floor + 8, { stroke: "var(--grid)" }));
+      part.append(write(x0 + room / 2, height - 8, names(design, room)));
+      sets.forEach((set, k) => {
+        const x = first + k * step;
+        const missed = set.covered === 0;
+        const colour = missed ? "var(--bad)" : "var(--accent)";
+        if (set.low !== null && set.high !== null) {
+          part.append(line(x, y(set.low), x, y(set.high), {
+            stroke: missed ? colour : "var(--accent-soft)", "stroke-linecap": "round",
+            "stroke-width": thin ? 1.5 : missed ? 2.5 : 2
+          }));
+          if (missed) {
+            const c = Math.max(4, y(set.high) - 6);
+            const r = thin ? 2 : 3;
+            part.append(el("svg:path", {
+              d: `M${x - r} ${c - r}l${2 * r} ${2 * r}m0 ${-2 * r}l${-2 * r} ${2 * r}`,
+              stroke: colour, "stroke-width": 1.5, fill: "none"
+            }));
+          }
+        }
+        part.append(el("svg:circle", { cx: x, cy: y(set.estimate), r: thin ? 1.75 : 2.75, fill: colour }));
+        const area = el("svg:rect", {
+          x: x - step / 2, y: 0, width: step, height: floor, fill: "transparent"
+        });
+        hover(area, [`${term}, ${design.long}, data set ${set.set}`, set.text,
+          ...(set.covered === null ? [] : [`${missed ? "misses" : "contains"} the true value ${truth.text}`])]);
+        part.append(area);
+      });
+      if (truth.value !== null) {
+        part.append(line(x0, y(truth.value), x0 + room, y(truth.value), {
+          stroke: "var(--ink)", "stroke-width": 1.5, "stroke-dasharray": "6 4", "pointer-events": "none"
+        }));
+      }
+    });
+    return part;
+  });
+}
+
+function returned() {
+  const boxes = [...document.querySelectorAll(".returned")];
+  if (boxes.length === 0) return;
+  const levels = [...new Set(boxes.map((b) => b.dataset.level))];
+  let level = levels[0];
+  if (levels.length > 1) {
+    byId("returned-controls").append(chooser("Estimate",
+      levels.map((value) => ({ value, text: data.levels[value] })), () => level, (v) => { level = v; }));
+  }
+  byId("returned-controls").classList.add("controls");
+  for (const box of boxes) {
+    const plot = box.querySelector(".plot");
+    const overAll = box.querySelector(".over-all");
+    const entry = data.fits.find((f) => f.level === box.dataset.level && f.term === box.dataset.term);
+    // the chart's name says what the caption above it does
+    const label = () => plot.dataset.alt + (overAll.hidden ? "" : overAll.textContent);
+    chart(plot, (width) => returnedChart(entry.term, drawnFits(data, entry, choice), label(), width));
+    updates.push(() => {
+      box.hidden = box.dataset.level !== level || !shownTerms([box.dataset.term], choice);
+      overAll.hidden = designsLeft().length === data.designs.length;
+      draw(plot, true);
+    });
+  }
+}
+
+// One measure of one parameter by design
+function changeChart(rows, all, term, metric, width) {
+  const axes = chartAxes(data.subjects, data.trials);
+  const ofLine = data[axes.line];
+  const shown = designsLeft();
+  const along = data[axes.along].filter((v) => shown.some((d) => d[axes.along] === v));
+  const each = ofLine.filter((v) => shown.some((d) => d[axes.line] === v));
+  const ends = (metric.share ? all : rows).flatMap((r) => [r.value - r.error, r.value + r.error]);
+  const [low, high] = extent(metric.ideal === null ? ends : [...ends, metric.ideal],
+    { fromZero: metric.from_zero, share: metric.share });
+  const height = 216;
+  const top = 12;
+  const floor = height - 44;
+  const y = (v) => top + ((high - v) / (high - low)) * (floor - top);
+  const steps = ticks(low, high, 5).filter((t) => !metric.share || t.value <= 1);
+  const left = Math.ceil(Math.max(...steps.map((t) => widthOf(t.text)))) + 12;
+  const room = (width - left - 8) / along.length;
+  const x = (i) => left + (i + 0.5) * room;
+  const apart = Math.min(12, (room - 8) / Math.max(1, each.length));
+  const at = (lineValue, alongValue) =>
+    rows.find((r) => r.design[axes.line] === lineValue && r.design[axes.along] === alongValue);
+  const say = (value, kind) => `${value} ${kind === "trials" ? "trials" : "subjects"}`;
+  const label = `${metric.name} of ${term} by ${axes.title}. ` + each.map((v) =>
+    `${say(v, axes.line)}: ` + along.map((a) => {
+      const r = at(v, a);
+      return r ? `${r.text} at ${a}` : `none at ${a}`;
+    }).join(", ")).join("; ");
+
+  const part = svg(width, height, label);
+  for (const t of steps) {
+    part.append(line(left, y(t.value), width - 8, y(t.value), { stroke: "var(--grid)" }),
+      write(left - 8, y(t.value) + 4, t.text, "end"));
+  }
+  if (metric.ideal !== null) {
+    part.append(line(left, y(metric.ideal), width - 8, y(metric.ideal), {
+      stroke: "var(--ink-2)", "stroke-width": 1.5, "stroke-dasharray": "6 4"
+    }));
+  }
+  // every second name where they would touch
+  const skip = Math.ceil((Math.max(...along.map(widthOf)) + 8) / room);
+  along.forEach((v, i) => { if (i % skip === 0) part.append(write(x(i), floor + 20, v)); });
+  part.append(write((left + width) / 2, height - 4, axes.title));
+
+  each.forEach((v, k) => {
+    const i = ofLine.indexOf(v);
+    const colour = lineColour(i, ofLine.length);
+    const points = along.map((a, j) => {
+      const row = at(v, a);
+      return row && { x: x(j) + (k - (each.length - 1) / 2) * apart, row };
+    }).filter(Boolean);
+    part.append(el("svg:polyline", {
+      points: points.map((p) => `${p.x},${y(p.row.value)}`).join(" "), fill: "none",
+      stroke: colour, "stroke-width": 2, "stroke-linejoin": "round"
+    }));
+    for (const p of points) {
+      if (p.row.error > 0) {
+        const cap = metric.share ? 1 : Infinity;
+        part.append(line(p.x, y(p.row.value - p.row.error), p.x, y(Math.min(cap, p.row.value + p.row.error)),
+          { stroke: colour, "stroke-width": 1.5 }));
+      }
+      part.append(shape(marker(i), p.x, y(p.row.value), 4.5,
+        { fill: colour, stroke: "var(--surface)", "stroke-width": 1.5 }));
+    }
+  });
+  along.forEach((a, i) => {
+    const area = el("svg:rect", { x: x(i) - room / 2, y: 0, width: room, height: floor, fill: "transparent" });
+    hover(area, [`${term}, ${say(a, axes.along)}`, ...each.map((v) => {
+      const row = at(v, a);
+      return `${say(v, axes.line)}: ${row ? row.text : "–"}`;
+    })]);
+    part.append(area);
+  });
+  return [part];
+}
+
+function change() {
+  const plots = byId("change-plots");
+  if (!plots) return;
+  const all = rowsOf(data.change);
+  const terms = data.terms.filter((t) => all.some((r) => r.term === t));
+  // one design has nothing to compare: the table holds its numbers
+  if (data.designs.length < 2 || terms.length === 0) {
+    for (const id of ["change-plots", "change-controls", "change-legend", "change-note"]) byId(id).remove();
+    return;
+  }
+  const has = (level, metric) => all.some((r) => r.level === level && r.metric === metric);
+  const levels = Object.keys(data.levels).filter((l) => all.some((r) => r.level === l));
+  const metrics = Object.keys(data.metrics).filter((m) => all.some((r) => r.metric === m));
+  const now = { level: levels[0], metric: metrics.find((m) => has(levels[0], m)) };
+  updates.push(() => { if (!has(now.level, now.metric)) now.metric = metrics.find((m) => has(now.level, m)); });
+  const controls = byId("change-controls");
+  controls.classList.add("controls");
+  if (levels.length > 1) {
+    controls.append(chooser("Estimate", levels.map((value) => ({ value, text: data.levels[value] })),
+      () => now.level, (v) => { now.level = v; }));
+  }
+  controls.append(chooser("Measure", metrics.map((value) => ({
+    value, text: data.metrics[value].name, absent: () => !has(now.level, value)
+  })), () => now.metric, (v) => { now.metric = v; }));
+
+  const axes = chartAxes(data.subjects, data.trials);
+  if (data[axes.line].length > 1) {
+    data[axes.line].forEach((v, i, every) => {
+      const mark = el("svg:svg", { viewBox: "0 0 24 12", width: 24, height: 12, "aria-hidden": "true" },
+        line(0, 6, 24, 6, { stroke: lineColour(i, every.length), "stroke-width": 2 }),
+        shape(marker(i), 12, 6, 4.5, { fill: lineColour(i, every.length) }));
+      const item = el("span", {}, mark, `${v} ${axes.line}`);
+      byId("change-legend").append(item);
+      updates.push(() => {
+        item.hidden = !designsLeft().some((d) => d[axes.line] === v);
+      });
+    });
+  } else {
+    byId("change-legend").remove();
+  }
+  for (const term of terms) {
+    const plot = el("div", { class: "plot" });
+    const box = el("div", { class: "facet" }, el("h4", {}, term), plot);
+    plots.append(box);
+    chart(plot, (width) => {
+      const same = drawnChange(data, now, choice);
+      return changeChart(same.filter((r) => r.term === term), same, term, data.metrics[now.metric], width);
+    });
+    updates.push(() => {
+      box.hidden = !drawnChange(data, now, choice).some((r) => r.term === term);
+      draw(plot, true);
+    });
+  }
+  updates.push(() => {
+    const m = data.metrics[now.metric];
+    const errors = all.some((r) => r.level === now.level && r.metric === now.metric && r.error > 0);
+    byId("change-note").textContent = `${m.name}: ${m.note}.` +
+      (errors ? " Vertical lines are ± one Monte Carlo standard error." : "") +
+      (m.ideal === null ? "" : ` The dashed line is the ideal value, ${m.ideal_text}.`);
+  });
+}
+
+// The calibration's curve in its expected range, both as the difference from an even spread
+function curveChart(curve, width) {
+  const height = 172;
+  const top = 8;
+  const floor = height - 28;
+  const known = curve.low.map((v, i) => i).filter((i) => curve.low[i] !== null && curve.high[i] !== null);
+  const reach = Math.max(...curve.line.map(Math.abs), ...known.flatMap((i) => [-curve.low[i], curve.high[i]])) * 1.05;
+  const steps = ticks(-reach, reach, 4);
+  const left = Math.ceil(Math.max(...steps.map((t) => widthOf(t.text)))) + 12;
+  const x = (v) => left + v * (width - left - 8);
+  const y = (v) => top + ((reach - v) / (2 * reach)) * (floor - top);
+  const part = svg(width, height,
+    `${curve.name}: the line ${curve.outside ? "leaves" : "stays inside"} the expected range`);
+  part.append(el("svg:polygon", {
+    points: [...known.map((i) => [i, curve.high[i]]), ...known.map((i) => [i, curve.low[i]]).reverse()]
+      .map(([i, v]) => `${x(curve.z[i])},${y(v)}`).join(" "),
+    fill: "var(--band)"
+  }));
+  part.append(line(x(0), y(0), x(1), y(0), { stroke: "var(--axis)" }));
+  for (const t of steps) part.append(write(left - 8, y(t.value) + 4, t.text, "end"));
+  part.append(write(x(0), height - 8, "rank: low", "start"), write(x(0.5), height - 8, "middle"),
+    write(x(1), height - 8, "high", "end"));
+  part.append(el("svg:polyline", {
+    points: curve.line.map((v, i) => `${x(curve.z[i])},${y(v)}`).join(" "), fill: "none",
+    stroke: curve.outside ? "var(--bad)" : "var(--ink-2)", "stroke-width": 2, "stroke-linejoin": "round"
+  }));
+  return [part];
+}
+
+guarded(() => {
+  filterBar();
+  returned();
+  change();
+  document.querySelectorAll("table[data-filter]").forEach(filterTable);
+  document.querySelectorAll(".plot[data-curve]").forEach((box) => {
+    chart(box, (width) => curveChart(data.curves[box.dataset.curve], width));
+  });
+  document.querySelectorAll(".units > [data-design]").forEach((box) => updates.push(() => {
+    box.hidden = !designsLeft().some((d) => d.key === box.dataset.design);
+  }));
+  refresh();
+  // the charts are drawn once their boxes show
+  root.classList.add("js");
+});
+
+// a link to a fold opens it
+function openTarget() {
+  const target = location.hash && byId(decodeURIComponent(location.hash.slice(1)));
+  if (target && target.tagName === "DETAILS") target.open = true;
+}
+addEventListener("hashchange", openTarget);
+openTarget();
+
+// print shows every fold, and leaves the page as it was
+let opened = [];
+addEventListener("beforeprint", () => {
+  opened = [...document.querySelectorAll("details:not([open])")];
+  opened.forEach((fold) => { fold.open = true; });
+  drawn.forEach((_, box) => draw(box, true));
+});
+addEventListener("afterprint", () => opened.forEach((fold) => { fold.open = false; }));
+</script>
+</div>
+
+
+
+
+
+</body></html>

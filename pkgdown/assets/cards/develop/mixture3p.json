@@ -1,0 +1,7281 @@
+{
+  "schema_version": "1",
+  "card": "mixture3p",
+  "model": "mixture3p",
+  "model_version": "simple",
+  "bmm_version": "1.4.2.9000",
+  "bmm_ref": "002c4b00e67a445df34fe65598b7a98c83e774a5",
+  "bmmtools_version": "0.3.1",
+  "contract_version": null,
+  "prior_set_version": null,
+  "generated": "2027-01-02",
+  "written_by": "0.3.1.9000",
+  "judged_by": "0.3.1.9000",
+  "plan": {
+    "version": "unversioned",
+    "hash": "13953d1e7bf8f7c8f99a8b6e408e6590",
+    "seed": 2026,
+    "defaults": "none",
+    "generator": null,
+    "reference_trials": 150
+  },
+  "headline": {
+    "state": "validated",
+    "stages": [],
+    "text": "validated at plan unversioned (hash 13953d1e)"
+  },
+  "run_headline": {
+    "state": "not validated",
+    "stages": ["sbc", "data_requirements"],
+    "text": "complete, not validated (stages Implementation (SBC), Data requirements)"
+  },
+  "stages": [
+    {
+      "stage": "run_record",
+      "title": "Run record",
+      "order": 1,
+      "required": true,
+      "gates": true,
+      "judged": false,
+      "status": "ok",
+      "reason": null,
+      "verdict": "reported",
+      "seconds": 74630.278550148,
+      "resumed": false,
+      "finished": "2026-11-29T18:58:49Z",
+      "verdicts": [],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 74630.278550148,
+          "mcse": null
+        }
+      ]
+    },
+    {
+      "stage": "prior_predictive",
+      "title": "Prior predictive",
+      "order": 2,
+      "required": true,
+      "gates": false,
+      "judged": true,
+      "status": "ok",
+      "reason": null,
+      "verdict": "met",
+      "seconds": 24.356036901474,
+      "resumed": false,
+      "finished": "2026-11-28T22:15:23Z",
+      "verdicts": [
+        {
+          "criterion": "largest floor or ceiling rate of the prior predictive draws under bmm's default priors at most 0.1",
+          "value": 0,
+          "pass": true,
+          "note": null
+        }
+      ],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 24.356036901474,
+          "mcse": null
+        },
+        {
+          "condition": "default",
+          "level": null,
+          "term": "y",
+          "metric": "floor_rate",
+          "value": 0,
+          "mcse": 0.00199402290936131
+        },
+        {
+          "condition": "default",
+          "level": null,
+          "term": "y",
+          "metric": "ceiling_rate",
+          "value": 0,
+          "mcse": 0.00199402290936131
+        },
+        {
+          "condition": "default",
+          "level": null,
+          "term": "y",
+          "metric": "q50",
+          "value": 0.00338032411807494,
+          "mcse": null
+        },
+        {
+          "condition": "default",
+          "level": null,
+          "term": "y",
+          "metric": "q90",
+          "value": 2.11902979527231,
+          "mcse": null
+        },
+        {
+          "condition": "default",
+          "level": null,
+          "term": "y",
+          "metric": "q95",
+          "value": 2.6278489334685,
+          "mcse": null
+        }
+      ]
+    },
+    {
+      "stage": "sbc",
+      "title": "Implementation (SBC)",
+      "order": 3,
+      "required": true,
+      "gates": true,
+      "judged": true,
+      "status": "ok",
+      "reason": null,
+      "verdict": "met",
+      "seconds": 26899.391933918,
+      "resumed": false,
+      "finished": "2026-11-29T05:43:42Z",
+      "verdicts": [
+        {
+          "criterion": "no ranked variable outside SBC's 95% simultaneous ECDF band",
+          "value": 0,
+          "pass": true,
+          "note": null
+        },
+        {
+          "criterion": "at most a share of 0.05 of the fits with a failed check (Rhat above 1.05, rank ESS ratio below 0.5, or missing diagnostics, from SBC's Rhat and ESS of each fit's draws taken as one chain); the value is the share of fits flagged, and a fit that fails two checks counts once",
+          "value": 0.01,
+          "pass": true,
+          "note": "1 of 100 fits flagged; the criterion allows up to 0.05 (5 of 100)"
+        }
+      ],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 26899.391933918,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "n_fits",
+          "value": 100,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "n_high_rhat",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_to_rank",
+          "value": 1,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "n_missing",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": "b_kappa_Intercept",
+          "metric": "outside_band",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": "b_thetat_Intercept",
+          "metric": "outside_band",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": "b_thetant_Intercept",
+          "metric": "outside_band",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": "sd_id__kappa_Intercept",
+          "metric": "outside_band",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": "sd_id__thetat_Intercept",
+          "metric": "outside_band",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": null,
+          "level": null,
+          "term": "sd_id__thetant_Intercept",
+          "metric": "outside_band",
+          "value": 0,
+          "mcse": null
+        }
+      ]
+    },
+    {
+      "stage": "recovery",
+      "title": "Recovery",
+      "order": 4,
+      "required": true,
+      "gates": true,
+      "judged": true,
+      "status": "ok",
+      "reason": null,
+      "verdict": "met",
+      "seconds": 47706.1639859676,
+      "resumed": false,
+      "finished": "2026-11-29T18:58:49Z",
+      "verdicts": [
+        {
+          "criterion": "95% interval coverage of every population parameter, pooled across designs, not below 0.95 by a one-sided binomial test at 0.05 divided by the number of parameters",
+          "value": 0.966666666666667,
+          "pass": true,
+          "note": null
+        },
+        {
+          "criterion": "95% interval coverage of every between-subject SD, pooled across designs, not below 0.95 by a one-sided binomial test at 0.05 divided by the number of SDs",
+          "value": 0.95,
+          "pass": true,
+          "note": null
+        },
+        {
+          "criterion": "mean z-score within +/-0.5 for every population parameter over the fits at 150 trials and above",
+          "value": 0.211335451451401,
+          "pass": true,
+          "note": null
+        },
+        {
+          "criterion": "subject-level 95% interval coverage of at least 0.9 for every subject-varying parameter, the mean over all fits of each fit's share",
+          "value": 0.925666666666667,
+          "pass": true,
+          "note": null
+        },
+        {
+          "criterion": "at least 10 replications per design",
+          "value": 10,
+          "pass": true,
+          "note": null
+        }
+      ],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 47706.1639859676,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "kappa",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "kappa",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "kappa",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "kappa",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "kappa",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "kappa",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "kappa",
+          "metric": "bias",
+          "value": 0.607096277835966,
+          "mcse": 0.576379384244763
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "thetat",
+          "metric": "bias",
+          "value": -0.029780582,
+          "mcse": 0.0547252260556899
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "thetant",
+          "metric": "bias",
+          "value": 0.0573047068,
+          "mcse": 0.0449369808450172
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "kappa",
+          "metric": "bias",
+          "value": 0.208949495695798,
+          "mcse": 0.291510997386216
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "thetat",
+          "metric": "bias",
+          "value": 0.0163930300000001,
+          "mcse": 0.0162353056111659
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "thetant",
+          "metric": "bias",
+          "value": -0.0160973504,
+          "mcse": 0.0324714473414511
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "kappa",
+          "metric": "bias",
+          "value": 0.0548487689522205,
+          "mcse": 0.441457542399252
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "thetat",
+          "metric": "bias",
+          "value": 0.00562511900000003,
+          "mcse": 0.040613498106392
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "thetant",
+          "metric": "bias",
+          "value": 0.02384677395,
+          "mcse": 0.0335445072869213
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "kappa",
+          "metric": "bias",
+          "value": 0.131198106803338,
+          "mcse": 0.199257386611881
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "thetat",
+          "metric": "bias",
+          "value": 0.00392979300000001,
+          "mcse": 0.0290267632340224
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "thetant",
+          "metric": "bias",
+          "value": 0.00346610330000001,
+          "mcse": 0.0380784463423342
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "kappa",
+          "metric": "bias",
+          "value": -0.52692534727115,
+          "mcse": 0.447313854937565
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "thetat",
+          "metric": "bias",
+          "value": -0.0557443265,
+          "mcse": 0.0411345439753212
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "thetant",
+          "metric": "bias",
+          "value": -0.0037091275,
+          "mcse": 0.0434954305010474
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "kappa",
+          "metric": "bias",
+          "value": 0.270779738276735,
+          "mcse": 0.234999903377064
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "thetat",
+          "metric": "bias",
+          "value": -0.02825301,
+          "mcse": 0.0144164077259767
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "thetant",
+          "metric": "bias",
+          "value": -0.0273644565,
+          "mcse": 0.0115263573067613
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "bias",
+          "value": -0.04103479,
+          "mcse": 0.0309215273113263
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "bias",
+          "value": -0.012029486,
+          "mcse": 0.0398632322216909
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "bias",
+          "value": -0.0250004935,
+          "mcse": 0.0344487357258437
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "bias",
+          "value": -0.00727728149999997,
+          "mcse": 0.0231157590251901
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "bias",
+          "value": 0.00373347399999997,
+          "mcse": 0.0311353848310291
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "bias",
+          "value": -0.122679048,
+          "mcse": 0.0397960638717425
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "bias",
+          "value": 0.031542597,
+          "mcse": 0.0283999213542766
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "bias",
+          "value": 0.0456989445,
+          "mcse": 0.0339529373981749
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "bias",
+          "value": -0.022737278,
+          "mcse": 0.0609737563826165
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "bias",
+          "value": -0.00645825299999999,
+          "mcse": 0.0119841462601703
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "bias",
+          "value": 0.00100889249999999,
+          "mcse": 0.0226356140021048
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "bias",
+          "value": -0.026047512,
+          "mcse": 0.0364378699766822
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "bias",
+          "value": 0.012472158,
+          "mcse": 0.0186707820634131
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "bias",
+          "value": 0.011724821,
+          "mcse": 0.0342288450572368
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "bias",
+          "value": -0.00459066700000002,
+          "mcse": 0.0298339918437466
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "bias",
+          "value": 0.012722375,
+          "mcse": 0.0140657539282088
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "bias",
+          "value": 0.013752754,
+          "mcse": 0.0108669802031182
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "bias",
+          "value": 0.0193879245,
+          "mcse": 0.0176605228692532
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "kappa",
+          "metric": "rmse",
+          "value": 1.83261688353121,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "thetat",
+          "metric": "rmse",
+          "value": 0.166854836207633,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "thetant",
+          "metric": "rmse",
+          "value": 0.146484878566434,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "kappa",
+          "metric": "rmse",
+          "value": 0.899148400502102,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "thetat",
+          "metric": "rmse",
+          "value": 0.0513906389060547,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "thetant",
+          "metric": "rmse",
+          "value": 0.0987353975124326,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "kappa",
+          "metric": "rmse",
+          "value": 1.3255079189225,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "thetat",
+          "metric": "rmse",
+          "value": 0.121970275148109,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "thetant",
+          "metric": "rmse",
+          "value": 0.103420376860284,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "kappa",
+          "metric": "rmse",
+          "value": 0.612000407110443,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "thetat",
+          "metric": "rmse",
+          "value": 0.0871689172103152,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "thetant",
+          "metric": "rmse",
+          "value": 0.114287910798564,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "kappa",
+          "metric": "rmse",
+          "value": 1.44168564013406,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "thetat",
+          "metric": "rmse",
+          "value": 0.135410067238213,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "thetant",
+          "metric": "rmse",
+          "value": 0.130538997610118,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "kappa",
+          "metric": "rmse",
+          "value": 0.755212723639031,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "thetat",
+          "metric": "rmse",
+          "value": 0.0516597317023085,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "thetant",
+          "metric": "rmse",
+          "value": 0.044096776462782,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "rmse",
+          "value": 0.101435307717431,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "rmse",
+          "value": 0.120193194823452,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "rmse",
+          "value": 0.106327151815633,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "rmse",
+          "value": 0.0697280694112934,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "rmse",
+          "value": 0.0934807387930538,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "rmse",
+          "value": 0.171183203368031,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "rmse",
+          "value": 0.0908511707236968,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "rmse",
+          "value": 0.111640544382825,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "rmse",
+          "value": 0.184328984474795,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "rmse",
+          "value": 0.036527891892065,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "rmse",
+          "value": 0.0679143361547994,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "rmse",
+          "value": 0.112374099317096,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "rmse",
+          "value": 0.0573841236834037,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "rmse",
+          "value": 0.103353741746745,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "rmse",
+          "value": 0.0896196286953898,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "rmse",
+          "value": 0.0440734356246585,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "rmse",
+          "value": 0.0353830407285634,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "rmse",
+          "value": 0.0564175347614236,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "kappa",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "thetat",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "thetant",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "kappa",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "thetat",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "thetant",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "kappa",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "thetat",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "thetant",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "kappa",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "thetat",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "thetant",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "kappa",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "thetat",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "thetant",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "kappa",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "thetat",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "thetant",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "coverage",
+          "value": 0.8,
+          "mcse": 0.136930639376292
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "kappa",
+          "metric": "coverage_50",
+          "value": 0.4,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "thetat",
+          "metric": "coverage_50",
+          "value": 0.4,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "thetant",
+          "metric": "coverage_50",
+          "value": 0.8,
+          "mcse": 0.136930639376292
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "kappa",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "thetat",
+          "metric": "coverage_50",
+          "value": 0.8,
+          "mcse": 0.136930639376292
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "thetant",
+          "metric": "coverage_50",
+          "value": 0.5,
+          "mcse": 0.158113883008419
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "kappa",
+          "metric": "coverage_50",
+          "value": 0.5,
+          "mcse": 0.158113883008419
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "thetat",
+          "metric": "coverage_50",
+          "value": 0.5,
+          "mcse": 0.158113883008419
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "thetant",
+          "metric": "coverage_50",
+          "value": 0.7,
+          "mcse": 0.149071198499986
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "kappa",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "thetat",
+          "metric": "coverage_50",
+          "value": 0.7,
+          "mcse": 0.149071198499986
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "thetant",
+          "metric": "coverage_50",
+          "value": 0.3,
+          "mcse": 0.149071198499986
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "kappa",
+          "metric": "coverage_50",
+          "value": 0.4,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "thetat",
+          "metric": "coverage_50",
+          "value": 0.4,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "thetant",
+          "metric": "coverage_50",
+          "value": 0.5,
+          "mcse": 0.158113883008419
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "kappa",
+          "metric": "coverage_50",
+          "value": 0.5,
+          "mcse": 0.158113883008419
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "thetat",
+          "metric": "coverage_50",
+          "value": 0.8,
+          "mcse": 0.136930639376292
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "thetant",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "coverage_50",
+          "value": 0.3,
+          "mcse": 0.149071198499986
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "coverage_50",
+          "value": 0.8,
+          "mcse": 0.136930639376292
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "coverage_50",
+          "value": 0.5,
+          "mcse": 0.158113883008419
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "coverage_50",
+          "value": 0.4,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "coverage_50",
+          "value": 0.3,
+          "mcse": 0.149071198499986
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "coverage_50",
+          "value": 0.4,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "coverage_50",
+          "value": 0.2,
+          "mcse": 0.136930639376292
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "coverage_50",
+          "value": 0.5,
+          "mcse": 0.158113883008419
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "coverage_50",
+          "value": 0.2,
+          "mcse": 0.136930639376292
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "coverage_50",
+          "value": 0.4,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "coverage_50",
+          "value": 0.5,
+          "mcse": 0.158113883008419
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "coverage_50",
+          "value": 0.3,
+          "mcse": 0.149071198499986
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "coverage_50",
+          "value": 0.6,
+          "mcse": 0.155902391115581
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "coverage_50",
+          "value": 0.8,
+          "mcse": 0.136930639376292
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "kappa",
+          "metric": "ci_width",
+          "value": 7.48844806832051,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "thetat",
+          "metric": "ci_width",
+          "value": 0.60956678125,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "thetant",
+          "metric": "ci_width",
+          "value": 0.7686138677275,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "kappa",
+          "metric": "ci_width",
+          "value": 4.68071693752596,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "thetat",
+          "metric": "ci_width",
+          "value": 0.375929805725,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "thetant",
+          "metric": "ci_width",
+          "value": 0.4508537503565,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "kappa",
+          "metric": "ci_width",
+          "value": 6.97693682589946,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "thetat",
+          "metric": "ci_width",
+          "value": 0.56509878365,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "thetant",
+          "metric": "ci_width",
+          "value": 0.573223514505,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "kappa",
+          "metric": "ci_width",
+          "value": 3.92584959600366,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "thetat",
+          "metric": "ci_width",
+          "value": 0.323096266825,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "thetant",
+          "metric": "ci_width",
+          "value": 0.342677712801,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "kappa",
+          "metric": "ci_width",
+          "value": 6.09673682310279,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "thetat",
+          "metric": "ci_width",
+          "value": 0.502474324225,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "thetant",
+          "metric": "ci_width",
+          "value": 0.47213504539725,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "kappa",
+          "metric": "ci_width",
+          "value": 3.89047391589713,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "thetat",
+          "metric": "ci_width",
+          "value": 0.306256924575,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "thetant",
+          "metric": "ci_width",
+          "value": 0.3053323411225,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "ci_width",
+          "value": 0.40591376704875,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "ci_width",
+          "value": 0.61080823607,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "ci_width",
+          "value": 0.88756447900325,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "ci_width",
+          "value": 0.239867385945,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "ci_width",
+          "value": 0.349263405075,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "ci_width",
+          "value": 0.592932469512,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "ci_width",
+          "value": 0.307705995045,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "ci_width",
+          "value": 0.470007831075,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "ci_width",
+          "value": 0.6217394086655,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "ci_width",
+          "value": 0.1627421383,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "ci_width",
+          "value": 0.272806573125,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "ci_width",
+          "value": 0.40094138822375,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "ci_width",
+          "value": 0.25724133035,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "ci_width",
+          "value": 0.4187654861,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "ci_width",
+          "value": 0.490585510895,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "ci_width",
+          "value": 0.15103039525,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "ci_width",
+          "value": 0.244203017725,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "ci_width",
+          "value": 0.282600327875,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r",
+          "value": 0.712554366273033,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r",
+          "value": 0.862922038819529,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r",
+          "value": 0.570987136410753,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r",
+          "value": 0.768266384187098,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r",
+          "value": 0.820648774048858,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r",
+          "value": 0.485965629381928,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r",
+          "value": 0.877592424027907,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r",
+          "value": 0.915762308619172,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r",
+          "value": 0.692478044223047,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r",
+          "value": 0.84838145941226,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r",
+          "value": 0.890507868925649,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r",
+          "value": 0.699209266462943,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r",
+          "value": 0.92209874632271,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r",
+          "value": 0.94957273987304,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r",
+          "value": 0.825403678098761,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r",
+          "value": 0.932095805261527,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r",
+          "value": 0.936521434834362,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r",
+          "value": 0.794747665527105,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r_low",
+          "value": 0.63037092394947,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r_low",
+          "value": 0.819191164058174,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r_low",
+          "value": 0.461065734084248,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r_low",
+          "value": 0.728571906365189,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r_low",
+          "value": 0.788855646632685,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r_low",
+          "value": 0.413941628178677,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r_low",
+          "value": 0.838135074382535,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r_low",
+          "value": 0.887874033155323,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r_low",
+          "value": 0.605875587065036,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r_low",
+          "value": 0.821021156070666,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r_low",
+          "value": 0.870215711887125,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r_low",
+          "value": 0.650026937326931,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r_low",
+          "value": 0.896194584805899,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r_low",
+          "value": 0.932483476154558,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r_low",
+          "value": 0.771173820351003,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r_low",
+          "value": 0.919181641516866,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r_low",
+          "value": 0.924416020185459,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r_low",
+          "value": 0.758970957321232,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r_high",
+          "value": 0.77894265892191,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r_high",
+          "value": 0.896676781223287,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r_high",
+          "value": 0.663650089361737,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r_high",
+          "value": 0.80281801359388,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r_high",
+          "value": 0.84806125338113,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r_high",
+          "value": 0.551943083685424,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r_high",
+          "value": 0.907913230707515,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r_high",
+          "value": 0.936945810753792,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r_high",
+          "value": 0.762861089568502,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r_high",
+          "value": 0.871853550697977,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r_high",
+          "value": 0.907783728086337,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r_high",
+          "value": 0.742558295537662,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r_high",
+          "value": 0.9417372659283,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r_high",
+          "value": 0.962420614903775,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r_high",
+          "value": 0.867741218859452,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r_high",
+          "value": 0.943007663692938,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r_high",
+          "value": 0.946741720713783,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r_high",
+          "value": 0.825740025518564,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r_median",
+          "value": 0.723951987655667,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r_median",
+          "value": 0.867483719100129,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r_median",
+          "value": 0.579334312693965,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r_median",
+          "value": 0.787530284373197,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r_median",
+          "value": 0.812716247018521,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r_median",
+          "value": 0.483634911699821,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r_median",
+          "value": 0.876568793293297,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r_median",
+          "value": 0.927876602541943,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r_median",
+          "value": 0.706516631903887,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r_median",
+          "value": 0.845019542648781,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r_median",
+          "value": 0.896587661648026,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r_median",
+          "value": 0.715738043054072,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r_median",
+          "value": 0.909062956056784,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r_median",
+          "value": 0.947489805031562,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r_median",
+          "value": 0.796531019421781,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "r_median",
+          "value": 0.931830014031632,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "r_median",
+          "value": 0.934571413018506,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "r_median",
+          "value": 0.782745880693127,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "rmse",
+          "value": 5.05197335128742,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "rmse",
+          "value": 0.306379804050839,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "rmse",
+          "value": 0.385675325535372,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "rmse",
+          "value": 4.3785343299513,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "rmse",
+          "value": 0.291869235437238,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "rmse",
+          "value": 0.37504579290931,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "rmse",
+          "value": 4.15747576216111,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "rmse",
+          "value": 0.217661014829544,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "rmse",
+          "value": 0.315607822722684,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "rmse",
+          "value": 3.47503819246216,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "rmse",
+          "value": 0.230018085521012,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "rmse",
+          "value": 0.306729546690752,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "rmse",
+          "value": 2.59062201171641,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "rmse",
+          "value": 0.159973197668313,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "rmse",
+          "value": 0.259480480935134,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "rmse",
+          "value": 2.52163888946681,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "rmse",
+          "value": 0.179179930378699,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "rmse",
+          "value": 0.253169273366595,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "coverage",
+          "value": 0.92,
+          "mcse": 0.112915897906362
+        },
+        {
+          "condition": "20 x 60",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "coverage",
+          "value": 0.965,
+          "mcse": 0.0999218444585567
+        },
+        {
+          "condition": "20 x 60",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "coverage",
+          "value": 0.935,
+          "mcse": 0.108900757573122
+        },
+        {
+          "condition": "50 x 60",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "coverage",
+          "value": 0.942,
+          "mcse": 0.106925467291733
+        },
+        {
+          "condition": "50 x 60",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "coverage",
+          "value": 0.94,
+          "mcse": 0.107496769977314
+        },
+        {
+          "condition": "50 x 60",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "coverage",
+          "value": 0.88,
+          "mcse": 0.122361032286518
+        },
+        {
+          "condition": "20 x 150",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "coverage",
+          "value": 0.92,
+          "mcse": 0.112915897906362
+        },
+        {
+          "condition": "20 x 150",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "coverage",
+          "value": 0.97,
+          "mcse": 0.0982838858726202
+        },
+        {
+          "condition": "20 x 150",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "coverage",
+          "value": 0.905,
+          "mcse": 0.116659225953201
+        },
+        {
+          "condition": "50 x 150",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "coverage",
+          "value": 0.924,
+          "mcse": 0.111872943804816
+        },
+        {
+          "condition": "50 x 150",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "coverage",
+          "value": 0.93,
+          "mcse": 0.11027113050215
+        },
+        {
+          "condition": "50 x 150",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "coverage",
+          "value": 0.934,
+          "mcse": 0.109177480380444
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "coverage",
+          "value": 0.945,
+          "mcse": 0.106057832755949
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "coverage",
+          "value": 0.955,
+          "mcse": 0.103069218920534
+        },
+        {
+          "condition": "20 x 300",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "coverage",
+          "value": 0.95,
+          "mcse": 0.104582503316759
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "coverage",
+          "value": 0.938,
+          "mcse": 0.108062481925967
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "coverage",
+          "value": 0.938,
+          "mcse": 0.108062481925967
+        },
+        {
+          "condition": "50 x 300",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "coverage",
+          "value": 0.95,
+          "mcse": 0.104582503316759
+        },
+        {
+          "condition": "from 150 trials",
+          "level": "population",
+          "term": "kappa",
+          "metric": "z_mean",
+          "value": 0.0119648667512306,
+          "mcse": 0.124810101733528
+        },
+        {
+          "condition": "from 150 trials",
+          "level": "population",
+          "term": "thetat",
+          "metric": "z_mean",
+          "value": -0.211335451451401,
+          "mcse": 0.156836163283501
+        },
+        {
+          "condition": "from 150 trials",
+          "level": "population",
+          "term": "thetant",
+          "metric": "z_mean",
+          "value": -0.013319566340658,
+          "mcse": 0.152049040781103
+        },
+        {
+          "condition": "from 150 trials",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "z_mean",
+          "value": 0.178638855314654,
+          "mcse": 0.171777274500282
+        },
+        {
+          "condition": "from 150 trials",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "z_mean",
+          "value": 0.186330739502894,
+          "mcse": 0.138684604068825
+        },
+        {
+          "condition": "from 150 trials",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "z_mean",
+          "value": -0.0520402877530271,
+          "mcse": 0.163192680961817
+        },
+        {
+          "condition": "all",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "coverage",
+          "value": 0.9315,
+          "mcse": 0.00674316980232967
+        },
+        {
+          "condition": "all",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "coverage",
+          "value": 0.949666666666667,
+          "mcse": 0.00522902950165613
+        },
+        {
+          "condition": "all",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "coverage",
+          "value": 0.925666666666667,
+          "mcse": 0.0096415024108398
+        }
+      ]
+    },
+    {
+      "stage": "computation",
+      "title": "Computation",
+      "order": 5,
+      "required": true,
+      "gates": true,
+      "judged": true,
+      "status": "ok",
+      "reason": null,
+      "verdict": "met",
+      "seconds": 0.0139858722686768,
+      "resumed": false,
+      "finished": "2026-11-29T18:58:49Z",
+      "verdicts": [
+        {
+          "criterion": "at least 0.95 of the recovery fits at 150 trials and above have a largest Rhat of at most 1.05 and at most 10 divergent transitions; the effective sample size is reported, not judged",
+          "value": 1,
+          "pass": true,
+          "note": "40 of 40 fits at 150 trials and above pass"
+        }
+      ],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 0.0139858722686768,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 60,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": null,
+          "term": null,
+          "metric": "n_converged",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": null,
+          "term": null,
+          "metric": "n_converged",
+          "value": 9,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": null,
+          "term": null,
+          "metric": "n_converged",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": null,
+          "term": null,
+          "metric": "n_converged",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_converged",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_converged",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "n_converged",
+          "value": 59,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": null,
+          "term": null,
+          "metric": "pass_rate",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 60",
+          "level": null,
+          "term": null,
+          "metric": "pass_rate",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "20 x 150",
+          "level": null,
+          "term": null,
+          "metric": "pass_rate",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 150",
+          "level": null,
+          "term": null,
+          "metric": "pass_rate",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "pass_rate",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "pass_rate",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "pass_rate",
+          "value": 0.983333333333333,
+          "mcse": 0.022809896167308
+        },
+        {
+          "condition": "20 x 60",
+          "level": null,
+          "term": null,
+          "metric": "max_rhat",
+          "value": 1.01059868892557,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": null,
+          "term": null,
+          "metric": "max_rhat",
+          "value": 1.01578510554321,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": null,
+          "term": null,
+          "metric": "max_rhat",
+          "value": 1.00786014327906,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": null,
+          "term": null,
+          "metric": "max_rhat",
+          "value": 1.01287404438531,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "max_rhat",
+          "value": 1.01069116718122,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "max_rhat",
+          "value": 1.00752929045537,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "max_rhat",
+          "value": 1.01578510554321,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_bulk",
+          "value": 787.744400229715,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_bulk",
+          "value": 504.207433508543,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_bulk",
+          "value": 709.839569674532,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_bulk",
+          "value": 472.463647215709,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_bulk",
+          "value": 707.428510503716,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_bulk",
+          "value": 768.31637926297,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_bulk",
+          "value": 472.463647215709,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_tail",
+          "value": 750.681157915943,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_tail",
+          "value": 909.381155984363,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_tail",
+          "value": 927.247126299817,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_tail",
+          "value": 760.355558301038,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_tail",
+          "value": 809.057199940474,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_tail",
+          "value": 1190.3022835336,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "min_ess_tail",
+          "value": 750.681157915943,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": null,
+          "term": null,
+          "metric": "n_divergent",
+          "value": 1,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": null,
+          "term": null,
+          "metric": "n_divergent",
+          "value": 25,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": null,
+          "term": null,
+          "metric": "n_divergent",
+          "value": 1,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": null,
+          "term": null,
+          "metric": "n_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "n_divergent",
+          "value": 27,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": null,
+          "term": null,
+          "metric": "median_fit_seconds",
+          "value": 141.871591448784,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": null,
+          "term": null,
+          "metric": "median_fit_seconds",
+          "value": 353.442144036293,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": null,
+          "term": null,
+          "metric": "median_fit_seconds",
+          "value": 364.876059055328,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": null,
+          "term": null,
+          "metric": "median_fit_seconds",
+          "value": 911.79833483696,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "median_fit_seconds",
+          "value": 824.01824760437,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "median_fit_seconds",
+          "value": 2162.91541647911,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "median_fit_seconds",
+          "value": 546.710289478302,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 1,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 1,
+          "mcse": null
+        },
+        {
+          "condition": "from 150 trials",
+          "level": null,
+          "term": null,
+          "metric": "n_failed_rhat_divergent",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "all",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "from 150 trials",
+          "level": null,
+          "term": null,
+          "metric": "n_low_ess_only",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "from 150 trials",
+          "level": null,
+          "term": null,
+          "metric": "n_cells",
+          "value": 40,
+          "mcse": null
+        },
+        {
+          "condition": "from 150 trials",
+          "level": null,
+          "term": null,
+          "metric": "rate_rhat_divergent",
+          "value": 1,
+          "mcse": 0.0241053056325198
+        }
+      ]
+    },
+    {
+      "stage": "identifiability",
+      "title": "Identifiability",
+      "order": 6,
+      "required": true,
+      "gates": false,
+      "judged": true,
+      "status": "ok",
+      "reason": null,
+      "verdict": "met",
+      "seconds": 0.0743260383605957,
+      "resumed": false,
+      "finished": "2026-11-29T18:58:49Z",
+      "verdicts": [
+        {
+          "criterion": "contraction above 0 for every population parameter at the largest design (50 x 300)",
+          "value": 0.997722109783513,
+          "pass": true,
+          "note": null
+        },
+        {
+          "criterion": "mean z-score within +/-2 for every population parameter at the largest design (50 x 300)",
+          "value": 0.380551052087204,
+          "pass": true,
+          "note": null
+        }
+      ],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 0.0743260383605957,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "kappa",
+          "metric": "z_mean",
+          "value": 0.300133053117157,
+          "mcse": 0.333475442395886
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "thetat",
+          "metric": "z_mean",
+          "value": -0.170433535234199,
+          "mcse": 0.379060854658531
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "thetant",
+          "metric": "z_mean",
+          "value": 0.295797753670794,
+          "mcse": 0.247832168632959
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "kappa",
+          "metric": "z_mean",
+          "value": 0.191166397591046,
+          "mcse": 0.237659050430198
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "thetat",
+          "metric": "z_mean",
+          "value": 0.207203135884663,
+          "mcse": 0.17030403679752
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "thetant",
+          "metric": "z_mean",
+          "value": -0.118210740059323,
+          "mcse": 0.269648214510765
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "kappa",
+          "metric": "z_mean",
+          "value": 0.0420418910925331,
+          "mcse": 0.250184206288872
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "thetat",
+          "metric": "z_mean",
+          "value": 0.0506400847166637,
+          "mcse": 0.273989143852461
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "thetant",
+          "metric": "z_mean",
+          "value": 0.202171358320228,
+          "mcse": 0.2228242621514
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "kappa",
+          "metric": "z_mean",
+          "value": 0.123745410985004,
+          "mcse": 0.202372114761001
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "thetat",
+          "metric": "z_mean",
+          "value": 0.0309857863618215,
+          "mcse": 0.390479301923179
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "thetant",
+          "metric": "z_mean",
+          "value": 0.145298149163618,
+          "mcse": 0.414162290482654
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "kappa",
+          "metric": "z_mean",
+          "value": -0.401090911005434,
+          "mcse": 0.282077387795201
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "thetat",
+          "metric": "z_mean",
+          "value": -0.577621194324977,
+          "mcse": 0.365627504008856
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "thetant",
+          "metric": "z_mean",
+          "value": -0.0201967207592745,
+          "mcse": 0.365861844417616
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "kappa",
+          "metric": "z_mean",
+          "value": 0.283163075932819,
+          "mcse": 0.241409787149288
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "thetat",
+          "metric": "z_mean",
+          "value": -0.34934648255911,
+          "mcse": 0.184273735065254
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "thetant",
+          "metric": "z_mean",
+          "value": -0.380551052087204,
+          "mcse": 0.150821606456446
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "z_mean",
+          "value": -0.348389245610896,
+          "mcse": 0.300114009535857
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "z_mean",
+          "value": -0.0536557689172534,
+          "mcse": 0.246785770545094
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "z_mean",
+          "value": -0.0648469512345684,
+          "mcse": 0.152275639334124
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "z_mean",
+          "value": -0.0893001791742087,
+          "mcse": 0.363410357910219
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "z_mean",
+          "value": 0.0506858939053263,
+          "mcse": 0.359871378270816
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "z_mean",
+          "value": -0.866329688713844,
+          "mcse": 0.284308960972524
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "z_mean",
+          "value": 0.378996289180526,
+          "mcse": 0.36869918507943
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "z_mean",
+          "value": 0.376200625865841,
+          "mcse": 0.302030497845713
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "z_mean",
+          "value": -0.277814206928004,
+          "mcse": 0.442260295451216
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "z_mean",
+          "value": -0.135232744907055,
+          "mcse": 0.297162377819393
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "z_mean",
+          "value": 0.00979492348139892,
+          "mcse": 0.303906316914701
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "z_mean",
+          "value": -0.2540268380579,
+          "mcse": 0.359822045348232
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "z_mean",
+          "value": 0.177292502630047,
+          "mcse": 0.31837193614464
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "z_mean",
+          "value": 0.0846390059914842,
+          "mcse": 0.325659945083455
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "z_mean",
+          "value": 0.00932364811901814,
+          "mcse": 0.234407844108995
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "z_mean",
+          "value": 0.293499374355099,
+          "mcse": 0.411077019661416
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "z_mean",
+          "value": 0.274688402672854,
+          "mcse": 0.185090619130197
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "z_mean",
+          "value": 0.314356245854777,
+          "mcse": 0.236799586480157
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "kappa",
+          "metric": "z_sd",
+          "value": 1.05454194170328,
+          "mcse": 0.248557919341339
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "thetat",
+          "metric": "z_sd",
+          "value": 1.19869567253101,
+          "mcse": 0.282535279541881
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "thetant",
+          "metric": "z_sd",
+          "value": 0.783714130339088,
+          "mcse": 0.184723192024829
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "kappa",
+          "metric": "z_sd",
+          "value": 0.751543905912246,
+          "mcse": 0.177140597409991
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "thetat",
+          "metric": "z_sd",
+          "value": 0.538548651001291,
+          "mcse": 0.12693713437396
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "thetant",
+          "metric": "z_sd",
+          "value": 0.852702524851683,
+          "mcse": 0.200983912552505
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "kappa",
+          "metric": "z_sd",
+          "value": 0.791151926474258,
+          "mcse": 0.18647629738625
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "thetat",
+          "metric": "z_sd",
+          "value": 0.866429748733297,
+          "mcse": 0.204219450250357
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "thetant",
+          "metric": "z_sd",
+          "value": 0.704632186344876,
+          "mcse": 0.166083399068922
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "kappa",
+          "metric": "z_sd",
+          "value": 0.639956817549746,
+          "mcse": 0.150839268451996
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "thetat",
+          "metric": "z_sd",
+          "value": 1.23480397322981,
+          "mcse": 0.291046087635631
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "thetant",
+          "metric": "z_sd",
+          "value": 1.30969615887746,
+          "mcse": 0.308698345078743
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "kappa",
+          "metric": "z_sd",
+          "value": 0.892007021863418,
+          "mcse": 0.21024807134188
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "thetat",
+          "metric": "z_sd",
+          "value": 1.15621568787033,
+          "mcse": 0.272522651135793
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "thetant",
+          "metric": "z_sd",
+          "value": 1.15695673730983,
+          "mcse": 0.272697318163747
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "kappa",
+          "metric": "z_sd",
+          "value": 0.763404776848198,
+          "mcse": 0.179936231499855
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "thetat",
+          "metric": "z_sd",
+          "value": 0.582724715752638,
+          "mcse": 0.137349532691231
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "thetant",
+          "metric": "z_sd",
+          "value": 0.476939796767927,
+          "mcse": 0.112415788170778
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "z_sd",
+          "value": 0.949043827858799,
+          "mcse": 0.223691775440732
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "z_sd",
+          "value": 0.780405129042189,
+          "mcse": 0.183943252939498
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "z_sd",
+          "value": 0.481537852454158,
+          "mcse": 0.113499560289447
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "z_sd",
+          "value": 1.14920445629328,
+          "mcse": 0.270870088004926
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "z_sd",
+          "value": 1.13801322003981,
+          "mcse": 0.268232288323362
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "z_sd",
+          "value": 0.899063875869095,
+          "mcse": 0.211911387782299
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "z_sd",
+          "value": 1.16592919629897,
+          "mcse": 0.274812147028794
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "z_sd",
+          "value": 0.955104296027032,
+          "mcse": 0.225120241487039
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "z_sd",
+          "value": 1.39854985228485,
+          "mcse": 0.329641361459353
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "z_sd",
+          "value": 0.939709948820781,
+          "mcse": 0.221491759053213
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "z_sd",
+          "value": 0.96103615676341,
+          "mcse": 0.226518394470955
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "z_sd",
+          "value": 1.13785721564081,
+          "mcse": 0.268195517733886
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "z_sd",
+          "value": 1.00678046129475,
+          "mcse": 0.237300430449212
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "z_sd",
+          "value": 1.02982716914907,
+          "mcse": 0.242732591585152
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "z_sd",
+          "value": 0.741262688794106,
+          "mcse": 0.174717291295629
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "z_sd",
+          "value": 1.29993967588389,
+          "mcse": 0.306398719983648
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "z_sd",
+          "value": 0.585307929982157,
+          "mcse": 0.137958402124215
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "z_sd",
+          "value": 0.748826042263312,
+          "mcse": 0.176499990804491
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "kappa",
+          "metric": "contraction",
+          "value": 0.991836057278996,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "thetat",
+          "metric": "contraction",
+          "value": 0.992593476826964,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "population",
+          "term": "thetant",
+          "metric": "contraction",
+          "value": 0.988666768400071,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "kappa",
+          "metric": "contraction",
+          "value": 0.99665867358021,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "thetat",
+          "metric": "contraction",
+          "value": 0.997175067943044,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "population",
+          "term": "thetant",
+          "metric": "contraction",
+          "value": 0.996049405247627,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "kappa",
+          "metric": "contraction",
+          "value": 0.992387326003548,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "thetat",
+          "metric": "contraction",
+          "value": 0.993645562373534,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "population",
+          "term": "thetant",
+          "metric": "contraction",
+          "value": 0.993463606522447,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "kappa",
+          "metric": "contraction",
+          "value": 0.997648645446029,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "thetat",
+          "metric": "contraction",
+          "value": 0.99788944636741,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "population",
+          "term": "thetant",
+          "metric": "contraction",
+          "value": 0.99768860625095,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "kappa",
+          "metric": "contraction",
+          "value": 0.993949352205817,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "thetat",
+          "metric": "contraction",
+          "value": 0.99485353348947,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "population",
+          "term": "thetant",
+          "metric": "contraction",
+          "value": 0.99567130781917,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "kappa",
+          "metric": "contraction",
+          "value": 0.997722109783513,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "thetat",
+          "metric": "contraction",
+          "value": 0.998106771286596,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "population",
+          "term": "thetant",
+          "metric": "contraction",
+          "value": 0.998193690350508,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "contraction",
+          "value": 0.989147859358872,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "contraction",
+          "value": 0.977501076415105,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "contraction",
+          "value": 0.944807272817856,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "contraction",
+          "value": 0.996328003690766,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "contraction",
+          "value": 0.992483346478852,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "contraction",
+          "value": 0.974210546192576,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "contraction",
+          "value": 0.993813627698066,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "contraction",
+          "value": 0.985748451742311,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "contraction",
+          "value": 0.973847166783409,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "contraction",
+          "value": 0.99829275058641,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "contraction",
+          "value": 0.995298905043237,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "contraction",
+          "value": 0.989861030315994,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "contraction",
+          "value": 0.995622044777898,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "contraction",
+          "value": 0.988882836937562,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "contraction",
+          "value": 0.98484049149725,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "kappa",
+          "metric": "contraction",
+          "value": 0.998547238654717,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "thetat",
+          "metric": "contraction",
+          "value": 0.996288716058514,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "sd",
+          "term": "thetant",
+          "metric": "contraction",
+          "value": 0.994878753210485,
+          "mcse": null
+        }
+      ]
+    },
+    {
+      "stage": "individual_differences",
+      "title": "Individual differences",
+      "order": 7,
+      "required": true,
+      "gates": true,
+      "judged": true,
+      "status": "ok",
+      "reason": null,
+      "verdict": "met",
+      "seconds": 0.00847887992858887,
+      "resumed": false,
+      "finished": "2026-11-29T18:58:49Z",
+      "verdicts": [
+        {
+          "criterion": "95% interval coverage of every generating correlation, pooled across designs, not below 0.95 by a one-sided binomial test at 0.05 divided by the number of correlations",
+          "value": 0.983333333333333,
+          "pass": true,
+          "note": null
+        }
+      ],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 0.00847887992858887,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "n_replications",
+          "value": 10,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "true_value",
+          "value": 0,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "mean_estimate",
+          "value": -0.04571936534,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "mean_estimate",
+          "value": 0.0911463367,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "mean_estimate",
+          "value": -0.1160890774,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "mean_estimate",
+          "value": -0.03715760405,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "mean_estimate",
+          "value": 0.0154213406,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "mean_estimate",
+          "value": 0.05882827895,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "mean_estimate",
+          "value": 0.01682561735,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "mean_estimate",
+          "value": -0.04139303485,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "mean_estimate",
+          "value": 0.03479927281,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "mean_estimate",
+          "value": 0.05083481842,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "mean_estimate",
+          "value": -0.04079278635,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "mean_estimate",
+          "value": -0.06134197765,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "mean_estimate",
+          "value": 0.037076135305,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "mean_estimate",
+          "value": -0.046288623,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "mean_estimate",
+          "value": -0.1086908894,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "mean_estimate",
+          "value": 0.04171117685,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "mean_estimate",
+          "value": -0.0659076217,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "mean_estimate",
+          "value": -0.02272678931,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "bias",
+          "value": -0.04571936534,
+          "mcse": 0.0479451401371861
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "bias",
+          "value": 0.0911463367,
+          "mcse": 0.0521861949878034
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "bias",
+          "value": -0.1160890774,
+          "mcse": 0.0377432558622026
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "bias",
+          "value": -0.03715760405,
+          "mcse": 0.0526796593552222
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "bias",
+          "value": 0.0154213406,
+          "mcse": 0.0407857484574895
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "bias",
+          "value": 0.05882827895,
+          "mcse": 0.0451846770948486
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "bias",
+          "value": 0.01682561735,
+          "mcse": 0.0667749686500472
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "bias",
+          "value": -0.04139303485,
+          "mcse": 0.0482980974178935
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "bias",
+          "value": 0.03479927281,
+          "mcse": 0.0500161273120818
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "bias",
+          "value": 0.05083481842,
+          "mcse": 0.0640077050983834
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "bias",
+          "value": -0.04079278635,
+          "mcse": 0.0619865741399622
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "bias",
+          "value": -0.06134197765,
+          "mcse": 0.0508911866880687
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "bias",
+          "value": 0.037076135305,
+          "mcse": 0.0769839163072128
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "bias",
+          "value": -0.046288623,
+          "mcse": 0.0476801088109924
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "bias",
+          "value": -0.1086908894,
+          "mcse": 0.0576046662702743
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "bias",
+          "value": 0.04171117685,
+          "mcse": 0.0657987237253271
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "bias",
+          "value": -0.0659076217,
+          "mcse": 0.0224540913911391
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "bias",
+          "value": -0.02272678931,
+          "mcse": 0.0492922300330508
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "rmse",
+          "value": 0.150926765459484,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "rmse",
+          "value": 0.1811580669459,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "rmse",
+          "value": 0.162165514704269,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "rmse",
+          "value": 0.162348409683547,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "rmse",
+          "value": 0.123325233594101,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "rmse",
+          "value": 0.147768947352651,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "rmse",
+          "value": 0.201030269718621,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "rmse",
+          "value": 0.15069087318676,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "rmse",
+          "value": 0.154030861549854,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "rmse",
+          "value": 0.198638001327664,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "rmse",
+          "value": 0.190381379816089,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "rmse",
+          "value": 0.164535875008133,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "rmse",
+          "value": 0.233908850065828,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "rmse",
+          "value": 0.150343512015946,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "rmse",
+          "value": 0.204152853576799,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "rmse",
+          "value": 0.20175497681383,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "rmse",
+          "value": 0.0942416605327228,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "rmse",
+          "value": 0.149612908624296,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "coverage",
+          "value": 0.9,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "coverage",
+          "value": 1,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "ci_width",
+          "value": 1.39358796595,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "ci_width",
+          "value": 1.2211550132,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "ci_width",
+          "value": 1.35330086775,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "ci_width",
+          "value": 1.345183124775,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "ci_width",
+          "value": 0.902709988725,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "ci_width",
+          "value": 1.328751569175,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "ci_width",
+          "value": 1.205530209225,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "ci_width",
+          "value": 0.954897756225,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "ci_width",
+          "value": 1.196824925425,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "ci_width",
+          "value": 0.928214394835,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "ci_width",
+          "value": 0.67522207903,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "ci_width",
+          "value": 0.9463009026,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "ci_width",
+          "value": 1.0039093847525,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "ci_width",
+          "value": 0.87210085801,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "ci_width",
+          "value": 1.019435045025,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "ci_width",
+          "value": 0.70216185333525,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "ci_width",
+          "value": 0.605448013,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "ci_width",
+          "value": 0.70036226739,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "z_mean",
+          "value": -0.118818032141351,
+          "mcse": 0.116472572781486
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "z_mean",
+          "value": 0.29171988603183,
+          "mcse": 0.181942987781456
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "z_mean",
+          "value": -0.319143831708459,
+          "mcse": 0.0930743692776683
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "z_mean",
+          "value": -0.0790286874106059,
+          "mcse": 0.131786496679337
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "z_mean",
+          "value": 0.0496777525376595,
+          "mcse": 0.174085523460385
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "z_mean",
+          "value": 0.136294095973005,
+          "mcse": 0.113140231278726
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "z_mean",
+          "value": 0.00746655979463672,
+          "mcse": 0.231977720684054
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "z_mean",
+          "value": -0.154078688009982,
+          "mcse": 0.193314259507474
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "z_mean",
+          "value": 0.0679868312967299,
+          "mcse": 0.15106381561453
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "z_mean",
+          "value": 0.226448146613646,
+          "mcse": 0.279297122487627
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "z_mean",
+          "value": -0.252699957708997,
+          "mcse": 0.355532144730779
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "z_mean",
+          "value": -0.22335297761331,
+          "mcse": 0.21394681489884
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "z_mean",
+          "value": 0.166367603211055,
+          "mcse": 0.302022567241232
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "z_mean",
+          "value": -0.218378752790089,
+          "mcse": 0.216589884726422
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "z_mean",
+          "value": -0.388214565268293,
+          "mcse": 0.211600039854199
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "z_mean",
+          "value": 0.222000819785748,
+          "mcse": 0.362430906102535
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "z_mean",
+          "value": -0.412244741037848,
+          "mcse": 0.140980042870645
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "z_mean",
+          "value": -0.111374385225484,
+          "mcse": 0.274172387797343
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "power",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 60",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 60",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 150",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "false_positive_rate",
+          "value": 0.1,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "50 x 150",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "20 x 300",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "kappa__thetant",
+          "metric": "false_positive_rate",
+          "value": 0.1,
+          "mcse": 0.117851130197758
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "kappa__thetat",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        },
+        {
+          "condition": "50 x 300",
+          "level": "model",
+          "term": "thetant__thetat",
+          "metric": "false_positive_rate",
+          "value": 0,
+          "mcse": 0.0874007373475126
+        }
+      ]
+    },
+    {
+      "stage": "data_requirements",
+      "title": "Data requirements",
+      "order": 8,
+      "required": true,
+      "gates": false,
+      "judged": true,
+      "status": "ok",
+      "reason": null,
+      "verdict": "not met",
+      "seconds": 0.0932848453521729,
+      "resumed": false,
+      "finished": "2026-11-29T18:58:49Z",
+      "verdicts": [
+        {
+          "criterion": "the smallest number of trials at which every subject-varying parameter has person-level r_low >= 0.8 at 50 subjects (0.8 is a convention, not a finding)",
+          "value": null,
+          "pass": false,
+          "note": "thetant: not reached in this grid"
+        },
+        {
+          "criterion": "95% interval coverage of every population parameter, pooled across designs, not below 0.95 by a one-sided binomial test at 0.05 divided by the number of parameters (the recovery stage's test)",
+          "value": 0.966666666666667,
+          "pass": true,
+          "note": null
+        }
+      ],
+      "numbers": [
+        {
+          "condition": null,
+          "level": null,
+          "term": null,
+          "metric": "seconds",
+          "value": 0.0932848453521729,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "n_trials_at_r_low_0.7",
+          "value": 60,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "n_trials_at_r_low_0.7",
+          "value": 300,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "n_trials_at_r_low_0.7",
+          "value": 60,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "n_trials_at_r_low_0.8",
+          "value": 150,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "n_trials_at_r_low_0.8",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "n_trials_at_r_low_0.8",
+          "value": 150,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "kappa",
+          "metric": "n_trials_at_r_low_0.9",
+          "value": 300,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "thetant",
+          "metric": "n_trials_at_r_low_0.9",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "thetat",
+          "metric": "n_trials_at_r_low_0.9",
+          "value": 300,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "all",
+          "metric": "n_trials_at_r_low_0.7",
+          "value": 300,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "all",
+          "metric": "n_trials_at_r_low_0.8",
+          "value": null,
+          "mcse": null
+        },
+        {
+          "condition": "50 subjects",
+          "level": "subject",
+          "term": "all",
+          "metric": "n_trials_at_r_low_0.9",
+          "value": null,
+          "mcse": null
+        }
+      ]
+    },
+    {
+      "stage": "agreement",
+      "title": "Agreement",
+      "order": 9,
+      "required": false,
+      "gates": false,
+      "judged": false,
+      "status": "not applicable",
+      "reason": "no reference implementation",
+      "verdict": null,
+      "seconds": null,
+      "resumed": false,
+      "finished": null,
+      "verdicts": [
+        {
+          "criterion": "reported, not judged",
+          "value": null,
+          "pass": null,
+          "note": "no reference implementation"
+        }
+      ],
+      "numbers": []
+    },
+    {
+      "stage": "model_recovery",
+      "title": "Model recovery",
+      "order": 10,
+      "required": false,
+      "gates": false,
+      "judged": true,
+      "status": "not built",
+      "reason": "not run (#6)",
+      "verdict": null,
+      "seconds": null,
+      "resumed": false,
+      "finished": null,
+      "verdicts": [
+        {
+          "criterion": "not defined yet",
+          "value": null,
+          "pass": null,
+          "note": "not run (#6)"
+        }
+      ],
+      "numbers": []
+    },
+    {
+      "stage": "posterior_checks",
+      "title": "Posterior checks",
+      "order": 11,
+      "required": false,
+      "gates": false,
+      "judged": false,
+      "status": "not run",
+      "reason": "the run by bmmtools 0.3.1 had no such stage",
+      "verdict": null,
+      "seconds": null,
+      "resumed": false,
+      "finished": null,
+      "verdicts": [
+        {
+          "criterion": "reported, not judged: largest share of observations with Pareto k above loo's threshold; number of parameters priorsense flags, counted once per design (prior sensitivity at least its threshold of 0.05); smallest posterior predictive p-value from bmm::ppp()",
+          "value": null,
+          "pass": null,
+          "note": "the run by bmmtools 0.3.1 had no such stage"
+        }
+      ],
+      "numbers": []
+    }
+  ],
+  "data_requirements": {
+    "n_subjects": 50,
+    "bar": 0.8,
+    "grid_trials": [60, 150, 300],
+    "minimum_trials": null,
+    "rows": [
+      {
+        "term": "kappa",
+        "threshold": 0.7,
+        "smallest": 60,
+        "status": "met at the grid's smallest design"
+      },
+      {
+        "term": "thetant",
+        "threshold": 0.7,
+        "smallest": 300,
+        "status": "met"
+      },
+      {
+        "term": "thetat",
+        "threshold": 0.7,
+        "smallest": 60,
+        "status": "met at the grid's smallest design"
+      },
+      {
+        "term": "kappa",
+        "threshold": 0.8,
+        "smallest": 150,
+        "status": "met"
+      },
+      {
+        "term": "thetant",
+        "threshold": 0.8,
+        "smallest": null,
+        "status": "not reached in this grid"
+      },
+      {
+        "term": "thetat",
+        "threshold": 0.8,
+        "smallest": 150,
+        "status": "met"
+      },
+      {
+        "term": "kappa",
+        "threshold": 0.9,
+        "smallest": 300,
+        "status": "met"
+      },
+      {
+        "term": "thetant",
+        "threshold": 0.9,
+        "smallest": null,
+        "status": "not reached in this grid"
+      },
+      {
+        "term": "thetat",
+        "threshold": 0.9,
+        "smallest": 300,
+        "status": "met"
+      }
+    ]
+  },
+  "guidance": [
+    {
+      "condition": "20 x 60",
+      "purpose": "population means",
+      "term": "kappa",
+      "metric": "ci_width",
+      "value": 7.48844806832051,
+      "label": null
+    },
+    {
+      "condition": "20 x 60",
+      "purpose": "population means",
+      "term": "thetat",
+      "metric": "ci_width",
+      "value": 0.60956678125,
+      "label": null
+    },
+    {
+      "condition": "20 x 60",
+      "purpose": "population means",
+      "term": "thetant",
+      "metric": "ci_width",
+      "value": 0.7686138677275,
+      "label": null
+    },
+    {
+      "condition": "20 x 60",
+      "purpose": "correlations",
+      "term": "kappa__thetant",
+      "metric": "ci_width",
+      "value": 1.39358796595,
+      "label": null
+    },
+    {
+      "condition": "20 x 60",
+      "purpose": "correlations",
+      "term": "kappa__thetat",
+      "metric": "ci_width",
+      "value": 1.2211550132,
+      "label": null
+    },
+    {
+      "condition": "20 x 60",
+      "purpose": "correlations",
+      "term": "thetant__thetat",
+      "metric": "ci_width",
+      "value": 1.35330086775,
+      "label": null
+    },
+    {
+      "condition": "20 x 60",
+      "purpose": "correlations",
+      "term": "kappa__thetant",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "20 x 60",
+      "purpose": "correlations",
+      "term": "kappa__thetat",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "20 x 60",
+      "purpose": "correlations",
+      "term": "thetant__thetat",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "20 x 60",
+      "purpose": "correlations",
+      "term": "kappa__thetant",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 60",
+      "purpose": "correlations",
+      "term": "kappa__thetat",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 60",
+      "purpose": "correlations",
+      "term": "thetant__thetat",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 60",
+      "purpose": "subject estimates",
+      "term": "kappa",
+      "metric": "r_median",
+      "value": 0.723951987655667,
+      "label": "limited"
+    },
+    {
+      "condition": "20 x 60",
+      "purpose": "subject estimates",
+      "term": "thetat",
+      "metric": "r_median",
+      "value": 0.867483719100129,
+      "label": "adequate"
+    },
+    {
+      "condition": "20 x 60",
+      "purpose": "subject estimates",
+      "term": "thetant",
+      "metric": "r_median",
+      "value": 0.579334312693965,
+      "label": "not recommended"
+    },
+    {
+      "condition": "20 x 60",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_cells",
+      "value": 10,
+      "label": null
+    },
+    {
+      "condition": "20 x 60",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_failed_rhat_divergent",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 60",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_low_ess_only",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 60",
+      "purpose": "population means",
+      "term": "kappa",
+      "metric": "ci_width",
+      "value": 4.68071693752596,
+      "label": null
+    },
+    {
+      "condition": "50 x 60",
+      "purpose": "population means",
+      "term": "thetat",
+      "metric": "ci_width",
+      "value": 0.375929805725,
+      "label": null
+    },
+    {
+      "condition": "50 x 60",
+      "purpose": "population means",
+      "term": "thetant",
+      "metric": "ci_width",
+      "value": 0.4508537503565,
+      "label": null
+    },
+    {
+      "condition": "50 x 60",
+      "purpose": "correlations",
+      "term": "kappa__thetant",
+      "metric": "ci_width",
+      "value": 1.345183124775,
+      "label": null
+    },
+    {
+      "condition": "50 x 60",
+      "purpose": "correlations",
+      "term": "kappa__thetat",
+      "metric": "ci_width",
+      "value": 0.902709988725,
+      "label": null
+    },
+    {
+      "condition": "50 x 60",
+      "purpose": "correlations",
+      "term": "thetant__thetat",
+      "metric": "ci_width",
+      "value": 1.328751569175,
+      "label": null
+    },
+    {
+      "condition": "50 x 60",
+      "purpose": "correlations",
+      "term": "kappa__thetant",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "50 x 60",
+      "purpose": "correlations",
+      "term": "kappa__thetat",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "50 x 60",
+      "purpose": "correlations",
+      "term": "thetant__thetat",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "50 x 60",
+      "purpose": "correlations",
+      "term": "kappa__thetant",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 60",
+      "purpose": "correlations",
+      "term": "kappa__thetat",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 60",
+      "purpose": "correlations",
+      "term": "thetant__thetat",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 60",
+      "purpose": "subject estimates",
+      "term": "kappa",
+      "metric": "r_median",
+      "value": 0.787530284373197,
+      "label": "limited"
+    },
+    {
+      "condition": "50 x 60",
+      "purpose": "subject estimates",
+      "term": "thetat",
+      "metric": "r_median",
+      "value": 0.812716247018521,
+      "label": "adequate"
+    },
+    {
+      "condition": "50 x 60",
+      "purpose": "subject estimates",
+      "term": "thetant",
+      "metric": "r_median",
+      "value": 0.483634911699821,
+      "label": "not recommended"
+    },
+    {
+      "condition": "50 x 60",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_cells",
+      "value": 10,
+      "label": null
+    },
+    {
+      "condition": "50 x 60",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_failed_rhat_divergent",
+      "value": 1,
+      "label": null
+    },
+    {
+      "condition": "50 x 60",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_low_ess_only",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 150",
+      "purpose": "population means",
+      "term": "kappa",
+      "metric": "ci_width",
+      "value": 6.97693682589946,
+      "label": null
+    },
+    {
+      "condition": "20 x 150",
+      "purpose": "population means",
+      "term": "thetat",
+      "metric": "ci_width",
+      "value": 0.56509878365,
+      "label": null
+    },
+    {
+      "condition": "20 x 150",
+      "purpose": "population means",
+      "term": "thetant",
+      "metric": "ci_width",
+      "value": 0.573223514505,
+      "label": null
+    },
+    {
+      "condition": "20 x 150",
+      "purpose": "correlations",
+      "term": "kappa__thetant",
+      "metric": "ci_width",
+      "value": 1.205530209225,
+      "label": null
+    },
+    {
+      "condition": "20 x 150",
+      "purpose": "correlations",
+      "term": "kappa__thetat",
+      "metric": "ci_width",
+      "value": 0.954897756225,
+      "label": null
+    },
+    {
+      "condition": "20 x 150",
+      "purpose": "correlations",
+      "term": "thetant__thetat",
+      "metric": "ci_width",
+      "value": 1.196824925425,
+      "label": null
+    },
+    {
+      "condition": "20 x 150",
+      "purpose": "correlations",
+      "term": "kappa__thetant",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "20 x 150",
+      "purpose": "correlations",
+      "term": "kappa__thetat",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "20 x 150",
+      "purpose": "correlations",
+      "term": "thetant__thetat",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "20 x 150",
+      "purpose": "correlations",
+      "term": "kappa__thetant",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 150",
+      "purpose": "correlations",
+      "term": "kappa__thetat",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 150",
+      "purpose": "correlations",
+      "term": "thetant__thetat",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 150",
+      "purpose": "subject estimates",
+      "term": "kappa",
+      "metric": "r_median",
+      "value": 0.876568793293297,
+      "label": "adequate"
+    },
+    {
+      "condition": "20 x 150",
+      "purpose": "subject estimates",
+      "term": "thetat",
+      "metric": "r_median",
+      "value": 0.927876602541943,
+      "label": "good"
+    },
+    {
+      "condition": "20 x 150",
+      "purpose": "subject estimates",
+      "term": "thetant",
+      "metric": "r_median",
+      "value": 0.706516631903887,
+      "label": "limited"
+    },
+    {
+      "condition": "20 x 150",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_cells",
+      "value": 10,
+      "label": null
+    },
+    {
+      "condition": "20 x 150",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_failed_rhat_divergent",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 150",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_low_ess_only",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 150",
+      "purpose": "population means",
+      "term": "kappa",
+      "metric": "ci_width",
+      "value": 3.92584959600366,
+      "label": null
+    },
+    {
+      "condition": "50 x 150",
+      "purpose": "population means",
+      "term": "thetat",
+      "metric": "ci_width",
+      "value": 0.323096266825,
+      "label": null
+    },
+    {
+      "condition": "50 x 150",
+      "purpose": "population means",
+      "term": "thetant",
+      "metric": "ci_width",
+      "value": 0.342677712801,
+      "label": null
+    },
+    {
+      "condition": "50 x 150",
+      "purpose": "correlations",
+      "term": "kappa__thetant",
+      "metric": "ci_width",
+      "value": 0.928214394835,
+      "label": null
+    },
+    {
+      "condition": "50 x 150",
+      "purpose": "correlations",
+      "term": "kappa__thetat",
+      "metric": "ci_width",
+      "value": 0.67522207903,
+      "label": null
+    },
+    {
+      "condition": "50 x 150",
+      "purpose": "correlations",
+      "term": "thetant__thetat",
+      "metric": "ci_width",
+      "value": 0.9463009026,
+      "label": null
+    },
+    {
+      "condition": "50 x 150",
+      "purpose": "correlations",
+      "term": "kappa__thetant",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "50 x 150",
+      "purpose": "correlations",
+      "term": "kappa__thetat",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "50 x 150",
+      "purpose": "correlations",
+      "term": "thetant__thetat",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "50 x 150",
+      "purpose": "correlations",
+      "term": "kappa__thetant",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 150",
+      "purpose": "correlations",
+      "term": "kappa__thetat",
+      "metric": "false_positive_rate",
+      "value": 0.1,
+      "label": null
+    },
+    {
+      "condition": "50 x 150",
+      "purpose": "correlations",
+      "term": "thetant__thetat",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 150",
+      "purpose": "subject estimates",
+      "term": "kappa",
+      "metric": "r_median",
+      "value": 0.845019542648781,
+      "label": "adequate"
+    },
+    {
+      "condition": "50 x 150",
+      "purpose": "subject estimates",
+      "term": "thetat",
+      "metric": "r_median",
+      "value": 0.896587661648026,
+      "label": "adequate"
+    },
+    {
+      "condition": "50 x 150",
+      "purpose": "subject estimates",
+      "term": "thetant",
+      "metric": "r_median",
+      "value": 0.715738043054072,
+      "label": "limited"
+    },
+    {
+      "condition": "50 x 150",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_cells",
+      "value": 10,
+      "label": null
+    },
+    {
+      "condition": "50 x 150",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_failed_rhat_divergent",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 150",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_low_ess_only",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "population means",
+      "term": "kappa",
+      "metric": "ci_width",
+      "value": 6.09673682310279,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "population means",
+      "term": "thetat",
+      "metric": "ci_width",
+      "value": 0.502474324225,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "population means",
+      "term": "thetant",
+      "metric": "ci_width",
+      "value": 0.47213504539725,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "correlations",
+      "term": "kappa__thetant",
+      "metric": "ci_width",
+      "value": 1.0039093847525,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "correlations",
+      "term": "kappa__thetat",
+      "metric": "ci_width",
+      "value": 0.87210085801,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "correlations",
+      "term": "thetant__thetat",
+      "metric": "ci_width",
+      "value": 1.019435045025,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "correlations",
+      "term": "kappa__thetant",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "correlations",
+      "term": "kappa__thetat",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "correlations",
+      "term": "thetant__thetat",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "correlations",
+      "term": "kappa__thetant",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "correlations",
+      "term": "kappa__thetat",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "correlations",
+      "term": "thetant__thetat",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "subject estimates",
+      "term": "kappa",
+      "metric": "r_median",
+      "value": 0.909062956056784,
+      "label": "good"
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "subject estimates",
+      "term": "thetat",
+      "metric": "r_median",
+      "value": 0.947489805031562,
+      "label": "good"
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "subject estimates",
+      "term": "thetant",
+      "metric": "r_median",
+      "value": 0.796531019421781,
+      "label": "limited"
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_cells",
+      "value": 10,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_failed_rhat_divergent",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "20 x 300",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_low_ess_only",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "population means",
+      "term": "kappa",
+      "metric": "ci_width",
+      "value": 3.89047391589713,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "population means",
+      "term": "thetat",
+      "metric": "ci_width",
+      "value": 0.306256924575,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "population means",
+      "term": "thetant",
+      "metric": "ci_width",
+      "value": 0.3053323411225,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "correlations",
+      "term": "kappa__thetant",
+      "metric": "ci_width",
+      "value": 0.70216185333525,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "correlations",
+      "term": "kappa__thetat",
+      "metric": "ci_width",
+      "value": 0.605448013,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "correlations",
+      "term": "thetant__thetat",
+      "metric": "ci_width",
+      "value": 0.70036226739,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "correlations",
+      "term": "kappa__thetant",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "correlations",
+      "term": "kappa__thetat",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "correlations",
+      "term": "thetant__thetat",
+      "metric": "power",
+      "value": null,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "correlations",
+      "term": "kappa__thetant",
+      "metric": "false_positive_rate",
+      "value": 0.1,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "correlations",
+      "term": "kappa__thetat",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "correlations",
+      "term": "thetant__thetat",
+      "metric": "false_positive_rate",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "subject estimates",
+      "term": "kappa",
+      "metric": "r_median",
+      "value": 0.931830014031632,
+      "label": "good"
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "subject estimates",
+      "term": "thetat",
+      "metric": "r_median",
+      "value": 0.934571413018506,
+      "label": "good"
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "subject estimates",
+      "term": "thetant",
+      "metric": "r_median",
+      "value": 0.782745880693127,
+      "label": "limited"
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_cells",
+      "value": 10,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_failed_rhat_divergent",
+      "value": 0,
+      "label": null
+    },
+    {
+      "condition": "50 x 300",
+      "purpose": "sampling",
+      "term": null,
+      "metric": "n_low_ess_only",
+      "value": 0,
+      "label": null
+    }
+  ],
+  "agreement": null,
+  "run_record": [
+    {
+      "when": "start",
+      "timestamp": "2026-11-28T22:14:59Z",
+      "seconds": 0,
+      "r_version": "4.6.1",
+      "platform": "aarch64-apple-darwin23",
+      "cores": 16,
+      "cpu_model": "Apple M3 Max",
+      "memory_gb": 64,
+      "bmm_version": "1.4.2.9000",
+      "bmm_ref": "002c4b00e67a445df34fe65598b7a98c83e774a5",
+      "brms_version": "2.23.0",
+      "cmdstanr_version": "0.9.0",
+      "posterior_version": "1.7.1",
+      "bmmtools_version": "0.3.1",
+      "cmdstan_version": "2.40.0"
+    },
+    {
+      "when": "end",
+      "timestamp": "2026-11-29T18:58:49Z",
+      "seconds": 74630.278550148,
+      "r_version": "4.6.1",
+      "platform": "aarch64-apple-darwin23",
+      "cores": 16,
+      "cpu_model": "Apple M3 Max",
+      "memory_gb": 64,
+      "bmm_version": "1.4.2.9000",
+      "bmm_ref": "002c4b00e67a445df34fe65598b7a98c83e774a5",
+      "brms_version": "2.23.0",
+      "cmdstanr_version": "0.9.0",
+      "posterior_version": "1.7.1",
+      "bmmtools_version": "0.3.1",
+      "cmdstan_version": "2.40.0"
+    }
+  ],
+  "changes": null,
+  "benchmark": null
+}
