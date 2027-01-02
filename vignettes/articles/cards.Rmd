@@ -62,6 +62,10 @@ read_card <- function(file) {
       bmm_ref = optional("bmm_ref"),
       bmmtools = field(summary[["bmmtools_version"]], "bmmtools_version"),
       judged_by = optional("judged_by"),
+      # a later build of a development version can give another headline
+      moved = !is.null(summary[["run_headline"]]) && !identical(
+        summary[["run_headline"]][["text"]], headline[["text"]]
+      ),
       date = if (length(finished)) substr(max(finished), 1L, 10L) else "\u2013"
     )
     if (!file.exists(sub("\\.json$", ".html", file))) {
@@ -99,6 +103,8 @@ card_table <- function(folder) {
         card$bmmtools,
         if (!is.null(judged) && !identical(judged, card$bmmtools)) {
           paste0(", judged by ", judged)
+        } else if (!is.null(judged) && card$moved) {
+          ", judged again"
         }
       ),
       `Run finished` = card$date,
@@ -135,7 +141,8 @@ content). It can leave a criterion, or which checks count, open. The bmmtools
 version that judges the result fills these in and decides how each criterion
 is computed, so a later version can give the same run another verdict. The
 card then gives both, if kept, and the table names the later version
-("judged by"). So *validated* holds for the named plan and judging version
+("judged by"), or says "judged again" when it is a later build of the same
+development version. So *validated* holds for the named plan and judging version
 only.
 
 **Not validated** means that the run finished and a check that counts did not

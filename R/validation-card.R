@@ -11,10 +11,10 @@
 #' holds everything it shows: it loads nothing, and can be read without a
 #' connection.
 #'
-#' The card opens with the verdict, the reason for it, and three facts: from
-#' how many trials per person the model scores individuals, how many data
-#' sets were simulated for the recovery, and the version of bmm. Below them
-#' are three parts:
+#' The card opens with the model, its version and the settings it was made
+#' with, the verdict, the reason for it, and three facts: from how many trials
+#' per person the model scores individuals, how many data sets were simulated
+#' for the recovery, and the version of bmm. Below them are three parts:
 #' * *Checks at a glance*: one line per check, in groups: those that count
 #'   for the verdict, those that are reported without changing it, and those
 #'   that did not run or do not apply. A line unfolds to the check's criteria,
@@ -61,7 +61,9 @@
 #' the one of the run has its `judged_by`, and the card names that version
 #' beside the run's software. It says under "What 'validated' means" what a
 #' judgement by another version means, and under the verdict which headline
-#' the run was given, when the result has its `run_headline`.
+#' the run was given, when the result has its `run_headline`. A later build of
+#' the same development version is named as such when its headline is not the
+#' run's.
 #'
 #' @param result A `bmmtools_validation`, its `result.rds`, or the
 #'   directory it was run in.

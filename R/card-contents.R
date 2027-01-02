@@ -29,6 +29,7 @@ card_contents <- function(result) {
   criteria <- card_criteria(result, checks, variables)
   list(
     checks = checks, criteria = criteria,
+    settings = card_settings(result), rejudged = card_rejudged(result),
     lead = card_lead(result, checks, criteria, variables),
     fits = card_fits(result), variables = variables,
     calibration = card_calibration(result),
@@ -39,6 +40,46 @@ card_contents <- function(result) {
       c("read_off_r_low", "read_off_n_subjects")
     ]
   )
+}
+
+# The version and settings of the plan's model in words: two cards of one model
+# can differ in nothing else. An argument of the model's call is a setting when
+# it is one value that names no column of the data. Without the prior check's
+# data the two look alike, and only the version is left.
+card_settings <- function(result) {
+  columns <- names(attr(result$prior_predictive, "data"))
+  call <- attr(result$plan$model, "call")
+  given <- if (is.call(call) && !is.null(columns)) as.list(call)[-1L]
+  is_setting <- vapply(given, function(value) {
+    is.atomic(value) && length(value) == 1L && !is.na(value) &&
+      !value %in% columns
+  }, logical(1))
+  given <- given[is_setting]
+  given <- given[!names(given) %in% c("", "version")]
+  version <- run_model_version(result)
+  if (!version %in% c(NA, "NA")) {
+    given <- c(list(version = version), given)
+  }
+  if (length(given) == 0L) {
+    return(NULL)
+  }
+  paste(names(given), vapply(given, format, character(1)), collapse = ", ")
+}
+
+# Whether another bmmtools than the run's judged the result: "version", or
+# "build" for a later state of the same development version, which shows only in
+# a headline that is not the run's. NULL when the run's own judgement stands.
+card_rejudged <- function(result) {
+  judged_by <- result$judged_by
+  if (is.null(judged_by)) {
+    return(NULL)
+  }
+  run <- run_versions(result$run_info)[["bmmtools_version"]]
+  if (!identical(as.character(judged_by), as.character(run))) {
+    return("version")
+  }
+  first <- result$run_headline$text
+  if (!is.null(first) && !identical(first, result$headline$text)) "build"
 }
 
 # One row per stage: whether it gates the headline, whether it has a

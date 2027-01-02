@@ -216,6 +216,8 @@ test_that("the top of the card gives state, reason and three facts", {
   dir <- withr::local_tempdir()
   base <- mock_validation(plan, dir, validation_mock_fitter())
   base$run_headline <- NULL
+  base$run_info$model_version <- "simple"
+  attr(base$plan$model, "call") <- quote(sdm("y", activation = "laplace"))
   gating <- base$verdicts$gates & base$verdicts$status == "ok"
   headline <- function(state, stages = character()) {
     list(state = state, stages = stages, text = "the stored headline")
@@ -311,6 +313,10 @@ test_that("the top of the card gives state, reason and three facts", {
       ),
       info = case
     )
+    # under the title, above the verdict
+    expect_match(card_visible_text(out), paste(
+      base$plan$model_name, "version simple, activation laplace", shown[[2L]]
+    ), fixed = TRUE, info = case)
     expect_identical(
       card_unexplained_numbers(out, shown[[1L]]), character(),
       info = case
@@ -1724,32 +1730,49 @@ test_that("the card names a judging bmmtools other than the run's", {
     small_validation_plan(), dir, validation_mock_fitter()
   )
   run <- result$run_info$bmmtools_version[[1L]]
-  result$run_headline <- result$headline
+  first <- result$headline$text
   cases <- list(
-    absent = list(judged_by = NULL, shown = FALSE),
-    same = list(judged_by = run, shown = FALSE),
-    other = list(judged_by = "99.0.0", shown = TRUE)
+    absent = list(judged_by = NULL, first = first),
+    same = list(judged_by = run, first = first),
+    # a development version whose criteria moved between the run and now
+    "later build" = list(
+      judged_by = run, first = "the run's headline",
+      top = "A later build of that version judges it here, and its criteria",
+      listed = paste0("Judged by bmmtools ", run, ", a later build"),
+      meant = "is judged here by a later build of that version. Criteria that"
+    ),
+    other = list(
+      judged_by = "99.0.0", first = first,
+      top = "bmmtools 99.0.0 judges it here, and its criteria",
+      listed = "Judged by bmmtools 99.0.0",
+      meant = "is judged here by bmmtools 99.0.0. Criteria that"
+    )
   )
   for (case in names(cases)) {
+    shown <- !is.null(cases[[case]]$top)
     judged <- result
     judged["judged_by"] <- list(cases[[case]]$judged_by)
+    judged$run_headline <- utils::modifyList(
+      result$headline, list(text = cases[[case]]$first)
+    )
     out <- file.path(dir, paste0(case, ".html"))
     render_card(judged, out)
     text <- card_visible_text(out)
     section <- card_part(out, "Software, machine and time")$text
-    expect_identical(
-      grepl("Judged by bmmtools 99.0.0", section, fixed = TRUE),
-      cases[[case]]$shown,
-      info = case
-    )
-    expect_identical(
-      grepl("Judged by", text, fixed = TRUE), cases[[case]]$shown,
-      info = case
-    )
-    expect_identical(
-      grepl("When it was run", text, fixed = TRUE), cases[[case]]$shown,
-      info = case
-    )
+    for (words in c("Judged by", "When it was run", "is judged here by")) {
+      expect_identical(
+        grepl(words, text, fixed = TRUE), shown,
+        info = paste(case, words)
+      )
+    }
+    if (shown) {
+      expect_match(section, cases[[case]]$listed, fixed = TRUE, info = case)
+      expect_match(text, cases[[case]]$meant, fixed = TRUE, info = case)
+      expect_match(text, paste0(
+        "When it was run, bmmtools ", run, " judged it: ", cases[[case]]$first,
+        ". ", cases[[case]]$top
+      ), fixed = TRUE, info = case)
+    }
     # the run's own version is printed whatever judged it
     expect_match(section, paste("bmmtools", run), fixed = TRUE, info = case)
     expect_identical(

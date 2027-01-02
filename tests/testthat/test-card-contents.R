@@ -301,6 +301,85 @@ test_that("a verdict stored without a short form keeps its sentence", {
   expect_identical(long$word, short$word)
 })
 
+test_that("the card names the version and the settings of its model", {
+  skip_card_contents()
+  # the small plan's data have the columns id and y
+  base <- contents_run()
+  made_by <- function(call, version = NA_character_) {
+    result <- base
+    attr(result$plan$model, "call") <- call
+    result$run_info$model_version <- version
+    result
+  }
+  without_data <- made_by(quote(sdm("y", activation = "laplace")), "simple")
+  attr(without_data$prior_predictive, "data") <- NULL
+  older <- made_by(quote(model("y")))
+  older$run_info$model_version <- NULL
+  older$plan$model$version <- "custom"
+  cases <- list(
+    "a setting beside the version" = list(
+      made_by(quote(bmm::sdm(resp_error = "y", activation = "laplace")), "simple"),
+      "version simple, activation laplace"
+    ),
+    "a version the call names as well" = list(
+      made_by(quote(ezdm(mean_rt = "y", version = "3par")), "3par"),
+      "version 3par"
+    ),
+    # neither is one value that can be printed
+    "an object and a vector" = list(
+      made_by(quote(sdt_mafc(response = "y", m = m_used, nt = c("a", "b")))), NULL
+    ),
+    "a number and a switch" = list(
+      made_by(quote(model("y", nodes = 21, exact = TRUE))), "nodes 21, exact TRUE"
+    ),
+    "no version, stored as text" = list(made_by(quote(model("y")), "NA"), NULL),
+    "a run that recorded no version" = list(older, "version custom"),
+    "no call" = list(made_by(NULL, "simple"), "version simple"),
+    # a column cannot be told from a setting
+    "no data" = list(without_data, "version simple")
+  )
+  for (case in names(cases)) {
+    expect_identical(
+      card_given(cases[[case]][[1L]])$card$settings, cases[[case]][[2L]],
+      info = case
+    )
+  }
+})
+
+test_that("the card knows a judgement that is not the run's own", {
+  skip_card_contents()
+  run <- contents_run()
+  version <- run$run_info$bmmtools_version[[1L]]
+  judged <- function(by, first = "another headline") {
+    result <- run
+    result["judged_by"] <- list(by)
+    result$run_headline <- if (!is.null(first)) {
+      utils::modifyList(result$headline, list(text = first))
+    }
+    result
+  }
+  cases <- list(
+    "never judged again" = list(judged(NULL), NULL),
+    "another version" = list(judged("99.0.0"), "version"),
+    "another version, same headline" = list(
+      judged("99.0.0", run$headline$text), "version"
+    ),
+    "same version, another headline" = list(judged(version), "build"),
+    "same version, same headline" = list(
+      judged(version, run$headline$text), NULL
+    ),
+    "same version, the run's headline not kept" = list(
+      judged(version, NULL), NULL
+    )
+  )
+  for (case in names(cases)) {
+    expect_identical(
+      card_given(cases[[case]][[1L]])$card$rejudged, cases[[case]][[2L]],
+      info = case
+    )
+  }
+})
+
 # the calibration's curves
 
 test_that("the calibration's curves are those its verdict was read from", {

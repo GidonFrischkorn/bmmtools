@@ -9,6 +9,13 @@
   `verdict_table()` gains `label`, `needed` and `shown`, the short form of each
   criterion (#9).
 
+* `render_card()` names the version and the settings of the model under its
+  title, so that the cards of `sdm()` with its two activations can be told
+  apart. After `rejudge_validation()` the card also gives the headline of the
+  run when a later build of the same development version of bmmtools judged it
+  otherwise; before, it did so only when the version differed. Render a card
+  again to get both (#9).
+
 * The package website has a new page, "Validation cards", with its own entry in
   the navigation bar. It explains what a card says and lists each published card
   with its model, verdict, bmm and bmmtools versions and the date its run
