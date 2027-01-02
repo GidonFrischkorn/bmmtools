@@ -30,44 +30,10 @@ result <- run_validation(
 result
 
 ## ---- store
-# The run record names the machine it ran on, and the fit paths name the
-# folder it ran in; the stored copy carries neither. Paths are kept
-# relative to the package root, so a rerun from the root still finds the
-# fits.
-root <- paste0(normalizePath("."), "/")
-relative <- function(path) sub(root, "", path, fixed = TRUE)
-result$run_info$hostname <- NA_character_
-result$run_record$hostname <- NA_character_
-cells <- attr(result$recovery, "cells")
-cells$file <- relative(cells$file)
-attr(result$recovery, "cells") <- cells
-# a recovery grid that records its run (#19) keeps its own copy
-grid_info <- attr(result$recovery, "run_info")
-if (!is.null(grid_info)) {
-  grid_info$hostname <- NA_character_
-  attr(result$recovery, "run_info") <- grid_info
-}
-files <- attr(result$prior_predictive, "files")
-files[] <- relative(files)
-attr(result$prior_predictive, "files") <- files
-# under load_all() the call holds prior_check() itself, with a srcref
-# that names the folder; its name is enough
-call <- attr(result$prior_predictive, "call")
-call[[1L]] <- quote(prior_check)
-if (!is.null(call$file)) call$file <- relative(call$file)
-attr(result$prior_predictive, "call") <- call
-
-bytes <- serialize(result, NULL)
-leaks <- c(root, "/Users/", Sys.info()[["user"]], Sys.info()[["nodename"]])
-found <- vapply(leaks, function(s) {
-  length(grepRaw(s, bytes, fixed = TRUE, all = TRUE))
-}, 1L)
-if (any(found > 0L)) {
-  stop("The result still names the machine or folder: ",
-       paste(names(found)[found > 0L], found[found > 0L], collapse = ", "))
-}
-dir.create("vignettes/articles/assets/cards", showWarnings = FALSE)
-saveRDS(result, "vignettes/articles/assets/cards/ezdm.rds")
+source("vignettes/articles/precompute/cards/store.R")
+result <- store_card_result(
+  result, "vignettes/articles/assets/cards/ezdm.rds"
+)
 
 print(as.data.frame(result$run_info))
 cat(
