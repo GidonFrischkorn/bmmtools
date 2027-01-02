@@ -34,9 +34,25 @@ cards <- list(
     result = "vignettes/articles/assets/cards/develop/mixture2p.rds"
   )
 )
+# The cards of bmm's other plans. Their stored results take 14 MB together and
+# are not in git: they lie in an ignored folder of the machine that stored
+# them, and elsewhere the published card stays as it is.
+development <- c(
+  "ezcdm", "ezdm_3par", "ezdm_4par", "imm", "m3_cs", "m3_ss", "mixture3p",
+  "mpt", "psychometric_function", "sdm_laplace", "sdm_vonmises", "sdt_mafc",
+  "sdt_ranking", "sdt_rating", "sdt_yn"
+)
+cards <- c(cards, lapply(development, function(id) {
+  list(
+    id = id, folder = "develop",
+    result = file.path(
+      "vignettes/articles/precompute/fits/cards/develop", paste0(id, ".rds")
+    )
+  )
+}))
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) > 0L) {
-  stopifnot(length(args) %in% 2:3)
+  stopifnot(length(args) %in% 2:3, file.exists(args[[2L]]))
   cards <- list(list(
     id = args[[1L]], result = args[[2L]],
     folder = if (length(args) == 3L) args[[3L]] else ""
@@ -119,4 +135,10 @@ publish_card <- function(id, folder, result) {
   )
 }
 
-for (card in cards) publish_card(card$id, card$folder, card$result)
+for (card in cards) {
+  if (file.exists(card$result)) {
+    publish_card(card$id, card$folder, card$result)
+  } else {
+    message(card$id, ": not published, no stored result at ", card$result)
+  }
+}
