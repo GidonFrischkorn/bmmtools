@@ -28,6 +28,10 @@ cards <- list(
   list(
     id = "bmmtools_mixture2p", folder = "",
     result = "vignettes/articles/assets/cards/mixture2p.rds"
+  ),
+  list(
+    id = "mixture2p", folder = "develop",
+    result = "vignettes/articles/assets/cards/develop/mixture2p.rds"
   )
 )
 args <- commandArgs(trailingOnly = TRUE)

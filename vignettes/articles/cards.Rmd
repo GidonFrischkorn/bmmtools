@@ -146,6 +146,13 @@ result for this plan. *Not judged* means that no criterion of a check that
 counts failed, but at least one could not be evaluated. A validated card can
 hold criteria that were not evaluated, in checks that do not count.
 
+A model can have more than one card. A card named `bmmtools_<model>` ran the
+plan that bmmtools ships for the model. The other cards ran plans that bmm
+uses to check its models before a release. The two plans differ in their true
+values, priors and sampler settings, and the runs can differ in the version of
+bmm. So one card of a model can be validated and the other not, and neither
+replaces the other.
+
 All data behind a card are simulated, so it does not show that the model
 describes how people behave.
 
